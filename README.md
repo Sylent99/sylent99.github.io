@@ -1,7 +1,7 @@
-# Manca
+# Forbidden Fields
 
 A quiet first-person walk through a soft, furry world: wind, grass, trees, birds. It started as
-"The Field", a prototype page, and is now its own project.
+"The Field", a prototype page. The game is Forbidden Fields; the world inside it is Manca.
 
 - **Live page:** https://claude.ai/artifact/NtDSmTWZbJfeHxrg2iurUD (this repo is what that page serves)
 - **As a website:** this folder is a self-contained static site (index.html at the root, all paths
