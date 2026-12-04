@@ -1,0 +1,39 @@
+{
+ "name": "Manca",
+ "cols": 2048,
+ "rows": 2048,
+ "step": 9.27734375,
+ "x0": -9497.6806640625,
+ "y0": -9497.6806640625,
+ "hmin": -45.0,
+ "hmax": 921.548828125,
+ "origin": [
+  1707.0,
+  3692.4
+ ],
+ "ironclad_spawn": [
+  1374.96,
+  6891.04
+ ],
+ "classes": [
+  "none",
+  "water",
+  "beach",
+  "rock",
+  "scree",
+  "snow",
+  "alpine",
+  "conifer",
+  "mixed",
+  "broadleaf",
+  "meadow",
+  "field",
+  "marsh",
+  "riparian",
+  "town",
+  "basalt",
+  "heath"
+ ],
+ "units": "heights: u16 little-endian, h = hmin + v/65535*(hmax-hmin) m; rows south to north; x0/y0 = map-scene metres of sample (0,0): scene.x = x - origin.x, scene.z = -(y) - origin.z ... see index.html",
+ "source": "Ironclad maps/MancaDisc terrain.bin, surface.rgb, cover.bin downsampled 2x (tools in docs)"
+}

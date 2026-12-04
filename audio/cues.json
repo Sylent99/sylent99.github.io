@@ -1,0 +1,83 @@
+{
+ "format": 1,
+ "about": "Sound cues -> files, paths relative to the page (Manca; the cue list is Ironclad-s, cut down to the cues a walk through the field plays). Every file is listed in audio/CREDITS.md. A recording in audio/own/ named <cue>_<n>.wav or .ogg replaces a cue-s files. A cue with no takes is silent. src: crates/skate_app/src/sounds.rs",
+ "cues": {
+  "step_grass": {
+   "files": [
+    "audio/footstep_grass_000.ogg",
+    "audio/footstep_grass_001.ogg",
+    "audio/footstep_grass_002.ogg",
+    "audio/footstep_grass_003.ogg",
+    "audio/footstep_grass_004.ogg"
+   ],
+   "volume": 0.6,
+   "src": "Kenney, CC0 (the takes this project already shipped)"
+  },
+  "step_wood": {
+   "files": [
+    "audio/kenney/impact/footstep_wood_000.ogg",
+    "audio/kenney/impact/footstep_wood_001.ogg",
+    "audio/kenney/impact/footstep_wood_002.ogg",
+    "audio/kenney/impact/footstep_wood_003.ogg",
+    "audio/kenney/impact/footstep_wood_004.ogg"
+   ],
+   "volume": 0.6,
+   "src": "Kenney Impact Sounds, CC0"
+  },
+  "step_dirt": {
+   "files": [
+    "audio/kenney/rpg/footstep00.ogg",
+    "audio/kenney/rpg/footstep01.ogg",
+    "audio/kenney/rpg/footstep02.ogg",
+    "audio/kenney/rpg/footstep03.ogg",
+    "audio/kenney/rpg/footstep04.ogg",
+    "audio/kenney/rpg/footstep05.ogg",
+    "audio/kenney/rpg/footstep06.ogg",
+    "audio/kenney/rpg/footstep07.ogg",
+    "audio/kenney/rpg/footstep08.ogg",
+    "audio/kenney/rpg/footstep09.ogg"
+   ],
+   "volume": 0.6,
+   "src": "Kenney RPG Audio, CC0 (the field's two-track path)"
+  },
+  "step_concrete": {
+   "files": [
+    "audio/kenney/impact/footstep_concrete_000.ogg",
+    "audio/kenney/impact/footstep_concrete_001.ogg",
+    "audio/kenney/impact/footstep_concrete_002.ogg",
+    "audio/kenney/impact/footstep_concrete_003.ogg",
+    "audio/kenney/impact/footstep_concrete_004.ogg"
+   ],
+   "volume": 0.6,
+   "src": "Kenney Impact Sounds, CC0"
+  },
+  "cloth": {
+   "files": [
+    "audio/kenney/rpg/cloth1.ogg",
+    "audio/kenney/rpg/cloth2.ogg",
+    "audio/kenney/rpg/cloth3.ogg",
+    "audio/kenney/rpg/cloth4.ogg"
+   ],
+   "volume": 0.5,
+   "src": "Kenney RPG Audio, CC0"
+  },
+  "thud_soft": {
+   "files": [
+    "audio/kenney/impact/impactSoft_medium_000.ogg",
+    "audio/kenney/impact/impactSoft_medium_001.ogg",
+    "audio/kenney/impact/impactSoft_medium_002.ogg",
+    "audio/kenney/impact/impactSoft_medium_003.ogg",
+    "audio/kenney/impact/impactSoft_medium_004.ogg"
+   ],
+   "volume": 0.6,
+   "src": "Kenney Impact Sounds, CC0"
+  },
+  "drop_soft": {
+   "files": [
+    "audio/kenney/rpg/dropLeather.ogg"
+   ],
+   "volume": 0.6,
+   "src": "Kenney RPG Audio, CC0"
+  }
+ }
+}
