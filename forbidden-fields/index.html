@@ -1132,7 +1132,7 @@ function chirp(when,pan,kind){const o=AC.createOscillator(),g=AC.createGain(),p=
   o.connect(g);if(p){p.pan.value=pan;g.connect(p).connect(master)}else g.connect(master);o.start(when);o.stop(t+.1)}
 function birds(){if(!AC)return;const now=AC.currentTime;const k=Math.random()<.3;const pan=Math.random()*2-1;const reps=1+(Math.random()*3|0);
   for(let i=0;i<reps;i++)chirp(now+i*(.5+Math.random()*.4),pan,k);setTimeout(birds,1500+Math.random()*6000)}
-let steps=[],stepT=0;
+let steps=[];
 function loadSteps(){for(let i=0;i<5;i++)fetch('audio/footstep_grass_00'+i+'.ogg').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(buf=>steps.push(buf)).catch(()=>{})}
 function stepSound(){if(!AC||muted||!steps.length)return;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=steps[Math.random()*steps.length|0];
   s.playbackRate.value=.85+Math.random()*.3;g.gain.value=.35+Math.random()*.15;s.connect(g).connect(master);s.start()}
