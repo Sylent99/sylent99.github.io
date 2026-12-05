@@ -1500,7 +1500,7 @@ function composite(dt,T,g){
     airU.mistD.value=.0018*(1+.6*n);
     airU.groundY.value+=((cam.position.y-2)-airU.groundY.value)*Math.min(1,dt/25);
     airU.mistCol.value.copy(AIR.day).lerp(AIR.night,n);
-    airU.hazeCol.value.setRGB(FOG.r,FOG.g,FOG.b).lerp(AIR.hazeNight,n);
+    airU.hazeCol.value.set(FOG.r,FOG.g,FOG.b).lerp(AIR.hazeNight,n);
     const sc=sunColour();
     airU.sunDir.value.copy(SUN);
     airU.sunCol.value.set(sc.x*(1-n)+.74*n*.5,sc.y*(1-n)+.76*n*.5,sc.z*(1-n)+n*.5);
