@@ -57,7 +57,7 @@ canvas{display:block;width:100vw;height:100vh}
 <div class="osd" id="osd"><div class="rec"><b>●</b> REC</div><div class="mode">SP</div><div class="date" id="odate">DEC.02 1998</div><div class="time" id="otime">7:28:00 PM</div></div>
 <div class="tip" id="tip">Look around with the mouse (or drag). WASD to wander. C switches the look.</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>
+<script type="module">
 (async()=>{try{
 const MAP=await (async()=>{const card=document.querySelector('.card p');card&&(card.textContent='Loading Manca…');
  const j=await (await fetch('map/manca.json')).json();
