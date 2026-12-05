@@ -186,8 +186,8 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(30000,32,16),new THREE.ShaderM
   vec3 mn=normalize(vec3(-sun.x,max(-sun.y,.15),-sun.z));float cl=0.,tr=1.;
   if(abs(d.y)>1e-4){float ta=(1000.-cam.y)/d.y,tb=(3200.-cam.y)/d.y,t0=max(min(ta,tb),0.),t1=min(max(ta,tb),24000.);
    if(t1>t0+1.){const int ST=30;float dt=(t1-t0)/float(ST);float j=fract(52.9829189*fract(dot(gl_FragCoord.xy+floor(fract(t*.37)*64.)*7.13,vec2(.06711056,.00583715))));
-    vec3 L=night>.5?mn:sun;vec3 lc=mix(vec3(1.35,1.3,1.22),vec3(1.3,.85,.5),smoothstep(.25,.02,sun.y))*(1.-night)+vec3(.5,.58,.78)*night*.22;
-    vec3 amb=mix(vec3(.34,.4,.52),vec3(.26,.36,.62),.5)*mix(1.,.12,night);vec3 lt=vec3(0.);
+    vec3 L=normalize(mix(sun,mn,night));vec3 lc=mix(mix(vec3(1.35,1.3,1.22),vec3(1.3,.85,.5),smoothstep(.25,.02,sun.y)),vec3(.32,.38,.52),smoothstep(.35,.95,night));
+    vec3 amb=mix(vec3(.34,.4,.52),vec3(.26,.36,.62),.5)*mix(1.,.4,night);vec3 lt=vec3(0.);
     for(int i=0;i<ST;i++){float tt=t0+(float(i)+j)*dt;vec3 p=cam+d*tt;float dn=cdens(p,4,t);
      if(dn>.001){float sh=cdens(p+L*120.,2,t)+cdens(p+L*240.,2,t)+cdens(p+L*420.,2,t);float li=exp(-sh*1.1)*mix(1.,exp(-dn*1.2),.18);float a=1.-exp(-dn*dt*.016);
       lt+=tr*a*(lc*li*1.05+amb*.5);tr*=1.-a;if(tr<.03)break;}}
