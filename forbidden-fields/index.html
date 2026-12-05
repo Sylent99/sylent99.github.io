@@ -921,7 +921,7 @@ const treeMat=new THREE.ShaderMaterial({uniforms:U,vertexShader:`uniform float t
   vY=length(position.xz)<.6&&position.y<6.2?0.:10.;vN=vY>5.?normalize(position-vec3(0.,9.5,0.)):normalize(vec3(position.x,0.,position.z)+1e-4);vF=length(w-cam);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
  fragmentShader:`uniform vec3 fog,sun;varying float vF,vY;varying vec3 vN,vP;${NOISE}
  void main(){vec3 c;if(vY<6.){c=vec3(.12,.08,.05);}else{
-   float az=atan(vN.x,vN.z);float st=fbm(vec2(az*9.,vP.y*.9))*.6+fbm(vec2(az*31.,vP.y*2.2))*.4;   /* hair falling down the dome */
+   float az=atan(vN.x,vN.z);float st=fbm(vec2(az*9.,vP.y*.9))*.6+fbm(vec2(az*31.,vP.y*2.2))*.4;st=mix(st,.5,smoothstep(150.,1600.,vF)*.85);   /* hair falling down the dome; detail fades with distance */
    c=mix(vec3(.002,.022,.01),mix(vec3(.02,.16,.05),vec3(.045,.22,.07),st),smoothstep(.15,.85,st+vN.y*.25));
    float l=max(dot(vN,sun),0.)*.85+.15;c*=.35+.9*l;c*=mix(.45,1.,smoothstep(-.6,.4,vN.y));}
   c=mix(c,vec3(.13,.16,.22),1.-exp(-vF*.0005));c=mix(c,fog,(1.-exp(-vF*.00002))*.6);gl_FragColor=vec4(c,1.);}`});
@@ -1446,10 +1446,10 @@ const moshScene=new THREE.Scene();moshScene.add(mosh);mosh.frustumCulled=false;
 /* -- panini: straight verticals at a wide field of view, and the held camcorder's lens: colour
    fringing toward the corners and the lens's own cos^4 fall-off -- */
 const panU={tex:{value:null},tanX:{value:1},tanY:{value:.6},dHalf:{value:0},halfW:{value:1},
- fringe:{value:.004},falloff:{value:.22},lens:{value:1}};
+ fringe:{value:.004},falloff:{value:.22},lens:{value:1},cel:{value:.6}};
 const pan=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:panU,depthTest:false,depthWrite:false,
  vertexShader:VERT_PASS,
- fragmentShader:`uniform sampler2D tex;uniform float tanX,tanY,dHalf,halfW,fringe,falloff,lens;varying vec2 v;
+ fragmentShader:`uniform sampler2D tex;uniform float tanX,tanY,dHalf,halfW,fringe,falloff,lens,cel;varying vec2 v;
 vec2 sourceOf(float x,float y,float d){float k=d+1.,phi=atan(x,k)+asin(clamp(x*d/sqrt(k*k+x*x),-1.,1.));
  float c=cos(phi);return vec2(tan(phi),y/(k/(d+c))/c);}
 void main(){
@@ -1462,6 +1462,11 @@ void main(){
  col.r=texture2D(tex,.5+cc*(1.+fr)).r;col.b=texture2D(tex,.5+cc*(1.-fr)).b;
  float ct=inversesqrt(1.+dot(dir,dir)),c4=ct*ct*ct*ct;   // cos^4 of the angle off centre
  col*=mix(1.,c4,falloff*lens);
+ // cel shading: the light quantized into soft bands, so distance gradients stop shimmering
+ float lum=max(dot(col,vec3(.299,.587,.114)),.001);
+ float bands=6.,fb=fract(lum*bands);
+ float stepped=(floor(lum*bands)+smoothstep(.3,.7,fb))/bands;
+ col*=1.+(stepped-lum)/lum*cel;
  gl_FragColor=vec4(col,1.);}`}));
 const panScene=new THREE.Scene();panScene.add(pan);pan.frustumCulled=false;
 
@@ -1475,7 +1480,7 @@ function halfWidth(tx,ty,d){const aspect=tx/ty,k=d+1,edge=Math.atan(tx),full=k*M
 // which passes are on, and their state across frames
 const PASS={air:true,mosh:true,panini:true};
 addEventListener('keydown',e=>{if(e.code==='KeyB')PASS.air=!PASS.air;
- if(e.code==='KeyM')PASS.mosh=!PASS.mosh;if(e.code==='KeyN')PASS.panini=!PASS.panini;
+ if(e.code==='KeyM')PASS.mosh=!PASS.mosh;if(e.code==='KeyN')PASS.panini=!PASS.panini;if(e.code==='KeyK')panU.cel.value=panU.cel.value>0?0:.6;
  if(e.code==='KeyB'||e.code==='KeyM'||e.code==='KeyN')console.log('passes',JSON.stringify(PASS))});
 const PASSES={ptr:0,frame:0,turn:0,have:false,fwdV:new THREE.Vector3(),wd:new THREE.Vector2(),wx:0,wy:0,
  invVP:new THREE.Matrix4(),vp:new THREE.Matrix4(),prevVP:new THREE.Matrix4(),
