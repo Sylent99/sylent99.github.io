@@ -171,7 +171,9 @@ if(!_cvd||_cvd.length!==2097152){console.warn('cloud volume did not download - u
  const h=(x,y,z)=>{const n=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return n-Math.floor(n)};
  for(let i=0;i<128;i++)for(let j=0;j<128;j++)for(let k=0;k<128;k++){const x=i/127-.5,y=j/127-.42,z=k/127-.5,r=Math.hypot(x,z)*2.1+(y>0?y*1.4:-y*2.2);
   const v=Math.max(0,1-r)*(.55+.45*h(i,j,k));fb[i*16384+j*128+k]=Math.min(255,v*255)|0}}
-const _cv=new THREE.DataTexture3D(new Uint8Array(_cvd),128,128,128,THREE.RedFormat,THREE.UnsignedByteType);
+const _src=new Uint8Array(_cvd),_rgba=new Uint8Array(2097152*4);   /* 3D uploads need RGBA on this driver */
+ for(let i=0;i<_src.length;i++){const v=_src[i];_rgba[i*4]=v;_rgba[i*4+1]=v;_rgba[i*4+2]=v;_rgba[i*4+3]=255}
+const _cv=new THREE.DataTexture3D(_rgba,128,128,128,THREE.RGBAFormat,THREE.UnsignedByteType);
 _cv.minFilter=_cv.magFilter=THREE.LinearFilter;_cv.unpackAlignment=1;_cv.needsUpdate=true;
 const U={cloudCov:{value:.35},cloudScale:{value:.0005},cloudDens:{value:4.2},cloudTop:{value:1.0},cloudBright:{value:1.5},cloudBase:{value:.25},cloudVol:{value:_cv},lodR:{value:new THREE.Vector4(60,76,60,76)},surfOn:{value:1},flash:{value:new THREE.Vector4()},flashDir:{value:new THREE.Vector3(0,0,-1)},night:{value:0},gain:{value:1},hxfA:{value:[0,1,2,3,4,5,6,7].map(k=>{const h=HOUSES[k];return h?new THREE.Vector4(h.x,h.z,Math.cos(h.rot),Math.sin(h.rot)):new THREE.Vector4(1e6,1e6,1,0)})},hboxA:{value:[0,1,2,3,4,5,6,7].map(k=>{const h=HOUSES[k];return h?new THREE.Vector4(h.lo[0]-.4,h.hi[0]+.4,h.lo[1]-.4,h.hi[1]+.4):new THREE.Vector4(1,0,1,0)})},hmap:{value:hmapT},covmap:{value:covT},cmap:{value:colT},hgrid:{value:new THREE.Vector4(AX,BZ,1/MS,0)},msize:{value:new THREE.Vector2(MC,MR)},gorigin:{value:new THREE.Vector2()},roughT:{value:roughT},litN:{value:litN},dirtT:{value:dirtT},dirtN:{value:dirtN},litT:{value:litT},leafyT:{value:leafyT},leafyN:{value:leafyN},barkT:{value:barkT},barkH:{value:barkH},pathT:{value:pathT},treesU:{value:[]},shadowMapA:{value:null},shadowMapB:{value:null},shadowMix:{value:0},sunMatA:{value:new THREE.Matrix4()},sunMatB:{value:new THREE.Matrix4()},gTex:{value:gTex},gTex2:{value:gTex2},t:{value:0},gust:{value:.6},wind:{value:WIND_DIR},sun:{value:SUN},fog:{value:FOG},cam:{value:new THREE.Vector3()},hStiff:{value:.53},hLen:{value:1.5},hSway:{value:.24},hDrag:{value:1.0},hBrown:{value:.04},hAmount:{value:1.6},hClump:{value:0},hShape:{value:.5},gustL:{value:.6}};
 
@@ -940,7 +942,7 @@ flG.setAttribute('position',new THREE.BufferAttribute(flP,3));flG.setAttribute('
 /* ---------- distant tree line that sways ---------- */
 const treeMat=new THREE.ShaderMaterial({uniforms:U,vertexShader:`uniform float t,gust;uniform vec2 wind;uniform vec3 cam;attribute vec4 aT;varying float vF,vY;varying vec3 vN,vP;
  void main(){float r1=fract(sin(aT.x*12.9+aT.z*78.2)*43758.5),r2=fract(r1*91.7+.3),r3=fract(r1*37.1+.7);
-  vec3 p=position*aT.w*vec3(.7+.6*r1,.75+.55*r2,.7+.6*r3);float sway=(sin(t*.9+aT.x*.3)*.5+gust)*.04*p.y;sway*=1./(1.+length(aT.xyz-cam.xz)*.004);p.xz+=wind*sway;vec3 w=p+aT.xyz;vP=position;
+  vec3 p=position*aT.w*vec3(.7+.6*r1,.75+.55*r2,.7+.6*r3);float sway=(sin(t*.9+aT.x*.3)*.5+gust)*.04*p.y;sway*=1./(1.+length(aT.xz-cam.xz)*.004);p.xz+=wind*sway;vec3 w=p+aT.xyz;vP=position;
   vY=length(position.xz)<.6&&position.y<6.2?0.:10.;vN=vY>5.?normalize(position-vec3(0.,9.5,0.)):normalize(vec3(position.x,0.,position.z)+1e-4);vF=length(w-cam);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
  fragmentShader:`uniform vec3 fog,sun;varying float vF,vY;varying vec3 vN,vP;${NOISE}
  void main(){vec3 c;if(vY<6.){c=vec3(.12,.08,.05);}else{
