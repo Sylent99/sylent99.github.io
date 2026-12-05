@@ -1330,15 +1330,13 @@ void main(){
        lW=dot(g(vec2(-1.,0.)),vec3(.299,.587,.114)),lE=dot(g(vec2(1.,0.)),vec3(.299,.587,.114)),
        lM=dot(c,vec3(.299,.587,.114));
  float lMin=min(lM,min(min(lN,lS),min(lW,lE))),lMax=max(lM,max(max(lN,lS),max(lW,lE)));
- vec2 dir=vec2(-((lN+lS)-(lW+lE)),((lW+lE)-(lN+lS)));
- float rcp=1./(min(abs(dir.x),abs(dir.y))+.03125);
- dir=clamp(dir*rcp,-8.,8.)/res;
- vec3 a=0.25*(g(dir*vec2(1.,1.)*-.5)+g(dir*vec2(-1.,-1.)*-.5)+g(dir*vec2(1.,1.)*.5)+g(dir*vec2(-1.,-1.)*.5));
- vec3 b=c*.5+a*.25;
- float gr=dir.x*res.x,gb=dir.y*res.y;
- float lA=dot(a,vec3(.299,.587,.114)),lB=dot(b,vec3(.299,.587,.114)),lC=dot(c,vec3(.299,.587,.114));
- vec3 res3=(abs(lB-lA)<abs(lC-lB))?b:c;
- gl_FragColor=vec4(res3,1.);}`}));
+ /* the early-out FXAA lives on: smooth areas pass through untouched (no whole-frame smear) */
+ if(lMax-lMin<max(.052,lMax*.166)){gl_FragColor=vec4(c,1.);return;}
+ vec2 dir=normalize(vec2(lW-lE,lS-lN)+1e-5);   /* the gradient */
+ vec2 e=vec2(-dir.y,dir.x)/res;                 /* blend ALONG the edge, never across it */
+ vec3 a=.25*(g(e)+g(-e)+g(e*2.)+g(-e*2.));
+ vec3 b=c*.6+a*.4;
+ gl_FragColor=vec4(b,1.);}`}));
 const fxaaScene=new THREE.Scene();fxaaScene.add(fxaa);fxaa.frustumCulled=false;
 // the depth the passes read: metres along the view ray, and the world point behind a pixel
 const DEPTH_FN=`uniform sampler2D depthT;uniform float npc,fpc;
