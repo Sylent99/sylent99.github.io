@@ -1310,7 +1310,7 @@ const airU={tex:{value:null},depthT:{value:null},res:{value:new THREE.Vector2(16
  sunDir:{value:new THREE.Vector3()},sunCol:{value:new THREE.Vector3()},glow:{value:.6}};
 const air=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:airU,depthTest:false,depthWrite:false,
  vertexShader:VERT_PASS,
- fragmentShader:`uniform sampler2D tex;uniform vec2 res,windDir,windDrift;uniform vec3 eye,mistCol,hazeCol,sunDir,sunCol;
+ fragmentShader:`uniform sampler2D tex;uniform mat4 invVP;uniform vec2 res,windDir,windDrift;uniform vec3 eye,mistCol,hazeCol,sunDir,sunCol;
 uniform float t,mistD,mistK,mistMost,strokes,groundY,hazeA,hazeB,hazeStrokes,glow;varying vec2 v;${DEPTH_FN}
 const float SKY_REACH=3000.;
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);
