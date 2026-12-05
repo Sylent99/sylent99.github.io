@@ -1524,7 +1524,7 @@ function composite(dt,T,g){
     airU.glow.value=.6*(1-n)+.3*n;
     R.setRenderTarget(PA);R.render(airScene,postCam);src=PA.texture}
   // the datamosh, with its own history of what the far picture looked like
-  if(PASS.mosh){
+  if(false){ // datamosh disabled: smeared far blocks did not read well
     if(!PASSES.frame)PASSES.prevVP.copy(PASSES.vp);   // nothing has moved yet: no motion
     const hist=(PASSES.ptr?MOA:MOB),dst=(PASSES.ptr?MOB:MOA);
     moshU.tex.value=src;moshU.hist.value=hist.texture;moshU.depthT.value=WT.depthTexture;
