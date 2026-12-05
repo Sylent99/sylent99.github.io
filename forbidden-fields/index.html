@@ -1095,8 +1095,6 @@ function play(cue,o){if(!AC||muted)return;const t=cueTakes[cue];if(!t||!t.length
   voice(t[i],{vol:(o.vol==null?1:o.vol)*(cueVol[cue]==null?1:cueVol[cue]),
     speed:(o.speed||1)*wobble(k),pan:o.pan||0,room:o.room==null?.35:o.room})}
 /// The step underfoot: boards inside a house, the two-track path's dirt, else the field's grass.
-function stepSound(){const inside=HOUSE_COLL.floor(me.x,me.z,me.y)!==null,onPath=pathAt(me.x,me.z)[0]>.3;
-  play(inside?'step_wood':onPath?'step_dirt':'step_grass',{vol:.6+Math.random()*.3,room:inside?.5:.2})}
 function startAudio(){if(AC)return;AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=0;master.connect(AC.destination);
   master.gain.linearRampToValueAtTime(BUS.master,AC.currentTime+4);
   // the automatic gain, and a limiter behind it so a swell can't clip
