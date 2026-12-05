@@ -185,7 +185,7 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(22000,48,24),new THREE.ShaderM
   /* Ironclad's volumetric clouds (sky.wgsl): march the slab from wherever the eye is, lit by the sun or the moon */
   vec3 mn=normalize(vec3(-sun.x,max(-sun.y,.15),-sun.z));float cl=0.,tr=1.;
   if(abs(d.y)>1e-4){float ta=(1000.-cam.y)/d.y,tb=(3200.-cam.y)/d.y,t0=max(min(ta,tb),0.),t1=min(max(ta,tb),24000.);
-   if(t1>t0+1.){const int ST=24;float dt=(t1-t0)/float(ST);float j=fract(52.9829189*fract(dot(gl_FragCoord.xy+floor(fract(t*.37)*64.)*7.13,vec2(.06711056,.00583715))));
+   if(t1>t0+1.){const int ST=18;float dt=(t1-t0)/float(ST);float j=fract(52.9829189*fract(dot(gl_FragCoord.xy+floor(fract(t*.37)*64.)*7.13,vec2(.06711056,.00583715))));
     vec3 L=night>.5?mn:sun;vec3 lc=mix(vec3(1.08,.98,.84),vec3(1.1,.72,.45),smoothstep(.25,.02,sun.y))*(1.-night)+vec3(.5,.58,.78)*night*.22;
     vec3 amb=mix(vec3(.42,.5,.66),vec3(.26,.36,.62),.5)*mix(1.,.12,night);vec3 lt=vec3(0.);
     for(int i=0;i<ST;i++){float tt=t0+(float(i)+j)*dt;vec3 p=cam+d*tt;float dn=cdens(p,4,t);
