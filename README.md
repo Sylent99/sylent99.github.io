@@ -1,3 +1,7 @@
+# Sylent99 — website
+
+The site root (`index.html`) is the landing page; the game lives in `forbidden-fields/`.
+
 # Forbidden Fields
 
 A quiet first-person walk through a soft, furry world: wind, grass, trees, birds. It started as
