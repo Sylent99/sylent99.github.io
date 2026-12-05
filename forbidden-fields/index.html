@@ -179,7 +179,7 @@ float hash3(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y
 float noise3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(mix(hash3(i),hash3(i+vec3(1,0,0)),f.x),mix(hash3(i+vec3(0,1,0)),hash3(i+vec3(1,1,0)),f.x),f.y),
             mix(mix(hash3(i+vec3(0,0,1)),hash3(i+vec3(1,0,1)),f.x),mix(hash3(i+vec3(0,1,1)),hash3(i+vec3(1,1,1)),f.x),f.y),f.z);}
-float fbm3(vec3 p,int oc){float v=0.,a=.55;for(int i=0;i<8;i++){if(i>=oc)break;v+=a*noise3(p);p=p*2.07+vec3(1.7,9.2,3.1);a*=.5;}return v;}
+float fbm3(vec3 p,int oc){float v=0.,a=.55;for(int i=0;i<8;i++){if(i>=oc)break;v+=a*noise3(p);p=p*2.07+vec3(1.7,9.2,3.1);a*=.68;}return v;}
 /* Ironclad's cloud slab (sky.wgsl): 1000 to 3200 m, flat bottoms, rounded tops, drifting 6 m/s on the wind */
 float cdens(vec3 p,int oc,float tt){float hh=clamp((p.y-1000.)/2200.,0.,1.);float prof=smoothstep(0.,.12,hh)*(1.-smoothstep(cloudTop,1.,hh));
  vec3 wd=vec3(.82,0.,.57)*tt*6.;float n=fbm3((p+wd)*cloudScale,oc);return max(n-(1.-cloudCov)*.75-.18,0.)*prof*cloudDens;}
@@ -192,7 +192,7 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(22000,48,24),new THREE.ShaderM
   /* Ironclad's volumetric clouds (sky.wgsl): march the slab from wherever the eye is, lit by the sun or the moon */
   vec3 mn=normalize(vec3(-sun.x,max(-sun.y,.15),-sun.z));float cl=0.,tr=1.;
   if(abs(d.y)>1e-4){float ta=(1000.-cam.y)/d.y,tb=(3200.-cam.y)/d.y,t0=max(min(ta,tb),0.),t1=min(max(ta,tb),24000.);
-   if(t1>t0+1.){const int ST=18;float dt=(t1-t0)/float(ST);float j=fract(52.9829189*fract(dot(gl_FragCoord.xy+floor(fract(t*.37)*64.)*7.13,vec2(.06711056,.00583715))));
+   if(t1>t0+1.){const int ST=30;float dt=(t1-t0)/float(ST);float j=fract(52.9829189*fract(dot(gl_FragCoord.xy+floor(fract(t*.37)*64.)*7.13,vec2(.06711056,.00583715))));
     vec3 L=normalize(mix(sun,mn,night));vec3 lc=mix(mix(vec3(cloudBright,cloudBright*.97,cloudBright*.9),vec3(1.2,.88,.58),smoothstep(.25,.02,sun.y)),vec3(.34,.4,.54),smoothstep(.35,.95,night));
     vec3 amb=mix(vec3(.42,.5,.66),vec3(.26,.36,.62),.5)*mix(1.,.4,night);vec3 lt=vec3(0.);
     for(int i=0;i<ST;i++){float tt=t0+(float(i)+j)*dt;vec3 p=cam+d*tt;float dn=cdens(p,8,t);
