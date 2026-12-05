@@ -116,7 +116,7 @@ const scene=new THREE.Scene();const cam=new THREE.PerspectiveCamera(62,1,.1,2600
 const SUN=new THREE.Vector3(-.55,.16,-.82).normalize();
 let HOUR=17.5;const SUN_PHI0=Math.atan2(-.82,-.55);
 function setHour(h){HOUR=(h+24)%24;const el=Math.max(-.35,Math.sin((HOUR-6)/12*Math.PI)*.75),ce=Math.sqrt(1-el*el),phi=SUN_PHI0+(HOUR-17.5)*Math.PI/12;
- SUN.set(Math.cos(phi)*ce,el,Math.sin(phi)*ce);const n=Math.min(1,Math.max(0,(.06-el)/.22));if(typeof U!=='undefined'){U.night.value=n*n*(3-2*n);U.cloudCov.value=.46+(.8-.46)*U.night.value}}
+ SUN.set(Math.cos(phi)*ce,el,Math.sin(phi)*ce);const n=Math.min(1,Math.max(0,(.06-el)/.22));if(typeof U!=='undefined'){U.night.value=n*n*(3-2*n);U.cloudCov.value=.42+(.8-.42)*U.night.value}}
 addEventListener('keydown',e=>{if(e.code==='KeyT')setHour(HOUR+1)});
 const FOG=new THREE.Color(0xbccbe0),SKYTOP=new THREE.Color(0x0d2a96);
 const resize=()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',resize);resize();
@@ -156,7 +156,7 @@ const SHADOW_DEPTH=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPack
 const hmapT=new THREE.DataTexture(MAP.H,MC,MR,THREE.RedFormat,THREE.FloatType);hmapT.minFilter=hmapT.magFilter=THREE.NearestFilter;hmapT.needsUpdate=true;
 const covT=new THREE.DataTexture(MAP.C,MC,MR,THREE.RedFormat,THREE.UnsignedByteType);covT.minFilter=covT.magFilter=THREE.NearestFilter;covT.needsUpdate=true;
 const colT=new THREE.TextureLoader().load('map/manca_colour.jpg');colT.flipY=false;colT.anisotropy=8;
-const U={cloudCov:{value:.46},lodR:{value:new THREE.Vector4(60,76,60,76)},surfOn:{value:1},flash:{value:new THREE.Vector4()},flashDir:{value:new THREE.Vector3(0,0,-1)},night:{value:0},gain:{value:1},hxfA:{value:[0,1,2,3,4,5,6,7].map(k=>{const h=HOUSES[k];return h?new THREE.Vector4(h.x,h.z,Math.cos(h.rot),Math.sin(h.rot)):new THREE.Vector4(1e6,1e6,1,0)})},hboxA:{value:[0,1,2,3,4,5,6,7].map(k=>{const h=HOUSES[k];return h?new THREE.Vector4(h.lo[0]-.4,h.hi[0]+.4,h.lo[1]-.4,h.hi[1]+.4):new THREE.Vector4(1,0,1,0)})},hmap:{value:hmapT},covmap:{value:covT},cmap:{value:colT},hgrid:{value:new THREE.Vector4(AX,BZ,1/MS,0)},msize:{value:new THREE.Vector2(MC,MR)},gorigin:{value:new THREE.Vector2()},roughT:{value:roughT},litN:{value:litN},dirtT:{value:dirtT},dirtN:{value:dirtN},litT:{value:litT},leafyT:{value:leafyT},leafyN:{value:leafyN},barkT:{value:barkT},barkH:{value:barkH},pathT:{value:pathT},treesU:{value:[]},shadowMapA:{value:null},shadowMapB:{value:null},shadowMix:{value:0},sunMatA:{value:new THREE.Matrix4()},sunMatB:{value:new THREE.Matrix4()},gTex:{value:gTex},gTex2:{value:gTex2},t:{value:0},gust:{value:.6},wind:{value:WIND_DIR},sun:{value:SUN},fog:{value:FOG},cam:{value:new THREE.Vector3()},hStiff:{value:.53},hLen:{value:1.5},hSway:{value:.24},hDrag:{value:1.0},hBrown:{value:.04},hAmount:{value:1.6},hClump:{value:0},hShape:{value:.5},gustL:{value:.6}};
+const U={cloudCov:{value:.42},lodR:{value:new THREE.Vector4(60,76,60,76)},surfOn:{value:1},flash:{value:new THREE.Vector4()},flashDir:{value:new THREE.Vector3(0,0,-1)},night:{value:0},gain:{value:1},hxfA:{value:[0,1,2,3,4,5,6,7].map(k=>{const h=HOUSES[k];return h?new THREE.Vector4(h.x,h.z,Math.cos(h.rot),Math.sin(h.rot)):new THREE.Vector4(1e6,1e6,1,0)})},hboxA:{value:[0,1,2,3,4,5,6,7].map(k=>{const h=HOUSES[k];return h?new THREE.Vector4(h.lo[0]-.4,h.hi[0]+.4,h.lo[1]-.4,h.hi[1]+.4):new THREE.Vector4(1,0,1,0)})},hmap:{value:hmapT},covmap:{value:covT},cmap:{value:colT},hgrid:{value:new THREE.Vector4(AX,BZ,1/MS,0)},msize:{value:new THREE.Vector2(MC,MR)},gorigin:{value:new THREE.Vector2()},roughT:{value:roughT},litN:{value:litN},dirtT:{value:dirtT},dirtN:{value:dirtN},litT:{value:litT},leafyT:{value:leafyT},leafyN:{value:leafyN},barkT:{value:barkT},barkH:{value:barkH},pathT:{value:pathT},treesU:{value:[]},shadowMapA:{value:null},shadowMapB:{value:null},shadowMix:{value:0},sunMatA:{value:new THREE.Matrix4()},sunMatB:{value:new THREE.Matrix4()},gTex:{value:gTex},gTex2:{value:gTex2},t:{value:0},gust:{value:.6},wind:{value:WIND_DIR},sun:{value:SUN},fog:{value:FOG},cam:{value:new THREE.Vector3()},hStiff:{value:.53},hLen:{value:1.5},hSway:{value:.24},hDrag:{value:1.0},hBrown:{value:.04},hAmount:{value:1.6},hClump:{value:0},hShape:{value:.5},gustL:{value:.6}};
 
 const SHADOW=`uniform sampler2D shadowMapA,shadowMapB;uniform mat4 sunMatA,sunMatB;uniform float shadowMix;uniform vec4 flash;uniform vec3 flashDir;
 float flashL(vec3 p){vec3 L=p-flash.xyz;float d=max(length(L),.01);return flash.w*smoothstep(.86,.97,dot(L/d,flashDir))*9./(1.+d*d*.35);}
@@ -175,7 +175,7 @@ float noise3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
 float fbm3(vec3 p,int oc){float v=0.,a=.55;for(int i=0;i<4;i++){if(i>=oc)break;v+=a*noise3(p);p=p*2.07+vec3(1.7,9.2,3.1);a*=.5;}return v;}
 /* Ironclad's cloud slab (sky.wgsl): 1000 to 3200 m, flat bottoms, rounded tops, drifting 6 m/s on the wind */
 float cdens(vec3 p,int oc,float tt){float hh=clamp((p.y-1000.)/2200.,0.,1.);float prof=smoothstep(0.,.12,hh)*(1.-smoothstep(.55,1.,hh));
- vec3 wd=vec3(.82,0.,.57)*tt*6.;float n=fbm3((p+wd)*.0013,oc);return pow(max(n-(1.-cloudCov)*.62-.06,0.),1.3)*prof*4.2;}
+ vec3 wd=vec3(.82,0.,.57)*tt*6.;float n=fbm3((p+wd)*.0011,oc);return max(n-(1.-cloudCov)*.75-.18,0.)*prof*2.4;}
 /* the same clouds' shadow on the ground: the slab's thickness straight up toward the sun */
 float cshade(vec3 w,float tt,vec3 sun){float sy=max(sun.y,.12);vec3 p=w+sun/sy*(1700.-w.y);return smoothstep(.0,.22,cdens(p,2,tt)+cdens(p+sun/sy*500.,2,tt));}`;
 const sky=new THREE.Mesh(new THREE.SphereGeometry(22000,48,24),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{...U,top:{value:SKYTOP}},
@@ -185,14 +185,14 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(22000,48,24),new THREE.ShaderM
   /* Ironclad's volumetric clouds (sky.wgsl): march the slab from wherever the eye is, lit by the sun or the moon */
   vec3 mn=normalize(vec3(-sun.x,max(-sun.y,.15),-sun.z));float cl=0.,tr=1.;
   if(abs(d.y)>1e-4){float ta=(1000.-cam.y)/d.y,tb=(3200.-cam.y)/d.y,t0=max(min(ta,tb),0.),t1=min(max(ta,tb),24000.);
-   if(t1>t0+1.){const int ST=30;float dt=(t1-t0)/float(ST);float j=fract(52.9829189*fract(dot(gl_FragCoord.xy+floor(fract(t*.37)*64.)*7.13,vec2(.06711056,.00583715))));
-    vec3 L=normalize(mix(sun,mn,night));vec3 lc=mix(mix(vec3(1.35,1.3,1.22),vec3(1.42,.94,.72),smoothstep(.28,.02,sun.y)),vec3(.32,.38,.52),smoothstep(.35,.95,night));
-    vec3 amb=mix(vec3(.37,.38,.52),vec3(.3,.34,.5),.5)*mix(1.,.4,night);vec3 lt=vec3(0.);
-    for(int i=0;i<ST;i++){float tt=t0+(float(i)+j)*dt;vec3 p=cam+d*tt;float dn=cdens(p,6,t);
-     if(dn>.001){float sh=cdens(p+L*120.,2,t)+cdens(p+L*240.,2,t)+cdens(p+L*420.,2,t);float li=exp(-sh*1.1)*mix(1.,exp(-dn*1.2),.18);float a=1.-exp(-dn*dt*.016);
-      float fw=pow(max(dot(d,L),0.),6.);lt+=tr*a*(lc*li*1.05+amb*.5+lc*fw*.6*(li*.7+.3));tr*=1.-a;if(tr<.03)break;}}
-    float hz=exp(-t0/16000.);c=c*mix(1.,tr,hz)+lt*hz;cl=(1.-tr)*hz;}}
-  c=mix(c,c*vec3(1.22,.88,.7)+vec3(.06,.02,0.),smoothstep(.3,-.02,sun.y)*(1.-night)*.4);c*=mix(1.,.3,night);vec2 sq=d.xz/(d.y+.05)*300.;c+=vec3(.95,.96,1.)*step(.9986,h(floor(sq)))*night*smoothstep(0.,.25,d.y)*(1.-cl)*1.2;   /* stars */
+   if(t1>t0+1.){const int ST=24;float dt=(t1-t0)/float(ST);float j=fract(52.9829189*fract(dot(gl_FragCoord.xy+floor(fract(t*.37)*64.)*7.13,vec2(.06711056,.00583715))));
+    vec3 L=night>.5?mn:sun;vec3 lc=mix(vec3(1.08,.98,.84),vec3(1.1,.72,.45),smoothstep(.25,.02,sun.y))*(1.-night)+vec3(.5,.58,.78)*night*.22;
+    vec3 amb=mix(vec3(.42,.5,.66),vec3(.26,.36,.62),.5)*mix(1.,.12,night);vec3 lt=vec3(0.);
+    for(int i=0;i<ST;i++){float tt=t0+(float(i)+j)*dt;vec3 p=cam+d*tt;float dn=cdens(p,4,t);
+     if(dn>.001){float sh=cdens(p+L*120.,2,t)+cdens(p+L*240.,2,t);float li=exp(-sh*1.6);float a=1.-exp(-dn*dt*.012);
+      lt+=tr*a*(lc*li*.85+amb*.6);tr*=1.-a;if(tr<.03)break;}}
+    float hz=exp(-t0/9000.);c=c*mix(1.,tr,hz)+lt*hz;cl=(1.-tr)*hz;}}
+  c*=mix(1.,.3,night);vec2 sq=d.xz/(d.y+.05)*300.;c+=vec3(.95,.96,1.)*step(.9986,h(floor(sq)))*night*smoothstep(0.,.25,d.y)*(1.-cl)*1.2;   /* stars */
   c+=vec3(.9,.92,1.)*smoothstep(.9994,.9997,dot(d,mn))*night*1.3*(1.-cl);   /* the moon, opposite the sun */
   gl_FragColor=vec4(c,1.);}`}));sky.renderOrder=-1;scene.add(sky);
 
