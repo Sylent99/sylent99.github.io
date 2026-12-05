@@ -163,7 +163,11 @@ const SHADOW_DEPTH=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPack
 const hmapT=new THREE.DataTexture(MAP.H,MC,MR,THREE.RedFormat,THREE.FloatType);hmapT.minFilter=hmapT.magFilter=THREE.NearestFilter;hmapT.needsUpdate=true;
 const covT=new THREE.DataTexture(MAP.C,MC,MR,THREE.RedFormat,THREE.UnsignedByteType);covT.minFilter=covT.magFilter=THREE.NearestFilter;covT.needsUpdate=true;
 const colT=new THREE.TextureLoader().load('map/manca_colour.jpg');colT.flipY=false;colT.anisotropy=8;
-const U={cloudCov:{value:.35},cloudScale:{value:.0005},cloudDens:{value:4.2},cloudTop:{value:1.0},cloudBright:{value:1.5},cloudBase:{value:.25},lodR:{value:new THREE.Vector4(60,76,60,76)},surfOn:{value:1},flash:{value:new THREE.Vector4()},flashDir:{value:new THREE.Vector3(0,0,-1)},night:{value:0},gain:{value:1},hxfA:{value:[0,1,2,3,4,5,6,7].map(k=>{const h=HOUSES[k];return h?new THREE.Vector4(h.x,h.z,Math.cos(h.rot),Math.sin(h.rot)):new THREE.Vector4(1e6,1e6,1,0)})},hboxA:{value:[0,1,2,3,4,5,6,7].map(k=>{const h=HOUSES[k];return h?new THREE.Vector4(h.lo[0]-.4,h.hi[0]+.4,h.lo[1]-.4,h.hi[1]+.4):new THREE.Vector4(1,0,1,0)})},hmap:{value:hmapT},covmap:{value:covT},cmap:{value:colT},hgrid:{value:new THREE.Vector4(AX,BZ,1/MS,0)},msize:{value:new THREE.Vector2(MC,MR)},gorigin:{value:new THREE.Vector2()},roughT:{value:roughT},litN:{value:litN},dirtT:{value:dirtT},dirtN:{value:dirtN},litT:{value:litT},leafyT:{value:leafyT},leafyN:{value:leafyN},barkT:{value:barkT},barkH:{value:barkH},pathT:{value:pathT},treesU:{value:[]},shadowMapA:{value:null},shadowMapB:{value:null},shadowMix:{value:0},sunMatA:{value:new THREE.Matrix4()},sunMatB:{value:new THREE.Matrix4()},gTex:{value:gTex},gTex2:{value:gTex2},t:{value:0},gust:{value:.6},wind:{value:WIND_DIR},sun:{value:SUN},fog:{value:FOG},cam:{value:new THREE.Vector3()},hStiff:{value:.53},hLen:{value:1.5},hSway:{value:.24},hDrag:{value:1.0},hBrown:{value:.04},hAmount:{value:1.6},hClump:{value:0},hShape:{value:.5},gustL:{value:.6}};
+/* the cloud: a real one, voxelized in Blender from Cloud Creator Lite (64^3) */
+const _cvd=await (await fetch('map/cloud64.bin')).arrayBuffer().catch(()=>new ArrayBuffer(4));
+const _cv=new THREE.DataTexture3D(new Uint8Array(_cvd.length===262144?_cvd:new Uint8Array(64*64*64).fill(0)),64,64,64,THREE.RedFormat,THREE.UnsignedByteType);
+_cv.minFilter=_cv.magFilter=THREE.LinearFilter;_cv.unpackAlignment=1;_cv.needsUpdate=true;
+const U={cloudCov:{value:.35},cloudScale:{value:.0005},cloudDens:{value:4.2},cloudTop:{value:1.0},cloudBright:{value:1.5},cloudBase:{value:.25},cloudVol:{value:_cv},lodR:{value:new THREE.Vector4(60,76,60,76)},surfOn:{value:1},flash:{value:new THREE.Vector4()},flashDir:{value:new THREE.Vector3(0,0,-1)},night:{value:0},gain:{value:1},hxfA:{value:[0,1,2,3,4,5,6,7].map(k=>{const h=HOUSES[k];return h?new THREE.Vector4(h.x,h.z,Math.cos(h.rot),Math.sin(h.rot)):new THREE.Vector4(1e6,1e6,1,0)})},hboxA:{value:[0,1,2,3,4,5,6,7].map(k=>{const h=HOUSES[k];return h?new THREE.Vector4(h.lo[0]-.4,h.hi[0]+.4,h.lo[1]-.4,h.hi[1]+.4):new THREE.Vector4(1,0,1,0)})},hmap:{value:hmapT},covmap:{value:covT},cmap:{value:colT},hgrid:{value:new THREE.Vector4(AX,BZ,1/MS,0)},msize:{value:new THREE.Vector2(MC,MR)},gorigin:{value:new THREE.Vector2()},roughT:{value:roughT},litN:{value:litN},dirtT:{value:dirtT},dirtN:{value:dirtN},litT:{value:litT},leafyT:{value:leafyT},leafyN:{value:leafyN},barkT:{value:barkT},barkH:{value:barkH},pathT:{value:pathT},treesU:{value:[]},shadowMapA:{value:null},shadowMapB:{value:null},shadowMix:{value:0},sunMatA:{value:new THREE.Matrix4()},sunMatB:{value:new THREE.Matrix4()},gTex:{value:gTex},gTex2:{value:gTex2},t:{value:0},gust:{value:.6},wind:{value:WIND_DIR},sun:{value:SUN},fog:{value:FOG},cam:{value:new THREE.Vector3()},hStiff:{value:.53},hLen:{value:1.5},hSway:{value:.24},hDrag:{value:1.0},hBrown:{value:.04},hAmount:{value:1.6},hClump:{value:0},hShape:{value:.5},gustL:{value:.6}};
 
 const SHADOW=`uniform sampler2D shadowMapA,shadowMapB;uniform mat4 sunMatA,sunMatB;uniform float shadowMix;uniform vec4 flash;uniform vec3 flashDir;
 float flashL(vec3 p){vec3 L=p-flash.xyz;float d=max(length(L),.01);return flash.w*smoothstep(.86,.97,dot(L/d,flashDir))*9./(1.+d*d*.35);}
@@ -174,7 +178,7 @@ float sunLit(vec3 wp){return mix(sunLit1(wp,sunMatA,shadowMapA),sunLit1(wp,sunMa
 const NOISE=`float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n2(p);p*=2.03;a*=.5;}return v;}
-uniform float cloudCov,cloudScale,cloudDens,cloudTop,cloudBright,cloudBase;
+precision highp sampler3D;uniform float cloudCov,cloudScale,cloudDens,cloudTop,cloudBright,cloudBase;uniform sampler3D cloudVol;
 float hash3(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
 float noise3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(mix(hash3(i),hash3(i+vec3(1,0,0)),f.x),mix(hash3(i+vec3(0,1,0)),hash3(i+vec3(1,1,0)),f.x),f.y),
@@ -182,7 +186,12 @@ float noise3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
 float fbm3(vec3 p,int oc){float v=0.,a=.55;for(int i=0;i<8;i++){if(i>=oc)break;v+=a*noise3(p);p=p*2.07+vec3(1.7,9.2,3.1);a*=.5;}return v;}
 /* Ironclad's cloud slab (sky.wgsl): 1000 to 3200 m, flat bottoms, rounded tops, drifting 6 m/s on the wind */
 float cdens(vec3 p,int oc,float tt){float hh=clamp((p.y-1000.)/2200.,0.,1.);float prof=smoothstep(0.,.12,hh)*(1.-smoothstep(cloudTop,1.,hh));
- vec3 wd=vec3(.82,0.,.57)*tt*6.;float n=fbm3((p+wd)*cloudScale,oc);return max(n-(1.-cloudCov)*.75-.18,0.)*prof*cloudDens;}
+ vec3 wd=vec3(.82,0.,.57)*tt*6.;vec3 q=p+wd;
+ vec2 cell=floor(q.xz/2600.);float ang=hash3(vec3(cell,7.))*6.283;vec2 rc=vec2(cos(ang),sin(ang));
+ vec2 l=q.xz-(cell+.5)*2600.;vec2 rr=vec2(rc.x*l.x-rc.y*l.y,rc.y*l.x+rc.x*l.y)/2600.+.5;
+ float v=texture(cloudVol,vec3(rr.x,.06+hh*.88,rr.y)).r;                       /* the Blender cloud, tiled and rotated per 2.6 km */
+ float n=fbm3(q*cloudScale,oc);                                                  /* erosion detail on its surface */
+ return max(v*(.55+.9*n)-(1.-cloudCov)*.5-.08,0.)*prof*cloudDens*2.2;}
 /* the same clouds' shadow on the ground: the slab's thickness straight up toward the sun */
 float cshade(vec3 w,float tt,vec3 sun){float sy=max(sun.y,.12);vec3 p=w+sun/sy*(1700.-w.y);return smoothstep(.0,.22,cdens(p,2,tt)+cdens(p+sun/sy*500.,2,tt));}`;
 const sky=new THREE.Mesh(new THREE.SphereGeometry(22000,48,24),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{...U,top:{value:SKYTOP}},
