@@ -123,7 +123,7 @@ const scene=new THREE.Scene();const cam=new THREE.PerspectiveCamera(62,1,.1,2600
 const SUN=new THREE.Vector3(-.55,.16,-.82).normalize();
 let HOUR=17.5;const SUN_PHI0=Math.atan2(-.82,-.55);
 function setHour(h){HOUR=(h+24)%24;const el=Math.max(-.35,Math.sin((HOUR-6)/12*Math.PI)*.75),ce=Math.sqrt(1-el*el),phi=SUN_PHI0+(HOUR-17.5)*Math.PI/12;
- SUN.set(Math.cos(phi)*ce,el,Math.sin(phi)*ce);const n=Math.min(1,Math.max(0,(.06-el)/.22));if(typeof U!=='undefined'){U.night.value=n*n*(3-2*n);U.cloudCov.value=.35+(.8-.35)*U.night.value}}
+ SUN.set(Math.cos(phi)*ce,el,Math.sin(phi)*ce);const n=Math.min(1,Math.max(0,(.06-el)/.22));if(typeof U!=='undefined'){U.night.value=n*n*(3-2*n);U.cloudCov.value=.52+(.8-.52)*U.night.value}}
 addEventListener('keydown',e=>{if(e.code==='KeyT')setHour(HOUR+1)});
 const FOG=new THREE.Color(0xbccbe0),SKYTOP=new THREE.Color(0x0d2a96);
 const resize=()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',resize);resize();
@@ -175,7 +175,7 @@ const _src=new Uint8Array(_cvd),_rgba=new Uint8Array(2097152*4);   /* 3D uploads
  for(let i=0;i<_src.length;i++){const v=_src[i];_rgba[i*4]=v;_rgba[i*4+1]=v;_rgba[i*4+2]=v;_rgba[i*4+3]=255}
 const _cv=new THREE.DataTexture3D(_rgba,128,128,128,THREE.RGBAFormat,THREE.UnsignedByteType);
 _cv.minFilter=_cv.magFilter=THREE.LinearFilter;_cv.unpackAlignment=1;_cv.needsUpdate=true;
-const U={cloudCov:{value:.35},cloudScale:{value:.0005},cloudDens:{value:4.2},cloudTop:{value:1.0},cloudBright:{value:1.5},cloudBase:{value:.25},cloudVol:{value:_cv},lodR:{value:new THREE.Vector4(60,76,60,76)},surfOn:{value:1},flash:{value:new THREE.Vector4()},flashDir:{value:new THREE.Vector3(0,0,-1)},night:{value:0},gain:{value:1},hxfA:{value:[0,1,2,3,4,5,6,7].map(k=>{const h=HOUSES[k];return h?new THREE.Vector4(h.x,h.z,Math.cos(h.rot),Math.sin(h.rot)):new THREE.Vector4(1e6,1e6,1,0)})},hboxA:{value:[0,1,2,3,4,5,6,7].map(k=>{const h=HOUSES[k];return h?new THREE.Vector4(h.lo[0]-.4,h.hi[0]+.4,h.lo[1]-.4,h.hi[1]+.4):new THREE.Vector4(1,0,1,0)})},hmap:{value:hmapT},covmap:{value:covT},cmap:{value:colT},hgrid:{value:new THREE.Vector4(AX,BZ,1/MS,0)},msize:{value:new THREE.Vector2(MC,MR)},gorigin:{value:new THREE.Vector2()},roughT:{value:roughT},litN:{value:litN},dirtT:{value:dirtT},dirtN:{value:dirtN},litT:{value:litT},leafyT:{value:leafyT},leafyN:{value:leafyN},barkT:{value:barkT},barkH:{value:barkH},pathT:{value:pathT},treesU:{value:[]},shadowMapA:{value:null},shadowMapB:{value:null},shadowMix:{value:0},sunMatA:{value:new THREE.Matrix4()},sunMatB:{value:new THREE.Matrix4()},gTex:{value:gTex},gTex2:{value:gTex2},t:{value:0},gust:{value:.6},wind:{value:WIND_DIR},sun:{value:SUN},fog:{value:FOG},cam:{value:new THREE.Vector3()},hStiff:{value:.53},hLen:{value:1.5},hSway:{value:.24},hDrag:{value:1.0},hBrown:{value:.04},hAmount:{value:1.6},hClump:{value:0},hShape:{value:.5},gustL:{value:.6}};
+const U={cloudCov:{value:.52},cloudScale:{value:.0015},cloudDens:{value:4.5},cloudTop:{value:.56},cloudBright:{value:2.0},cloudBase:{value:.82},cloudVol:{value:_cv},lodR:{value:new THREE.Vector4(60,76,60,76)},surfOn:{value:1},flash:{value:new THREE.Vector4()},flashDir:{value:new THREE.Vector3(0,0,-1)},night:{value:0},gain:{value:1},hxfA:{value:[0,1,2,3,4,5,6,7].map(k=>{const h=HOUSES[k];return h?new THREE.Vector4(h.x,h.z,Math.cos(h.rot),Math.sin(h.rot)):new THREE.Vector4(1e6,1e6,1,0)})},hboxA:{value:[0,1,2,3,4,5,6,7].map(k=>{const h=HOUSES[k];return h?new THREE.Vector4(h.lo[0]-.4,h.hi[0]+.4,h.lo[1]-.4,h.hi[1]+.4):new THREE.Vector4(1,0,1,0)})},hmap:{value:hmapT},covmap:{value:covT},cmap:{value:colT},hgrid:{value:new THREE.Vector4(AX,BZ,1/MS,0)},msize:{value:new THREE.Vector2(MC,MR)},gorigin:{value:new THREE.Vector2()},roughT:{value:roughT},litN:{value:litN},dirtT:{value:dirtT},dirtN:{value:dirtN},litT:{value:litT},leafyT:{value:leafyT},leafyN:{value:leafyN},barkT:{value:barkT},barkH:{value:barkH},pathT:{value:pathT},treesU:{value:[]},shadowMapA:{value:null},shadowMapB:{value:null},shadowMix:{value:0},sunMatA:{value:new THREE.Matrix4()},sunMatB:{value:new THREE.Matrix4()},gTex:{value:gTex},gTex2:{value:gTex2},t:{value:0},gust:{value:.6},wind:{value:WIND_DIR},sun:{value:SUN},fog:{value:FOG},cam:{value:new THREE.Vector3()},hStiff:{value:.53},hLen:{value:1.5},hSway:{value:.24},hDrag:{value:1.0},hBrown:{value:.04},hAmount:{value:1.6},hClump:{value:0},hShape:{value:.5},gustL:{value:.6}};
 
 const SHADOW=`uniform sampler2D shadowMapA,shadowMapB;uniform mat4 sunMatA,sunMatB;uniform float shadowMix;uniform vec4 flash;uniform vec3 flashDir;
 float flashL(vec3 p){vec3 L=p-flash.xyz;float d=max(length(L),.01);return flash.w*smoothstep(.86,.97,dot(L/d,flashDir))*9./(1.+d*d*.35);}
@@ -199,7 +199,7 @@ float cdens(vec3 p,int oc,float tt){float hh=clamp((p.y-1000.)/2200.,0.,1.);floa
  vec2 l=q.xz-(cell+.5)*2600.;vec2 rr=vec2(rc.x*l.x-rc.y*l.y,rc.y*l.x+rc.x*l.y)/2600.+.5;
  float v=texture(cloudVol,vec3(rr.x,.06+hh*.88,rr.y)).r;                       /* the Blender cloud, tiled and rotated per 2.6 km */
  float n=fbm3(q*cloudScale*7.,oc);                                               /* cauliflower erosion on the skin */
- float ni=fbm3(q*cloudScale*26.+vec3(5.,9.,1.),oc);                             /* finer interior texture: visible depth */
+ float ni=fbm3(q*cloudScale*9.+vec3(5.,9.,1.),oc);                              /* interior texture the march can actually resolve */
  return max(v*(.6+.85*n)*(.55+.9*ni)-(1.-cloudCov)*.5-.08,0.)*prof*cloudDens*2.5;}
 /* the same clouds' shadow on the ground: the slab's thickness straight up toward the sun */
 float cshade(vec3 w,float tt,vec3 sun){float sy=max(sun.y,.12);vec3 p=w+sun/sy*(1700.-w.y);return smoothstep(.0,.22,cdens(p,2,tt)+cdens(p+sun/sy*500.,2,tt));}`;
@@ -1631,7 +1631,7 @@ const osd=document.getElementById('osd'),camb=document.getElementById('camb');
 function setLook(n){look=n%4;camOn=look<3;postU.mode.value=look===2?1:0;camb.textContent='Look: '+LOOKS[look]+' (C)';osd.classList.toggle('show',look===2&&started)}
 camb.onclick=()=>setLook(look+1);
 {const sp2=document.getElementById('sp');const INV={cloudScale:v=>.0024-v,cloudBase:v=>1-v}; /* these two: right = what the label says */
- const SLIDE={cloudScale:.0019,cloudBase:.75}; /* slider positions for the shipped defaults */
+ const SLIDE={cloudScale:.0015,cloudBase:.18}; /* slider positions for the shipped defaults */
  sp2.querySelectorAll('input').forEach(inp=>{const k=inp.dataset.s,u=U[k],lab=inp.nextElementSibling,inv=INV[k];
   inp.value=k in SLIDE?SLIDE[k]:u.value;lab.textContent=(+inp.value).toFixed(inp.step&&+inp.step<1?(+inp.step<.01?4:3):1);
    inp.addEventListener('input',()=>{u.value=inv?inv(+inp.value):+inp.value;lab.textContent=(+inp.value).toFixed(inp.step&&+inp.step<1?(+inp.step<.01?4:3):1)});inp.addEventListener('keydown',e=>e.stopPropagation())});
