@@ -178,18 +178,18 @@ float cdens(vec3 p,int oc,float tt){float hh=clamp((p.y-1000.)/2200.,0.,1.);floa
  vec3 wd=vec3(.82,0.,.57)*tt*6.;float n=fbm3((p+wd)*.0011,oc);return max(n-(1.-cloudCov)*.75-.18,0.)*prof*2.4;}
 /* the same clouds' shadow on the ground: the slab's thickness straight up toward the sun */
 float cshade(vec3 w,float tt,vec3 sun){float sy=max(sun.y,.12);vec3 p=w+sun/sy*(1700.-w.y);return smoothstep(.0,.22,cdens(p,2,tt)+cdens(p+sun/sy*500.,2,tt));}`;
-const sky=new THREE.Mesh(new THREE.SphereGeometry(800,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{...U,top:{value:SKYTOP}},
+const sky=new THREE.Mesh(new THREE.SphereGeometry(30000,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{...U,top:{value:SKYTOP}},
  vertexShader:`varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`uniform float t,night;uniform vec3 sun,fog,top,cam;uniform vec2 wind;varying vec3 d;${NOISE}
  void main(){float y=max(d.y,0.);vec3 c=mix(fog,mix(vec3(.36,.5,.96),top,smoothstep(.04,.5,y)),smoothstep(0.,.35,pow(y,.6)));float s=max(dot(d,sun),0.);c+=vec3(1.,.7,.4)*(pow(s,8.)*.35+pow(s,600.)*4.);
   /* Ironclad's volumetric clouds (sky.wgsl): march the slab from wherever the eye is, lit by the sun or the moon */
   vec3 mn=normalize(vec3(-sun.x,max(-sun.y,.15),-sun.z));float cl=0.,tr=1.;
   if(abs(d.y)>1e-4){float ta=(1000.-cam.y)/d.y,tb=(3200.-cam.y)/d.y,t0=max(min(ta,tb),0.),t1=min(max(ta,tb),24000.);
-   if(t1>t0+1.){const int ST=18;float dt=(t1-t0)/float(ST);float j=fract(52.9829189*fract(dot(gl_FragCoord.xy+floor(fract(t*.37)*64.)*7.13,vec2(.06711056,.00583715))));
+   if(t1>t0+1.){const int ST=30;float dt=(t1-t0)/float(ST);float j=fract(52.9829189*fract(dot(gl_FragCoord.xy+floor(fract(t*.37)*64.)*7.13,vec2(.06711056,.00583715))));
     vec3 L=night>.5?mn:sun;vec3 lc=mix(vec3(1.08,.98,.84),vec3(1.1,.72,.45),smoothstep(.25,.02,sun.y))*(1.-night)+vec3(.5,.58,.78)*night*.22;
     vec3 amb=mix(vec3(.42,.5,.66),vec3(.26,.36,.62),.5)*mix(1.,.12,night);vec3 lt=vec3(0.);
     for(int i=0;i<ST;i++){float tt=t0+(float(i)+j)*dt;vec3 p=cam+d*tt;float dn=cdens(p,4,t);
-     if(dn>.001){float sh=cdens(p+L*120.,2,t)+cdens(p+L*240.,2,t);float li=exp(-sh*1.6);float a=1.-exp(-dn*dt*.012);
+     if(dn>.001){float sh=cdens(p+L*120.,2,t)+cdens(p+L*240.,2,t)+cdens(p+L*420.,2,t);float li=exp(-sh*1.2)*mix(1.,exp(-dn*4.),.4);float a=1.-exp(-dn*dt*.012);
       lt+=tr*a*(lc*li*.85+amb*.6);tr*=1.-a;if(tr<.03)break;}}
     float hz=exp(-t0/9000.);c=c*mix(1.,tr,hz)+lt*hz;cl=(1.-tr)*hz;}}
   c*=mix(1.,.3,night);vec2 sq=d.xz/(d.y+.05)*300.;c+=vec3(.95,.96,1.)*step(.9986,h(floor(sq)))*night*smoothstep(0.,.25,d.y)*(1.-cl)*1.2;   /* stars */
@@ -917,7 +917,7 @@ flG.setAttribute('position',new THREE.BufferAttribute(flP,3));flG.setAttribute('
 /* ---------- distant tree line that sways ---------- */
 const treeMat=new THREE.ShaderMaterial({uniforms:U,vertexShader:`uniform float t,gust;uniform vec2 wind;uniform vec3 cam;attribute vec4 aT;varying float vF,vY;varying vec3 vN,vP;
  void main(){float r1=fract(sin(aT.x*12.9+aT.z*78.2)*43758.5),r2=fract(r1*91.7+.3),r3=fract(r1*37.1+.7);
-  vec3 p=position*aT.w*vec3(.7+.6*r1,.75+.55*r2,.7+.6*r3);float sway=(sin(t*.9+aT.x*.3)*.5+gust)*.04*p.y;p.xz+=wind*sway;vec3 w=p+aT.xyz;vP=position;
+  vec3 p=position*aT.w*vec3(.7+.6*r1,.75+.55*r2,.7+.6*r3);float sway=(sin(t*.9+aT.x*.3)*.5+gust)*.04*p.y;sway*=1./(1.+length(aT.xyz-cam.xz)*.004);p.xz+=wind*sway;vec3 w=p+aT.xyz;vP=position;
   vY=length(position.xz)<.6&&position.y<6.2?0.:10.;vN=vY>5.?normalize(position-vec3(0.,9.5,0.)):normalize(vec3(position.x,0.,position.z)+1e-4);vF=length(w-cam);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
  fragmentShader:`uniform vec3 fog,sun;varying float vF,vY;varying vec3 vN,vP;${NOISE}
  void main(){vec3 c;if(vY<6.){c=vec3(.12,.08,.05);}else{
@@ -1619,7 +1619,7 @@ let FPS_CAP=60,frameN=0;addEventListener('keydown',e=>{if(e.code==='KeyF'){FPS_C
     {const hf=HOUSE_COLL.floor(me.x,me.z,me.y),gr=hgt(me.x,me.z),tgt=Math.max(gr,hf===null?-1e9:hf);me.y=tgt>me.y?tgt:me.y+(tgt-me.y)*Math.min(1,dt*10)}
     const bob=(f||s)?Math.sin(T*7)*.025:0;if(f||s){stepT+=dt*(keys.ShiftLeft?2.2:1);if(stepT>.45){stepT=0;stepSound()}}cam.position.set(me.x,Math.max(me.y,-.3)+1.62+bob,me.z)}
   else{me.yaw+=dt*.02;cam.position.set(0,hgt(0,0)+1.62,0)}
-  cam.rotation.set(me.pitch,me.yaw,0);camcorder(dt,T,!!(keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD));U.cam.value.copy(cam.position);U.gorigin.value.set(Math.round(cam.position.x/4)*4,Math.round(cam.position.z/4)*4);SURF.material.uniforms.sorigin.value.set(Math.round(cam.position.x/3.2)*3.2,Math.round(cam.position.z/3.2)*3.2);if(frameN%30===0){shoreDistance(cam.position.x,cam.position.z);SURF.visible=SHORE_D<420;U.surfOn.value=SURF.visible?1:0}FAR_TERRAIN.update(cam.position.x,cam.position.z);streamTrees(cam.position.x,cam.position.z);treeLOD();furGround.material.uniforms.origin.value.set(Math.round(cam.position.x/.5)*.5,Math.round(cam.position.z/.5)*.5);
+  cam.rotation.set(me.pitch,me.yaw,0);camcorder(dt,T,!!(keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD));U.cam.value.copy(cam.position);sky.position.copy(cam.position);U.gorigin.value.set(Math.round(cam.position.x/4)*4,Math.round(cam.position.z/4)*4);SURF.material.uniforms.sorigin.value.set(Math.round(cam.position.x/3.2)*3.2,Math.round(cam.position.z/3.2)*3.2);if(frameN%30===0){shoreDistance(cam.position.x,cam.position.z);SURF.visible=SHORE_D<420;U.surfOn.value=SURF.visible?1:0}FAR_TERRAIN.update(cam.position.x,cam.position.z);streamTrees(cam.position.x,cam.position.z);treeLOD();furGround.material.uniforms.origin.value.set(Math.round(cam.position.x/.5)*.5,Math.round(cam.position.z/.5)*.5);
   const mp=motes.geometry.attributes.position;for(let i=0;i<mp.count;i++){let x=mp.getX(i)+WIND_DIR.x*dt*(.6+g*1.6),z=mp.getZ(i)+WIND_DIR.y*dt*(.6+g*1.6),y=mp.getY(i)+Math.sin(T*1.3+i)*dt*.2;
     if(x-me.x>30)x-=60;if(z-me.z>30)z-=60;if(x-me.x<-30)x+=60;if(z-me.z<-30)z+=60;mp.setXYZ(i,x,y,z)}mp.needsUpdate=true;
   petalsStep(dt,T,g);leavesStep(dt,T,g);updateAudio(T,g);
