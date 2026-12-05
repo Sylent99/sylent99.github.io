@@ -136,6 +136,7 @@ const pathAt=(x,z)=>{const i=Math.floor((x+100)/PMS),j=Math.floor((z+100)/PMS);i
 const pathT=new THREE.CanvasTexture(PM);pathT.flipY=false;
 const SHRT=new THREE.WebGLRenderTarget(2048,2048);SHRT.depthTexture=new THREE.DepthTexture(2048,2048);SHRT.depthTexture.type=THREE.UnsignedIntType;
 const sunCam=new THREE.OrthographicCamera(-30,30,30,-30,1,220);
+const SHADOW_DEPTH=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});
 const hmapT=new THREE.DataTexture(MAP.H,MC,MR,THREE.RedFormat,THREE.FloatType);hmapT.minFilter=hmapT.magFilter=THREE.NearestFilter;hmapT.needsUpdate=true;
 const covT=new THREE.DataTexture(MAP.C,MC,MR,THREE.RedFormat,THREE.UnsignedByteType);covT.minFilter=covT.magFilter=THREE.NearestFilter;covT.needsUpdate=true;
 const colT=new THREE.TextureLoader().load('map/manca_colour.jpg');colT.flipY=false;colT.anisotropy=8;
@@ -1574,7 +1575,7 @@ let FPS_CAP=60,frameN=0;addEventListener('keydown',e=>{if(e.code==='KeyF'){FPS_C
   if(frameN%3===1&&U.night.value<.98){const c=cam.position;sunCam.position.set(c.x+SUN.x*110,c.y+SUN.y*110,c.z+SUN.z*110);sunCam.lookAt(c.x,c.y-1,c.z);sunCam.updateMatrixWorld();
    U.sunMat.value.multiplyMatrices(sunCam.projectionMatrix,sunCam.matrixWorldInverse);sky.visible=motes.visible=petals.visible=flyLeaves.visible=ground.visible=furGround.visible=nearFur.visible=FAR_TERRAIN.grp.visible=window.__sea.visible=SURF.visible=false;
    const hid=[];for(const tr of POOL_B.concat(POOL_P))if(tr.visible&&tr.position.distanceToSquared(c)>2500){tr.visible=false;hid.push(tr)}   /* only nearby trees cast */
-   R.setRenderTarget(SHRT);R.clear();R.render(scene,sunCam);hid.forEach(tr=>tr.visible=true);sky.visible=motes.visible=petals.visible=flyLeaves.visible=ground.visible=furGround.visible=nearFur.visible=FAR_TERRAIN.grp.visible=window.__sea.visible=true;SURF.visible=SHORE_D<420;R.setRenderTarget(null)}
+   R.setRenderTarget(SHRT);scene.overrideMaterial=SHADOW_DEPTH;R.clear();R.render(scene,sunCam);scene.overrideMaterial=null;hid.forEach(tr=>tr.visible=true);sky.visible=motes.visible=petals.visible=flyLeaves.visible=ground.visible=furGround.visible=nearFur.visible=FAR_TERRAIN.grp.visible=window.__sea.visible=true;SURF.visible=SHORE_D<420;R.setRenderTarget(null)}
   const finalTex=composite(dt,T,g);
   if(look===0){filmU.t.value=T;filmU.frame.value=Math.floor(T*24);filmU.tex.value=finalTex;R.setRenderTarget(null);R.render(filmScene,postCam)}
   else if(look===1){blitU.tex.value=finalTex;R.setRenderTarget(RT);R.render(blitScene,postCam);
