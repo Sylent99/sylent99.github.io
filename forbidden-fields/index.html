@@ -286,7 +286,7 @@ const furGround=(()=>{const pg=new THREE.PlaneGeometry(72,72,96,96);pg.rotateX(-
    vW=p;vS=aS;vL=len;vDirt=dirt;vWave=wave;vF=length(p-cam);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
   fragmentShader:`uniform vec3 fog,sun,cam;uniform float t,hBrown,hAmount,hClump,hShape;uniform vec2 wind;varying vec3 vW;varying vec2 vFl,vRoot,vSeg;varying float vS,vL,vDirt,vF,vWave;${NOISE}${SHADOW}
   float kk(vec3 T,vec3 L,vec3 V,float p){vec3 H=normalize(L+V);float d=dot(T,H);return pow(sqrt(max(1.-d*d,0.)),p);}
-  void main(){if(vF>40.+h(gl_FragCoord.xy)*5.)discard;if(vS>0.){float st=vF<14.?1.:(vF<26.?2.:4.);if(mod(floor(vS*${(FUR_SHELLS-1).toFixed(1)}+.5),st)>.5)discard;}if(vS>0.&&length(vW.xz-cam.xz)<6.4+h(gl_FragCoord.xy*1.7)*1.4)discard;   /* near you: real strands instead */
+  void main(){if(vF>54.+h(gl_FragCoord.xy)*5.)discard;if(vS>0.){float st=vF<18.?1.:(vF<34.?2.:3.);if(mod(floor(vS*${(FUR_SHELLS-1).toFixed(1)}+.5),st)>.5)discard;}if(vS>0.&&length(vW.xz-cam.xz)<6.4+h(gl_FragCoord.xy*1.7)*1.4)discard;   /* near you: real strands instead */
    // locks: hairs converge toward the centre of their clump as they rise
    vec2 cq=vRoot*9.;vec2 ci=floor(cq),best=vec2(0.);float bd=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=ci+vec2(float(x),float(y));vec2 fp=o+vec2(h(o),h(o+17.));float dd=length(fp-cq);if(dd<bd){bd=dd;best=fp;}}
    float cs=pow(vS,exp2(-hShape*2.));vec2 bj=(vec2(h(best+floor(t*6.)),h(best+31.+floor(t*6.)))-.5);   // children gather toward the lock centre (clump, shape)
@@ -306,7 +306,7 @@ const furGround=(()=>{const pg=new THREE.PlaneGeometry(72,72,96,96);pg.rotateX(-
    vec3 T=normalize(vec3(vFl.x*1.5,1.,vFl.y*1.5));vec3 Vv=normalize(cam-vW);
    c+=vec3(.55,.92,.8)*kk(T,sun,Vv,70.)*.32*vS*lit+vec3(.7,.75,.3)*kk(T,sun,Vv,12.)*.08*vS*lit;               // sheen along the hairs
    vec3 V=normalize(cam-vW);c+=vec3(1.,.9,.6)*pow(max(-dot(V,sun),0.),3.)*vS*.25*lit;
-   c*=.95+.12*vWave*vS;c*=1.+flashL(vW);c=mix(c,fog,1.-exp(-vF*0.00105));gl_FragColor=vec4(c,1.);}`}));
+   c*=.95+.12*vWave*vS;c*=1.+flashL(vW);c=mix(c,vec3(.09,.15,.045),smoothstep(26.,52.,vF)*.9);c=mix(c,fog,1.-exp(-vF*0.00105));gl_FragColor=vec4(c,1.);}`}));
  m.frustumCulled=false;scene.add(m);return m})();
 
 
