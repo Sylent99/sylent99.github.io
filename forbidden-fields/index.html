@@ -1467,7 +1467,7 @@ const moshScene=new THREE.Scene();moshScene.add(mosh);mosh.frustumCulled=false;
 /* -- panini: straight verticals at a wide field of view, and the held camcorder's lens: colour
    fringing toward the corners and the lens's own cos^4 fall-off -- */
 const panU={tex:{value:null},tanX:{value:1},tanY:{value:.6},dHalf:{value:0},halfW:{value:1},
- fringe:{value:.004},falloff:{value:.22},lens:{value:1},cel:{value:.6}};
+ fringe:{value:.004},falloff:{value:.22},lens:{value:1},cel:{value:0}};
 const pan=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:panU,depthTest:false,depthWrite:false,
  vertexShader:VERT_PASS,
  fragmentShader:`uniform sampler2D tex;uniform float tanX,tanY,dHalf,halfW,fringe,falloff,lens,cel;varying vec2 v;
@@ -1501,7 +1501,7 @@ function halfWidth(tx,ty,d){const aspect=tx/ty,k=d+1,edge=Math.atan(tx),full=k*M
 // which passes are on, and their state across frames
 const PASS={air:true,mosh:true,panini:true};
 addEventListener('keydown',e=>{if(e.code==='KeyB')PASS.air=!PASS.air;
- if(e.code==='KeyM')PASS.mosh=!PASS.mosh;if(e.code==='KeyN')PASS.panini=!PASS.panini;if(e.code==='KeyK')panU.cel.value=panU.cel.value>0?0:.6;
+ if(e.code==='KeyM')PASS.mosh=!PASS.mosh;if(e.code==='KeyN')PASS.panini=!PASS.panini;if(e.code==='KeyK')panU.cel.value=panU.cel.value>0?0:.6;   // cel is now opt-in
  if(e.code==='KeyB'||e.code==='KeyM'||e.code==='KeyN')console.log('passes',JSON.stringify(PASS))});
 const PASSES={ptr:0,frame:0,turn:0,have:false,fwdV:new THREE.Vector3(),wd:new THREE.Vector2(),wx:0,wy:0,
  invVP:new THREE.Matrix4(),vp:new THREE.Matrix4(),prevVP:new THREE.Matrix4(),
