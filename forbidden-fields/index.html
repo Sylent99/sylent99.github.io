@@ -1250,6 +1250,29 @@ WT.depthTexture=new THREE.DepthTexture(16,16);WT.depthTexture.type=THREE.Unsigne
 // the picture in that pixel was, which is what lets a far block carry old sky but never old trees).
 const PA=new THREE.WebGLRenderTarget(16,16,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
 const PB=new THREE.WebGLRenderTarget(16,16,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
+const FC=new THREE.WebGLRenderTarget(16,16,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
+/* FXAA (the compact 3.11 console recipe): one pass, kills edge and detail shimmer */
+const fxaaU={tex:{value:null},res:{value:new THREE.Vector2(16,16)}};
+const fxaa=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:fxaaU,depthTest:false,depthWrite:false,
+ vertexShader:VERT_PASS,
+ fragmentShader:`uniform sampler2D tex;uniform vec2 res;varying vec2 v;
+vec3 g(vec2 o){return texture2D(tex,vec2(v.x+o.x/res.x,v.y+o.y/res.y)).rgb;}
+void main(){
+ vec3 c=g(vec2(0.,0.));
+ float lN=dot(g(vec2(0.,-1.)),vec3(.299,.587,.114)),lS=dot(g(vec2(0.,1.)),vec3(.299,.587,.114)),
+       lW=dot(g(vec2(-1.,0.)),vec3(.299,.587,.114)),lE=dot(g(vec2(1.,0.)),vec3(.299,.587,.114)),
+       lM=dot(c,vec3(.299,.587,.114));
+ float lMin=min(lM,min(min(lN,lS),min(lW,lE))),lMax=max(lM,max(max(lN,lS),max(lW,lE)));
+ vec2 dir=vec2(-((lN+lS)-(lW+lE)),((lW+lE)-(lN+lS)));
+ float rcp=1./(min(abs(dir.x),abs(dir.y))+.03125);
+ dir=clamp(dir*rcp,-8.,8.)/res;
+ vec3 a=0.25*(g(dir*vec2(1.,1.)*-.5)+g(dir*vec2(-1.,-1.)*-.5)+g(dir*vec2(1.,1.)*.5)+g(dir*vec2(-1.,-1.)*.5));
+ vec3 b=c*.5+a*.25;
+ float gr=dir.x*res.x,gb=dir.y*res.y;
+ float lA=dot(a,vec3(.299,.587,.114)),lB=dot(b,vec3(.299,.587,.114)),lC=dot(c,vec3(.299,.587,.114));
+ vec3 res3=(abs(lB-lA)<abs(lC-lB))?b:c;
+ gl_FragColor=vec4(res3,1.);}`}));
+const fxaaScene=new THREE.Scene();fxaaScene.add(fxaa);fxaa.frustumCulled=false;
 const MOA=new THREE.WebGLRenderTarget(16,16,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
 const MOB=new THREE.WebGLRenderTarget(16,16,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
 const filmU={tex:{value:WT.texture},res:{value:new THREE.Vector2(16,16)},t:{value:0},frame:{value:0},gain:U.gain,night:U.night};
@@ -1555,11 +1578,13 @@ function composite(dt,T,g){
     panU.halfW.value=halfWidth(tanX,tanY,d);panU.lens.value=1;
     R.setRenderTarget(PB);R.render(panScene,postCam);src=PB.texture}
   PASSES.prevVP.copy(PASSES.vp);PASSES.frame++;
-  return src}
+  fxaaU.tex.value=src;fxaaU.res.value.set(src.image.width,src.image.height);
+  R.setRenderTarget(FC);R.render(fxaaScene,postCam);
+  return FC.texture}
 
 function sizeRT(){const h=480,w=Math.round(h*innerWidth/innerHeight);RT.setSize(w,h);RT2.setSize(w,h);postU.res.value.set(w,h);
   const pr=Math.min(devicePixelRatio,1.5,600/innerHeight)*WORLD_SS,fw=Math.round(innerWidth*pr),fh=Math.round(innerHeight*pr);
-  WT.setSize(fw,fh);PA.setSize(fw,fh);PB.setSize(fw,fh);MOA.setSize(fw,fh);MOB.setSize(fw,fh);
+  WT.setSize(fw,fh);PA.setSize(fw,fh);PB.setSize(fw,fh);FC.setSize(fw,fh);MOA.setSize(fw,fh);MOB.setSize(fw,fh);
   filmU.res.value.set(fw,fh);airU.res.value.set(fw,fh);moshU.res.value.set(fw,fh)}sizeRT();addEventListener('resize',sizeRT);
 const osd=document.getElementById('osd'),camb=document.getElementById('camb');
 function setLook(n){look=n%4;camOn=look<3;postU.mode.value=look===2?1:0;camb.textContent='Look: '+LOOKS[look]+' (C)';osd.classList.toggle('show',look===2&&started)}
