@@ -135,7 +135,6 @@ const PMD=PM.getContext('2d').getImageData(0,0,1024,1024).data;
 const pathAt=(x,z)=>{const i=Math.floor((x+100)/PMS),j=Math.floor((z+100)/PMS);if(i<0||j<0||i>1023||j>1023)return[0,0];const k=(j*1024+i)*4;return[PMD[k]/255,PMD[k+1]/255]};
 const pathT=new THREE.CanvasTexture(PM);pathT.flipY=false;
 const sunCam=new THREE.OrthographicCamera(-30,30,30,-30,1,220);
-const SHADOW_DEPTH=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});
 /* baked sun shadows: 8 key hours across the day; the shader blends the two nearest keys.
    Re-baked only when the hour key or the player's 12 m cell changes, not every frame. */
 const BAKE_HOURS=[5,7,9,11,13,15,17,19], BAKE_RT=[];
