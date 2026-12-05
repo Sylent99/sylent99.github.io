@@ -1405,7 +1405,7 @@ void main(){
  float moshed=max(far,B.z);
  vec2 mv=motionAt(cu);
  vec2 shift=floor(mv*size*(1.+B.y*far)+vec2(.5))+floor(windStep*far+vec2(.5));
- // the redraw cycle: once per `period` frames, each block at its own phase
+ // the redraw cycle: once per period frames, each block at its own phase
  float period=mix(1.,C.x,moshed),phase=h2(cell,7.);
  float swept=(B.z<.5&&fract(B.w/period+phase)<1./period)?1.:0.;
  vec2 srcPx=px-shift;
