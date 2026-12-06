@@ -4,32 +4,63 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sylent99</title>
-<meta name="description" content="Sylent99 — quiet worlds and small games. Currently: Forbidden Fields, set in the world of Manca.">
+<meta name="description" content="Sylent99 — quiet worlds and small games, built on the Anarchy engine.">
 <meta property="og:title" content="Sylent99">
-<meta property="og:description" content="Quiet worlds and small games. Currently: Forbidden Fields.">
+<meta property="og:description" content="Quiet worlds and small games, built on the Anarchy engine.">
 <meta property="og:type" content="website">
 <link rel="icon" type="image/png" href="forbidden-fields/map/manca_cover.png">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&display=swap" rel="stylesheet">
 <style>
 html,body{margin:0;height:100%;background:#0d0f14;color:#f4efe6;font-family:Fraunces,serif}
-main{max-width:720px;margin:0 auto;padding:18vh 24px 0;text-align:center}
+main{max-width:720px;margin:0 auto;padding:14vh 24px 0;text-align:center}
 h1{font-weight:600;font-size:56px;margin:0 0 10px;letter-spacing:.5px}
-p.tag{opacity:.75;font-size:19px;margin:0 0 44px}
+p.tag{opacity:.75;font-size:19px;margin:0 0 36px}
+h2{font-weight:600;font-size:15px;letter-spacing:2px;text-transform:uppercase;opacity:.5;margin:40px 0 4px;text-align:left}
 a.card{display:block;text-decoration:none;color:inherit;border:1px solid #2a2f3a;border-radius:14px;padding:22px 26px;margin:14px 0;text-align:left;transition:border-color .2s,transform .2s}
 a.card:hover{border-color:#6a7386;transform:translateY(-2px)}
 a.card b{font-size:22px;font-weight:600}
 a.card span{display:block;opacity:.7;font-size:15px;margin-top:4px}
+a.card.soon{opacity:.55}
+a.card.soon:hover{transform:none;border-color:#2a2f3a}
+ul.chips{list-style:none;padding:0;margin:10px 0 0;display:flex;flex-wrap:wrap;gap:6px}
+ul.chips li{font-size:12.5px;border:1px solid #2a2f3a;border-radius:999px;padding:3px 10px;opacity:.65}
 footer{margin-top:60px;opacity:.45;font-size:13px}
 </style>
 </head>
 <body>
 <main>
   <h1>Sylent99</h1>
-  <p class="tag">I build quiet worlds. Currently: Manca.</p>
+  <p class="tag">I build quiet worlds. Everything here runs on Anarchy, my own engine.</p>
+
+  <h2>Engine</h2>
+  <a class="card" href="engine/">
+    <b>Anarchy</b>
+    <span>The engine under every demo: one codebase, many games.</span>
+    <ul class="chips">
+      <li>day / night cycle</li><li>sky &amp; clouds</li><li>terrain</li><li>sea</li>
+      <li>foliage &amp; grass</li><li>city &amp; houses</li><li>film / VHS looks</li>
+      <li>camcorder camera</li><li>sound &amp; music</li><li>HUD &amp; menus</li>
+    </ul>
+  </a>
+
+  <h2>Demos</h2>
   <a class="card" href="forbidden-fields/?v=29">
     <b>Forbidden Fields</b>
     <span>A first-person walk through wind, fur grass, trees and birds — play in the browser.</span>
   </a>
+  <a class="card soon" href="drive/">
+    <b>Anarchy: Drive</b>
+    <span>Take the Charger, the racer or the challenger out for a spin. In the garage — coming soon.</span>
+  </a>
+  <a class="card soon" href="skate/">
+    <b>Anarchy: Skate</b>
+    <span>On the board: balance, grinds, tricks and sessions. In the workshop — coming soon.</span>
+  </a>
+  <a class="card soon" href="architect/">
+    <b>Anarchy: Architect</b>
+    <span>Draw a floor plan, upload it, watch the house get built — rooms, doors, furniture, textures. In the drafting room — coming soon.</span>
+  </a>
+
   <footer>more soon</footer>
 </main>
 </body>
