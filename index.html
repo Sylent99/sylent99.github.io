@@ -9,59 +9,118 @@
 <meta property="og:description" content="Quiet worlds and small games, built on the Anarchy engine.">
 <meta property="og:type" content="website">
 <link rel="icon" type="image/png" href="forbidden-fields/map/manca_cover.png">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
-html,body{margin:0;height:100%;background:#0d0f14;color:#f4efe6;font-family:Fraunces,serif}
-main{max-width:720px;margin:0 auto;padding:14vh 24px 0;text-align:center}
-h1{font-weight:600;font-size:56px;margin:0 0 10px;letter-spacing:.5px}
-p.tag{opacity:.75;font-size:19px;margin:0 0 36px}
-h2{font-weight:600;font-size:15px;letter-spacing:2px;text-transform:uppercase;opacity:.5;margin:40px 0 4px;text-align:left}
-a.card{display:block;text-decoration:none;color:inherit;border:1px solid #2a2f3a;border-radius:14px;padding:22px 26px;margin:14px 0;text-align:left;transition:border-color .2s,transform .2s}
-a.card:hover{border-color:#6a7386;transform:translateY(-2px)}
-a.card b{font-size:22px;font-weight:600}
-a.card span{display:block;opacity:.7;font-size:15px;margin-top:4px}
-a.card.soon{opacity:.55}
-a.card.soon:hover{transform:none;border-color:#2a2f3a}
-ul.chips{list-style:none;padding:0;margin:10px 0 0;display:flex;flex-wrap:wrap;gap:6px}
-ul.chips li{font-size:12.5px;border:1px solid #2a2f3a;border-radius:999px;padding:3px 10px;opacity:.65}
-footer{margin-top:60px;opacity:.45;font-size:13px}
+@font-face{font-family:'Unitblock';src:url('fonts/Unitblock-JpJma.ttf') format('truetype');font-display:swap}
+@font-face{font-family:'Eskargot';src:url('fonts/Eskargot-8LA.ttf') format('truetype');font-display:swap}
+</style>
+<style>
+:root{--bg:#0a0a0b;--side:#141416;--ink:#f4f2ec;--dim:#8b8b90;--accent:#2ee6a8;--line:#26262a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;overflow:hidden}
+body{display:flex}
+/* sidebar — sizes to its content */
+aside{flex:none;background:var(--side);padding:24px 28px 24px 26px;display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:100vh}
+.logo{position:relative;font-family:'Unitblock',Inter,sans-serif;font-size:84px;line-height:.85;color:#d21f2c;letter-spacing:-.02em;margin-bottom:22px;user-select:none}
+.logo span{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;font-family:'Unitblock',Inter,sans-serif;font-size:20px;letter-spacing:.18em;color:#f4f2ec}
+.logo span i{font-style:normal}
+nav{display:flex;flex-direction:column;gap:10px}
+nav a{color:var(--ink);text-decoration:none;font-weight:700;font-size:14px;opacity:.9}
+nav a:hover{color:var(--accent)}
+/* module nodes, wired top to bottom */
+.mods{display:flex;flex-direction:column;margin-top:22px;position:relative;padding-left:14px}
+.mods::before{content:"";position:absolute;left:3px;top:8px;bottom:8px;width:1px;background:#333338}
+.mods span{position:relative;font-size:12px;color:var(--dim);background:var(--side);border:1px solid #333338;border-radius:7px;padding:5px 10px;margin:3px 0;width:max-content}
+.mods span::before{content:"";position:absolute;left:-14px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--side)}
+.mods span.off{color:#4a4a50;border-color:#26262a}
+.mods span.off::before{background:#3a3a40}
+aside footer{margin-top:auto;color:var(--dim);font-size:11.5px;line-height:1.55}
+/* main — fits one viewport */
+main{flex:1;min-width:0;height:100vh;padding:5vh 6vw 3vh;position:relative;display:flex;flex-direction:column;overflow:hidden}
+.giant{position:absolute;top:2vh;left:4vw;font-family:'Eskargot',Inter,sans-serif;font-size:17vw;line-height:.8;letter-spacing:.01em;color:transparent;-webkit-text-stroke:1.5px #232327;user-select:none;pointer-events:none;white-space:nowrap}
+h1{font-weight:400;font-size:clamp(28px,6.2vh,52px);line-height:1.05;letter-spacing:-.02em;margin:0 0 1.2vh;position:relative}
+h1 b{font-weight:800}
+p.tag{color:var(--dim);font-size:clamp(13px,1.9vh,16px);margin:0 0 3vh;position:relative}
+/* cards with thumbnails */
+section{position:relative;max-width:760px;min-height:0}
+h2{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--dim);margin:2.2vh 0 1vh}
+a.card{display:flex;align-items:center;gap:16px;text-decoration:none;color:inherit;border-top:1px solid var(--line);padding:1.4vh 4px;transition:padding .2s}
+a.card:hover{padding-left:14px}
+.thumb{width:clamp(44px,7.5vh,60px);height:clamp(44px,7.5vh,60px);flex:none;border-radius:10px;border:1px solid var(--line);background:#17171a;display:grid;place-items:center;overflow:hidden;font-family:'Eskargot',serif;font-size:clamp(20px,3.4vh,28px);color:#4a4a50}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+a.card .txt{min-width:0}
+a.card b{font-size:clamp(18px,3vh,27px);font-weight:800;letter-spacing:-.01em}
+a.card.soon b{color:var(--dim)}
+a.card .txt>span{display:block;color:var(--dim);font-size:clamp(11px,1.7vh,13.5px);margin-top:3px}
+a.card .go{color:var(--accent);font-weight:700;font-size:11px;letter-spacing:.14em;text-transform:uppercase;display:inline;margin-left:10px}
+footer.end{margin-top:auto;padding-top:2vh;color:var(--dim);font-size:12px}
+@media (max-width:820px){
+  html,body{overflow:auto}
+  body{display:block}
+  aside{min-height:0;flex-direction:row;align-items:center;border-right:0;border-bottom:1px solid var(--line);padding:12px 18px}
+  .logo{font-size:34px;margin:0 16px 0 0}
+  .logo span{font-size:9px;letter-spacing:.12em}
+  nav{flex-direction:row;gap:16px}
+  .mods,aside footer{display:none}
+  main{height:auto;padding:7vh 6vw 50px}
+  .giant{font-size:34vw;top:1vh}
+}
 </style>
 </head>
 <body>
+<aside>
+  <div class="logo">99<span><i>SY</i><i>NT</i></span></div>
+  <nav>
+    <a href="engine/">Modules</a>
+    <a href="#demos">Demos</a>
+    <a href="https://github.com/SYLENT99/sylent99.github.io">Source</a>
+  </nav>
+  <div class="mods">
+    <span class="on">sky &amp; time</span><span class="on">terrain</span><span class="on">sea</span>
+    <span class="on">foliage</span><span class="on">city &amp; houses</span><span class="on">look</span>
+    <span class="on">camera</span><span class="on">audio</span><span class="on">ui</span><span class="off">physics</span>
+  </div>
+  <footer>Sylent99<br>quiet worlds,<br>loud engine.</footer>
+</aside>
 <main>
-  <h1>Sylent99</h1>
-  <p class="tag">I build quiet worlds. Everything here runs on Anarchy, my own engine.</p>
+  <div class="giant">ANARCHY</div>
+  <h1>Quiet worlds,<br><b>loud engine.</b></h1>
+  <p class="tag">Everything here runs on Anarchy — one engine, many games. Pick a demo, or look under the hood.</p>
 
-  <h2>Engine</h2>
-  <a class="card" href="engine/">
-    <b>Anarchy</b>
-    <span>The engine under every demo: one codebase, many games.</span>
-    <ul class="chips">
-      <li>day / night cycle</li><li>sky &amp; clouds</li><li>terrain</li><li>sea</li>
-      <li>foliage &amp; grass</li><li>city &amp; houses</li><li>film / VHS looks</li>
-      <li>camcorder camera</li><li>sound &amp; music</li><li>HUD &amp; menus</li>
-    </ul>
-  </a>
+  <section>
+    <h2>Engine</h2>
+    <a class="card" href="engine/">
+      <div class="thumb">A</div>
+      <div class="txt"><b>Anarchy</b>
+      <span>Day/night · sky · terrain · sea · foliage · city &amp; houses · film/VHS · camcorder · sound · UI — one codebase, wired as plugins.</span></div>
+    </a>
+  </section>
 
-  <h2>Demos</h2>
-  <a class="card" href="forbidden-fields/?v=29">
-    <b>Forbidden Fields</b>
-    <span>A first-person walk through wind, fur grass, trees and birds — play in the browser.</span>
-  </a>
-  <a class="card soon" href="drive/">
-    <b>Anarchy: Drive</b>
-    <span>Take the Charger, the racer or the challenger out for a spin. In the garage — coming soon.</span>
-  </a>
-  <a class="card soon" href="skate/">
-    <b>Anarchy: Skate</b>
-    <span>On the board: balance, grinds, tricks and sessions. In the workshop — coming soon.</span>
-  </a>
-  <a class="card soon" href="architect/">
-    <b>Anarchy: Architect</b>
-    <span>Draw a floor plan, upload it, watch the house get built — rooms, doors, furniture, textures. In the drafting room — coming soon.</span>
-  </a>
+  <section id="demos">
+    <h2>Demos</h2>
+    <a class="card" href="forbidden-fields/?v=29">
+      <div class="thumb"><img src="forbidden-fields/map/manca_cover.png" alt="Forbidden Fields cover"></div>
+      <div class="txt"><b>Forbidden Fields</b><span class="go">play →</span>
+      <span>A first-person walk through wind, fur grass, trees and birds — in the browser, now.</span></div>
+    </a>
+    <a class="card soon" href="drive/">
+      <div class="thumb">D</div>
+      <div class="txt"><b>Anarchy: Drive</b>
+      <span>The Charger, the racer, the challenger — in the garage.</span></div>
+    </a>
+    <a class="card soon" href="skate/">
+      <div class="thumb">S</div>
+      <div class="txt"><b>Anarchy: Skate</b>
+      <span>Balance, grinds, tricks, sessions — in the workshop.</span></div>
+    </a>
+    <a class="card soon" href="architect/">
+      <div class="thumb">B</div>
+      <div class="txt"><b>Anarchy: Architect</b>
+      <span>Draw a floor plan, upload it, watch the house get built — in the drafting room.</span></div>
+    </a>
+  </section>
 
-  <footer>more soon</footer>
+  <footer class="end">more soon</footer>
 </main>
 </body>
 </html>
