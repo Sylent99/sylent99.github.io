@@ -24,10 +24,8 @@ body{display:flex}
 /* sidebar — sizes to its content */
 aside{flex:none;background:var(--side);padding:24px 28px 24px 26px;display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:100vh}
 aside{position:relative}
-.logo{position:relative;background:#000;border:0;outline:0;box-shadow:none;width:var(--box);height:var(--boxh);margin:0 0 22px;user-select:none;overflow:hidden}
-.logo svg{position:absolute;left:0;bottom:0;width:var(--num);height:var(--num);overflow:visible}
-.logo text{fill:#d21f2c;font-family:'RoleModel','Unitblock',sans-serif;font-size:80px}
-.logo-word{position:absolute;left:2px;top:18%;transform:translateY(-50%);font-family:'Unitblock',Inter,sans-serif;font-size:var(--word);letter-spacing:.18em;color:#f4f2ec;white-space:nowrap;pointer-events:none}
+.logo{position:relative;font-family:'RoleModel','Unitblock',sans-serif;font-size:var(--num);line-height:.75;color:#d21f2c;background:#000;border:0;outline:0;box-shadow:none;width:var(--box);height:var(--boxh);margin:0 0 22px;user-select:none;overflow:hidden}
+.logo-word{position:absolute;left:26px;top:calc(24px + var(--box)*.22);transform:translateY(-50%);font-family:'Unitblock',Inter,sans-serif;font-size:var(--word);letter-spacing:.18em;color:#f4f2ec;white-space:nowrap;-webkit-text-stroke:1.2px #000;paint-order:stroke fill;text-shadow:0 1px 0 #000}
 .controls{display:flex;flex-direction:column;gap:8px;margin:0 0 22px;font-size:11px;color:var(--dim)}
 .controls label{display:flex;justify-content:space-between;gap:8px}
 .controls input{width:100%;accent-color:#d21f2c}
@@ -66,8 +64,8 @@ footer.end{margin-top:auto;padding-top:2vh;color:var(--dim);font-size:12px}
   html,body{overflow:auto}
   body{display:block}
   aside{min-height:0;flex-direction:row;align-items:center;border-right:0;border-bottom:1px solid var(--line);padding:12px 18px}
-  .logo{font-size:34px;width:60px;height:60px;margin:0 16px 0 0}
-  .logo-word{font-size:9px;letter-spacing:.12em}
+  .logo{font-size:34px;margin:0 0 0 0}
+  .logo-word{position:static;transform:none;font-size:9px;letter-spacing:.12em;margin:0 16px;align-self:center}
   nav{flex-direction:row;gap:16px}
   .mods,aside footer{display:none}
   main{height:auto;padding:7vh 6vw 50px}
@@ -77,7 +75,8 @@ footer.end{margin-top:auto;padding-top:2vh;color:var(--dim);font-size:12px}
 </head>
 <body>
 <aside>
-  <div class="logo"><svg id="logo-num" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet"><text x="50" y="52" text-anchor="middle" dominant-baseline="central" textLength="94" lengthAdjust="spacingAndGlyphs">99</text></svg><span class="logo-word">SYLENT</span></div>
+  <div class="logo"><svg id="logo-num" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" style="width:var(--num);height:var(--num)"><text x="50" y="52" text-anchor="middle" dominant-baseline="central" textLength="94" lengthAdjust="spacingAndGlyphs" style="fill:#d21f2c;font-family:'RoleModel',sans-serif;font-size:80px">99</text></svg></div>
+  <span class="logo-word">SYLENT</span>
   <div class="controls">
     <label>box <span id="v-box">80</span><input type="range" id="r-box" min="80" max="320" value="80"></label>
     <label>height <span id="v-boxh">182</span><input type="range" id="r-boxh" min="60" max="320" value="182"></label>
@@ -137,18 +136,13 @@ footer.end{margin-top:auto;padding-top:2vh;color:var(--dim);font-size:12px}
   <footer class="end">more soon</footer>
 </main>
 <script>
-for (const [id, css] of [['r-box','--box'],['r-boxh','--boxh'],['r-word','--word']]) {
+for (const [id, css] of [['r-box','--box'],['r-boxh','--boxh'],['r-num','--num'],['r-word','--word']]) {
   const r = document.getElementById(id), v = document.getElementById('v-' + id.slice(2));
   r.addEventListener('input', () => {
     document.documentElement.style.setProperty(css, r.value + 'px');
     v.textContent = r.value;
   });
 }
-const rn = document.getElementById('r-num'), vn = document.getElementById('v-num');
-rn.addEventListener('input', () => {
-  document.documentElement.style.setProperty('--num', rn.value + 'px');
-  vn.textContent = rn.value;
-});
 </script>
 </body>
 </html>
