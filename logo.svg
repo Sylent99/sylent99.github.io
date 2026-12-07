@@ -3,7 +3,7 @@
 <ns0:defs><ns0:clipPath id="box"><ns0:rect x="14.22" y="22.75" width="229.78" height="190.94" /></ns0:clipPath>
 <ns0:clipPath id="tag"><ns0:rect x="14.22" y="55.87" width="229.78" height="55.29" /></ns0:clipPath><ns0:linearGradient id="fadeUp" x1="0" y1="0" x2="0" y2="1"><ns0:stop offset="0" stop-color="#000" /><ns0:stop offset="0.85" stop-color="#000" /><ns0:stop offset="1" stop-color="#f7f5f0" /></ns0:linearGradient>
 
-<ns0:linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><ns0:stop offset="0" stop-color="#f7f5f0" /><ns0:stop offset="0.15" stop-color="#000" /><ns0:stop offset="1" stop-color="#000" /></ns0:linearGradient><ns0:linearGradient id="nineGrad" gradientUnits="userSpaceOnUse" x1="0" y1="22.75" x2="0" y2="213.69"><ns0:stop offset="0" stop-color="#ffffff" /><ns0:stop offset="0.3" stop-color="#d21f2c" /><ns0:stop offset="1" stop-color="#7a0000" /></ns0:linearGradient></ns0:defs>
+<ns0:linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><ns0:stop offset="0" stop-color="#f7f5f0" /><ns0:stop offset="0.15" stop-color="#000" /><ns0:stop offset="1" stop-color="#000" /></ns0:linearGradient><ns0:linearGradient id="nineGrad" gradientUnits="userSpaceOnUse" x1="0" y1="22.75" x2="0" y2="213.69"><ns0:stop offset="0" stop-color="#ffffff" /><ns0:stop offset="0.12" stop-color="#ffffff" /><ns0:stop offset="0.18" stop-color="#d21f2c" /><ns0:stop offset="0.45" stop-color="#d21f2c" /><ns0:stop offset="0.52" stop-color="#ffffff" /><ns0:stop offset="0.62" stop-color="#d21f2c" /><ns0:stop offset="1" stop-color="#7a0000" /></ns0:linearGradient></ns0:defs>
 
 
 
