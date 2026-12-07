@@ -25,7 +25,7 @@ body{display:flex}
 aside{flex:none;background:var(--side);padding:24px 28px 24px 26px;display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:100vh}
 aside{position:relative}
 .logo{position:relative;background:#000;border:0;outline:0;box-shadow:none;width:var(--box);height:var(--boxh);margin:0 0 22px;user-select:none;overflow:hidden}
-.logo svg{height:100%;width:auto;display:block}
+.logo svg{position:absolute;left:0;bottom:0;width:var(--num);height:var(--num);overflow:visible}
 .logo text{fill:#d21f2c;font-family:'RoleModel','Unitblock',sans-serif;font-size:80px}
 .logo-word{position:absolute;left:2px;top:18%;transform:translateY(-50%);font-family:'Unitblock',Inter,sans-serif;font-size:var(--word);letter-spacing:.18em;color:#f4f2ec;white-space:nowrap;pointer-events:none}
 .controls{display:flex;flex-direction:column;gap:8px;margin:0 0 22px;font-size:11px;color:var(--dim)}
@@ -144,9 +144,9 @@ for (const [id, css] of [['r-box','--box'],['r-boxh','--boxh'],['r-word','--word
     v.textContent = r.value;
   });
 }
-const rn = document.getElementById('r-num'), vn = document.getElementById('v-num'), svg = document.getElementById('logo-num');
+const rn = document.getElementById('r-num'), vn = document.getElementById('v-num');
 rn.addEventListener('input', () => {
-  svg.style.transform = 'scale(' + (rn.value / 84) + ')';
+  document.documentElement.style.setProperty('--num', rn.value + 'px');
   vn.textContent = rn.value;
 });
 </script>
