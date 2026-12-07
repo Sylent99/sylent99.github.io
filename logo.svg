@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="14.22 22.75 229.78 190.94" width="1024" height="851" role="img" aria-label="Sylent99" xmlns:c2pa="http://c2pa.org/manifest">
 <defs><clipPath id="box"><rect x="14.22" y="22.75" width="229.78" height="190.94"/></clipPath>
-<clipPath id="tag"><rect x="14.22" y="55.87" width="229.78" height="55.29"/></clipPath><linearGradient id="fadeUp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset="0.65" stop-color="#000"/><stop offset="1" stop-color="#f7f5f0"/></linearGradient>
+<clipPath id="tag"><rect x="14.22" y="55.87" width="229.78" height="55.29"/></clipPath><linearGradient id="fadeUp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset="0.85" stop-color="#000"/><stop offset="1" stop-color="#f7f5f0"/></linearGradient>
 
-<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7f5f0"/><stop offset="0.35" stop-color="#000"/><stop offset="1" stop-color="#000"/></linearGradient></defs>
+<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7f5f0"/><stop offset="0.15" stop-color="#000"/><stop offset="1" stop-color="#000"/></linearGradient></defs>
 
 <rect x="19.42" y="28.85" width="219.38" height="82.31" fill="#000"/><rect x="19.42" y="28.85" width="219.38" height="27.02" fill="url(#fadeUp)"/>
 
