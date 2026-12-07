@@ -16,7 +16,7 @@
 @font-face{font-family:'RoleModel';src:url('fonts/RoleModelPersonalUseRegular-8MooA.otf') format('opentype');font-display:swap}
 </style>
 <style>
-:root{--bg:#0a0a0b;--side:#141416;--ink:#f4f2ec;--dim:#8b8b90;--accent:#2ee6a8;--line:#26262a;--box:200px;--num:235px;--word:30px}
+:root{--bg:#0a0a0b;--side:#141416;--ink:#f4f2ec;--dim:#8b8b90;--accent:#2ee6a8;--line:#26262a;--box:143px;--boxh:143px;--num:154px;--word:31px}
 *{box-sizing:border-box}
 ::selection{background:#d21f2c;color:#fff}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;overflow:hidden}
@@ -24,7 +24,7 @@ body{display:flex}
 /* sidebar — sizes to its content */
 aside{flex:none;background:var(--side);padding:24px 28px 24px 26px;display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:100vh}
 aside{position:relative}
-.logo{position:relative;font-family:'RoleModel','Unitblock',sans-serif;font-size:var(--num);line-height:.72;color:#d21f2c;background:#000;border:0;outline:0;box-shadow:none;width:var(--box);aspect-ratio:1/1;height:auto;margin:0 0 22px;user-select:none;overflow:hidden}
+.logo{position:relative;font-family:'RoleModel','Unitblock',sans-serif;font-size:var(--num);line-height:.75;color:#d21f2c;background:#000;border:0;outline:0;box-shadow:none;width:var(--box);height:var(--boxh);margin:0 0 22px;user-select:none;overflow:hidden}
 .logo-word{position:absolute;left:26px;top:calc(24px + var(--box)*.22);transform:translateY(-50%);font-family:'Unitblock',Inter,sans-serif;font-size:var(--word);letter-spacing:.18em;color:#f4f2ec;white-space:nowrap;-webkit-text-stroke:1.2px #000;paint-order:stroke fill;text-shadow:0 1px 0 #000}
 .controls{display:flex;flex-direction:column;gap:8px;margin:0 0 22px;font-size:11px;color:var(--dim)}
 .controls label{display:flex;justify-content:space-between;gap:8px}
@@ -78,9 +78,10 @@ footer.end{margin-top:auto;padding-top:2vh;color:var(--dim);font-size:12px}
   <div class="logo">99</div>
   <span class="logo-word">SYLENT</span>
   <div class="controls">
-    <label>box <span id="v-box">200</span><input type="range" id="r-box" min="120" max="320" value="200"></label>
-    <label>99 <span id="v-num">235</span><input type="range" id="r-num" min="80" max="320" value="235"></label>
-    <label>sylent <span id="v-word">30</span><input type="range" id="r-word" min="14" max="48" value="30"></label>
+    <label>box <span id="v-box">143</span><input type="range" id="r-box" min="80" max="320" value="143"></label>
+    <label>height <span id="v-boxh">143</span><input type="range" id="r-boxh" min="60" max="320" value="143"></label>
+    <label>99 <span id="v-num">154</span><input type="range" id="r-num" min="80" max="320" value="154"></label>
+    <label>sylent <span id="v-word">31</span><input type="range" id="r-word" min="14" max="48" value="31"></label>
   </div>
   <nav>
     <a href="engine/">Modules</a>
@@ -135,7 +136,7 @@ footer.end{margin-top:auto;padding-top:2vh;color:var(--dim);font-size:12px}
   <footer class="end">more soon</footer>
 </main>
 <script>
-for (const [id, css] of [['r-box','--box'],['r-num','--num'],['r-word','--word']]) {
+for (const [id, css] of [['r-box','--box'],['r-boxh','--boxh'],['r-num','--num'],['r-word','--word']]) {
   const r = document.getElementById(id), v = document.getElementById('v-' + id.slice(2));
   r.addEventListener('input', () => {
     document.documentElement.style.setProperty(css, r.value + 'px');
