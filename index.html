@@ -3,167 +3,99 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Anarchy: Demos — Sylent99</title>
-<meta name="description" content="Sylent99 — quiet worlds and small games, built on the Anarchy engine.">
-<meta property="og:title" content="Sylent99">
-<meta property="og:description" content="Quiet worlds and small games, built on the Anarchy engine.">
+<title>Sylent Interactive — Manca</title>
+<meta name="description" content="Manca, a game in development by Sylent99 at Sylent Interactive. Play the Forbidden Fields demo.">
+<meta property="og:title" content="Sylent Interactive — Manca">
+<meta property="og:description" content="Manca, a game in development. Play the Forbidden Fields demo.">
 <meta property="og:type" content="website">
-<link rel="icon" type="image/png" href="forbidden-fields/map/manca_cover.png">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="logo-phone.svg">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
-@font-face{font-family:'Unitblock';src:url('fonts/Unitblock-JpJma.ttf') format('truetype');font-display:swap}
 @font-face{font-family:'Eskargot';src:url('fonts/Eskargot-8LA.ttf') format('truetype');font-display:swap}
-@font-face{font-family:'Mainlux';src:url('fonts/MainluxLight-DOAJx.otf') format('opentype');font-display:swap}
-@font-face{font-family:'RoleModel';src:url('fonts/RoleModelPersonalUseRegular-8MooA.otf') format('opentype');font-display:swap}
-</style>
-<style>
-:root{--bg:#000;--side:#000;--ink:#f4f2ec;--dim:#8b8b90;--accent:#2ee6a8;--line:#26262a;--box:80px;--boxh:182px;--num:84px;--word:17px}
+:root{--ink:#f4f2ec;--dim:#a8a8b0;--soft:#c9c9cf;--line:#3a3a40;--red:#c4161f;--glow:#ff4a56;--mint:#2ee6a8;--mono:'Space Mono',ui-monospace,monospace;--disp:'Eskargot',Inter,sans-serif}
 *{box-sizing:border-box}
+html{background:#000}
+body{margin:0;background:#000;color:var(--ink);font-family:Inter,system-ui,sans-serif;min-height:100vh}
+a{color:inherit;text-decoration:none}
 ::selection{background:#d21f2c;color:#fff}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;overflow:hidden}
-body{display:flex}
-/* film grain + vignette over everything */
-body::after{content:"";position:fixed;inset:0;z-index:60;pointer-events:none;opacity:.055;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
-body::before{content:"";position:fixed;inset:0;z-index:59;pointer-events:none;background:radial-gradient(120% 90% at 50% 40%,transparent 55%,rgba(0,0,0,.5))}
-/* sidebar — sizes to its content */
-aside{flex:none;width:248px;background:var(--side);padding:24px 18px 24px 16px;display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:100vh;position:relative}
-/* logo bleeds to the panel edges — negative margins cancel the aside padding */
-a.logo{display:block;text-decoration:none;position:relative}
-.logo{width:calc(100% + 34px);margin:-24px 0 2px -16px;user-select:none}
-/* page nav — breadcrumb telling you where you are */
-.crumb span{margin-right:-.08em}
-.crumb{margin:0;display:flex;align-items:center;justify-content:center;font-family:'Eskargot',Inter,sans-serif;width:100%;font-size:24px;font-weight:400;letter-spacing:.04em;text-transform:none;color:#ff4a56;white-space:nowrap;text-shadow:0 0 6px rgba(210,31,44,.9),0 0 18px rgba(210,31,44,.55)}
-.crumb .st{flex:none;color:#d4af37;font-size:11px;line-height:1;font-style:normal}
-.crumb .tri{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;width:20px;row-gap:2px;flex:none}
-.mid{margin:0;flex:1;display:flex;flex-direction:column}
-.black{display:none}
-.desc{margin:10px 0 0;padding:12px 10px;background-color:#000;background-image:repeating-linear-gradient(180deg,transparent 0 26px,rgba(244,242,236,.14) 26px 27px);background-position:0 13px;border:1px solid var(--line);font-family:'Eskargot',Inter,sans-serif;font-size:clamp(14px,1.6vw,17px);line-height:27px;color:var(--ink)}
-.btn{display:block;width:max-content;margin:18px auto 0;padding:8px 16px;border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;transition:border-color .2s,color .2s,background .2s}
-.btn:hover{border-color:var(--accent);color:var(--accent);background:rgba(46,230,168,.06)}
-
-.center{flex:1;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:10px}
-aside section{margin:0;flex:none;display:flex;flex-direction:column}
-aside a.card{flex:none;padding:8px 2px;gap:10px}
-aside .thumb{width:40px;height:40px;font-size:18px;margin-left:auto}
-aside .idx{display:none}
-aside a.card .txt{order:-1}
-aside footer{margin-top:0;text-align:right;color:var(--dim);font-size:11.5px;line-height:1.55}
-aside footer a{color:var(--accent);text-decoration:none}
-aside footer a:hover{text-decoration:underline}
-.giant{position:absolute;top:50%;transform:translateY(-50%);left:0;width:100%;height:auto;user-select:none;pointer-events:none;display:block}
-.giant text{font-family:'Eskargot',Inter,sans-serif;font-size:200px;letter-spacing:.01em;fill:#33333a}
-.giant tspan{pointer-events:visiblePainted;transition:all .25s;transform-box:fill-box;transform-origin:center}
-.giant tspan:nth-child(1){--pc:#ffb3c1}
-.giant tspan:nth-child(1):hover{fill:#ffb3c1}
-.giant tspan:nth-child(2){--pc:#ffd6a5}
-.giant tspan:nth-child(2):hover{fill:#ffd6a5}
-.giant tspan:nth-child(3){--pc:#fdffb6}
-.giant tspan:nth-child(3):hover{fill:#fdffb6}
-.giant tspan:nth-child(4){--pc:#caffbf}
-.giant tspan:nth-child(4):hover{fill:#caffbf}
-.giant tspan:nth-child(5){--pc:#9bf6ff}
-.giant tspan:nth-child(5):hover{fill:#9bf6ff}
-.giant tspan:nth-child(5):hover{transform:translateY(-8px)}
-.giant tspan:nth-child(6){--pc:#a0c4ff}
-.giant tspan:nth-child(6):hover{fill:#a0c4ff}
-.giant tspan:nth-child(6):hover{transform:skewX(-14deg)}
-.giant tspan:nth-child(7){--pc:#bdb2ff}
-.giant tspan:nth-child(7):hover{fill:#bdb2ff}
-.giant tspan:nth-child(7):hover{transform:scale(1.18)}
-.giant tspan:nth-child(8){--pc:#ffc6ff}
-.giant tspan:nth-child(8):hover{fill:#ffc6ff}
-.giant tspan:nth-child(9){--pc:#d0f4de}
-.giant tspan:nth-child(9):hover{fill:#d0f4de}
-.giant tspan:nth-child(9):hover{transform:rotate(10deg)}
-.giant tspan:nth-child(10){--pc:#fff1a8}
-.giant tspan:nth-child(10):hover{fill:#fff1a8}
-.giant tspan:nth-child(10):hover{transform:translateY(8px)}
-.giant tspan:nth-child(11){--pc:#f4d1ff}
-.giant tspan:nth-child(11):hover{fill:#f4d1ff}
-.giant tspan:nth-child(11):hover{transform:skewX(12deg) scale(1.1)}
-.giant text.blood tspan{fill:#8a0303 !important;transition:fill .4s}
-.giant text.painted tspan{fill:var(--paint) !important}
-main{flex:1;min-width:0;height:100vh;padding:5vh 0 0;position:relative;display:flex;flex-direction:column;overflow:hidden}
-h1{font-family:'Eskargot',Inter,sans-serif;font-weight:400;font-size:clamp(34px,7.5vh,64px);line-height:.95;letter-spacing:0;margin:0 0 1.2vh;position:relative}
-h1 b{color:var(--accent)}
-p.tag{color:var(--dim);font-size:clamp(13px,1.9vh,16px);margin:0 0 3vh;position:relative}
-/* cards with thumbnails */
-/* demos sit exactly under the backdrop word, aligned to main's 5vh top padding: svg height = width * 220/1200 */
-section{position:relative;min-height:0;flex:1;display:flex;flex-direction:column;margin-top:calc((100vw - 248px)*0.1833 - 10vh)}
-a.card{flex:1;display:flex;align-items:center;gap:16px;text-decoration:none;color:inherit;border-top:1px solid var(--line);padding:1.6vh 10px;position:relative;transition:background .25s}
-a.card:last-of-type{border-bottom:1px solid var(--line)}
-a.card::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(46,230,168,.08),transparent 55%);opacity:0;transition:opacity .25s}
-a.card:hover{background:rgba(46,230,168,.03)}
-a.card:hover::before{opacity:1}
-a.card .idx{font-family:'Unitblock',sans-serif;font-size:11px;color:var(--dim);flex:none;width:3ch;transition:color .2s}
-a.card:hover .idx{color:var(--accent)}
-.thumb{width:clamp(44px,7.5vh,60px);height:clamp(44px,7.5vh,60px);flex:none;border-radius:0;border:1px solid #3a3a40;background:#0d0d0f;display:grid;place-items:center;overflow:hidden;font-family:'Eskargot',serif;font-size:clamp(20px,3.4vh,28px);color:#4a4a50;transition:transform .25s,border-color .25s}
-a.card:hover .thumb{transform:scale(1.06) rotate(-2deg);border-color:var(--accent)}
-.thumb img{width:100%;height:100%;object-fit:cover;display:block}
-a.card .txt{min-width:0}
-a.card b{font-family:'Eskargot',Inter,sans-serif;font-size:clamp(17px,2.4vh,22px);font-weight:400;letter-spacing:.01em;color:#8b8b90;transition:color .25s,text-shadow .25s}
-a.card.soon b{color:#8b8b90}
-a.card:hover b{color:#ff4a56;text-shadow:0 0 6px rgba(210,31,44,.9),0 0 18px rgba(210,31,44,.55)}
-a.card .txt>span{display:block;color:var(--dim);font-size:clamp(11px,1.7vh,13.5px);margin-top:3px}
-a.card .go{text-decoration:none;color:var(--accent);font-weight:700;font-size:11px;letter-spacing:.14em;text-transform:uppercase;display:inline-block;margin-left:10px;transition:transform .2s}
-a.card:hover .go{transform:translateX(5px)}
-a.card .sub{display:block;font-family:'Unitblock',sans-serif;font-size:12px;letter-spacing:.34em;color:var(--accent);margin-top:4px}
-
+/* film grain, scanlines, vignette over everything */
+.fx{position:fixed;inset:0;pointer-events:none;z-index:50}
+.fx svg{position:absolute;inset:0;width:100%;height:100%;opacity:.14}
+.fx i{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.26) 0 1px,transparent 1px 3px),radial-gradient(120% 90% at 50% 40%,transparent 55%,rgba(0,0,0,.6))}
+.wrap{max-width:1280px;margin:0 auto;padding:0 40px}
+header{display:flex;align-items:center;justify-content:space-between;height:150px;border-bottom:2px solid var(--ink)}
+header img{display:block;height:120px;width:auto}
+nav{display:flex;gap:32px;align-items:center;font:700 13px var(--mono);letter-spacing:.14em;text-transform:uppercase}
+nav .play{background:var(--red);color:#fff;border:2px solid var(--ink);padding:10px 20px}
+.stage{display:grid;grid-template-columns:1fr 1.15fr;grid-template-areas:"text pic" "word word";margin-top:40px}
+.text{grid-area:text;border:2px solid var(--ink);border-right-width:1px;padding:40px;display:flex;flex-direction:column;justify-content:center}
+.pic{grid-area:pic;border:2px solid var(--ink);border-left-width:1px;position:relative;overflow:hidden;min-height:460px;background:#07102a}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;animation:drift 26s ease-in-out infinite alternate}
+@keyframes drift{from{transform:scale(1.03) translate(0,0)}to{transform:scale(1.13) translate(-1.5%,-1%)}}
+.tag{position:absolute;left:16px;bottom:16px;background:#000;border:2px solid var(--ink);padding:6px 10px;font:400 12px var(--mono);letter-spacing:.14em;text-transform:uppercase}
+.eyebrow{margin:0 0 14px;font:700 12px var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--mint)}
+h1{margin:0 0 18px;font:400 132px/.95 var(--disp);color:var(--glow);text-shadow:0 0 8px rgba(210,31,44,.9),0 0 26px rgba(210,31,44,.5)}
+.lede{margin:0 0 28px;font-size:17px;line-height:1.6;color:var(--soft);max-width:460px}
+.btns{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.btn{font:700 14px var(--mono);letter-spacing:.14em;text-transform:uppercase;padding:16px 28px;display:inline-block}
+.btn.main{background:var(--ink);color:#000;box-shadow:6px 6px 0 var(--red);transition:transform .12s,box-shadow .12s}
+.btn.main:hover{transform:translate(3px,3px);box-shadow:3px 3px 0 var(--red)}
+.btn.alt{border:2px solid var(--ink);padding:14px 22px}
+.btn.alt:hover{border-color:var(--mint);color:var(--mint)}
+.word{grid-area:word;margin:28px 0 20px}
+.word svg{width:100%;height:auto;display:block}
+.word text{font-family:var(--disp);font-size:200px;fill:#33333a}
+.word tspan{transition:fill .25s;transform-box:fill-box;transform-origin:center}
+.word tspan:nth-child(1):hover{fill:#ffb3c1}.word tspan:nth-child(2):hover{fill:#ffd6a5}.word tspan:nth-child(3):hover{fill:#fdffb6}
+.word tspan:nth-child(4):hover{fill:#caffbf}.word tspan:nth-child(5):hover{fill:#9bf6ff}.word tspan:nth-child(6):hover{fill:#a0c4ff}
+.word tspan:nth-child(7):hover{fill:#bdb2ff}.word tspan:nth-child(8):hover{fill:#ffc6ff}.word tspan:nth-child(9):hover{fill:#d0f4de}
+.word tspan:nth-child(10):hover{fill:#fff1a8}.word tspan:nth-child(11):hover{fill:#f4d1ff}
+.contact{border-top:2px solid var(--ink);padding:56px 0;display:flex;justify-content:space-between;align-items:center;gap:40px}
+.contact h2{margin:0 0 10px;font:400 44px var(--disp)}
+.contact p{margin:0;font:400 14px var(--mono);color:var(--soft)}
+footer{border-top:2px solid var(--ink);padding:28px 0 44px;display:flex;justify-content:space-between;gap:16px;font:400 12px var(--mono);color:var(--dim)}
+footer a{color:var(--mint)}footer a:hover{text-decoration:underline}
+a:focus-visible,button:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
 @media (max-width:820px){
-  html,body{overflow:auto}
-  body{display:block}
-  aside{min-height:0;flex-direction:row;align-items:center;border-right:0;border-bottom:1px solid var(--line);padding:12px 18px}
-  .crumb{margin:2px 0 0;text-align:left;letter-spacing:.18em}
-  .logo{font-size:34px;margin:0 0 0 0}
-  .logo{width:64px}
-  aside footer{display:none}
-  main{height:auto;padding:7vh 0 50px}
-  section{margin-top:calc(100vw*0.1833 - 14vh);flex:none}
-  .giant{top:0}
-  a.card{flex:none}
-
+ .wrap{padding:0 20px}
+ header{height:104px}header img{height:80px}
+ nav a:not(.play){display:none}
+ .stage{grid-template-columns:1fr;grid-template-areas:"text" "word" "pic";margin-top:20px}
+ .text{border-right-width:2px;padding:20px}
+ .pic{border-left-width:2px;min-height:0;aspect-ratio:16/9}
+ h1{font-size:88px}.lede{font-size:15px;margin-bottom:20px}
+ .btn.main{display:block;width:100%;text-align:center}.btn.alt{display:none}
+ .word{margin:14px 0}
+ .contact{flex-direction:column;align-items:flex-start;gap:20px;padding:32px 0}.contact h2{font-size:30px}
+ footer{flex-direction:column}
 }
+@media (prefers-reduced-motion:reduce){.pic img{animation:none}}
 </style>
 </head>
 <body>
-<aside>
-    <a class="logo" href="https://github.com/SYLENT99" target="_blank" rel="noopener"><img src="logo.svg?v=2f660c7" alt="SYLENT" style="width:100%;height:auto;display:block"></a>
-  <div class="mid">
-  <div class="black"></div>
-  <div class="center">
-  <section id="demos">
-    <a class="card" href="forbidden-fields/?v=29">
-      <span class="idx">01</span>
-      <div class="thumb"><img src="forbidden-fields/map/manca_thumb.png" alt="Forbidden Fields"></div>
-      <div class="txt"><b>Forbidden Fields</b><span class="go">play →</span></div>
-    </a>
-    <a class="card soon" href="https://github.com/SYLENT99/sylent99.github.io">
-      <span class="idx">04</span>
-      <div class="thumb">S</div>
-      <div class="txt"><b>Sylent99 | 2026</b><span class="go">Source: Github</span></div>
-    </a>
-  </section>
-  </div>
-  </div>
-</aside>
-<main>
-  <iframe id="gameframe" title="game" style="display:none;position:absolute;inset:0;width:100%;height:100%;border:0;z-index:10;background:#000"></iframe>
-  <svg class="giant" viewBox="0 40 1200 220" aria-hidden="true"><text x="0" y="215" textLength="1200" lengthAdjust="spacingAndGlyphs"><tspan>S</tspan><tspan>E</tspan><tspan>R</tspan><tspan>E</tspan><tspan>N</tspan><tspan>D</tspan><tspan>I</tspan><tspan>P</tspan><tspan>I</tspan><tspan>T</tspan><tspan>Y</tspan></text></svg>
+<div class="fx" aria-hidden="true"><svg><filter id="g"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2"/></filter><rect width="100%" height="100%" filter="url(#g)"/></svg><i></i></div>
+<div class="wrap">
+<header>
+ <a href="./" aria-label="Sylent Interactive, home"><picture><source media="(max-width:820px)" srcset="logo-phone.svg"><img src="logo.svg" alt="Sylent Interactive"></picture></a>
+ <nav><a href="#about">About</a><a href="#contact">Contact</a><a class="play" href="forbidden-fields/">Play</a></nav>
+</header>
+
+<main class="stage">
+ <div class="text">
+  <p class="eyebrow">Work in progress</p>
+  <h1>Manca</h1>
+  <p class="lede">Made on my own engine, Anarchy: sky, terrain, trees, grass, houses, film looks, sound.</p>
+  <div class="btns"><a class="btn main" href="forbidden-fields/">Play the demo &rarr;</a></div>
+ </div>
+ <div class="pic"><img src="media/manca-hero.jpg" alt="Screenshot of Forbidden Fields"><span class="tag">Screenshot</span></div>
+ <div class="word"><svg viewBox="0 42 1200 186" role="img" aria-label="Serendipity"><text x="0" y="215" textLength="1200" lengthAdjust="spacingAndGlyphs"><tspan>S</tspan><tspan>E</tspan><tspan>R</tspan><tspan>E</tspan><tspan>N</tspan><tspan>D</tspan><tspan>I</tspan><tspan>P</tspan><tspan>I</tspan><tspan>T</tspan><tspan>Y</tspan></text></svg></div>
 </main>
-<script>
-const frame=document.getElementById('gameframe');
-const giant=document.querySelector('.giant');
-document.querySelectorAll('a.card').forEach(a=>{
-  a.addEventListener('click',e=>{
-    const href=a.getAttribute('href');
-    if(href&&href.includes('forbidden-fields')){
-      e.preventDefault();
-      frame.src=href;
-      frame.style.display='block';
-      if(giant)giant.style.display='none';
-    }
-  });
-});
-</script>
+
+<section class="contact" id="contact">
+ <div><h2>Get in touch</h2><p>[Who you are looking for]</p></div>
+ <a class="btn main" href="#">[Contact link] &rarr;</a>
+</section>
+<footer id="about"><span>Sylent Interactive. By Sylent99.</span><a href="https://github.com/SYLENT99/sylent99.github.io">Source: GitHub</a></footer>
+</div>
 </body>
 </html>
