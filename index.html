@@ -41,7 +41,7 @@ a.logo{display:block;text-decoration:none;position:relative}
 .btn{display:block;width:max-content;margin:18px auto 0;padding:8px 16px;border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;transition:border-color .2s,color .2s,background .2s}
 .btn:hover{border-color:var(--accent);color:var(--accent);background:rgba(46,230,168,.06)}
 
-.center{flex:1;display:flex;flex-direction:column;justify-content:center}
+.center{flex:1;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:10px}
 aside section{margin:0;flex:none;display:flex;flex-direction:column}
 aside a.card{flex:none;padding:8px 2px;gap:10px}
 aside .thumb{width:40px;height:40px;font-size:18px;margin-left:auto}
@@ -50,7 +50,7 @@ aside a.card .txt{order:-1}
 aside footer{margin-top:0;text-align:right;color:var(--dim);font-size:11.5px;line-height:1.55}
 aside footer a{color:var(--accent);text-decoration:none}
 aside footer a:hover{text-decoration:underline}
-.giant{position:absolute;top:0;left:0;width:100%;height:auto;user-select:none;pointer-events:none;display:block}
+.giant{position:absolute;top:50%;transform:translateY(-50%);left:0;width:100%;height:auto;user-select:none;pointer-events:none;display:block}
 .giant text{font-family:'Eskargot',Inter,sans-serif;font-size:200px;letter-spacing:.01em;fill:#33333a}
 .giant tspan{pointer-events:visiblePainted;transition:all .25s;transform-box:fill-box;transform-origin:center}
 .giant tspan:nth-child(1){--pc:#ffb3c1}
@@ -136,16 +136,6 @@ a.card .sub{display:block;font-family:'Unitblock',sans-serif;font-size:12px;lett
       <span class="idx">01</span>
       <div class="thumb"><img src="forbidden-fields/map/manca_thumb.png" alt="Forbidden Fields"></div>
       <div class="txt"><b>Forbidden Fields</b><span class="go">play →</span></div>
-    </a>
-    <a class="card soon" href="drive/">
-      <span class="idx">02</span>
-      <div class="thumb">B</div>
-      <div class="txt"><b>Beyond the Black</b></div>
-    </a>
-    <a class="card soon" href="skate/">
-      <span class="idx">03</span>
-      <div class="thumb">G</div>
-      <div class="txt"><b>Go!</b></div>
     </a>
     <a class="card soon" href="https://github.com/SYLENT99/sylent99.github.io">
       <span class="idx">04</span>
