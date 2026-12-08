@@ -157,9 +157,23 @@ a.card .sub{display:block;font-family:'Unitblock',sans-serif;font-size:12px;lett
   </div>
 </aside>
 <main>
+  <iframe id="gameframe" title="game" style="display:none;position:absolute;inset:0;width:100%;height:100%;border:0;z-index:10;background:#000"></iframe>
   <svg class="giant" viewBox="0 40 1200 220" aria-hidden="true"><text x="0" y="215" textLength="1200" lengthAdjust="spacingAndGlyphs"><tspan>S</tspan><tspan>E</tspan><tspan>R</tspan><tspan>E</tspan><tspan>N</tspan><tspan>D</tspan><tspan>I</tspan><tspan>P</tspan><tspan>I</tspan><tspan>T</tspan><tspan>Y</tspan></text></svg>
 </main>
 <script>
+const frame=document.getElementById('gameframe');
+const giant=document.querySelector('.giant');
+document.querySelectorAll('a.card').forEach(a=>{
+  a.addEventListener('click',e=>{
+    const href=a.getAttribute('href');
+    if(href&&href.includes('forbidden-fields')){
+      e.preventDefault();
+      frame.src=href;
+      frame.style.display='block';
+      if(giant)giant.style.display='none';
+    }
+  });
+});
 </script>
 </body>
 </html>
