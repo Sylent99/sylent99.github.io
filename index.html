@@ -76,7 +76,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--mint);outline-offse
 <div class="fx" aria-hidden="true"><svg><filter id="g"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2"/></filter><rect width="100%" height="100%" filter="url(#g)"/></svg><i></i></div>
 <div class="wrap">
 <header>
- <a href="./" aria-label="Sylent Interactive, home"><picture><source media="(max-width:820px)" srcset="logo-phone.svg"><img src="logo.svg" alt="Sylent Interactive"></picture></a>
+ <a href="https://github.com/SYLENT99" target="_blank" rel="noopener" aria-label="Sylent Interactive on GitHub"><picture><source media="(max-width:820px)" srcset="logo-phone.svg"><img src="logo.svg" alt="Sylent Interactive"></picture></a>
  <nav><a href="#about">About</a><a href="#contact">Contact</a><a class="play" href="forbidden-fields/">Play</a></nav>
 </header>
 
@@ -97,5 +97,14 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--mint);outline-offse
 </section>
 <footer id="about"><span>Sylent Interactive. By Sylent99.</span><a href="https://github.com/SYLENT99/sylent99.github.io">Source: GitHub</a></footer>
 </div>
+<script>
+const wt=document.querySelector('.word text');
+const wts=[...wt.querySelectorAll('tspan')];
+let n=0,expected=0;
+wts.forEach((el,i)=>el.addEventListener('mouseenter',()=>{
+  if(i===expected){expected++;n=expected}else{expected=0;n=0}
+  if(n>=wts.length){wts.forEach(t=>t.style.fill='#8a0303')}
+}));
+</script>
 </body>
 </html>
