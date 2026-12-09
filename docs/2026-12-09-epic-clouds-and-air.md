@@ -78,3 +78,9 @@ Handover for the next chat. The game file is `forbidden-fields/index.html`; ever
 ## Things to look at next
 - Fine horizontal banding can show inside big clouds before the blend settles.
 - If towers feel too common or too rare, change the weather G threshold in `cden`: `smoothstep(.5,1.,w.y)`.
+
+## Website backdrop (same day, later)
+
+| Beatrice's words | What was done |
+|---|---|
+| "I have an idea for the website back drop where the red is, maybe we can make it like a bunch of words repeating or something you feel?" | Hub `index.html`: the dark red area either side of the black column now has a backdrop of words, tilted 7°, behind the column (`.bgw`). Rows alternate between big "SERENDIPITY" in Eskargot (#430810 on the #2a0306 red) and small mono "manca · sylent interactive ·" (#5a0d15). Rows drift sideways slowly in alternating directions (140 s / 110 s per loop) and stop under reduced motion. `.wrap` got `position:relative;z-index:1` so it stays on top. Checked at 1920×1000 in headless Chrome. Pushed. |
