@@ -1661,8 +1661,9 @@ function camcorder(dt,t,moving){const turn=Math.hypot(me.yaw-CC.ly,me.pitch-CC.l
  const fd=new THREE.Vector3(0,0,-1).applyQuaternion(cam.quaternion);U.flash.value.set(cam.position.x+fd.x*.2,cam.position.y-.15,cam.position.z+fd.z*.2,CC.flash?1:0);U.flashDir.value.copy(fd)}
 /* ---------- loop ---------- */
 let last=performance.now(),T=0;
-let FPS_CAP=60,frameN=0;addEventListener('keydown',e=>{if(e.code==='KeyF'){FPS_CAP=FPS_CAP===60?30:FPS_CAP===30?0:60;console.log('fps cap',FPS_CAP||'off')}});
-(function loop(now){if(FPS_CAP&&now-last<1000/FPS_CAP-1.5){requestAnimationFrame(loop);return}frameN++;const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;const g=gust(T);U.t.value=T;U.gust.value=g;U.gustL.value+=(g-U.gustL.value)*Math.min(1,dt*(1.6-1.3*U.hDrag.value));
+let FPS_CAP=60,frameN=0,PAUSED=false;   /* PAUSED: waiting behind the hub's start screen, nothing is drawn */
+addEventListener('keydown',e=>{if(e.code==='KeyF'){FPS_CAP=FPS_CAP===60?30:FPS_CAP===30?0:60;console.log('fps cap',FPS_CAP||'off')}});
+(function loop(now){if(PAUSED){last=now;requestAnimationFrame(loop);return}if(FPS_CAP&&now-last<1000/FPS_CAP-1.5){requestAnimationFrame(loop);return}frameN++;const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;const g=gust(T);U.t.value=T;U.gust.value=g;U.gustL.value+=(g-U.gustL.value)*Math.min(1,dt*(1.6-1.3*U.hDrag.value));
   if(started){const sp=1.8*dt*(keys.ShiftLeft?2.2:1),f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
     if(me.y===null)me.y=hgt(me.x,me.z);
     {const k=keys.KeyG?40:1,dx=(-Math.sin(me.yaw)*f+Math.cos(me.yaw)*s)*sp*k,dz=(-Math.cos(me.yaw)*f-Math.sin(me.yaw)*s)*sp*k;
@@ -1688,13 +1689,14 @@ let FPS_CAP=60,frameN=0;addEventListener('keydown',e=>{if(e.code==='KeyF'){FPS_C
   else{warmU.tex.value=finalTex;warmU.t.value=T;warmU.res.value.set(R.domElement.width,R.domElement.height);R.setRenderTarget(null);R.render(warmScene,postCam)}
   requestAnimationFrame(loop)})(last);
   // Embedded in the hub (?embed): no title card. The hub loads the game early, hidden behind its start screen,
-  // so it is ready by the time you press the key. Until then it idles at 10 fps with the view held still
-  // (the start screen's picture is this exact view); it tells the hub 'manca-ready' once every texture is in
-  // and 20 frames are drawn, and starts when the hub sends 'manca-go'.
-  if(EMBED){FPS_CAP=10;
-    {const t0=performance.now();let n=0,sent=false;const send=()=>{if(sent)return;sent=true;try{parent.postMessage('manca-ready',location.origin)}catch(_){}};
+  // so it is ready by the time you press the key. It draws just enough to warm up (every texture in, then 20
+  // frames: shaders compiled), tells the hub 'manca-ready', then pauses completely, drawing nothing, so the
+  // site stays smooth while you look at the start screen. 'manca-go' from the hub wakes it and starts it.
+  // The view is held still meanwhile (the start screen's picture is this exact view).
+  if(EMBED){
+    {const t0=performance.now();let n=0,sent=false;const send=()=>{if(sent)return;sent=true;PAUSED=true;try{parent.postMessage('manca-ready',location.origin)}catch(_){}};
      (function wait(){if(texReady)n++;if(n>=20||performance.now()-t0>20000)send();else requestAnimationFrame(wait)})()}
-    addEventListener('message',e=>{if(e.source===parent&&e.data==='manca-go'){FPS_CAP=60;begin(true)}});
+    addEventListener('message',e=>{if(e.source===parent&&e.data==='manca-go'){PAUSED=false;begin(true)}});
     // the browser may hold the sound until the first click or key inside the game: wake it then
     const wake=()=>{if(AC&&AC.state==='suspended')AC.resume()};addEventListener('pointerdown',wake);addEventListener('keydown',wake)}
 }

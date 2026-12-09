@@ -43,12 +43,11 @@ nav .play{background:var(--red);color:#fff;border:2px solid var(--ink);padding:1
 .pic .overlay .btns{position:relative}.pic .overlay .btns::before{content:"";position:absolute;left:0;right:0;top:calc(-1 * min(.9cqw,1.8cqh));height:max(2px,.18cqw);background:var(--ink)}
 .pic .overlay .logo{position:static;width:min(40cqw,80cqh);height:auto;animation:none;transform:none}
 .pic .overlay .btns{margin-top:0;gap:min(.9cqw,1.8cqh);width:min(40cqw,80cqh);font-size:clamp(11px,1.25cqw,17px)}.pic .overlay .btn{font-size:clamp(11px,1.25cqw,17px)}
-/* Starting the game: the screenshot stays while the logo and buttons fade away and the game loads
-   underneath, unseen; once its first frame is drawn it fades in over the screenshot, so the still
-   blends into the live field and the loading never shows. */
+/* Starting the game: the logo and buttons fade, then the picture fades to black, then the game shows. */
 .pic .overlay{transition:opacity .9s ease}
 .pic.loading .overlay{opacity:0;pointer-events:none}
-.pic .game{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;z-index:5;background:transparent;opacity:0;pointer-events:none;transition:opacity 2.2s ease}
+.pic .game{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;z-index:5;background:transparent;opacity:0;pointer-events:none;transition:opacity .9s ease}
+.pic>img{transition:opacity 1s ease}.pic.still-out>img{opacity:0}
 .pic.ready .game{opacity:1;pointer-events:auto}
 .pic .fx{transition:opacity 2.2s ease}.pic.ready .fx{opacity:0}
 .pic.done>img,.pic.done .overlay,.pic.done .fx{display:none}
@@ -120,13 +119,10 @@ document.querySelectorAll('.btn.key').forEach(k=>{
     setTimeout(startGame,170);
   });
 });
-// The game opens in the window itself, and it is loaded early: as soon as this page has loaded, the game
-// starts loading hidden behind the start screen (idling at a low frame rate, its view held still). The
-// start screen's picture is that same first view. Pressing the key fades the logo and buttons and settles
-// the picture back to its plain framing; then the game is told to start ('manca-go') and fades in over
-// the picture, so the still turns into the live field. If the game isn't ready yet when you press, the
-// picture just waits for it ('manca-ready'); if it never says so, it fades in anyway after a while.
-const pic=document.querySelector('.pic'),still=pic.querySelector(':scope>img'),keyEl=document.querySelector('.btn.key');
+// The game opens in the window itself. Pressing the key: the logo and buttons fade, then the start picture
+// fades to black, then the game shows. The game loads while that happens (it is quick); if it isn't drawn
+// yet ('manca-ready') the screen waits on black a moment. It is told to start with 'manca-go'.
+const pic=document.querySelector('.pic'),keyEl=document.querySelector('.btn.key');
 let game=null,gameReady=false,wantPlay=false,settled=false,shown=false;
 function loadGame(){
   if(game)return;
@@ -139,18 +135,15 @@ addEventListener('message',e=>{if(game&&e.source===game.contentWindow&&e.data===
 function maybeShow(){
   if(shown||!settled||!gameReady)return;shown=true;
   game.contentWindow.postMessage('manca-go',location.origin);
-  setTimeout(()=>{pic.classList.add('ready');game.tabIndex=0;game.focus();setTimeout(()=>pic.classList.add('done'),2300)},150);
+  pic.classList.add('ready');game.tabIndex=0;game.focus();setTimeout(()=>pic.classList.add('done'),1000);
 }
 function startGame(){
   if(wantPlay)return;wantPlay=true;loadGame();
-  // stop the picture's slow drift and ease it back to the plain framing the game starts from
-  const tr=getComputedStyle(still).transform;still.style.animation='none';still.style.transform=tr;still.offsetWidth;
-  still.style.transition='transform 1.1s ease';still.style.transform='none';
-  pic.classList.add('loading');
-  setTimeout(()=>{if(!gameReady){gameReady=true;maybeShow()}},25000);   // never stuck on the start screen
-  setTimeout(()=>{settled=true;maybeShow()},1100);                                              // after the logo/buttons fade and the picture settles
+  pic.classList.add('loading');                                   // 1. logo and buttons fade (0.9 s)
+  setTimeout(()=>pic.classList.add('still-out'),900);              // 2. then the picture fades to black (1 s)
+  setTimeout(()=>{settled=true;maybeShow()},1900);                 // 3. then the game shows
+  setTimeout(()=>{if(!gameReady){gameReady=true;maybeShow()}},20000);   // never stuck
 }
-if(document.readyState==='complete')setTimeout(loadGame,300);else addEventListener('load',()=>setTimeout(loadGame,300));
 addEventListener('pageshow',()=>document.querySelectorAll('.btn.key.pressed').forEach(k=>k.classList.remove('pressed')));
 const wt=document.querySelector('.word text');
 const wts=[...wt.querySelectorAll('tspan')];
