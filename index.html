@@ -35,6 +35,7 @@ a{color:inherit;text-decoration:none}
  -webkit-mask-size:100% 40vh;mask-size:100% 40vh;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;animation:fall var(--d) linear var(--dl) infinite}
 @keyframes fall{from{-webkit-mask-position:0 -45vh;mask-position:0 -45vh}to{-webkit-mask-position:0 110vh;mask-position:0 110vh}}
 @media (prefers-reduced-motion:reduce){.bgw .s{display:none}}
+.bgw.rest .s{animation-play-state:paused}
 /* real-chrome border: a thin band of light and dark streaks with a dark hairline either side */
 :root{--chrome:repeating-linear-gradient(115deg,#fbfbfc 0,#a3a8af 34px,#eef0f2 58px,#4e535a 92px,#c9ccd1 118px,#7d828a 150px,#fbfbfc 190px)}
 /* credit line under the screen */
@@ -190,7 +191,7 @@ let game=null,drawn=false,wantPlay=false,shown=false;
 function loadGame(){
   if(game)return;
   const src=keyEl.href;game=document.createElement('iframe');
-  game.className='game';game.src=src+(src.includes('?')?'&':'?')+'embed&v='+Date.now();   // always the newest game file, never a stale copy from the browser's cachegame.title='Manca';
+  game.className='game';game.src=src+(src.includes('?')?'&':'?')+'embed&v='+Date.now();game.title='Manca';   // v=: always the newest game file, never a stale copy from the browser's cache
   game.allow='fullscreen; autoplay; gamepad';game.allowFullscreen=true;game.tabIndex=-1;
   pic.insertBefore(game,pic.firstChild);
 }
@@ -218,6 +219,7 @@ function show(){
 }
 function startGame(){
   if(wantPlay)return;wantPlay=true;pressT=performance.now();loadGame();go();
+  document.querySelector('.bgw').classList.add('rest');   // the rain holds still while the game runs, so it never costs the game a frame
   // freeze the picture's slow drift where it is, and start the game zoomed in exactly as much, so the picture
   // lifts off a view that matches it; the zoom eases out once you take control ('manca-moved')
   const still=pic.querySelector(':scope>img'),tr=getComputedStyle(still).transform;
