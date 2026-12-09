@@ -24,14 +24,17 @@ a{color:inherit;text-decoration:none}
 .fx svg{position:absolute;inset:0;width:100%;height:100%;opacity:.14}
 .fx i{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.26) 0 1px,transparent 1px 3px),radial-gradient(120% 90% at 50% 40%,transparent 55%,rgba(0,0,0,.6))}
 .wrap{max-width:1280px;margin:0 auto;padding:16px 64px 24px;background:#000;min-height:100vh;box-shadow:0 0 60px rgba(0,0,0,.7);position:relative;z-index:1}
-/* the backdrop: the Sylent Interactive logo as one even, staggered pattern on the red, drifting slowly as a whole.
-   Blended as an overlay, so it stays in the red's own colours (dark red panels, light red letters). */
-.bgw{position:fixed;inset:-40vh -40vw;z-index:0;pointer-events:none;overflow:hidden;transform:rotate(-7deg);opacity:.7;mix-blend-mode:overlay}
-.bgw .t{position:absolute;inset:0;animation:bgs 60s linear infinite}
-.bgw .r{display:flex;gap:70px;height:140px;align-items:center;margin-left:-270px}.bgw .r:nth-child(even){margin-left:-135px}
-.bgw img{width:200px;height:auto;flex:none}
-@keyframes bgs{to{transform:translate(270px,280px)}}
-@media (prefers-reduced-motion:reduce){.bgw .t{animation:none}}
+/* the backdrop: a still brick wall of the Sylent Interactive logo, in the red's own colours (overlay blend), with
+   "Matrix rain" falling through it: thin columns where a brighter streak runs down over the same bricks, each column
+   at its own speed. The bricks never move; only the light falls. */
+.bgw{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;background:#2a0306;isolation:isolate}
+.bgw img{position:absolute;width:200px;height:auto}
+.bgw .base{position:absolute;inset:0;opacity:.7;mix-blend-mode:overlay}
+.bgw .s{position:absolute;top:0;bottom:0;overflow:hidden;mix-blend-mode:overlay;filter:brightness(1.9);
+ -webkit-mask-image:linear-gradient(to bottom,transparent,#000 85%,transparent);mask-image:linear-gradient(to bottom,transparent,#000 85%,transparent);
+ -webkit-mask-size:100% 40vh;mask-size:100% 40vh;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;animation:fall var(--d) linear var(--dl) infinite}
+@keyframes fall{from{-webkit-mask-position:0 -45vh;mask-position:0 -45vh}to{-webkit-mask-position:0 110vh;mask-position:0 110vh}}
+@media (prefers-reduced-motion:reduce){.bgw .s{display:none}}
 /* real-chrome border: a thin band of light and dark streaks with a dark hairline either side */
 :root{--chrome:repeating-linear-gradient(115deg,#fbfbfc 0,#a3a8af 34px,#eef0f2 58px,#4e535a 92px,#c9ccd1 118px,#7d828a 150px,#fbfbfc 190px)}
 /* credit line under the screen */
@@ -151,8 +154,15 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--mint);outline-offse
 </head>
 <body>
 <div class="bgw" aria-hidden="true"></div>
-<script>{const b=document.querySelector('.bgw'),cols=Math.ceil(innerWidth*1.9/270)+3,rows=Math.ceil(innerHeight*1.9/140)+4;
- const row='<div class="r">'+'<img src="logo.svg" alt="">'.repeat(cols)+'</div>';b.innerHTML='<div class="t" style="top:-280px">'+row.repeat(rows)+'</div>'}</script>
+<script>{const b=document.querySelector('.bgw'),PX=270,PY=140,W=200,H=Math.round(200*92.85/219.38),SW=90;
+ /* every brick on the wall: staggered rows, every other row shifted half a brick */
+ const wall=()=>{const out=[];for(let r=0,y=-PY;y<innerHeight+PY;r++,y+=PY)for(let x=-PX+(r%2?PX/2:0);x<innerWidth+PX;x+=PX)out.push([x,y+(PY-H)/2]);return out};
+ const img=(x,y)=>'<img src="logo.svg" alt="" style="left:'+x+'px;top:'+y+'px">';
+ const build=()=>{const w=wall();let h='<div class="base">'+w.map(([x,y])=>img(x,y)).join('')+'</div>';
+  for(let L=0;L<innerWidth;L+=SW){const d=(4+Math.random()*7).toFixed(2),dl=(-Math.random()*d).toFixed(2);   /* a falling column: the same bricks, lit */
+   h+='<div class="s" style="left:'+L+'px;width:'+SW+'px;--d:'+d+'s;--dl:'+dl+'s">'+w.filter(([x])=>x<L+SW&&x+W>L).map(([x,y])=>img(x-L,y)).join('')+'</div>'}
+  b.innerHTML=h};
+ build();let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(build,250)})}</script>
 <div class="wrap">
 <main class="stage">
  <div class="pic"><img src="media/manca-start.jpg" alt="The field where Manca starts"><div class="overlay"><div class="stack"><img class="logo" src="logo.svg" alt="Sylent Interactive"><div class="btns"><a class="btn key" href="forbidden-fields/"><span class="cap"><span class="face"><span class="t">Visit the world of Manca</span></span></span></a><a class="btn alt" href="architect/">Architect</a></div><div class="controls" aria-live="polite"><div class="kb" aria-hidden="true"><div class="r"><span class="k" data-code="Backquote"><i></i></span><span class="k on" data-code="Digit1"><i>1</i></span><span class="k" data-code="Digit2"><i></i></span><span class="k" data-code="Digit3"><i></i></span><span class="k" data-code="Digit4"><i></i></span><span class="k" data-code="Digit5"><i></i></span><span class="k" data-code="Digit6"><i></i></span><span class="k" data-code="Digit7"><i></i></span><span class="k" data-code="Digit8"><i></i></span><span class="k" data-code="Digit9"><i></i></span><span class="k" data-code="Digit0"><i></i></span><span class="k" data-code="Minus"><i></i></span><span class="k" data-code="Equal"><i></i></span><span class="k" data-code="Backspace" style="--w:2"><i></i></span></div><div class="r"><span class="k" data-code="Tab" style="--w:1.5"><i></i></span><span class="k" data-code="KeyQ"><i></i></span><span class="k on" data-code="KeyW"><i>W</i></span><span class="k" data-code="KeyE"><i></i></span><span class="k" data-code="KeyR"><i></i></span><span class="k" data-code="KeyT"><i></i></span><span class="k" data-code="KeyY"><i></i></span><span class="k" data-code="KeyU"><i></i></span><span class="k" data-code="KeyI"><i></i></span><span class="k" data-code="KeyO"><i></i></span><span class="k" data-code="KeyP"><i></i></span><span class="k" data-code="BracketLeft"><i></i></span><span class="k" data-code="BracketRight"><i></i></span><span class="k" data-code="Backslash" style="--w:1.5"><i></i></span></div><div class="r"><span class="k" data-code="CapsLock" style="--w:1.75"><i></i></span><span class="k on" data-code="KeyA"><i>A</i></span><span class="k on" data-code="KeyS"><i>S</i></span><span class="k on" data-code="KeyD"><i>D</i></span><span class="k" data-code="KeyF"><i></i></span><span class="k" data-code="KeyG"><i></i></span><span class="k" data-code="KeyH"><i></i></span><span class="k" data-code="KeyJ"><i></i></span><span class="k" data-code="KeyK"><i></i></span><span class="k" data-code="KeyL"><i></i></span><span class="k" data-code="Semicolon"><i></i></span><span class="k" data-code="Quote"><i></i></span><span class="k" data-code="Enter" style="--w:2.25"><i></i></span></div><div class="r"><span class="k on" data-code="ShiftLeft" style="--w:2.25"><i>Shift</i></span><span class="k" data-code="KeyZ"><i></i></span><span class="k" data-code="KeyX"><i></i></span><span class="k" data-code="KeyC"><i></i></span><span class="k on" data-code="KeyV"><i>V</i></span><span class="k" data-code="KeyB"><i></i></span><span class="k" data-code="KeyN"><i></i></span><span class="k on" data-code="KeyM"><i>M</i></span><span class="k" data-code="Comma"><i></i></span><span class="k" data-code="Period"><i></i></span><span class="k" data-code="Slash"><i></i></span><span class="k" data-code="ShiftRight" style="--w:2.75"><i></i></span></div><div class="r"><span class="k" data-code="ControlLeft" style="--w:1.25"><i></i></span><span class="k" data-code="MetaLeft" style="--w:1.25"><i></i></span><span class="k" data-code="AltLeft" style="--w:1.25"><i></i></span><span class="k" data-code="Space" style="--w:6.25"><i></i></span><span class="k" data-code="AltRight" style="--w:1.25"><i></i></span><span class="k" data-code="MetaRight" style="--w:1.25"><i></i></span><span class="k" data-code="ContextMenu" style="--w:1.25"><i></i></span><span class="k" data-code="ControlRight" style="--w:1.25"><i></i></span></div></div><div class="legend"><div class="item" data-codes="Digit1"><b>1:</b> Flashlight</div><div class="item" data-codes="KeyW KeyA KeyS KeyD"><b>WASD:</b> Move</div><div class="item" data-codes="ShiftLeft ShiftRight"><b>Shift:</b> Run</div><div class="item" data-codes="KeyV"><b>V:</b> Change the look</div><div class="item" data-codes="KeyM"><b>M:</b> Sound</div><div class="item" data-codes="mouse"><b>Mouse:</b> Look around</div></div><div class="loadtxt">LOADING<span class="dots"><i>.<b>.</b></i><i>.<b>.</b></i><i>.<b>.</b></i></span></div></div></div></div><div class="fx" aria-hidden="true"><svg><filter id="g"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2"/></filter><rect width="100%" height="100%" filter="url(#g)"/></svg><i></i></div></div>
