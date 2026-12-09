@@ -107,28 +107,42 @@ const CLOUD_BAKE=new Promise(res=>{const inline=()=>res(cloudBakeAll(48));   /* 
 
 /* GLSL: the cloud field. Uses cloudVol (shape), cloudDet (detail), cloudWx (weather) and the J-panel sliders. */
 const CLOUD_GLSL=`
-uniform sampler3D cloudDet;uniform sampler2D cloudWx;
+uniform sampler3D cloudDet,heroVol;uniform sampler2D cloudWx;uniform vec4 heroA[9],heroB[9];
 const float CB0=1350.;                                    /* flat cloud bases */
+/* the hero clouds: Walt Disney Animation Studios' cloud (a real, sculpted cumulus), placed 9 times around the sky.
+   heroA: centre x, centre z, metres per voxel, vertical stretch. heroB.xy: cos, sin of its turn. The layout repeats every 36 km. */
+const vec3 HV=vec3(125.,85.,154.);
+float hero(vec3 q,float y,bool det){float best=0.;
+ for(int i=0;i<9;i++){vec4 A=heroA[i];vec2 d=q.xz-A.xy;d-=36000.*floor(d/36000.+.5);
+  float rr=(HV.x+HV.z)*.5*A.z;if(abs(d.x)>rr||abs(d.y)>rr)continue;
+  vec2 l=vec2(d.x*heroB[i].x+d.y*heroB[i].y,-d.x*heroB[i].y+d.y*heroB[i].x);
+  vec3 uvw=vec3(l.x/(HV.x*A.z)+.5,(y-CB0)/(HV.y*A.z*A.w),l.y/(HV.z*A.z)+.5);
+  if(any(lessThan(uvw,vec3(0.)))||any(greaterThan(uvw,vec3(1.))))continue;
+  vec4 s=texture(heroVol,uvw);best=max(best,smoothstep(.03,.42,det?s.r:s.g));}   /* crisper edges than the raw data */
+ return best;}
 float rmp(float v,float a,float b,float c,float d){return c+(v-a)/(b-a)*(d-c);}
 float cTopMax(){return CB0+mix(2600.,10500.,cloudTop);}    /* the tallest a tower may grow */
 /* p.xz: world position; p.y: height above the ground (with the earth's curve already in it) */
 float cden(vec3 p,float tt,bool det){
  vec3 q=p+vec3(.82,0.,.57)*tt*7.;
+ float hb=hero(q,p.y,det);
+ if(det&&hb>0.){float d1=texture(cloudDet,vec3(q.x,p.y,q.z)*cloudScale*2.4+vec3(0.,tt*.003,0.)).r,d2=texture(cloudDet,vec3(q.x,p.y,q.z)*cloudScale*7.).r;   /* cauliflower skin on the hero clouds */
+  hb=clamp(rmp(hb,(d1*.7+d2*.3)*.42,1.,0.,1.),0.,1.);}
  vec2 w=texture(cloudWx,q.xz/38000.).rg;
- float cv=clamp(w.x+(cloudCov-.5)*1.4,0.,1.);if(cv<.02)return 0.;
+ float cv=clamp(w.x+(cloudCov-.5)*1.4,0.,1.);if(cv<.02)return hb;
  float tall=smoothstep(.5,1.,w.y);
  float top=CB0+mix(800.,1600.,w.y)+(cTopMax()-CB0-1500.)*tall;   /* fair-weather puffs, and here and there a tower up to ~10 km */
- float hf=(p.y-CB0)/(top-CB0);if(hf<0.||hf>1.)return 0.;
+ float hf=(p.y-CB0)/(top-CB0);if(hf<0.||hf>1.)return hb;
  float k=mix(.45,.72,tall);float r=clamp((hf-k)/(1.-k),0.,1.);
  float taper=clamp(hf/.04,0.,1.)*(1.-r*r)*(1.-.25*hf);   /* flat bases, round heads */
  vec3 s3=q*cloudScale*.2;s3.y=p.y*cloudScale*.16-tt*.0006;
  vec4 s=texture(cloudVol,s3);
  float lf=s.g*.625+s.b*.25+s.a*.125;
  float b=rmp(s.r,lf-1.,1.,0.,1.)*taper;
- b=clamp(rmp(b,1.-cv,1.,0.,1.),0.,1.)*cv;if(b<=0.)return 0.;
+ b=clamp(rmp(b,1.-cv,1.,0.,1.),0.,1.)*cv;if(b<=0.)return hb;
  if(det){float d=texture(cloudDet,vec3(q.x,p.y,q.z)*cloudScale*3.+vec3(0.,tt*.003,0.)).r;
   float dm=mix(d,1.-d,clamp(hf*6.,0.,1.));b=clamp(rmp(b,dm*.36,1.,0.,1.),0.,1.);}
- return b;}
+ return max(b,hb);}
 /* the clouds' shadow on the ground: the field straight up toward the sun */
 float cshade(vec3 w,float tt,vec3 sun){float sy=max(sun.y,.12);vec3 p=w+sun/sy*(CB0+400.-w.y);
  float a=cden(p,tt,false)+cden(p+sun/sy*900.,tt,false);return smoothstep(0.,.18,a);}`;
@@ -154,7 +168,7 @@ void main(){
    vec3 mn=normalize(vec3(-sun.x,max(-sun.y,.15),-sun.z));vec3 L=normalize(mix(sun,mn,night));
    vec3 lc=mix(mix(vec3(cloudBright,cloudBright*.97,cloudBright*.9),vec3(1.2,.88,.58),smoothstep(.25,.02,sun.y)),vec3(.34,.4,.54),smoothstep(.35,.95,night));
    vec3 amb=mix(vec3(.42,.5,.66),vec3(.26,.36,.62),.5)*mix(1.,.4,night);
-   float Dc=clamp((t1-t0)/40.,90.,1400.),dt=Dc;
+   float Dc=clamp((t1-t0)/40.,90.,650.),dt=Dc;
    float j=ign(gl_FragCoord.xy+vec2(mod(frame,64.)*7.13,mod(frame*1.7,64.)*3.1));
    float tt=t0+Dc*j,tr=1.;vec3 acc=vec3(0.);float tW=0.,wS=0.;int miss=99;
    float mu=dot(rd,L),ph=.65+.35*4.*PI*mix(hg(mu,.8),hg(mu,-.25),.3);
@@ -167,7 +181,7 @@ void main(){
      float od=0.,st=45.;vec3 lp=p;
      for(int k=0;k<6;k++){lp+=L*st;od+=cden(lp,t,k<2)*st;st*=1.85;}
      od*=cloudDens*.0055*1.1;
-     float li=exp(-od)+.5*exp(-od*.4)+.25*exp(-od*.16);          /* light that gets in, with some bounced inside */
+     float li=exp(-od)+.6*exp(-od*.3)+.35*exp(-od*.1);          /* light that gets in, plus plenty bounced around inside: no dark insides (the 'no AO' cloud look) */
      float powder=1.-exp(-dn*cloudDens*8.);
      float hfrac=clamp((p.y-CB0)/1800.,0.,1.);
      vec3 Ls=lc*li*.85*ph*mix(.6,1.,powder)/1.75+amb*cloudBase*mix(.55,1.,hfrac);
@@ -291,8 +305,20 @@ const _cb=await CLOUD_BAKE;await _yield();
 const _tex3=(d,n)=>{const x=new THREE.DataTexture3D(d,n,n,n);x.format=THREE.RGBAFormat;x.type=THREE.UnsignedByteType;   /* 3D uploads need RGBA on this driver */
  x.minFilter=x.magFilter=THREE.LinearFilter;x.wrapS=x.wrapT=x.wrapR=THREE.RepeatWrapping;x.unpackAlignment=1;x.needsUpdate=true;return x};
 const _cv=_tex3(_cb.shape,_cb.N),_cd=_tex3(_cb.det,32);
+/* the hero cloud: Disney's cloud, shrunk to 125x85x154 voxels in Blender and packed as slices in one PNG (1 MB).
+   R = density, G and B = softened copies (G is used for the cheap light and shadow lookups). */
+const _hv=await new Promise(res=>{const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;
+  const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);res(x.getImageData(0,0,im.width,im.height).data)}catch(_){res(null)}};im.onerror=()=>res(null);im.src='map/cloud_wdas.png'});
+const _hvT=(()=>{const W=125,H=85,D=154,C=14,out=new Uint8Array(W*H*D*4);
+ if(_hv){const AW=C*W;for(let z=0;z<D;z++){const r=Math.floor(z/C),c=z%C;for(let y=0;y<H;y++){const src=((r*H+y)*AW+c*W)*4,dst=(y*W+z*W*H)*4;out.set(_hv.subarray(src,src+W*4),dst)}}}
+ const x=new THREE.DataTexture3D(out,W,H,D);x.format=THREE.RGBAFormat;x.type=THREE.UnsignedByteType;x.minFilter=x.magFilter=THREE.LinearFilter;
+ x.wrapS=x.wrapT=x.wrapR=THREE.ClampToEdgeWrapping;x.unpackAlignment=1;x.needsUpdate=true;return x})();
+/* where the hero clouds stand: [x, z, metres per voxel, vertical stretch, turn]. The first is in the start view. */
+const HEROES=[[-5600,-2300,5.0,1.35,.3],[-7500,2100,4.0,1.2,1.7],[-3200,-6200,3.6,1.15,2.9],[-11000,-5000,6.0,1.45,4.0],[4200,-7000,4.0,1.25,5.1],
+ [7000,3000,4.6,1.3,.9],[1800,7600,3.8,1.2,2.2],[-1800,10500,5.4,1.4,3.6],[10500,-10500,6.6,1.5,1.1]];
+const _heroA=HEROES.map(h=>new THREE.Vector4(h[0],h[1],h[2]*3.33,h[3])),_heroB=HEROES.map(h=>new THREE.Vector4(Math.cos(h[4]),Math.sin(h[4]),0,0));
 const _cw=new THREE.DataTexture(_cb.wx,256,256,THREE.RGBAFormat);_cw.wrapS=_cw.wrapT=THREE.RepeatWrapping;_cw.minFilter=_cw.magFilter=THREE.LinearFilter;_cw.needsUpdate=true;
-const U={cloudCov:{value:.5},cloudScale:{value:.0015},cloudDens:{value:4.5},cloudTop:{value:.82},cloudBright:{value:2.0},cloudBase:{value:.82},cloudVol:{value:_cv},cloudDet:{value:_cd},cloudWx:{value:_cw},lodR:{value:new THREE.Vector4(60,76,60,76)},surfOn:{value:1},flash:{value:new THREE.Vector4()},flashDir:{value:new THREE.Vector3(0,0,-1)},night:{value:0},gain:{value:1},hxfA:{value:[0,1,2,3,4,5,6,7].map(k=>{const h=HOUSES[k];return h?new THREE.Vector4(h.x,h.z,Math.cos(h.rot),Math.sin(h.rot)):new THREE.Vector4(1e6,1e6,1,0)})},hboxA:{value:[0,1,2,3,4,5,6,7].map(k=>{const h=HOUSES[k];return h?new THREE.Vector4(h.lo[0]-.4,h.hi[0]+.4,h.lo[1]-.4,h.hi[1]+.4):new THREE.Vector4(1,0,1,0)})},hmap:{value:hmapT},covmap:{value:covT},cmap:{value:colT},hgrid:{value:new THREE.Vector4(AX,BZ,1/MS,0)},msize:{value:new THREE.Vector2(MC,MR)},gorigin:{value:new THREE.Vector2()},roughT:{value:roughT},litN:{value:litN},dirtT:{value:dirtT},dirtN:{value:dirtN},litT:{value:litT},leafyT:{value:leafyT},leafyN:{value:leafyN},barkT:{value:barkT},barkH:{value:barkH},pathT:{value:pathT},treesU:{value:[]},shadowMapA:{value:null},shadowMapB:{value:null},shadowMix:{value:0},sunMatA:{value:new THREE.Matrix4()},sunMatB:{value:new THREE.Matrix4()},gTex:{value:gTex},gTex2:{value:gTex2},t:{value:0},gust:{value:.6},wind:{value:WIND_DIR},sun:{value:SUN},fog:{value:FOG},cam:{value:new THREE.Vector3()},hStiff:{value:.53},hLen:{value:1.5},hSway:{value:.24},hDrag:{value:1.0},hBrown:{value:.04},hAmount:{value:1.6},hClump:{value:0},hShape:{value:.5},gustL:{value:.6}};
+const U={cloudCov:{value:.5},cloudScale:{value:.0015},cloudDens:{value:4.5},cloudTop:{value:.82},cloudBright:{value:2.0},cloudBase:{value:.82},cloudVol:{value:_cv},cloudDet:{value:_cd},cloudWx:{value:_cw},heroVol:{value:_hvT},heroA:{value:_heroA},heroB:{value:_heroB},lodR:{value:new THREE.Vector4(60,76,60,76)},surfOn:{value:1},flash:{value:new THREE.Vector4()},flashDir:{value:new THREE.Vector3(0,0,-1)},night:{value:0},gain:{value:1},hxfA:{value:[0,1,2,3,4,5,6,7].map(k=>{const h=HOUSES[k];return h?new THREE.Vector4(h.x,h.z,Math.cos(h.rot),Math.sin(h.rot)):new THREE.Vector4(1e6,1e6,1,0)})},hboxA:{value:[0,1,2,3,4,5,6,7].map(k=>{const h=HOUSES[k];return h?new THREE.Vector4(h.lo[0]-.4,h.hi[0]+.4,h.lo[1]-.4,h.hi[1]+.4):new THREE.Vector4(1,0,1,0)})},hmap:{value:hmapT},covmap:{value:covT},cmap:{value:colT},hgrid:{value:new THREE.Vector4(AX,BZ,1/MS,0)},msize:{value:new THREE.Vector2(MC,MR)},gorigin:{value:new THREE.Vector2()},roughT:{value:roughT},litN:{value:litN},dirtT:{value:dirtT},dirtN:{value:dirtN},litT:{value:litT},leafyT:{value:leafyT},leafyN:{value:leafyN},barkT:{value:barkT},barkH:{value:barkH},pathT:{value:pathT},treesU:{value:[]},shadowMapA:{value:null},shadowMapB:{value:null},shadowMix:{value:0},sunMatA:{value:new THREE.Matrix4()},sunMatB:{value:new THREE.Matrix4()},gTex:{value:gTex},gTex2:{value:gTex2},t:{value:0},gust:{value:.6},wind:{value:WIND_DIR},sun:{value:SUN},fog:{value:FOG},cam:{value:new THREE.Vector3()},hStiff:{value:.53},hLen:{value:1.5},hSway:{value:.24},hDrag:{value:1.0},hBrown:{value:.04},hAmount:{value:1.6},hClump:{value:0},hShape:{value:.5},gustL:{value:.6}};
 
 const SHADOW=`uniform sampler2D shadowMapA,shadowMapB;uniform mat4 sunMatA,sunMatB;uniform float shadowMix;uniform vec4 flash;uniform vec3 flashDir;
 float flashL(vec3 p){vec3 L=p-flash.xyz;float d=max(length(L),.01);return flash.w*smoothstep(.86,.97,dot(L/d,flashDir))*9./(1.+d*d*.35);}
