@@ -29,8 +29,8 @@ a{color:inherit;text-decoration:none}
 /* credit line under the screen */
 .credit{align-self:stretch;display:flex;justify-content:space-between;gap:16px;margin-top:10px;font:400 12px var(--mono);color:var(--dim)}
 .credit a{color:var(--mint)}.credit a:hover{text-decoration:underline}
-/* a blinking terminal cursor after the GitHub link */
-.credit .cursor{display:inline-block;width:.6em;height:1.1em;margin-left:.3em;vertical-align:-.2em;background:var(--mint);animation:blink 1.06s steps(1) infinite}
+/* a blinking terminal cursor after the GitHub link: one character cell wide, a space after the text, like a prompt */
+.credit .cursor{display:inline-block;width:1ch;height:1.2em;margin-left:1ch;vertical-align:-.25em;background:var(--mint);animation:blink 1.06s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.credit .cursor{animation:none}}
 nav{display:flex;gap:32px;align-items:center;font:700 13px var(--mono);letter-spacing:.14em;text-transform:uppercase}
@@ -62,15 +62,15 @@ nav .play{background:var(--red);color:#fff;border:2px solid var(--ink);padding:1
 .controls .kb{display:flex;flex-direction:column;gap:.3em;width:92%}
 .controls .kb .r{display:flex;gap:.3em}
 /* every key is a little keycap in the spacebar's style: cap, an inner face, a diagonal line from each corner of
-   the cap to the face. Blank keys are white; the game's keys are red with their letter. A key you press sinks in
-   (the face shrinks), the same way the spacebar does. */
-.controls .kb .k{--k:.24em;flex:var(--w,1) 1 0;height:1.95em;position:relative;display:flex;padding:var(--k);background:var(--ink);color:#000;transition:padding .06s}
-.controls .kb .k i{flex:1;display:grid;place-items:center;font-style:normal;font-size:.8em;letter-spacing:.06em;border:.11em solid #000;transition:font-size .06s}
+   the cap to the face. Blank keys are white; the game's keys are red with their letter. A key you press shrinks
+   in place, all of it scaled evenly, without moving any other key. */
+.controls .kb .k{--k:.24em;flex:var(--w,1) 1 0;height:1.95em;position:relative;display:flex;padding:var(--k);background:var(--ink);color:#000;transition:transform .06s}
+.controls .kb .k i{flex:1;display:grid;place-items:center;font-style:normal;font-size:.8em;letter-spacing:.06em;border:.11em solid #000}
 .controls .kb .k::before,.controls .kb .k::after,.controls .kb .k i::before,.controls .kb .k i::after{content:"";position:absolute;width:calc(var(--k)*1.4142 + .05em);height:.11em;background:#000;transition:width .06s}
 .controls .kb .k::before{left:0;top:-.055em;transform-origin:0 50%;transform:rotate(45deg)}.controls .kb .k::after{right:0;top:-.055em;transform-origin:100% 50%;transform:rotate(-45deg)}
 .controls .kb .k i::before{left:0;bottom:-.055em;transform-origin:0 50%;transform:rotate(-45deg)}.controls .kb .k i::after{right:0;bottom:-.055em;transform-origin:100% 50%;transform:rotate(45deg)}
 .controls .kb .k.on{background:var(--red)}
-.controls .kb .k.down{--k:.4em}.controls .kb .k.down i{font-size:.7em}
+.controls .kb .k.down{transform:scale(.86)}
 /* the legend: a list in keyboard order (top left to bottom right, the mouse last), two columns, left aligned;
    a control lights up while you press it */
 .controls .legend{display:grid;grid-template-columns:auto auto;grid-auto-flow:column;grid-template-rows:repeat(3,auto);column-gap:3em;row-gap:.5em;font-size:1.3em}
@@ -79,11 +79,18 @@ nav .play{background:var(--red);color:#fff;border:2px solid var(--ink);padding:1
 .controls .legend .item.lit,.controls .legend .item.lit b{color:var(--mint);text-shadow:0 0 6px rgba(46,230,168,.6),0 0 16px rgba(46,230,168,.3)}
 /* LOADING sits in the space under the list, big; its three dots are the font's own periods, right after the word,
    a little enlarged; they start grey and fill in one after another (... o.. oo. ooo), then start over.
-   The frames are stepped by a timer, like a gif: s0 ... / s1 o.. / s2 oo. / s3 ooo, 0.4 s each. */
+*/
 .controls .loadtxt{margin:auto 0;font:400 4.4em/1 var(--disp);letter-spacing:.02em;text-transform:none;color:var(--glow);text-shadow:0 0 6px rgba(210,31,44,.8),0 0 18px rgba(210,31,44,.4);white-space:nowrap}
 .controls .dots{display:inline-block;font-size:1.35em;line-height:0}
-.controls .dots i{font-style:normal;color:#3a3a40;text-shadow:none}
-.controls .dots.s1 i:nth-child(-n+1),.controls .dots.s2 i:nth-child(-n+2),.controls .dots.s3 i:nth-child(-n+3){color:var(--glow);text-shadow:0 0 6px rgba(210,31,44,.8),0 0 18px rgba(210,31,44,.4)}
+.controls .dots i{position:relative;display:inline-block;line-height:1;font-style:normal;color:#3a3a40}
+/* each dot has a lit copy on top; only its opacity animates, which the browser runs off the page's thread, so the
+   dots keep perfect time even while the game is loading. Frames: ... o.. oo. ooo, 0.4 s each, starting at o.. */
+.controls .dots b{position:absolute;left:0;top:0;line-height:1;font-weight:inherit;opacity:0;will-change:opacity;color:var(--glow);text-shadow:0 0 6px rgba(210,31,44,.8),0 0 18px rgba(210,31,44,.4)}
+.pic.loading .dots b{animation:1.6s linear -.4s infinite}
+.pic.loading .dots i:nth-child(1) b{animation-name:dot1}.pic.loading .dots i:nth-child(2) b{animation-name:dot2}.pic.loading .dots i:nth-child(3) b{animation-name:dot3}
+@keyframes dot1{0%,24.9%{opacity:0}25%,100%{opacity:1}}
+@keyframes dot2{0%,49.9%{opacity:0}50%,100%{opacity:1}}
+@keyframes dot3{0%,74.9%{opacity:0}75%,100%{opacity:1}}
 .pic.done>img,.pic.done .overlay,.pic.done .fx{display:none}
 @keyframes drift{from{transform:scale(1.03) translate(0,0)}to{transform:scale(1.13) translate(-1.5%,-1%)}}
 .eyebrow{margin:0 0 14px;font:700 12px var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--mint)}
@@ -136,8 +143,8 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--mint);outline-offse
 <body>
 <div class="wrap">
 <main class="stage">
- <div class="pic"><img src="media/manca-start.jpg" alt="The field where Manca starts"><div class="overlay"><div class="stack"><img class="logo" src="logo.svg" alt="Sylent Interactive"><div class="btns"><a class="btn key" href="forbidden-fields/"><span class="cap"><span class="face"><span class="t">Visit the world of Manca</span></span></span></a><a class="btn alt" href="architect/">Architect</a></div><div class="controls" aria-live="polite"><div class="kb" aria-hidden="true"><div class="r"><span class="k" data-code="Backquote"><i></i></span><span class="k on" data-code="Digit1"><i>1</i></span><span class="k" data-code="Digit2"><i></i></span><span class="k" data-code="Digit3"><i></i></span><span class="k" data-code="Digit4"><i></i></span><span class="k" data-code="Digit5"><i></i></span><span class="k" data-code="Digit6"><i></i></span><span class="k" data-code="Digit7"><i></i></span><span class="k" data-code="Digit8"><i></i></span><span class="k" data-code="Digit9"><i></i></span><span class="k" data-code="Digit0"><i></i></span><span class="k" data-code="Minus"><i></i></span><span class="k" data-code="Equal"><i></i></span><span class="k" data-code="Backspace" style="--w:2"><i></i></span></div><div class="r"><span class="k" data-code="Tab" style="--w:1.5"><i></i></span><span class="k" data-code="KeyQ"><i></i></span><span class="k on" data-code="KeyW"><i>W</i></span><span class="k" data-code="KeyE"><i></i></span><span class="k" data-code="KeyR"><i></i></span><span class="k" data-code="KeyT"><i></i></span><span class="k" data-code="KeyY"><i></i></span><span class="k" data-code="KeyU"><i></i></span><span class="k" data-code="KeyI"><i></i></span><span class="k" data-code="KeyO"><i></i></span><span class="k" data-code="KeyP"><i></i></span><span class="k" data-code="BracketLeft"><i></i></span><span class="k" data-code="BracketRight"><i></i></span><span class="k" data-code="Backslash" style="--w:1.5"><i></i></span></div><div class="r"><span class="k" data-code="CapsLock" style="--w:1.75"><i></i></span><span class="k on" data-code="KeyA"><i>A</i></span><span class="k on" data-code="KeyS"><i>S</i></span><span class="k on" data-code="KeyD"><i>D</i></span><span class="k" data-code="KeyF"><i></i></span><span class="k" data-code="KeyG"><i></i></span><span class="k" data-code="KeyH"><i></i></span><span class="k" data-code="KeyJ"><i></i></span><span class="k" data-code="KeyK"><i></i></span><span class="k" data-code="KeyL"><i></i></span><span class="k" data-code="Semicolon"><i></i></span><span class="k" data-code="Quote"><i></i></span><span class="k" data-code="Enter" style="--w:2.25"><i></i></span></div><div class="r"><span class="k on" data-code="ShiftLeft" style="--w:2.25"><i>Shift</i></span><span class="k" data-code="KeyZ"><i></i></span><span class="k" data-code="KeyX"><i></i></span><span class="k" data-code="KeyC"><i></i></span><span class="k on" data-code="KeyV"><i>V</i></span><span class="k" data-code="KeyB"><i></i></span><span class="k" data-code="KeyN"><i></i></span><span class="k on" data-code="KeyM"><i>M</i></span><span class="k" data-code="Comma"><i></i></span><span class="k" data-code="Period"><i></i></span><span class="k" data-code="Slash"><i></i></span><span class="k" data-code="ShiftRight" style="--w:2.75"><i></i></span></div><div class="r"><span class="k" data-code="ControlLeft" style="--w:1.25"><i></i></span><span class="k" data-code="MetaLeft" style="--w:1.25"><i></i></span><span class="k" data-code="AltLeft" style="--w:1.25"><i></i></span><span class="k" data-code="Space" style="--w:6.25"><i></i></span><span class="k" data-code="AltRight" style="--w:1.25"><i></i></span><span class="k" data-code="MetaRight" style="--w:1.25"><i></i></span><span class="k" data-code="ContextMenu" style="--w:1.25"><i></i></span><span class="k" data-code="ControlRight" style="--w:1.25"><i></i></span></div></div><div class="legend"><div class="item" data-codes="Digit1"><b>1:</b> Flashlight</div><div class="item" data-codes="KeyW KeyA KeyS KeyD"><b>WASD:</b> Move</div><div class="item" data-codes="ShiftLeft ShiftRight"><b>Shift:</b> Run</div><div class="item" data-codes="KeyV"><b>V:</b> Change the look</div><div class="item" data-codes="KeyM"><b>M:</b> Sound</div><div class="item" data-codes="mouse"><b>Mouse:</b> Look around</div></div><div class="loadtxt">LOADING<span class="dots s0"><i>.</i><i>.</i><i>.</i></span></div></div></div></div><div class="fx" aria-hidden="true"><svg><filter id="g"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2"/></filter><rect width="100%" height="100%" filter="url(#g)"/></svg><i></i></div></div>
- <div class="credit"><span>Sylent Interactive. By Sylent99.</span><a href="https://github.com/SYLENT99/sylent99.github.io">Source code on GitHub<span class="cursor" aria-hidden="true"></span></a></div>
+ <div class="pic"><img src="media/manca-start.jpg" alt="The field where Manca starts"><div class="overlay"><div class="stack"><img class="logo" src="logo.svg" alt="Sylent Interactive"><div class="btns"><a class="btn key" href="forbidden-fields/"><span class="cap"><span class="face"><span class="t">Visit the world of Manca</span></span></span></a><a class="btn alt" href="architect/">Architect</a></div><div class="controls" aria-live="polite"><div class="kb" aria-hidden="true"><div class="r"><span class="k" data-code="Backquote"><i></i></span><span class="k on" data-code="Digit1"><i>1</i></span><span class="k" data-code="Digit2"><i></i></span><span class="k" data-code="Digit3"><i></i></span><span class="k" data-code="Digit4"><i></i></span><span class="k" data-code="Digit5"><i></i></span><span class="k" data-code="Digit6"><i></i></span><span class="k" data-code="Digit7"><i></i></span><span class="k" data-code="Digit8"><i></i></span><span class="k" data-code="Digit9"><i></i></span><span class="k" data-code="Digit0"><i></i></span><span class="k" data-code="Minus"><i></i></span><span class="k" data-code="Equal"><i></i></span><span class="k" data-code="Backspace" style="--w:2"><i></i></span></div><div class="r"><span class="k" data-code="Tab" style="--w:1.5"><i></i></span><span class="k" data-code="KeyQ"><i></i></span><span class="k on" data-code="KeyW"><i>W</i></span><span class="k" data-code="KeyE"><i></i></span><span class="k" data-code="KeyR"><i></i></span><span class="k" data-code="KeyT"><i></i></span><span class="k" data-code="KeyY"><i></i></span><span class="k" data-code="KeyU"><i></i></span><span class="k" data-code="KeyI"><i></i></span><span class="k" data-code="KeyO"><i></i></span><span class="k" data-code="KeyP"><i></i></span><span class="k" data-code="BracketLeft"><i></i></span><span class="k" data-code="BracketRight"><i></i></span><span class="k" data-code="Backslash" style="--w:1.5"><i></i></span></div><div class="r"><span class="k" data-code="CapsLock" style="--w:1.75"><i></i></span><span class="k on" data-code="KeyA"><i>A</i></span><span class="k on" data-code="KeyS"><i>S</i></span><span class="k on" data-code="KeyD"><i>D</i></span><span class="k" data-code="KeyF"><i></i></span><span class="k" data-code="KeyG"><i></i></span><span class="k" data-code="KeyH"><i></i></span><span class="k" data-code="KeyJ"><i></i></span><span class="k" data-code="KeyK"><i></i></span><span class="k" data-code="KeyL"><i></i></span><span class="k" data-code="Semicolon"><i></i></span><span class="k" data-code="Quote"><i></i></span><span class="k" data-code="Enter" style="--w:2.25"><i></i></span></div><div class="r"><span class="k on" data-code="ShiftLeft" style="--w:2.25"><i>Shift</i></span><span class="k" data-code="KeyZ"><i></i></span><span class="k" data-code="KeyX"><i></i></span><span class="k" data-code="KeyC"><i></i></span><span class="k on" data-code="KeyV"><i>V</i></span><span class="k" data-code="KeyB"><i></i></span><span class="k" data-code="KeyN"><i></i></span><span class="k on" data-code="KeyM"><i>M</i></span><span class="k" data-code="Comma"><i></i></span><span class="k" data-code="Period"><i></i></span><span class="k" data-code="Slash"><i></i></span><span class="k" data-code="ShiftRight" style="--w:2.75"><i></i></span></div><div class="r"><span class="k" data-code="ControlLeft" style="--w:1.25"><i></i></span><span class="k" data-code="MetaLeft" style="--w:1.25"><i></i></span><span class="k" data-code="AltLeft" style="--w:1.25"><i></i></span><span class="k" data-code="Space" style="--w:6.25"><i></i></span><span class="k" data-code="AltRight" style="--w:1.25"><i></i></span><span class="k" data-code="MetaRight" style="--w:1.25"><i></i></span><span class="k" data-code="ContextMenu" style="--w:1.25"><i></i></span><span class="k" data-code="ControlRight" style="--w:1.25"><i></i></span></div></div><div class="legend"><div class="item" data-codes="Digit1"><b>1:</b> Flashlight</div><div class="item" data-codes="KeyW KeyA KeyS KeyD"><b>WASD:</b> Move</div><div class="item" data-codes="ShiftLeft ShiftRight"><b>Shift:</b> Run</div><div class="item" data-codes="KeyV"><b>V:</b> Change the look</div><div class="item" data-codes="KeyM"><b>M:</b> Sound</div><div class="item" data-codes="mouse"><b>Mouse:</b> Look around</div></div><div class="loadtxt">LOADING<span class="dots"><i>.<b>.</b></i><i>.<b>.</b></i><i>.<b>.</b></i></span></div></div></div></div><div class="fx" aria-hidden="true"><svg><filter id="g"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2"/></filter><rect width="100%" height="100%" filter="url(#g)"/></svg><i></i></div></div>
+ <div class="credit"><span>&copy; 2026 Sylent Interactive | Sylent99</span><a href="https://github.com/SYLENT99/sylent99.github.io">Source code on GitHub<span class="cursor" aria-hidden="true"></span></a></div>
  <div class="word"><svg viewBox="0 42 1200 186" role="img" aria-label="Serendipity"><text x="0" y="215" textLength="1200" lengthAdjust="spacingAndGlyphs"><tspan>S</tspan><tspan>E</tspan><tspan>R</tspan><tspan>E</tspan><tspan>N</tspan><tspan>D</tspan><tspan>I</tspan><tspan>P</tspan><tspan>I</tspan><tspan>T</tspan><tspan>Y</tspan></text></svg></div>
 </main>
 
@@ -180,15 +187,12 @@ function kbSet(code,on){if(on)kbHeld.add(code);else kbHeld.delete(code);const k=
 addEventListener('keydown',e=>{if(!e.repeat)kbSet(e.code,true)});addEventListener('keyup',e=>kbSet(e.code,false));
 addEventListener('mousedown',()=>kbSet('mouse',true));addEventListener('mouseup',()=>kbSet('mouse',false));
 addEventListener('blur',()=>{for(const c of [...kbHeld])kbSet(c,false)});
-// LOADING's dots: four frames on a loop, 0.4 s each, only while the loading panel is up
-const dotsEl=document.querySelector('.controls .dots');let dotsT=null;
-function dotsRun(on){clearInterval(dotsT);dotsT=null;if(!on)return;let f=1;dotsEl.className='dots s1';dotsT=setInterval(()=>{f=(f+1)%4;dotsEl.className='dots s'+f},400)   /* first dot lights the moment you click */}
 let pressT=0;
 function show(){
   if(shown||!wantPlay||!drawn)return;
   const wait=900-(performance.now()-pressT);if(wait>0){setTimeout(show,wait);return}   // let the controls be seen for a moment
   shown=true;
-  pic.classList.add('ready');game.tabIndex=0;game.focus();setTimeout(()=>{pic.classList.add('done');dotsRun(false)},600);
+  pic.classList.add('ready');game.tabIndex=0;game.focus();setTimeout(()=>pic.classList.add('done'),600);
 }
 function startGame(){
   if(wantPlay)return;wantPlay=true;pressT=performance.now();loadGame();go();
@@ -196,7 +200,7 @@ function startGame(){
   // lifts off a view that matches it; the zoom eases out once you take control ('manca-moved')
   const still=pic.querySelector(':scope>img'),tr=getComputedStyle(still).transform;
   still.style.animation='none';still.style.transform=tr;game.style.transform=tr;
-  pic.classList.add('loading');dotsRun(true);                   // the panel switches to the controls and LOADING...
+  pic.classList.add('loading');                   // the panel switches to the controls and LOADING...
   show();                                                       // already drawn: lift the picture now
   setTimeout(()=>{drawn=true;show()},20000);                    // never stuck behind the picture
 }
