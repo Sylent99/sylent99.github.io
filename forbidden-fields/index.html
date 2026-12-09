@@ -25,6 +25,8 @@
 canvas{display:block;width:100vw;height:100vh}
 .veil{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(40,30,20,.15),rgba(40,30,20,.55));cursor:pointer;transition:opacity 1.6s}
 .veil.gone{opacity:0;pointer-events:none}
+/* opened inside the hub's screen (?embed): no title card, the game starts straight away */
+.embed .veil{display:none}
 .card{text-align:center;max-width:30ch;padding:24px}
 .card h1{font-weight:400;font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0 0 12px;text-wrap:balance}
 .card p{margin:0;opacity:.85}
@@ -43,6 +45,7 @@ canvas{display:block;width:100vw;height:100vh}
 .hp label{display:grid;grid-template-columns:92px 1fr 34px;align-items:center;gap:6px;margin:2px 0}.hp input{width:100%;accent-color:#4772b3}.hp span{text-align:right;color:#bbb}
 .hp small{display:block;margin-top:6px;color:#888}
 </style>
+<script>if(/[?&]embed\b/.test(location.search))document.documentElement.classList.add('embed')</script>
 <div class="veil" id="veil"><div class="card"><h1>Forbidden Fields</h1><p>Wind, grass, birds. Nothing to do.</p><button id="go">Step in, with sound</button></div></div>
 <div class="hp" id="sp"><h3>Clouds (J)</h3>
 <h4>Shape</h4><label>Coverage<input type="range" min=".1" max=".95" step=".01" data-s="cloudCov"><span></span></label>
@@ -1682,6 +1685,10 @@ let FPS_CAP=60,frameN=0;addEventListener('keydown',e=>{if(e.code==='KeyF'){FPS_C
     postU.tex.value=RT.texture;postU.t.value=T;R.setRenderTarget(null);R.render(postScene,postCam)}
   else{warmU.tex.value=finalTex;warmU.t.value=T;warmU.res.value.set(R.domElement.width,R.domElement.height);R.setRenderTarget(null);R.render(warmScene,postCam)}
   requestAnimationFrame(loop)})(last);
+  // Embedded in the hub: skip the title card and start now. The browser may hold the sound until
+  // the first click or key inside the game, so wake it then.
+  if(document.documentElement.classList.contains('embed')){begin(true);
+    const wake=()=>{if(AC&&AC.state==='suspended')AC.resume()};addEventListener('pointerdown',wake);addEventListener('keydown',wake)}
 }
 }catch(e){const p=document.querySelector('.card p');p&&(p.textContent='Could not load Manca: '+e.message+' (start it with PLAY.bat)');console.error(e)}})();
 </script>

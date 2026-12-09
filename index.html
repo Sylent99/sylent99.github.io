@@ -43,6 +43,9 @@ nav .play{background:var(--red);color:#fff;border:2px solid var(--ink);padding:1
 .pic .overlay .btns{position:relative}.pic .overlay .btns::before{content:"";position:absolute;left:0;right:0;top:calc(-1 * min(.9cqw,1.8cqh));height:max(2px,.18cqw);background:var(--ink)}
 .pic .overlay .logo{position:static;width:min(40cqw,80cqh);height:auto;animation:none;transform:none}
 .pic .overlay .btns{margin-top:0;gap:min(.9cqw,1.8cqh);width:min(40cqw,80cqh);font-size:clamp(11px,1.25cqw,17px)}.pic .overlay .btn{font-size:clamp(11px,1.25cqw,17px)}
+/* playing: the game fills the screen; the start screen and the screen effect step aside */
+.pic .game{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;z-index:5;background:#000}
+.pic.playing>img,.pic.playing .overlay,.pic.playing .fx{display:none}
 @keyframes drift{from{transform:scale(1.03) translate(0,0)}to{transform:scale(1.13) translate(-1.5%,-1%)}}
 .eyebrow{margin:0 0 14px;font:700 12px var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--mint)}
 h1{margin:0 0 18px;font:400 132px/.95 var(--disp);color:var(--glow);text-shadow:0 0 8px rgba(210,31,44,.9),0 0 26px rgba(210,31,44,.5)}
@@ -102,15 +105,25 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--mint);outline-offse
 </div>
 <script>
 // The key's pressed look: a tap (or touchpad tap-to-click) is over too fast for :active to show,
-// so hold the pressed look a moment, then follow the link.
+// so hold the pressed look a moment, then start the game inside the screen (the start screen).
 document.querySelectorAll('.btn.key').forEach(k=>{
   k.addEventListener('touchstart',()=>{},{passive:true});
   k.addEventListener('click',e=>{
     if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
     e.preventDefault();k.classList.add('pressed');
-    setTimeout(()=>{location.href=k.href},170);
+    setTimeout(()=>startGame(k.href),170);
   });
 });
+// The game opens in the window itself: the start screen (screenshot, logo, buttons) gives way to it.
+function startGame(src){
+  const pic=document.querySelector('.pic');
+  if(pic.classList.contains('playing'))return;
+  const f=document.createElement('iframe');
+  f.className='game';f.src=src+(src.includes('?')?'&':'?')+'embed';f.title='Manca';
+  f.allow='fullscreen; autoplay; gamepad';f.allowFullscreen=true;
+  f.addEventListener('load',()=>f.focus());
+  pic.appendChild(f);pic.classList.add('playing');
+}
 addEventListener('pageshow',()=>document.querySelectorAll('.btn.key.pressed').forEach(k=>k.classList.remove('pressed')));
 const wt=document.querySelector('.word text');
 const wts=[...wt.querySelectorAll('tspan')];
