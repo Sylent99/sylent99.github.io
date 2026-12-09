@@ -43,16 +43,12 @@ nav .play{background:var(--red);color:#fff;border:2px solid var(--ink);padding:1
 .pic .overlay .btns{position:relative}.pic .overlay .btns::before{content:"";position:absolute;left:0;right:0;top:calc(-1 * min(.9cqw,1.8cqh));height:max(2px,.18cqw);background:var(--ink)}
 .pic .overlay .logo{position:static;width:min(40cqw,80cqh);height:auto;animation:none;transform:none}
 .pic .overlay .btns{margin-top:0;gap:min(.9cqw,1.8cqh);width:min(40cqw,80cqh);font-size:clamp(11px,1.25cqw,17px)}.pic .overlay .btn{font-size:clamp(11px,1.25cqw,17px)}
-/* Starting the game: the logo and buttons fade, then the picture fades into TV static, which runs until the
-   game is drawn, then the game shows. */
-.pic .static{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .6s ease}
-.pic.still-out .static{opacity:1}
-.pic .overlay{transition:opacity .9s ease}
+/* Starting the game: it loads and runs straight away underneath the start picture, which stays on top as a
+   cover (the logo and buttons fade off it) until the game has actually drawn the field; then it lifts. */
+.pic .game{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;z-index:0;background:#000}
+.pic>img{z-index:1;transition:opacity .5s ease}.pic .overlay{z-index:2;transition:opacity .4s ease}.pic .fx{z-index:3;transition:opacity .5s ease}
 .pic.loading .overlay{opacity:0;pointer-events:none}
-.pic .game{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;z-index:5;background:transparent;opacity:0;pointer-events:none;transition:opacity .9s ease}
-.pic>img{transition:opacity 1s ease}.pic.still-out>img{opacity:0}
-.pic.ready .game{opacity:1;pointer-events:auto}
-.pic .fx{transition:opacity 2.2s ease}.pic.ready .fx{opacity:0}
+.pic.ready>img,.pic.ready .fx{opacity:0}
 .pic.done>img,.pic.done .overlay,.pic.done .fx{display:none}
 @keyframes drift{from{transform:scale(1.03) translate(0,0)}to{transform:scale(1.13) translate(-1.5%,-1%)}}
 .eyebrow{margin:0 0 14px;font:700 12px var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--mint)}
@@ -112,53 +108,38 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--mint);outline-offse
 
 </div>
 <script>
-// The key's pressed look: a tap (or touchpad tap-to-click) is over too fast for :active to show,
-// so hold the pressed look a moment, then start the game inside the screen (the start screen).
+// The key's pressed look: a tap (or touchpad tap-to-click) is over too fast for :active to show, so it is
+// held with a class. The game starts loading the moment the key is pressed down.
 document.querySelectorAll('.btn.key').forEach(k=>{
   k.addEventListener('touchstart',()=>{},{passive:true});
-  k.addEventListener('pointerdown',e=>{if(!e.button&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey)loadGame()});   // start loading the moment it is pressed
+  k.addEventListener('pointerdown',e=>{if(!e.button&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey)loadGame()});
   k.addEventListener('click',e=>{
     if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
-    e.preventDefault();k.classList.add('pressed');
-    setTimeout(startGame,170);
+    e.preventDefault();k.classList.add('pressed');startGame();
   });
 });
-// The game opens in the window itself. It starts loading the moment the key is pressed down. The logo and
-// buttons fade, then the start picture fades into TV static, and the static runs until the game says it is
-// drawn ('manca-ready'); then the game is told to start ('manca-go') and fades in over the static.
+// The game opens in the window itself and starts at once, underneath the start picture. The picture covers
+// the moment of black while the game draws its first frames; the game says 'manca-drawn' as soon as the
+// field is really on screen, and the picture fades off it. No added waiting.
 const pic=document.querySelector('.pic'),keyEl=document.querySelector('.btn.key');
-let game=null,gameReady=false,wantPlay=false,settled=false,shown=false;
+let game=null,drawn=false,wantPlay=false,shown=false;
 function loadGame(){
   if(game)return;
   const src=keyEl.href;game=document.createElement('iframe');
   game.className='game';game.src=src+(src.includes('?')?'&':'?')+'embed';game.title='Manca';
-  game.allow='fullscreen; autoplay; gamepad';game.allowFullscreen=true;game.tabIndex=-1;
-  pic.appendChild(game);
+  game.allow='fullscreen; autoplay; gamepad';game.allowFullscreen=true;
+  pic.insertBefore(game,pic.firstChild);
 }
-addEventListener('message',e=>{if(game&&e.source===game.contentWindow&&e.data==='manca-ready'){gameReady=true;maybeShow()}});
-function maybeShow(){
-  if(shown||!settled||!gameReady)return;shown=true;
-  game.contentWindow.postMessage('manca-go',location.origin);
-  pic.classList.add('ready');game.tabIndex=0;game.focus();setTimeout(()=>{pic.classList.add('done');staticOn=false},1000);
-}
-// TV static: grey noise drawn small and stretched, about 30 times a second, only while it is showing
-let staticOn=false;
-function startStatic(){
-  if(staticOn)return;staticOn=true;
-  const c=document.createElement('canvas');c.className='static';c.width=240;c.height=135;pic.insertBefore(c,pic.firstChild);
-  const x=c.getContext('2d'),img=x.createImageData(c.width,c.height),d=new Uint32Array(img.data.buffer);let last=0;
-  (function tick(t){if(!staticOn){c.remove();return}
-    if(t-last>33){last=t;for(let i=0;i<d.length;i++){const v=Math.random()*200|0;d[i]=0xff000000|(v<<16)|(v<<8)|v}
-      for(let y=0;y<c.height;y+=1+(Math.random()*9|0)){if(Math.random()<.15){const o=y*c.width,b=Math.random()*60;for(let i=0;i<c.width;i++){const v=Math.min(255,(d[o+i]&255)+b)|0;d[o+i]=0xff000000|(v<<16)|(v<<8)|v}}}
-      x.putImageData(img,0,0)}
-    requestAnimationFrame(tick)})(0);
+addEventListener('message',e=>{if(game&&e.source===game.contentWindow&&e.data==='manca-drawn'){drawn=true;show()}});
+function show(){
+  if(shown||!wantPlay||!drawn)return;shown=true;
+  pic.classList.add('ready');game.focus();setTimeout(()=>pic.classList.add('done'),600);
 }
 function startGame(){
-  if(wantPlay)return;wantPlay=true;loadGame();startStatic();
-  pic.classList.add('loading');                                   // 1. logo and buttons fade (0.9 s)
-  setTimeout(()=>pic.classList.add('still-out'),900);              // 2. then the picture fades into static (1 s)
-  setTimeout(()=>{settled=true;maybeShow()},1900);                 // 3. then the game shows
-  setTimeout(()=>{if(!gameReady){gameReady=true;maybeShow()}},20000);   // never stuck
+  if(wantPlay)return;wantPlay=true;loadGame();
+  pic.classList.add('loading');                                 // the logo and buttons fade off the picture
+  show();                                                       // already drawn? lift the picture now
+  setTimeout(()=>{drawn=true;show()},15000);                    // never stuck behind the picture
 }
 addEventListener('pageshow',()=>document.querySelectorAll('.btn.key.pressed').forEach(k=>k.classList.remove('pressed')));
 const wt=document.querySelector('.word text');
