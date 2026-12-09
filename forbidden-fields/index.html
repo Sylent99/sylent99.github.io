@@ -65,7 +65,7 @@ canvas{display:block;width:100vw;height:100vh}
 <label>Shape<input type="range" min="-1" max="1" step=".01" data-u="hShape"><span></span></label><small>Lower Display Amount if it runs slow.</small></div>
 <button class="mute" id="mute">Sound on</button><button class="mute cambtn" id="camb">Look: Film camera (V)</button>
 <div class="osd" id="osd"><div class="rec"><b>●</b> REC</div><div class="mode">SP</div><div class="date" id="odate">DEC.02 1998</div><div class="time" id="otime">7:28:00 PM</div></div>
-<div class="tip" id="tip">Look around with the mouse (or drag). WASD to wander. V switches the look, M the sound.</div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script type="module">
 (async()=>{try{
@@ -1258,7 +1258,7 @@ const muteB=document.getElementById('mute');
 addEventListener('keydown',e=>{if(e.code==='KeyM')muteB.onclick()});   /* M: sound on / off */
 muteB.onclick=()=>{muted=!muted;muteB.textContent=muted?'Sound off':'Sound on';if(master)master.gain.setTargetAtTime(muted?0:.9,AC.currentTime,.3)};
 function begin(sound){if(started)return;started=true;document.getElementById('veil').classList.add('gone');setLook(look);   /* the Sound / Look buttons stay hidden: M and V do those now */
-  const tip=document.getElementById('tip');tip.classList.add('show');setTimeout(()=>tip.classList.remove('show'),9000);if(sound)try{startAudio()}catch(_){}}
+  if(sound)try{startAudio()}catch(_){}}
 
 /* ---------- camcorder: render at 480 lines, then smear it like tape ---------- */
 let camOn=true,look=3;const LOOKS=['Film camera','28 Days Later DV','VHS camcorder','Analog'];const RT=new THREE.WebGLRenderTarget(640,480,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
