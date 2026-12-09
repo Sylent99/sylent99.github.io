@@ -795,7 +795,7 @@ const frondM=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,
  fragmentShader:`uniform vec3 fog,sun,cam;varying vec3 vW,vN,vNf;varying vec2 vUv;varying float vF,vR,vIn;varying float vLod;${NOISE}${SHADOW}${LODF}
  void main(){if(lodIgn(gl_FragCoord.xy)>=vLod)discard;float x=(vUv.x-.5)*2.,y=vUv.y;float w=sin(3.1416*pow(clamp(y,0.,1.),.75))*.95;if(abs(x)>w||y<0.||y>1.)discard;
   float stem=step(abs(x),.035);
-  float k=fract((y*1.6+abs(x)*.7)*16.+vR*3.);float k2=fract((y*1.6+abs(x)*.7)*16.+.5+vR*3.);
+  float k=fract((y*1.6-abs(x)*.7)*16.+vR*3.);float k2=fract((y*1.6-abs(x)*.7)*16.+.5+vR*3.);   /* needles sweep out and forward, toward the tip */
   float needle=step(k,.62)*step(.08,abs(x))+step(k2,.3)*step(abs(x),.8*w)*.0;
   float edge=smoothstep(w,w*.82,abs(x));if(stem<.5&&needle<.5&&h(floor(vUv*vec2(40.,60.))+vR)>.45*edge)discard;
   vec3 c=mix(vec3(.012,.05,.022),vec3(.035,.12,.05),fract(vR*7.3));
@@ -1685,9 +1685,11 @@ let FPS_CAP=60,frameN=0;addEventListener('keydown',e=>{if(e.code==='KeyF'){FPS_C
     postU.tex.value=RT.texture;postU.t.value=T;R.setRenderTarget(null);R.render(postScene,postCam)}
   else{warmU.tex.value=finalTex;warmU.t.value=T;warmU.res.value.set(R.domElement.width,R.domElement.height);R.setRenderTarget(null);R.render(warmScene,postCam)}
   requestAnimationFrame(loop)})(last);
-  // Embedded in the hub: skip the title card and start now. The browser may hold the sound until
+  // Embedded in the hub: skip the title card and start now (the hub hides the loading behind its start screen). The browser may hold the sound until
   // the first click or key inside the game, so wake it then.
   if(document.documentElement.classList.contains('embed')){begin(true);
+    // tell the hub once the first frames are on screen, so it can fade the game in over its start screen
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{try{parent.postMessage('manca-ready',location.origin)}catch(_){}}));
     const wake=()=>{if(AC&&AC.state==='suspended')AC.resume()};addEventListener('pointerdown',wake);addEventListener('keydown',wake)}
 }
 }catch(e){const p=document.querySelector('.card p');p&&(p.textContent='Could not load Manca: '+e.message+' (start it with PLAY.bat)');console.error(e)}})();
