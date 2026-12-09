@@ -24,10 +24,10 @@ a{color:inherit;text-decoration:none}
 .fx svg{position:absolute;inset:0;width:100%;height:100%;opacity:.14}
 .fx i{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.26) 0 1px,transparent 1px 3px),radial-gradient(120% 90% at 50% 40%,transparent 55%,rgba(0,0,0,.6))}
 .wrap{max-width:1280px;margin:0 auto;padding:16px 64px 24px;background:#000;min-height:100vh;box-shadow:0 0 60px rgba(0,0,0,.7);position:relative;z-index:1}
-/* the backdrop: a staggered pattern of diamonds (outlined, with small solid ones between), no words, tilted and drifting
+/* the backdrop: a staggered pattern of diamonds (outlined, with small solid ones between), no words, standing upright and drifting
    slowly on the diagonal as one layer. Pauses while the game runs. Blended as an overlay, so it stays in the red's
    own colours: darker red inside the diamonds, lighter red on their edges. */
-.bgw{position:fixed;inset:-40vh -40vw;z-index:0;pointer-events:none;overflow:hidden;transform:rotate(-7deg);opacity:.75;mix-blend-mode:overlay}
+.bgw{position:fixed;inset:-40vh -40vw;z-index:0;pointer-events:none;overflow:hidden;opacity:.75;mix-blend-mode:overlay}
 .bgw .t{position:absolute;inset:-120px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><g stroke='%23ddd' stroke-width='3' fill='%23000' fill-opacity='.35'><path d='M30 8L52 30L30 52L8 30Z'/><path d='M90 68L112 90L90 112L68 90Z'/></g><g fill='%23ddd'><path d='M90 24L96 30L90 36L84 30Z'/><path d='M30 84L36 90L30 96L24 90Z'/></g></svg>") 0 0/120px 120px repeat;animation:bgs 40s linear infinite;will-change:transform}
 @keyframes bgs{to{transform:translate(120px,120px)}}
 @media (prefers-reduced-motion:reduce){.bgw .t{animation:none}}
