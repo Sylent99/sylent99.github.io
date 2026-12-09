@@ -103,7 +103,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--mint);outline-offse
 <body>
 <div class="wrap">
 <main class="stage">
- <div class="pic"><img src="media/manca-hero.jpg" alt="Screenshot of Forbidden Fields"><div class="overlay"><div class="stack"><img class="logo" src="logo.svg" alt="Sylent Interactive"><div class="btns"><a class="btn key" href="forbidden-fields/"><span class="cap"><span class="face"><span class="t">Visit the world of Manca</span></span></span></a><a class="btn alt" href="architect/">Architect</a></div></div></div><div class="fx" aria-hidden="true"><svg><filter id="g"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2"/></filter><rect width="100%" height="100%" filter="url(#g)"/></svg><i></i></div></div>
+ <div class="pic"><img src="media/manca-start.jpg" alt="The field where Manca starts"><div class="overlay"><div class="stack"><img class="logo" src="logo.svg" alt="Sylent Interactive"><div class="btns"><a class="btn key" href="forbidden-fields/"><span class="cap"><span class="face"><span class="t">Visit the world of Manca</span></span></span></a><a class="btn alt" href="architect/">Architect</a></div></div></div><div class="fx" aria-hidden="true"><svg><filter id="g"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2"/></filter><rect width="100%" height="100%" filter="url(#g)"/></svg><i></i></div></div>
  <div class="credit"><span>Sylent Interactive. By Sylent99.</span><a href="https://github.com/SYLENT99/sylent99.github.io">Source: GitHub</a></div>
  <div class="word"><svg viewBox="0 42 1200 186" role="img" aria-label="Serendipity"><text x="0" y="215" textLength="1200" lengthAdjust="spacingAndGlyphs"><tspan>S</tspan><tspan>E</tspan><tspan>R</tspan><tspan>E</tspan><tspan>N</tspan><tspan>D</tspan><tspan>I</tspan><tspan>P</tspan><tspan>I</tspan><tspan>T</tspan><tspan>Y</tspan></text></svg></div>
 </main>
@@ -117,27 +117,40 @@ document.querySelectorAll('.btn.key').forEach(k=>{
   k.addEventListener('click',e=>{
     if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
     e.preventDefault();k.classList.add('pressed');
-    setTimeout(()=>startGame(k.href),170);
+    setTimeout(startGame,170);
   });
 });
-// The game opens in the window itself. The start screen stays: the logo and buttons fade out while the
-// game loads hidden underneath; when the game says its first frame is drawn ('manca-ready'), it fades in
-// over the screenshot. If that message never comes, it fades in anyway after a while.
-function startGame(src){
-  const pic=document.querySelector('.pic');
-  if(pic.classList.contains('loading'))return;
-  pic.classList.add('loading');
-  const f=document.createElement('iframe');
-  f.className='game';f.src=src+(src.includes('?')?'&':'?')+'embed';f.title='Manca';
-  f.allow='fullscreen; autoplay; gamepad';f.allowFullscreen=true;
-  let shown=false;
-  const show=()=>{if(shown)return;shown=true;pic.classList.add('ready');f.focus();
-    setTimeout(()=>pic.classList.add('done'),2300)};
-  addEventListener('message',e=>{if(e.source===f.contentWindow&&e.data==='manca-ready')show()});
-  f.addEventListener('load',()=>setTimeout(show,20000));
-  setTimeout(show,45000);
-  pic.appendChild(f);
+// The game opens in the window itself, and it is loaded early: as soon as this page has loaded, the game
+// starts loading hidden behind the start screen (idling at a low frame rate, its view held still). The
+// start screen's picture is that same first view. Pressing the key fades the logo and buttons and settles
+// the picture back to its plain framing; then the game is told to start ('manca-go') and fades in over
+// the picture, so the still turns into the live field. If the game isn't ready yet when you press, the
+// picture just waits for it ('manca-ready'); if it never says so, it fades in anyway after a while.
+const pic=document.querySelector('.pic'),still=pic.querySelector(':scope>img'),keyEl=document.querySelector('.btn.key');
+let game=null,gameReady=false,wantPlay=false,settled=false,shown=false;
+function loadGame(){
+  if(game)return;
+  const src=keyEl.href;game=document.createElement('iframe');
+  game.className='game';game.src=src+(src.includes('?')?'&':'?')+'embed';game.title='Manca';
+  game.allow='fullscreen; autoplay; gamepad';game.allowFullscreen=true;game.tabIndex=-1;
+  pic.appendChild(game);
 }
+addEventListener('message',e=>{if(game&&e.source===game.contentWindow&&e.data==='manca-ready'){gameReady=true;maybeShow()}});
+function maybeShow(){
+  if(shown||!settled||!gameReady)return;shown=true;
+  game.contentWindow.postMessage('manca-go',location.origin);
+  setTimeout(()=>{pic.classList.add('ready');game.tabIndex=0;game.focus();setTimeout(()=>pic.classList.add('done'),2300)},150);
+}
+function startGame(){
+  if(wantPlay)return;wantPlay=true;loadGame();
+  // stop the picture's slow drift and ease it back to the plain framing the game starts from
+  const tr=getComputedStyle(still).transform;still.style.animation='none';still.style.transform=tr;still.offsetWidth;
+  still.style.transition='transform 1.1s ease';still.style.transform='none';
+  pic.classList.add('loading');
+  setTimeout(()=>{if(!gameReady){gameReady=true;maybeShow()}},25000);   // never stuck on the start screen
+  setTimeout(()=>{settled=true;maybeShow()},1100);                                              // after the logo/buttons fade and the picture settles
+}
+if(document.readyState==='complete')setTimeout(loadGame,300);else addEventListener('load',()=>setTimeout(loadGame,300));
 addEventListener('pageshow',()=>document.querySelectorAll('.btn.key.pressed').forEach(k=>k.classList.remove('pressed')));
 const wt=document.querySelector('.word text');
 const wts=[...wt.querySelectorAll('tspan')];

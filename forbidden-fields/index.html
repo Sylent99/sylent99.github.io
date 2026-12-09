@@ -25,7 +25,7 @@
 canvas{display:block;width:100vw;height:100vh}
 .veil{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(40,30,20,.15),rgba(40,30,20,.55));cursor:pointer;transition:opacity 1.6s}
 .veil.gone{opacity:0;pointer-events:none}
-/* opened inside the hub's screen (?embed): no title card, the game starts straight away */
+/* opened inside the hub's screen (?embed): no title card; the hub starts it (see the end of the script) */
 .embed .veil{display:none}
 .card{text-align:center;max-width:30ch;padding:24px}
 .card h1{font-weight:400;font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0 0 12px;text-wrap:balance}
@@ -130,6 +130,8 @@ function setHour(h){HOUR=(h+24)%24;const el=Math.max(-.35,Math.sin((HOUR-6)/12*M
 addEventListener('keydown',e=>{if(e.code==='KeyT')setHour(HOUR+1)});
 const FOG=new THREE.Color(0xbccbe0),SKYTOP=new THREE.Color(0x0d2a96);
 const resize=()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',resize);resize();
+/* every texture goes through three's default loading manager: note when they are all in (the hub waits for this) */
+const EMBED=document.documentElement.classList.contains('embed');let texReady=false;THREE.DefaultLoadingManager.onLoad=()=>{texReady=true};
 const TL=new THREE.TextureLoader(),texOpt=t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t};
 const gTex=texOpt(TL.load('textures/grass004.jpg')),gTex2=texOpt(TL.load('textures/grass001.jpg'));
 const dirtT=texOpt(TL.load('textures/dirt.jpg')),dirtN=texOpt(TL.load('textures/dirt_n.jpg')),litT=texOpt(TL.load('textures/litter.jpg')),leafyT=texOpt(TL.load('textures/leafy.jpg')),leafyN=texOpt(TL.load('textures/leafy_n.jpg')),barkT=texOpt(TL.load('textures/bark2.jpg')),barkH=texOpt(TL.load('textures/bark_h.jpg')),roughT=texOpt(TL.load('textures/rough.jpg')),litN=texOpt(TL.load('textures/litter_n.jpg'));
@@ -1650,7 +1652,7 @@ setInterval(()=>{const d=new Date();let h=d.getHours(),ap=h>=12?'PM':'AM';h=h%12
 const CC={still:0,zoom:0,gain:1,gv:0,flash:false,ly:0,lp:0};
 addEventListener('keydown',e=>{if(e.code==='Digit1')CC.flash=!CC.flash});
 function camcorder(dt,t,moving){const turn=Math.hypot(me.yaw-CC.ly,me.pitch-CC.lp)/Math.max(dt,1e-3);CC.ly=me.yaw;CC.lp=me.pitch;
- CC.still=turn<.10&&!moving?CC.still+dt:0;
+ CC.still=turn<.10&&!moving?CC.still+dt:0;if(EMBED&&!started)CC.still=0;   /* waiting behind the hub's start screen: no creeping zoom, so the view matches its picture */
  if(CC.still>3.)CC.zoom=Math.min(.22,CC.zoom+.03*dt*(Math.sin(t*2.3)>.4?1:.15));else CC.zoom=Math.max(0,CC.zoom-.6*dt);
  cam.fov=62*(1-CC.zoom);cam.updateProjectionMatrix();
  const d=.45*Math.PI/180,w=2*Math.PI*.11;cam.rotation.x+=d*(Math.sin(t*w)*.6+Math.sin(t*w*2.7+1.3)*.3);cam.rotation.y+=d*(Math.sin(t*w*.8+2.1)*.6+Math.sin(t*w*3.1)*.25);cam.rotation.z+=d*.4*Math.sin(t*w*1.3+.7);
@@ -1668,7 +1670,7 @@ let FPS_CAP=60,frameN=0;addEventListener('keydown',e=>{if(e.code==='KeyF'){FPS_C
      if(ok(me.x+dx,me.z+dz)){me.x+=dx;me.z+=dz}else if(ok(me.x+dx,me.z)){me.x+=dx}else if(ok(me.x,me.z+dz)){me.z+=dz}}
     {const hf=HOUSE_COLL.floor(me.x,me.z,me.y),gr=hgt(me.x,me.z),tgt=Math.max(gr,hf===null?-1e9:hf);me.y=tgt>me.y?tgt:me.y+(tgt-me.y)*Math.min(1,dt*10)}
     const bob=(f||s)?Math.sin(T*7)*.025:0;if(f||s){stepT+=dt*(keys.ShiftLeft?2.2:1);if(stepT>.45){stepT=0;stepSound()}}cam.position.set(me.x,Math.max(me.y,-.3)+1.62+bob,me.z)}
-  else{me.yaw+=dt*.02;cam.position.set(0,hgt(0,0)+1.62,0)}
+  else{if(!EMBED)me.yaw+=dt*.02;cam.position.set(0,hgt(0,0)+1.62,0)}   /* title card: slow turn; embedded: hold the start view */
   cam.rotation.set(me.pitch,me.yaw,0);camcorder(dt,T,!!(keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD));U.cam.value.copy(cam.position);sky.position.copy(cam.position);U.gorigin.value.set(Math.round(cam.position.x/4)*4,Math.round(cam.position.z/4)*4);SURF.material.uniforms.sorigin.value.set(Math.round(cam.position.x/3.2)*3.2,Math.round(cam.position.z/3.2)*3.2);if(frameN%30===0){shoreDistance(cam.position.x,cam.position.z);SURF.visible=SHORE_D<420;U.surfOn.value=SURF.visible?1:0}FAR_TERRAIN.update(cam.position.x,cam.position.z);streamTrees(cam.position.x,cam.position.z);treeLOD();furGround.material.uniforms.origin.value.set(Math.round(cam.position.x/.5)*.5,Math.round(cam.position.z/.5)*.5);
   const mp=motes.geometry.attributes.position;for(let i=0;i<mp.count;i++){let x=mp.getX(i)+WIND_DIR.x*dt*(.6+g*1.6),z=mp.getZ(i)+WIND_DIR.y*dt*(.6+g*1.6),y=mp.getY(i)+Math.sin(T*1.3+i)*dt*.2;
     if(x-me.x>30)x-=60;if(z-me.z>30)z-=60;if(x-me.x<-30)x+=60;if(z-me.z<-30)z+=60;mp.setXYZ(i,x,y,z)}mp.needsUpdate=true;
@@ -1685,11 +1687,15 @@ let FPS_CAP=60,frameN=0;addEventListener('keydown',e=>{if(e.code==='KeyF'){FPS_C
     postU.tex.value=RT.texture;postU.t.value=T;R.setRenderTarget(null);R.render(postScene,postCam)}
   else{warmU.tex.value=finalTex;warmU.t.value=T;warmU.res.value.set(R.domElement.width,R.domElement.height);R.setRenderTarget(null);R.render(warmScene,postCam)}
   requestAnimationFrame(loop)})(last);
-  // Embedded in the hub: skip the title card and start now (the hub hides the loading behind its start screen). The browser may hold the sound until
-  // the first click or key inside the game, so wake it then.
-  if(document.documentElement.classList.contains('embed')){begin(true);
-    // tell the hub once the first frames are on screen, so it can fade the game in over its start screen
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{try{parent.postMessage('manca-ready',location.origin)}catch(_){}}));
+  // Embedded in the hub (?embed): no title card. The hub loads the game early, hidden behind its start screen,
+  // so it is ready by the time you press the key. Until then it idles at 10 fps with the view held still
+  // (the start screen's picture is this exact view); it tells the hub 'manca-ready' once every texture is in
+  // and 20 frames are drawn, and starts when the hub sends 'manca-go'.
+  if(EMBED){FPS_CAP=10;
+    {const t0=performance.now();let n=0,sent=false;const send=()=>{if(sent)return;sent=true;try{parent.postMessage('manca-ready',location.origin)}catch(_){}};
+     (function wait(){if(texReady)n++;if(n>=20||performance.now()-t0>20000)send();else requestAnimationFrame(wait)})()}
+    addEventListener('message',e=>{if(e.source===parent&&e.data==='manca-go'){FPS_CAP=60;begin(true)}});
+    // the browser may hold the sound until the first click or key inside the game: wake it then
     const wake=()=>{if(AC&&AC.state==='suspended')AC.resume()};addEventListener('pointerdown',wake);addEventListener('keydown',wake)}
 }
 }catch(e){const p=document.querySelector('.card p');p&&(p.textContent='Could not load Manca: '+e.message+' (start it with PLAY.bat)');console.error(e)}})();
