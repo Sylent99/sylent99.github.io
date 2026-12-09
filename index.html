@@ -51,8 +51,8 @@ nav .play{background:var(--red);color:#fff;border:2px solid var(--ink);padding:1
 .pic.ready>img,.pic.ready .fx,.pic.ready .overlay{opacity:0}
 /* While the game loads, the menu panel keeps its size: the logo and buttons fade out of it and the controls
    (a keyboard with the game's keys in red, the list of controls under it) and LOADING... fade in. Sized from the screen, like the panel. */
-.pic .stack>:not(.controls){transition:opacity .3s ease}.pic.loading .stack>:not(.controls){opacity:0}
-.pic .controls{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1.2em;padding:1.6em 0 1.1em;box-sizing:border-box;opacity:0;transition:opacity .3s ease .15s;font:700 min(1.05cqw,2.1cqh)/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}
+.pic .stack>:not(.controls){transition:opacity .12s ease}.pic.loading .stack>:not(.controls){opacity:0}
+.pic .controls{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1.2em;padding:1.6em 0 1.1em;box-sizing:border-box;opacity:0;transition:opacity .12s ease;font:700 min(1.05cqw,2.1cqh)/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}
 .pic.loading .controls{opacity:1}
 /* a whole keyboard: every key blank except the ones the game uses, which are red with their letter */
 .controls .kb{display:flex;flex-direction:column;gap:.3em;width:92%}
@@ -178,7 +178,7 @@ addEventListener('mousedown',()=>kbSet('mouse',true));addEventListener('mouseup'
 addEventListener('blur',()=>{for(const c of [...kbHeld])kbSet(c,false)});
 // LOADING's dots: four frames on a loop, 0.4 s each, only while the loading panel is up
 const dotsEl=document.querySelector('.controls .dots');let dotsT=null;
-function dotsRun(on){clearInterval(dotsT);dotsT=null;if(!on)return;let f=0;dotsEl.className='dots s0';dotsT=setInterval(()=>{f=(f+1)%4;dotsEl.className='dots s'+f},400)}
+function dotsRun(on){clearInterval(dotsT);dotsT=null;if(!on)return;let f=1;dotsEl.className='dots s1';dotsT=setInterval(()=>{f=(f+1)%4;dotsEl.className='dots s'+f},400)   /* first dot lights the moment you click */}
 let pressT=0;
 function show(){
   if(shown||!wantPlay||!drawn)return;
