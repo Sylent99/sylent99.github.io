@@ -32,7 +32,7 @@ canvas{display:block;width:100vw;height:100vh}
 .card p{margin:0;opacity:.85}
 .card button{margin-top:22px;font:inherit;color:#2a2116;background:var(--ink);border:0;border-radius:999px;padding:12px 26px;min-height:48px;cursor:pointer}
 .card button:focus-visible,.mute:focus-visible{outline:2px solid #fff;outline-offset:3px}
-.mute{position:fixed;right:16px;bottom:16px;font:inherit;font-size:14px;color:var(--ink);background:rgba(30,22,14,.35);border:1px solid rgba(255,247,234,.35);border-radius:999px;padding:8px 16px;min-height:40px;cursor:pointer;opacity:0;transition:opacity 1s}
+.mute{position:fixed;right:16px;bottom:16px;font:inherit;font-size:14px;color:var(--ink);background:rgba(30,22,14,.35);border:1px solid rgba(255,247,234,.35);border-radius:999px;padding:8px 16px;min-height:40px;cursor:pointer;opacity:0;transition:opacity 1s;display:none}   /* hidden: M is sound, V is the look */
 .mute.show{opacity:.8}
 .tip{position:fixed;left:16px;bottom:18px;font-size:14px;opacity:0;transition:opacity 2s}
 .tip.show{opacity:.7}
@@ -63,9 +63,9 @@ canvas{display:block;width:100vw;height:100vh}
 <h4>Children › Interpolated</h4><label>Display Amount<input type="range" min=".4" max="1.6" step=".01" data-u="hAmount" value="1.6"><span></span></label>
 <h4>Clumping</h4><label>Clump<input type="range" min="0" max="1" step=".01" data-u="hClump"><span></span></label>
 <label>Shape<input type="range" min="-1" max="1" step=".01" data-u="hShape"><span></span></label><small>Lower Display Amount if it runs slow.</small></div>
-<button class="mute" id="mute">Sound on</button><button class="mute cambtn" id="camb">Look: Film camera (C)</button>
+<button class="mute" id="mute">Sound on</button><button class="mute cambtn" id="camb">Look: Film camera (V)</button>
 <div class="osd" id="osd"><div class="rec"><b>●</b> REC</div><div class="mode">SP</div><div class="date" id="odate">DEC.02 1998</div><div class="time" id="otime">7:28:00 PM</div></div>
-<div class="tip" id="tip">Look around with the mouse (or drag). WASD to wander. C switches the look.</div>
+<div class="tip" id="tip">Look around with the mouse (or drag). WASD to wander. V switches the look, M the sound.</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script type="module">
 (async()=>{try{
@@ -1255,8 +1255,9 @@ addEventListener('pointerup',()=>drag=null);
 document.getElementById('go').onclick=e=>{e.stopPropagation();begin(true)};
 document.getElementById('veil').onclick=()=>begin(true);
 const muteB=document.getElementById('mute');
+addEventListener('keydown',e=>{if(e.code==='KeyM')muteB.onclick()});   /* M: sound on / off */
 muteB.onclick=()=>{muted=!muted;muteB.textContent=muted?'Sound off':'Sound on';if(master)master.gain.setTargetAtTime(muted?0:.9,AC.currentTime,.3)};
-function begin(sound){if(started)return;started=true;document.getElementById('veil').classList.add('gone');muteB.classList.add('show');camb.classList.add('show');setLook(look);
+function begin(sound){if(started)return;started=true;document.getElementById('veil').classList.add('gone');setLook(look);   /* the Sound / Look buttons stay hidden: M and V do those now */
   const tip=document.getElementById('tip');tip.classList.add('show');setTimeout(()=>tip.classList.remove('show'),9000);if(sound)try{startAudio()}catch(_){}}
 
 /* ---------- camcorder: render at 480 lines, then smear it like tape ---------- */
@@ -1556,8 +1557,8 @@ function halfWidth(tx,ty,d){const aspect=tx/ty,k=d+1,edge=Math.atan(tx),full=k*M
 // which passes are on, and their state across frames
 const PASS={air:true,mosh:true,panini:true};
 addEventListener('keydown',e=>{if(e.code==='KeyB')PASS.air=!PASS.air;
- if(e.code==='KeyM')PASS.mosh=!PASS.mosh;if(e.code==='KeyN')PASS.panini=!PASS.panini;if(e.code==='KeyK')panU.cel.value=panU.cel.value>0?0:.6;   // cel is now opt-in
- if(e.code==='KeyB'||e.code==='KeyM'||e.code==='KeyN')console.log('passes',JSON.stringify(PASS))});
+ if(e.code==='KeyX')PASS.mosh=!PASS.mosh;if(e.code==='KeyN')PASS.panini=!PASS.panini;if(e.code==='KeyK')panU.cel.value=panU.cel.value>0?0:.6;   // cel is now opt-in
+ if(e.code==='KeyB'||e.code==='KeyX'||e.code==='KeyN')console.log('passes',JSON.stringify(PASS))});
 const PASSES={ptr:0,frame:0,turn:0,have:false,fwdV:new THREE.Vector3(),wd:new THREE.Vector2(),wx:0,wy:0,
  invVP:new THREE.Matrix4(),vp:new THREE.Matrix4(),prevVP:new THREE.Matrix4(),
  invProj:new THREE.Matrix4(),camWorldInverse:new THREE.Matrix4()};
@@ -1640,7 +1641,7 @@ function sizeRT(){const h=480,w=Math.round(h*innerWidth/innerHeight);RT.setSize(
   WT.setSize(fw,fh);PA.setSize(fw,fh);PB.setSize(fw,fh);FC.setSize(fw,fh);MOA.setSize(fw,fh);MOB.setSize(fw,fh);
   filmU.res.value.set(fw,fh);airU.res.value.set(fw,fh);moshU.res.value.set(fw,fh)}sizeRT();addEventListener('resize',sizeRT);
 const osd=document.getElementById('osd'),camb=document.getElementById('camb');
-function setLook(n){look=n%4;camOn=look<3;postU.mode.value=look===2?1:0;camb.textContent='Look: '+LOOKS[look]+' (C)';osd.classList.toggle('show',look===2&&started)}
+function setLook(n){look=n%4;camOn=look<3;postU.mode.value=look===2?1:0;camb.textContent='Look: '+LOOKS[look]+' (V)';osd.classList.toggle('show',look===2&&started)}
 camb.onclick=()=>setLook(look+1);
 {const sp2=document.getElementById('sp');const INV={cloudScale:v=>.0024-v,cloudBase:v=>1-v}; /* these two: right = what the label says */
  const SLIDE={cloudScale:.0015,cloudBase:.18}; /* slider positions for the shipped defaults */
@@ -1651,7 +1652,7 @@ camb.onclick=()=>setLook(look+1);
 const hp=document.getElementById('hp');hp.querySelectorAll('input').forEach(inp=>{const u=U[inp.dataset.u],sp=inp.nextElementSibling;inp.value=u.value;sp.textContent=(+u.value).toFixed(2);
   inp.addEventListener('input',()=>{u.value=+inp.value;sp.textContent=(+inp.value).toFixed(2)});inp.addEventListener('keydown',e=>e.stopPropagation())});
  addEventListener('keydown',e=>{if(e.code==='KeyH'){hp.classList.toggle('show');if(hp.classList.contains('show')&&document.exitPointerLock)document.exitPointerLock()}})}
-addEventListener('keydown',e=>{if(e.code==='KeyC')setLook(look+1)});
+addEventListener('keydown',e=>{if(e.code==='KeyV')setLook(look+1)});   /* V: switch the look */
 setInterval(()=>{const d=new Date();let h=d.getHours(),ap=h>=12?'PM':'AM';h=h%12||12;document.getElementById('otime').textContent=`${h}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')} ${ap}`;
   document.getElementById('odate').textContent=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][d.getMonth()]+'.'+String(d.getDate()).padStart(2,'0')+' 1998'},1000);
 
