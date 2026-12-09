@@ -1400,7 +1400,7 @@ const DEPTH_FN=`uniform sampler2D depthT;uniform float npc,fpc;
 float distAt(vec2 uv){float d=texture2D(depthT,uv).r;return d>=.999995?1e6:-(npc*fpc)/((fpc-npc)*d-fpc);}
 vec3 worldAt(vec2 uv,mat4 invVP,float d){vec4 c=invVP*vec4(uv*2.-1.,d*2.-1.,1.);return c.xyz/c.w;}`;
 
-/* -- painted air: ground mist thinning with height, strokes in the haze, a glow toward the sun -- */
+/* -- painted air (B): mist and a glow toward the sun, on the sky only (the upper air), not the ground or anything on it -- */
 const airU={tex:{value:null},depthT:{value:null},res:{value:new THREE.Vector2(16,16)},invVP:{value:new THREE.Matrix4()},
  eye:{value:new THREE.Vector3()},npc:{value:NEAR_P},fpc:{value:FAR_P},t:{value:0},
  windDir:{value:new THREE.Vector2()},windDrift:{value:new THREE.Vector2()},
@@ -1438,6 +1438,7 @@ void main(){
  float dm=abs(kvl)<1e-3?base*dist:base*(1.-exp(min(-kvl,30.)))/(k*vd.y);
  dm*=mix(1.,.25+1.5*n,strokes);
  float mistA=mistMost*(1.-exp(-max(dm,0.)));
+ if(!sky)mistA=0.;   // the mist only paints the sky (the upper air): the ground, trees and houses stay clear
  // the light glowing through the air on its side
  float toward=max(dot(vd,sunDir),0.);
  vec3 glo=sunCol*glow*(.35*pow(toward,4.)+.65*pow(toward,24.));
@@ -1445,7 +1446,7 @@ void main(){
  // the haze, painted: the field's own fog has faded the world smoothly; in the middle distance this
  // lays a little more of it on in uneven strokes
  float ht=clamp((dist-hazeA)/max(hazeB-hazeA,1.),0.,1.);
- float hazeAmt=sky?0.:hazeStrokes*4.*ht*(1.-ht)*smoothstep(.35,.85,n);
+ float hazeAmt=0.;   // (the haze strokes used to lie on the ground in the middle distance; off now, the air is sky-only)
  vec3 hazeC=hazeCol+glo*.5*max(hazeCol,vec3(.05));
  vec3 c=mix(src,hazeC,hazeAmt);c=mix(c,mistC,mistA);
  c+=(fract(sin(dot(floor(v*res),vec2(12.9898,78.233)))*43758.5453)-.5)/255.;   // a breath of dither
