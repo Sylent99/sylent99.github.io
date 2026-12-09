@@ -169,7 +169,7 @@ let game=null,drawn=false,wantPlay=false,shown=false;
 function loadGame(){
   if(game)return;
   const src=keyEl.href;game=document.createElement('iframe');
-  game.className='game';game.src=src+(src.includes('?')?'&':'?')+'embed';game.title='Manca';
+  game.className='game';game.src=src+(src.includes('?')?'&':'?')+'embed&v='+Date.now();   // always the newest game file, never a stale copy from the browser's cachegame.title='Manca';
   game.allow='fullscreen; autoplay; gamepad';game.allowFullscreen=true;game.tabIndex=-1;
   pic.insertBefore(game,pic.firstChild);
 }
