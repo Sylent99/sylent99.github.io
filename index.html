@@ -133,13 +133,18 @@ function loadGame(){
 const go=()=>{if(wantPlay&&game&&game.contentWindow)game.contentWindow.postMessage('manca-go',location.origin)};
 addEventListener('message',e=>{if(!game||e.source!==game.contentWindow)return;
   if(e.data==='manca-listening')go();                     // pressed before it could hear: tell it now
-  if(e.data==='manca-drawn'){drawn=true;show()}});
+  if(e.data==='manca-drawn'){drawn=true;show()}
+  if(e.data==='manca-moved'){game.style.transition='transform 1.6s ease';game.style.transform='none'}});   // you took control: ease the zoom back out
 function show(){
   if(shown||!wantPlay||!drawn)return;shown=true;
   pic.classList.add('ready');game.tabIndex=0;game.focus();setTimeout(()=>pic.classList.add('done'),600);
 }
 function startGame(){
   if(wantPlay)return;wantPlay=true;loadGame();go();
+  // freeze the picture's slow drift where it is, and start the game zoomed in exactly as much, so the picture
+  // lifts off a view that matches it; the zoom eases out once you take control ('manca-moved')
+  const still=pic.querySelector(':scope>img'),tr=getComputedStyle(still).transform;
+  still.style.animation='none';still.style.transform=tr;game.style.transform=tr;
   pic.classList.add('loading');                                 // the logo and buttons fade off the picture
   show();                                                       // already drawn: lift the picture now
   setTimeout(()=>{drawn=true;show()},20000);                    // never stuck behind the picture

@@ -1710,7 +1710,11 @@ addEventListener('keydown',e=>{if(e.code==='KeyF'){FPS_CAP=FPS_CAP===60?30:FPS_C
     addEventListener('message',e=>{if(e.source===parent&&e.data==='manca-go'&&!started){PAUSED=false;begin(true)}});
     try{parent.postMessage('manca-listening',location.origin)}catch(_){}
     // the browser may hold the sound until the first click or key inside the game: wake it then
-    const wake=()=>{if(AC&&AC.state==='suspended')AC.resume()};addEventListener('pointerdown',wake);addEventListener('keydown',wake)}
+    const wake=()=>{if(AC&&AC.state==='suspended')AC.resume()};addEventListener('pointerdown',wake);addEventListener('keydown',wake);
+    // the hub starts the game zoomed in to match its picture; the first time you take control (click or key),
+    // tell it so it can ease the zoom back out
+    const moved=()=>{removeEventListener('pointerdown',moved);removeEventListener('keydown',moved);try{parent.postMessage('manca-moved',location.origin)}catch(_){}};
+    addEventListener('pointerdown',moved);addEventListener('keydown',moved)}
 }
 }catch(e){const p=document.querySelector('.card p');p&&(p.textContent='Could not load Manca: '+e.message+' (start it with PLAY.bat)');console.error(e)}})();
 </script>
