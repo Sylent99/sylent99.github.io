@@ -14,35 +14,66 @@
 @font-face{font-family:'Eskargot';src:url('fonts/Eskargot-8LA.ttf') format('truetype');font-display:swap}
 :root{--ink:#f4f2ec;--dim:#a8a8b0;--soft:#c9c9cf;--line:#3a3a40;--red:#c4161f;--glow:#ff4a56;--mint:#2ee6a8;--mono:'Space Mono',ui-monospace,monospace;--disp:'Eskargot',Inter,sans-serif}
 *{box-sizing:border-box}
-html{background:#000}
-body{margin:0;background:#000;color:var(--ink);font-family:Inter,system-ui,sans-serif;min-height:100vh}
+html{background:#2a0306}
+/* deep red in the empty space on either side; the page itself stays black */
+body{margin:0;background:#2a0306;color:var(--ink);font-family:Inter,system-ui,sans-serif;min-height:100vh}
 a{color:inherit;text-decoration:none}
 ::selection{background:#d21f2c;color:#fff}
-/* film grain, scanlines, vignette over everything */
-.fx{position:fixed;inset:0;pointer-events:none;z-index:50}
+/* film grain, scanlines, vignette: only over the screen (the screenshot box) */
+.fx{position:absolute;inset:0;pointer-events:none;z-index:2}
 .fx svg{position:absolute;inset:0;width:100%;height:100%;opacity:.14}
 .fx i{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.26) 0 1px,transparent 1px 3px),radial-gradient(120% 90% at 50% 40%,transparent 55%,rgba(0,0,0,.6))}
-.wrap{max-width:1280px;margin:0 auto;padding:0 40px}
-header{display:flex;align-items:center;justify-content:space-between;height:150px;border-bottom:2px solid var(--ink)}
-header img{display:block;height:120px;width:auto}
+.wrap{max-width:1280px;margin:0 auto;padding:16px 64px 24px;background:#000;min-height:100vh;box-shadow:0 0 60px rgba(0,0,0,.7)}
+/* real-chrome border: a thin band of light and dark streaks with a dark hairline either side */
+:root{--chrome:repeating-linear-gradient(115deg,#fbfbfc 0,#a3a8af 34px,#eef0f2 58px,#4e535a 92px,#c9ccd1 118px,#7d828a 150px,#fbfbfc 190px)}
+/* credit line under the screen */
+.credit{align-self:stretch;display:flex;justify-content:space-between;gap:16px;margin-top:10px;font:400 12px var(--mono);color:var(--dim)}
+.credit a{color:var(--mint)}.credit a:hover{text-decoration:underline}
 nav{display:flex;gap:32px;align-items:center;font:700 13px var(--mono);letter-spacing:.14em;text-transform:uppercase}
 nav .play{background:var(--red);color:#fff;border:2px solid var(--ink);padding:10px 20px}
-.stage{display:grid;grid-template-columns:1fr 1.15fr;grid-template-areas:"text pic" "word word";margin-top:40px}
-.text{grid-area:text;border:2px solid var(--ink);border-right-width:1px;padding:40px;display:flex;flex-direction:column;justify-content:center}
-.pic{grid-area:pic;border:2px solid var(--ink);border-left-width:1px;position:relative;overflow:hidden;min-height:460px;background:#07102a}
+/* screenshot + logo centered, buttons underneath */
+.stage{display:flex;flex-direction:column;align-items:center;margin-top:16px}
+.pic{width:100%;aspect-ratio:16/9;max-height:calc(100svh - 70px);min-height:200px;container-type:size;border:4px solid transparent;background:linear-gradient(#07102a,#07102a) padding-box,var(--chrome) border-box;box-shadow:0 0 0 1px #0c0c0e;position:relative;overflow:hidden}
+.pic::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px #0c0c0e;z-index:4;pointer-events:none}
 .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;animation:drift 26s ease-in-out infinite alternate}
+/* logo with the buttons joined right underneath it (same width, no gaps), laid over the screenshot */
+.pic .overlay{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.pic .stack{display:flex;flex-direction:column;gap:min(.9cqw,1.8cqh);background:#000;box-shadow:0 0 0 min(.9cqw,1.8cqh) #000,0 4px 24px 6px rgba(0,0,0,.55)}
+/* white divider right under the logo, drawn in the gap so it adds no height */
+.pic .overlay .btns{position:relative}.pic .overlay .btns::before{content:"";position:absolute;left:0;right:0;top:calc(-1 * min(.9cqw,1.8cqh));height:max(2px,.18cqw);background:var(--ink)}
+.pic .overlay .logo{position:static;width:min(40cqw,80cqh);height:auto;animation:none;transform:none}
+.pic .overlay .btns{margin-top:0;gap:min(.9cqw,1.8cqh);width:min(40cqw,80cqh);font-size:clamp(11px,1.25cqw,17px)}.pic .overlay .btn{font-size:clamp(11px,1.25cqw,17px)}
 @keyframes drift{from{transform:scale(1.03) translate(0,0)}to{transform:scale(1.13) translate(-1.5%,-1%)}}
-.tag{position:absolute;left:16px;bottom:16px;background:#000;border:2px solid var(--ink);padding:6px 10px;font:400 12px var(--mono);letter-spacing:.14em;text-transform:uppercase}
 .eyebrow{margin:0 0 14px;font:700 12px var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--mint)}
 h1{margin:0 0 18px;font:400 132px/.95 var(--disp);color:var(--glow);text-shadow:0 0 8px rgba(210,31,44,.9),0 0 26px rgba(210,31,44,.5)}
-.lede{margin:0 0 28px;font-size:17px;line-height:1.6;color:var(--soft);max-width:460px}
-.btns{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.lede{margin:24px 0 0;font:400 13px/1.6 var(--mono);color:var(--dim);max-width:520px;text-align:center}
+/* Play key with Architect stacked underneath, both the same width */
+.btns{display:inline-flex;flex-direction:column;align-items:stretch;gap:.9em;font-size:14px;margin-top:32px;text-align:center}
 .btn{font:700 14px var(--mono);letter-spacing:.14em;text-transform:uppercase;padding:16px 28px;display:inline-block}
 .btn.main{background:var(--ink);color:#000;box-shadow:6px 6px 0 var(--red);transition:transform .12s,box-shadow .12s}
 .btn.main:hover{transform:translate(3px,3px);box-shadow:3px 3px 0 var(--red)}
-.btn.alt{border:2px solid var(--ink);padding:14px 22px}
+/* Play button: spacebar keycap filling the whole rectangle; hover turns the text green; on click a red edge appears around it:
+   red edge > white keycap > 4 diagonal lines from its corners to a smaller outlined face. Outer size never changes.
+   Every size is in em, so the whole key (lines, borders, text) scales together: change font-size to resize it. */
+.btn.key{padding:0;line-height:1.15;background:#000;-webkit-tap-highlight-color:transparent}
+.btn.key .cap{--k:.5em;position:relative;display:block;padding:var(--k);background:var(--ink)}
+.btn.key .face{display:block;border:.143em solid #000;color:#000;padding:.5em 1.36em}
+.btn.key .cap::before,.btn.key .cap::after,.btn.key .face::before,.btn.key .face::after{content:"";position:absolute;width:calc(var(--k)*1.4142 + .07em);height:.143em;background:#000}
+.btn.key .cap::before{left:0;top:-.0715em;transform-origin:0 50%;transform:rotate(45deg)}
+.btn.key .cap::after{right:0;top:-.0715em;transform-origin:100% 50%;transform:rotate(-45deg)}
+.btn.key .face::before{left:0;bottom:-.0715em;transform-origin:0 50%;transform:rotate(-45deg)}
+.btn.key .face::after{right:0;bottom:-.0715em;transform-origin:100% 50%;transform:rotate(45deg)}
+/* click: red edge appears, key and text shrink in */
+.btn.key:active,.btn.key.pressed{padding:.286em}
+.btn.key:active .face,.btn.key.pressed .face{padding:.214em 1.07em}
+/* the key's label is the headline's display font: black, red glow on hover and when pressed */
+.btn.key .t{display:inline-block;font:400 1.75em/1 var(--disp);letter-spacing:0;text-transform:none;color:#000;text-shadow:none}
+.btn.key:hover .t,.btn.key:focus-visible .t,.btn.key:active .t,.btn.key.pressed .t{color:var(--glow);text-shadow:0 0 6px rgba(210,31,44,.8),0 0 18px rgba(210,31,44,.4)}
+.btn.key:active .t,.btn.key.pressed .t{transform:scale(.83)}
+/* Architect: em sizes so it scales with the key */
+.btn.alt{background:var(--red);color:#000;line-height:1.15;padding:1.143em 1.714em}
 .btn.alt:hover{border-color:var(--mint);color:var(--mint)}
-.word{grid-area:word;margin:28px 0 20px}
+.word{align-self:stretch;margin:40px 0 20px}
 .word svg{width:100%;height:auto;display:block}
 .word text{font-family:var(--disp);font-size:200px;fill:#33333a}
 .word tspan{transition:fill .25s;transform-box:fill-box;transform-origin:center}
@@ -50,54 +81,37 @@ h1{margin:0 0 18px;font:400 132px/.95 var(--disp);color:var(--glow);text-shadow:
 .word tspan:nth-child(4):hover{fill:#caffbf}.word tspan:nth-child(5):hover{fill:#9bf6ff}.word tspan:nth-child(6):hover{fill:#a0c4ff}
 .word tspan:nth-child(7):hover{fill:#bdb2ff}.word tspan:nth-child(8):hover{fill:#ffc6ff}.word tspan:nth-child(9):hover{fill:#d0f4de}
 .word tspan:nth-child(10):hover{fill:#fff1a8}.word tspan:nth-child(11):hover{fill:#f4d1ff}
-.contact{border-top:2px solid var(--ink);padding:56px 0;display:flex;justify-content:space-between;align-items:center;gap:40px}
-.contact h2{margin:0 0 10px;font:400 44px var(--disp)}
-.contact p{margin:0;font:400 14px var(--mono);color:var(--soft)}
-footer{border-top:2px solid var(--ink);padding:28px 0 44px;display:flex;justify-content:space-between;gap:16px;font:400 12px var(--mono);color:var(--dim)}
-footer a{color:var(--mint)}footer a:hover{text-decoration:underline}
 a:focus-visible,button:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
 @media (max-width:820px){
- .wrap{padding:0 20px}
- header{height:104px}header img{height:80px}
- nav a:not(.play){display:none}
- .stage{grid-template-columns:1fr;grid-template-areas:"text" "word" "pic";margin-top:20px}
- .text{border-right-width:2px;padding:20px}
- .pic{border-left-width:2px;min-height:0;aspect-ratio:16/9}
- h1{font-size:88px}.lede{font-size:15px;margin-bottom:20px}
- .btn.main{display:block;width:100%;text-align:center}.btn.alt{display:none}
+ .wrap{padding:12px 20px 20px}
+ .stage{margin-top:12px}
+ .btn.main,.btn.key{display:block;width:100%;text-align:center}.btn.alt{display:none}
  .word{margin:14px 0}
- .contact{flex-direction:column;align-items:flex-start;gap:20px;padding:32px 0}.contact h2{font-size:30px}
- footer{flex-direction:column}
 }
 @media (prefers-reduced-motion:reduce){.pic img{animation:none}}
 </style>
 </head>
 <body>
-<div class="fx" aria-hidden="true"><svg><filter id="g"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2"/></filter><rect width="100%" height="100%" filter="url(#g)"/></svg><i></i></div>
 <div class="wrap">
-<header>
- <a href="https://github.com/SYLENT99" target="_blank" rel="noopener" aria-label="Sylent Interactive on GitHub"><picture><source media="(max-width:820px)" srcset="logo-phone.svg"><img src="logo.svg" alt="Sylent Interactive"></picture></a>
- <nav><a href="#about">About</a><a href="#contact">Contact</a><a class="play" href="forbidden-fields/">Play</a></nav>
-</header>
-
 <main class="stage">
- <div class="text">
-  <p class="eyebrow">Work in progress</p>
-  <h1>Manca</h1>
-  <p class="lede">Made on my own engine, Anarchy: sky, terrain, trees, grass, houses, film looks, sound.</p>
-  <div class="btns"><a class="btn main" href="forbidden-fields/">Play the demo &rarr;</a><a class="btn alt" href="architect/">Architect &rarr;</a></div>
- </div>
- <div class="pic"><img src="media/manca-hero.jpg" alt="Screenshot of Forbidden Fields"><span class="tag">Screenshot</span></div>
+ <div class="pic"><img src="media/manca-hero.jpg" alt="Screenshot of Forbidden Fields"><div class="overlay"><div class="stack"><img class="logo" src="logo.svg" alt="Sylent Interactive"><div class="btns"><a class="btn key" href="forbidden-fields/"><span class="cap"><span class="face"><span class="t">Visit the world of Manca</span></span></span></a><a class="btn alt" href="architect/">Architect</a></div></div></div><div class="fx" aria-hidden="true"><svg><filter id="g"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2"/></filter><rect width="100%" height="100%" filter="url(#g)"/></svg><i></i></div></div>
+ <div class="credit"><span>Sylent Interactive. By Sylent99.</span><a href="https://github.com/SYLENT99/sylent99.github.io">Source: GitHub</a></div>
  <div class="word"><svg viewBox="0 42 1200 186" role="img" aria-label="Serendipity"><text x="0" y="215" textLength="1200" lengthAdjust="spacingAndGlyphs"><tspan>S</tspan><tspan>E</tspan><tspan>R</tspan><tspan>E</tspan><tspan>N</tspan><tspan>D</tspan><tspan>I</tspan><tspan>P</tspan><tspan>I</tspan><tspan>T</tspan><tspan>Y</tspan></text></svg></div>
 </main>
 
-<section class="contact" id="contact">
- <div><h2>Get in touch</h2><p>[Who you are looking for]</p></div>
- <a class="btn main" href="#">[Contact link] &rarr;</a>
-</section>
-<footer id="about"><span>Sylent Interactive. By Sylent99.</span><a href="https://github.com/SYLENT99/sylent99.github.io">Source: GitHub</a></footer>
 </div>
 <script>
+// The key's pressed look: a tap (or touchpad tap-to-click) is over too fast for :active to show,
+// so hold the pressed look a moment, then follow the link.
+document.querySelectorAll('.btn.key').forEach(k=>{
+  k.addEventListener('touchstart',()=>{},{passive:true});
+  k.addEventListener('click',e=>{
+    if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+    e.preventDefault();k.classList.add('pressed');
+    setTimeout(()=>{location.href=k.href},170);
+  });
+});
+addEventListener('pageshow',()=>document.querySelectorAll('.btn.key.pressed').forEach(k=>k.classList.remove('pressed')));
 const wt=document.querySelector('.word text');
 const wts=[...wt.querySelectorAll('tspan')];
 let n=0,expected=0;
