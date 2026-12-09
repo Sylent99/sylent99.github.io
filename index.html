@@ -38,7 +38,7 @@ nav .play{background:var(--red);color:#fff;border:2px solid var(--ink);padding:1
 .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;animation:drift 26s ease-in-out infinite alternate}
 /* logo with the buttons joined right underneath it (same width, no gaps), laid over the screenshot */
 .pic .overlay{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.pic .stack{display:flex;flex-direction:column;gap:min(.9cqw,1.8cqh);background:#000;box-shadow:0 0 0 min(.9cqw,1.8cqh) #000,0 4px 24px 6px rgba(0,0,0,.55)}
+.pic .stack{position:relative;display:flex;flex-direction:column;gap:min(.9cqw,1.8cqh);background:#000;box-shadow:0 0 0 min(.9cqw,1.8cqh) #000,0 4px 24px 6px rgba(0,0,0,.55)}
 /* white divider right under the logo, drawn in the gap so it adds no height */
 .pic .overlay .btns{position:relative}.pic .overlay .btns::before{content:"";position:absolute;left:0;right:0;top:calc(-1 * min(.9cqw,1.8cqh));height:max(2px,.18cqw);background:var(--ink)}
 .pic .overlay .logo{position:static;width:min(40cqw,80cqh);height:auto;animation:none;transform:none}
@@ -47,8 +47,23 @@ nav .play{background:var(--red);color:#fff;border:2px solid var(--ink);padding:1
    cover (the logo and buttons fade off it) until the game has actually drawn the field; then it lifts. */
 .pic .game{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;z-index:0;background:#000}
 .pic>img{z-index:1;transition:opacity .5s ease}.pic .overlay{z-index:2;transition:opacity .4s ease}.pic .fx{z-index:3;transition:opacity .5s ease}
-.pic.loading .overlay{opacity:0;pointer-events:none}
-.pic.ready>img,.pic.ready .fx{opacity:0}
+.pic.loading .overlay{pointer-events:none}
+.pic.ready>img,.pic.ready .fx,.pic.ready .overlay{opacity:0}
+/* While the game loads, the menu panel keeps its size: the logo and buttons fade out of it and the controls
+   (drawn as little keycaps like the spacebar) and LOADING... fade in. Sized from the screen, like the panel. */
+.pic .stack>:not(.controls){transition:opacity .3s ease}.pic.loading .stack>:not(.controls){opacity:0}
+.pic .controls{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6em;opacity:0;transition:opacity .3s ease .15s;font:700 min(1.05cqw,2.1cqh)/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}
+.pic.loading .controls{opacity:1}
+.controls .rows{display:grid;grid-template-columns:auto auto;align-items:center;column-gap:1.4em;row-gap:.75em}
+.controls .keys{justify-self:end;white-space:nowrap}.controls .lbl{justify-self:start}
+.kc{--k:.32em;position:relative;display:inline-block;vertical-align:middle;margin-left:.35em;padding:var(--k);background:var(--ink);color:#000}
+.kc i{display:block;font-style:normal;border:.13em solid #000;padding:.3em .5em;min-width:1.7em;text-align:center}
+.kc::before,.kc::after,.kc i::before,.kc i::after{content:"";position:absolute;width:calc(var(--k)*1.4142 + .06em);height:.13em;background:#000}
+.kc::before{left:0;top:-.065em;transform-origin:0 50%;transform:rotate(45deg)}.kc::after{right:0;top:-.065em;transform-origin:100% 50%;transform:rotate(-45deg)}
+.kc i::before{left:0;bottom:-.065em;transform-origin:0 50%;transform:rotate(-45deg)}.kc i::after{right:0;bottom:-.065em;transform-origin:100% 50%;transform:rotate(45deg)}
+.controls .loadtxt{font:400 2.6em/1 var(--disp);letter-spacing:.02em;text-transform:none;color:var(--glow);text-shadow:0 0 6px rgba(210,31,44,.8),0 0 18px rgba(210,31,44,.4)}
+.controls .dots{display:inline-block;width:1.2em;text-align:left}.controls .dots::after{content:"";animation:dots 1.2s steps(1) infinite}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
 .pic.done>img,.pic.done .overlay,.pic.done .fx{display:none}
 @keyframes drift{from{transform:scale(1.03) translate(0,0)}to{transform:scale(1.13) translate(-1.5%,-1%)}}
 .eyebrow{margin:0 0 14px;font:700 12px var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--mint)}
@@ -101,7 +116,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--mint);outline-offse
 <body>
 <div class="wrap">
 <main class="stage">
- <div class="pic"><img src="media/manca-start.jpg" alt="The field where Manca starts"><div class="overlay"><div class="stack"><img class="logo" src="logo.svg" alt="Sylent Interactive"><div class="btns"><a class="btn key" href="forbidden-fields/"><span class="cap"><span class="face"><span class="t">Visit the world of Manca</span></span></span></a><a class="btn alt" href="architect/">Architect</a></div></div></div><div class="fx" aria-hidden="true"><svg><filter id="g"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2"/></filter><rect width="100%" height="100%" filter="url(#g)"/></svg><i></i></div></div>
+ <div class="pic"><img src="media/manca-start.jpg" alt="The field where Manca starts"><div class="overlay"><div class="stack"><img class="logo" src="logo.svg" alt="Sylent Interactive"><div class="btns"><a class="btn key" href="forbidden-fields/"><span class="cap"><span class="face"><span class="t">Visit the world of Manca</span></span></span></a><a class="btn alt" href="architect/">Architect</a></div><div class="controls" aria-live="polite"><div class="rows"><span class="keys"><b class="kc"><i>W</i></b><b class="kc"><i>A</i></b><b class="kc"><i>S</i></b><b class="kc"><i>D</i></b></span><span class="lbl">Walk</span><span class="keys"><b class="kc"><i>Shift</i></b></span><span class="lbl">Run</span><span class="keys"><b class="kc"><i>Mouse</i></b></span><span class="lbl">Look around</span><span class="keys"><b class="kc"><i>V</i></b></span><span class="lbl">Change the look</span><span class="keys"><b class="kc"><i>M</i></b></span><span class="lbl">Sound on / off</span><span class="keys"><b class="kc"><i>1</i></b></span><span class="lbl">Flashlight</span></div><div class="loadtxt">LOADING<span class="dots"></span></div></div></div></div><div class="fx" aria-hidden="true"><svg><filter id="g"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2"/></filter><rect width="100%" height="100%" filter="url(#g)"/></svg><i></i></div></div>
  <div class="credit"><span>Sylent Interactive. By Sylent99.</span><a href="https://github.com/SYLENT99/sylent99.github.io">Source: GitHub</a></div>
  <div class="word"><svg viewBox="0 42 1200 186" role="img" aria-label="Serendipity"><text x="0" y="215" textLength="1200" lengthAdjust="spacingAndGlyphs"><tspan>S</tspan><tspan>E</tspan><tspan>R</tspan><tspan>E</tspan><tspan>N</tspan><tspan>D</tspan><tspan>I</tspan><tspan>P</tspan><tspan>I</tspan><tspan>T</tspan><tspan>Y</tspan></text></svg></div>
 </main>
@@ -135,17 +150,20 @@ addEventListener('message',e=>{if(!game||e.source!==game.contentWindow)return;
   if(e.data==='manca-listening')go();                     // pressed before it could hear: tell it now
   if(e.data==='manca-drawn'){drawn=true;show()}
   if(e.data==='manca-moved'){game.style.transition='transform 1.6s ease';game.style.transform='none'}});   // you took control: ease the zoom back out
+let pressT=0;
 function show(){
-  if(shown||!wantPlay||!drawn)return;shown=true;
+  if(shown||!wantPlay||!drawn)return;
+  const wait=900-(performance.now()-pressT);if(wait>0){setTimeout(show,wait);return}   // let the controls be seen for a moment
+  shown=true;
   pic.classList.add('ready');game.tabIndex=0;game.focus();setTimeout(()=>pic.classList.add('done'),600);
 }
 function startGame(){
-  if(wantPlay)return;wantPlay=true;loadGame();go();
+  if(wantPlay)return;wantPlay=true;pressT=performance.now();loadGame();go();
   // freeze the picture's slow drift where it is, and start the game zoomed in exactly as much, so the picture
   // lifts off a view that matches it; the zoom eases out once you take control ('manca-moved')
   const still=pic.querySelector(':scope>img'),tr=getComputedStyle(still).transform;
   still.style.animation='none';still.style.transform=tr;game.style.transform=tr;
-  pic.classList.add('loading');                                 // the logo and buttons fade off the picture
+  pic.classList.add('loading');                                 // the panel switches to the controls and LOADING...
   show();                                                       // already drawn: lift the picture now
   setTimeout(()=>{drawn=true;show()},20000);                    // never stuck behind the picture
 }
