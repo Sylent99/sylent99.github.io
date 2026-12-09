@@ -1,0 +1,73 @@
+# Forbidden Fields: epic clouds and a real atmosphere (2026-12-09)
+
+Handover for the next chat. The game file is `forbidden-fields/index.html`; everything below lives in it.
+
+## Requests, word for word, and what was done
+
+| Beatrice's words | What was done |
+|---|---|
+| "Sylent99.github.io / Open an artifact for the html so I can test it in here" | Published the whole `forbidden-fields` folder (page, map, textures, houses, audio) as a claude.ai artifact so the game runs in the side panel with its own files. Also pushed to GitHub as usual, so the live site has it too. |
+| "I want the most epic clouds and realistic atmosphere haze" (sent with six photos: towering cumulus, congestus, a tower seen from above the cloud deck, a golden anvil at dusk, light through cloud gaps) | Replaced the old 1000–3200 m cloud slab with a full volumetric cloud field and a physical sky, and replaced the painted mist (B pass) with real aerial perspective plus light shafts. Details below. |
+| "The lighting is all off and there's the wrong title screen / I'm confused" | The artifact held only the game page, so it opened on the game's own fallback card, not the hub. The live site still had the old version because the push had been blocked. Explained both. |
+| "Check the Github" | GitHub was unchanged (last commit 12:48), so the live site was still the old lighting. |
+| "Um, push it, but bring back the old lighting, it's too exposed or something" | Kept the new clouds and the physical sky. Put back the old B air pass (sky-only mist) exactly as it was in commit 9e49aa2, and the fixed pale-blue fog colour. Removed the Haze and Light shafts sliders. Toned the sky and clouds down (sky exposure 1.15 → 0.85, cloud sunlight ×1.7 → ×1.35). Pushed, and republished the artifact as the whole site (hub start screen + game). |
+| (pasted the transcript of SimonDev's video on how big-budget games render clouds, mid-work) | Checked it against the build. Every technique it covers is in: Beer's law march, light march toward the sun, dual-lobe Henyey-Greenstein, Beer-powder, Oz multi-scatter octaves, tileable Perlin-Worley in a 3D texture, coarse steps that backtrack into fine ones, half resolution. The build also adds the Frostbite temporal reprojection the video skipped. |
+
+## What changed
+
+### The clouds (Nubis / Horizon Zero Dawn recipe)
+- **The noise is baked at load, in a Web Worker** (`cloudBakeAll`, at the top of the module script), so it doesn't freeze the page. If workers fail, a smaller 48³ bake runs on the page instead.
+  - Shape 80³ RGBA: R = Perlin-Worley (the billows); G, B and A = Worley fbm at rising frequencies (erosion).
+  - Detail 32³: Worley fbm (the cauliflower skin and wispy bases).
+  - Weather 256²: R = where clouds are (clumped cells with clear gaps); G = how tall they grow.
+  - The old `map/cloud128.bin` is still unused, as before.
+- **The cloud field** (`CLOUD_GLSL`, function `cden`):
+  - Flat bases at 1350 m.
+  - Fair-weather puffs are 0.8–1.6 km deep. Where the weather map says "tall", towers grow up to about 10 km (J panel, "Top height").
+  - Round heads, flat bottoms, and the earth's curve, so far clouds sink toward the horizon.
+- **The sky pass** (`SKYPASS_FRAG`, drawn by `skyPass()` before the world each frame):
+  - Half resolution, into a half-float target.
+  - A jittered march. Coarse steps back up and switch to fine steps when they hit cloud.
+  - Six light samples toward the sun, three multi-scatter octaves, a forward + back Henyey-Greenstein phase (silver linings), and powder darkening on thin edges.
+  - Ambient goes from a dark ground-bounce under the clouds to sky blue on top, so the bellies are grey.
+  - Each frame blends 88% into last frame's result, looked up by view direction, so the noise settles. The T key resets the blend.
+  - Far clouds fade into the sky colour (aerial perspective, about 38 km).
+- **The physical sky**: Rayleigh + Mie + ozone single scattering (Nishita). The same maths runs in GLSL and in JS (`atmSky`, `atmSunTrans`).
+  - Sunsets come out of the physics: the sun is reddened through the air, so the clouds go gold and orange on their own.
+  - At night there is moonlight on the clouds and a faint night sky. The stars and the moon are unchanged.
+- **The dome** (`sky` mesh) now only shows the sky pass at full sharpness. It adds the sun's disc, the stars and the moon, and lets the clouds cover them.
+- **The cloud shadows on the ground** (`cshade`) use the same cloud field, so they match the clouds overhead. They are also cheaper than before.
+
+### The air (B key) — REVERTED later the same day (see the requests table); kept here for the record
+- **Real aerial perspective**: Rayleigh + Mie haze that thins with height, integrated along each pixel's ray in closed form from the depth buffer.
+  - Near things (the field, and the woods out to about 150 m) stay essentially clear.
+  - The haze builds over kilometres: far terrain and the sea go blue and soft, and warm at sunset.
+- **Light shafts**: a screen-space walk toward the sun counts the open sky that isn't behind cloud. Facing the sun, rays stream through the trees and the cloud gaps.
+- The old painted mist band on the sky is gone; the physical sky's horizon replaces it.
+- **The world's own fog colour** (`FOG`, which every material uses) now follows the real horizon colour for the hour, instead of a fixed pale blue.
+
+### Controls
+- J panel: all the existing cloud sliders still work.
+  - Coverage
+  - Billow size
+  - Thickness (extinction)
+  - Top height (how tall the towers get)
+  - Top brightness (sunlight)
+  - Base darkness (ambient)
+- A new "Air" group: **Haze** (0–4, default 1) and **Light shafts** (0–2.5, default 1).
+- Coverage at night now rises from 0.5 to 0.72 (it was 0.52 to 0.8).
+
+## Checks
+- The module script parses. The whole game ran in headless Chrome (SwiftShader) with no shader errors and no page errors. Screenshots at 17:30 and in mid-afternoon showed:
+  - towering lit cumulus with grey bellies;
+  - blue distant hills;
+  - the gold horizon.
+- Not measured on the RX 580. The sky pass is the new cost. If it's slow, these are the levers:
+  - fewer iterations in `for(int i=0;i<110;i++)`;
+  - a bigger coarse step (the `Dc` divisor, now 40);
+  - 5 light samples instead of 6;
+  - the sky pass at a third of the resolution instead of half (`WT.width>>1`).
+
+## Things to look at next
+- Fine horizontal banding can show inside big clouds before the blend settles.
+- If towers feel too common or too rare, change the weather G threshold in `cden`: `smoothstep(.5,1.,w.y)`.
