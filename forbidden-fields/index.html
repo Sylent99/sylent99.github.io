@@ -69,20 +69,9 @@ canvas{display:block;width:100vw;height:100vh}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script type="module">
 (async()=>{try{
-const MAP=await (async()=>{const card=document.querySelector('.card p');card&&(card.textContent='Loading Manca…');
- const j=await (await fetch('map/manca.json')).json();
- const px=async(u)=>{const bm=await createImageBitmap(await (await fetch(u)).blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'});
-   const cv=document.createElement('canvas');cv.width=bm.width;cv.height=bm.height;const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(bm,0,0);return g.getImageData(0,0,bm.width,bm.height).data};
- const hp=await px('map/manca_h.png'),H=new Float32Array(j.cols*j.rows),k=(j.hmax-j.hmin)/65535;for(let i=0;i<H.length;i++)H[i]=j.hmin+(hp[i*4]*256+hp[i*4+1])*k;   /* heights: 16 bits in red (high) and green (low) */
- const cp=await px('map/manca_cover.png'),C=new Uint8Array(j.cols*j.rows);for(let i=0;i<C.length;i++)C[i]=cp[i*4];card&&(card.textContent='Wind, grass, birds. Nothing to do.');return {...j,H,C}})();
-/* Manca: the real map (Ironclad's maps/MancaDisc, downsampled 2x). Scene metres, Y up: scene.x = map x - origin.x,
-   scene.z = -(map y) - origin.z. The origin is a meadow by a wood (the Field's content sits around it). */
-const MS=MAP.step,AX=MAP.origin[0]-MAP.x0,BZ=MAP.origin[1]+MAP.y0,MC=MAP.cols,MR=MAP.rows;
-const hgt=(x,z)=>{const gx=(x+AX)/MS,gy=-(z+BZ)/MS;const c=Math.min(Math.max(Math.floor(gx),0),MC-2),r=Math.min(Math.max(Math.floor(gy),0),MR-2);
- const fx=Math.min(Math.max(gx-c,0),1),fy=Math.min(Math.max(gy-r,0),1),H=MAP.H,i=r*MC+c,h00=H[i],h10=H[i+1],h01=H[i+MC],h11=H[i+MC+1];
- return fx>fy?h00+(h10-h00)*fx+(h11-h10)*fy:h00+(h11-h01)*fx+(h01-h00)*fy};
-/* The Magnolia (Sears No. 2089, as built 1918), from Ironclad's house_plan cache: placed 10 m south of the start,
-   its front facing you. House-local metres: x along the front, y up from grade, z = -(depth into the house). */
+/* Loading: the map files and the houses all download and decode at the same time (they used to go one after another). */
+/* the textures are only asked for later, while the world is built: start downloading them now so they are in the cache by then */
+for(const u of ['map/manca_colour.jpg','textures/bark2.jpg','textures/bark_h.jpg','textures/dirt.jpg','textures/dirt_n.jpg','textures/grass001.jpg','textures/grass004.jpg','textures/leafy.jpg','textures/leafy_n.jpg','textures/litter.jpg','textures/litter_n.jpg','textures/rough.jpg'])fetch(u).catch(()=>{});
 /* Houses from Ironclad's house_plan cache. House-local metres: x along the front, y up from grade, z = -(depth into the house);
    the front faces +z. The Magnolia (as built 1918) is by the start; six abandoned houses (2026) stand in open ground 230–530 m out,
    each turned to face the start. */
@@ -91,9 +80,24 @@ const decodeHouse=async(file)=>{const meta=await (await fetch(file+'.json')).jso
  const bm=await createImageBitmap(await (await fetch(file+'.png')).blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'});
  const cv=document.createElement('canvas');cv.width=bm.width;cv.height=bm.height;const g2=cv.getContext('2d',{willReadFrequently:true});g2.drawImage(bm,0,0);
  const d=g2.getImageData(0,0,bm.width,bm.height).data,bytes=new Uint8Array(meta.bytes);for(let i=0;i<meta.bytes;i++)bytes[i]=d[(i/3|0)*4+i%3];return {meta,bytes}};
-const HOUSES=await Promise.all(HOUSE_DEFS.map(async d=>{const {meta,bytes}=await decodeHouse(d.file);const h={...d,meta,bytes,lo:[meta.lo[0],meta.lo[2]],hi:[meta.hi[0],meta.hi[2]]};
+const HOUSES_P=Promise.all(HOUSE_DEFS.map(async d=>{const {meta,bytes}=await decodeHouse(d.file);const h={...d,meta,bytes,lo:[meta.lo[0],meta.lo[2]],hi:[meta.hi[0],meta.hi[2]]};
  if(h.sx!==undefined){h.rot=Math.atan2(-h.sx,-h.sz);const cx=(h.lo[0]+h.hi[0])/2,cz=(h.lo[1]+h.hi[1])/2,c=Math.cos(h.rot),sn=Math.sin(h.rot);h.x=h.sx-(c*cx+sn*cz);h.z=h.sz-(-sn*cx+c*cz)}
  return h}));
+const MAP_P=(async()=>{const card=document.querySelector('.card p');card&&(card.textContent='Loading Manca…');
+ const jP=fetch('map/manca.json').then(r=>r.json()),hR=fetch('map/manca_h.png'),cR=fetch('map/manca_cover.png');   /* all three at once */
+ const px=async(rp)=>{const bm=await createImageBitmap(await (await rp).blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'});
+   const cv=document.createElement('canvas');cv.width=bm.width;cv.height=bm.height;const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(bm,0,0);return g.getImageData(0,0,bm.width,bm.height).data};
+ const [j,hp,cp]=await Promise.all([jP,px(hR),px(cR)]),H=new Float32Array(j.cols*j.rows),k=(j.hmax-j.hmin)/65535;for(let i=0;i<H.length;i++)H[i]=j.hmin+(hp[i*4]*256+hp[i*4+1])*k;   /* heights: 16 bits in red (high) and green (low) */
+ const C=new Uint8Array(j.cols*j.rows);for(let i=0;i<C.length;i++)C[i]=cp[i*4];card&&(card.textContent='Wind, grass, birds. Nothing to do.');return {...j,H,C}})();
+const [MAP,HOUSES]=await Promise.all([MAP_P,HOUSES_P]);
+/* Manca: the real map (Ironclad's maps/MancaDisc, downsampled 2x). Scene metres, Y up: scene.x = map x - origin.x,
+   scene.z = -(map y) - origin.z. The origin is a meadow by a wood (the Field's content sits around it). */
+const MS=MAP.step,AX=MAP.origin[0]-MAP.x0,BZ=MAP.origin[1]+MAP.y0,MC=MAP.cols,MR=MAP.rows;
+const hgt=(x,z)=>{const gx=(x+AX)/MS,gy=-(z+BZ)/MS;const c=Math.min(Math.max(Math.floor(gx),0),MC-2),r=Math.min(Math.max(Math.floor(gy),0),MR-2);
+ const fx=Math.min(Math.max(gx-c,0),1),fy=Math.min(Math.max(gy-r,0),1),H=MAP.H,i=r*MC+c,h00=H[i],h10=H[i+1],h01=H[i+MC],h11=H[i+MC+1];
+ return fx>fy?h00+(h10-h00)*fx+(h11-h10)*fy:h00+(h11-h01)*fx+(h01-h00)*fy};
+/* The Magnolia (Sears No. 2089, as built 1918), from Ironclad's house_plan cache: placed 10 m south of the start,
+   its front facing you. House-local metres: x along the front, y up from grade, z = -(depth into the house). */
 const toLocal=(h,x,z)=>{const vx=x-h.x,vz=z-h.z,c=Math.cos(h.rot),sn=Math.sin(h.rot);return [c*vx-sn*vz,sn*vx+c*vz]};
 const inHouse=(x,z,m=0)=>HOUSES.some(h=>{const [lx,lz]=toLocal(h,x,z);return lx>h.lo[0]-m&&lx<h.hi[0]+m&&lz>h.lo[1]-m&&lz<h.hi[1]+m});
 const coverAt=(x,z)=>{const c=Math.round((x+AX)/MS),r=Math.round(-(z+BZ)/MS);return (c<0||r<0||c>=MC||r>=MR)?'none':MAP.classes[MAP.C[r*MC+c]]};

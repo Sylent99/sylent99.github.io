@@ -109,7 +109,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--mint);outline-offse
 </div>
 <script>
 // The key's pressed look: a tap (or touchpad tap-to-click) is over too fast for :active to show, so it is
-// held with a class. (If the game hasn't started loading yet, it starts the moment the key is pressed down.)
+// held with a class. The game starts loading the moment the key is pressed down.
 document.querySelectorAll('.btn.key').forEach(k=>{
   k.addEventListener('touchstart',()=>{},{passive:true});
   k.addEventListener('pointerdown',e=>{if(!e.button&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey)loadGame()});
@@ -118,10 +118,9 @@ document.querySelectorAll('.btn.key').forEach(k=>{
     e.preventDefault();k.classList.add('pressed');startGame();
   });
 });
-// The game opens in the window itself. It is loaded as soon as this page has opened, hidden under the start
-// picture; once it has drawn the field it pauses (no lag here). Pressing the key tells it to go ('manca-go'),
-// and the picture fades off it straight away. If it hasn't finished loading when the key is pressed, the
-// picture stays until the field is drawn ('manca-drawn').
+// The game opens in the window itself. Nothing loads until the key is pressed (it starts on press-down);
+// it loads under the start picture, is told to go ('manca-go') as soon as it can hear it, and the picture
+// fades off the moment the field is drawn ('manca-drawn').
 const pic=document.querySelector('.pic'),keyEl=document.querySelector('.btn.key');
 let game=null,drawn=false,wantPlay=false,shown=false;
 function loadGame(){
@@ -145,7 +144,6 @@ function startGame(){
   show();                                                       // already drawn: lift the picture now
   setTimeout(()=>{drawn=true;show()},20000);                    // never stuck behind the picture
 }
-if(document.readyState==='complete')setTimeout(loadGame,200);else addEventListener('load',()=>setTimeout(loadGame,200));
 addEventListener('pageshow',()=>document.querySelectorAll('.btn.key.pressed').forEach(k=>k.classList.remove('pressed')));
 const wt=document.querySelector('.word text');
 const wts=[...wt.querySelectorAll('tspan')];
