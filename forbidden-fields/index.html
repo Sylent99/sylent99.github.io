@@ -1689,13 +1689,13 @@ addEventListener('keydown',e=>{if(e.code==='KeyF'){FPS_CAP=FPS_CAP===60?30:FPS_C
   else{warmU.tex.value=finalTex;warmU.t.value=T;warmU.res.value.set(R.domElement.width,R.domElement.height);R.setRenderTarget(null);R.render(warmScene,postCam)}
   requestAnimationFrame(loop)})(last);
   // Embedded in the hub (?embed): no title card. The hub loads the game early, hidden behind its start screen,
-  // so it is ready by the time you press the key. It draws just enough to warm up (every texture in, then 20
+  // so it is ready by the time you press the key. It draws just enough to warm up (every texture in, then 8
   // frames: shaders compiled), tells the hub 'manca-ready', then pauses completely, drawing nothing, so the
   // site stays smooth while you look at the start screen. 'manca-go' from the hub wakes it and starts it.
   // The view is held still meanwhile (the start screen's picture is this exact view).
   if(EMBED){
     {const t0=performance.now();let n=0,sent=false;const send=()=>{if(sent)return;sent=true;PAUSED=true;try{parent.postMessage('manca-ready',location.origin)}catch(_){}};
-     (function wait(){if(texReady)n++;if(n>=20||performance.now()-t0>20000)send();else requestAnimationFrame(wait)})()}
+     (function wait(){if(texReady)n++;if(n>=8||performance.now()-t0>20000)send();else requestAnimationFrame(wait)})()}
     addEventListener('message',e=>{if(e.source===parent&&e.data==='manca-go'){PAUSED=false;begin(true)}});
     // the browser may hold the sound until the first click or key inside the game: wake it then
     const wake=()=>{if(AC&&AC.state==='suspended')AC.resume()};addEventListener('pointerdown',wake);addEventListener('keydown',wake)}
