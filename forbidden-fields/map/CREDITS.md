@@ -14,3 +14,8 @@ Because it is a derivative of the data set, `cloud_wdas.png` is shared under the
 
 Disney's note: the cloud model used for reference is a photograph by Kevin Udy on the Colorado Clouds Blog
 (https://coclouds.com/436/cumulus/2012-07-26/), also CC BY-SA 3.0.
+
+## sky_puresky.jpg — the daytime sky
+
+"Sunflowers (Pure Sky)" HDRI from Poly Haven (https://polyhaven.com), CC0 (public domain). Converted from the 4K EXR
+Beatrice downloaded: tonemapped (ACES, exposure 0.8, saturation +15%), blue sky deepened (blue hues up to +75% saturation and -12% brightness, white clouds untouched), saved as an 8-bit 4096x2048 JPG.
