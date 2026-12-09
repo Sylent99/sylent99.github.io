@@ -25,7 +25,7 @@
 canvas{display:block;width:100vw;height:100vh}
 .veil{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(40,30,20,.15),rgba(40,30,20,.55));cursor:pointer;transition:opacity 1.6s}
 .veil.gone{opacity:0;pointer-events:none}
-/* opened inside the hub's screen (?embed): no title card, the game starts straight away */
+/* opened inside the hub's screen (?embed): no title card; it waits for the hub's key (see the end of the script) */
 .embed .veil{display:none}
 .card{text-align:center;max-width:30ch;padding:24px}
 .card h1{font-weight:400;font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0 0 12px;text-wrap:balance}
@@ -169,7 +169,11 @@ const covT=new THREE.DataTexture(MAP.C,MC,MR,THREE.RedFormat,THREE.UnsignedByteT
 const colT=new THREE.TextureLoader().load('map/manca_colour.jpg');colT.flipY=false;colT.anisotropy=8;
 /* the cloud: a real one, voxelized in Blender from Cloud Creator Lite (64^3) */
 const _sleep=ms=>new Promise(r=>setTimeout(r,ms));
-let _cvd=null;for(let _try=0;_try<4&&!_cvd;_try++){try{const _r=await fetch('map/cloud128.bin?v='+Date.now());if(_r.ok)_cvd=await _r.arrayBuffer();}catch(_){}if(!_cvd)await _sleep(1500)}
+/* NOTE: this used to download map/cloud128.bin (2 MB, never cached) on every load, but the check below reads
+   .length, which an ArrayBuffer doesn't have, so the download was always thrown away and the procedural puff
+   used. The download is skipped now so loading is faster and the sky looks exactly as before. To use the real
+   cloud: fetch it here again and change .length to .byteLength below (that changes how the clouds look). */
+let _cvd=null;
 if(!_cvd||_cvd.length!==2097152){console.warn('cloud volume did not download - using a procedural puff');
  _cvd=new ArrayBuffer(2097152);const fb=new Uint8Array(_cvd);
  const h=(x,y,z)=>{const n=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return n-Math.floor(n)};
@@ -1651,7 +1655,7 @@ setInterval(()=>{const d=new Date();let h=d.getHours(),ap=h>=12?'PM':'AM';h=h%12
 const CC={still:0,zoom:0,gain:1,gv:0,flash:false,ly:0,lp:0};
 addEventListener('keydown',e=>{if(e.code==='Digit1')CC.flash=!CC.flash});
 function camcorder(dt,t,moving){const turn=Math.hypot(me.yaw-CC.ly,me.pitch-CC.lp)/Math.max(dt,1e-3);CC.ly=me.yaw;CC.lp=me.pitch;
- CC.still=turn<.10&&!moving?CC.still+dt:0;
+ CC.still=turn<.10&&!moving?CC.still+dt:0;if(EMBED&&!started)CC.still=0;
  if(CC.still>3.)CC.zoom=Math.min(.22,CC.zoom+.03*dt*(Math.sin(t*2.3)>.4?1:.15));else CC.zoom=Math.max(0,CC.zoom-.6*dt);
  cam.fov=62*(1-CC.zoom);cam.updateProjectionMatrix();
  const d=.45*Math.PI/180,w=2*Math.PI*.11;cam.rotation.x+=d*(Math.sin(t*w)*.6+Math.sin(t*w*2.7+1.3)*.3);cam.rotation.y+=d*(Math.sin(t*w*.8+2.1)*.6+Math.sin(t*w*3.1)*.25);cam.rotation.z+=d*.4*Math.sin(t*w*1.3+.7);
@@ -1662,11 +1666,12 @@ function camcorder(dt,t,moving){const turn=Math.hypot(me.yaw-CC.ly,me.pitch-CC.l
 let drawnSent=false;const drawnPx=new Uint8Array(4*16);
 function checkDrawn(){const gl=R.getContext(),w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;let sum=0;
  for(const [fx,fy] of [[.5,.35],[.25,.6],[.75,.6],[.5,.8]]){gl.readPixels((w*fx|0)-1,(h*fy|0)-1,2,2,gl.RGBA,gl.UNSIGNED_BYTE,drawnPx);for(let i=0;i<16;i+=4)sum+=drawnPx[i]+drawnPx[i+1]+drawnPx[i+2]}
- if(sum/(16*3)>14){drawnSent=true;try{parent.postMessage('manca-drawn',location.origin)}catch(_){}}}
+ if(sum/(16*3)>14){drawnSent=true;if(!started)PAUSED=true;try{parent.postMessage('manca-drawn',location.origin)}catch(_){}}}
 /* ---------- loop ---------- */
 let last=performance.now(),T=0;
-let FPS_CAP=60,frameN=0;addEventListener('keydown',e=>{if(e.code==='KeyF'){FPS_CAP=FPS_CAP===60?30:FPS_CAP===30?0:60;console.log('fps cap',FPS_CAP||'off')}});
-(function loop(now){if(FPS_CAP&&now-last<1000/FPS_CAP-1.5){requestAnimationFrame(loop);return}frameN++;const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;const g=gust(T);U.t.value=T;U.gust.value=g;U.gustL.value+=(g-U.gustL.value)*Math.min(1,dt*(1.6-1.3*U.hDrag.value));
+let FPS_CAP=60,frameN=0,PAUSED=false;   /* PAUSED: loaded early behind the hub's start screen, drawing nothing until started */
+addEventListener('keydown',e=>{if(e.code==='KeyF'){FPS_CAP=FPS_CAP===60?30:FPS_CAP===30?0:60;console.log('fps cap',FPS_CAP||'off')}});
+(function loop(now){if(PAUSED){last=now;requestAnimationFrame(loop);return}if(FPS_CAP&&now-last<1000/FPS_CAP-1.5){requestAnimationFrame(loop);return}frameN++;const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;const g=gust(T);U.t.value=T;U.gust.value=g;U.gustL.value+=(g-U.gustL.value)*Math.min(1,dt*(1.6-1.3*U.hDrag.value));
   if(started){const sp=1.8*dt*(keys.ShiftLeft?2.2:1),f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
     if(me.y===null)me.y=hgt(me.x,me.z);
     {const k=keys.KeyG?40:1,dx=(-Math.sin(me.yaw)*f+Math.cos(me.yaw)*s)*sp*k,dz=(-Math.cos(me.yaw)*f-Math.sin(me.yaw)*s)*sp*k;
@@ -1674,7 +1679,7 @@ let FPS_CAP=60,frameN=0;addEventListener('keydown',e=>{if(e.code==='KeyF'){FPS_C
      if(ok(me.x+dx,me.z+dz)){me.x+=dx;me.z+=dz}else if(ok(me.x+dx,me.z)){me.x+=dx}else if(ok(me.x,me.z+dz)){me.z+=dz}}
     {const hf=HOUSE_COLL.floor(me.x,me.z,me.y),gr=hgt(me.x,me.z),tgt=Math.max(gr,hf===null?-1e9:hf);me.y=tgt>me.y?tgt:me.y+(tgt-me.y)*Math.min(1,dt*10)}
     const bob=(f||s)?Math.sin(T*7)*.025:0;if(f||s){stepT+=dt*(keys.ShiftLeft?2.2:1);if(stepT>.45){stepT=0;stepSound()}}cam.position.set(me.x,Math.max(me.y,-.3)+1.62+bob,me.z)}
-  else{me.yaw+=dt*.02;cam.position.set(0,hgt(0,0)+1.62,0)}
+  else{if(!EMBED)me.yaw+=dt*.02;cam.position.set(0,hgt(0,0)+1.62,0)}   /* embedded: hold the start view (the hub's picture is this view) */
   cam.rotation.set(me.pitch,me.yaw,0);camcorder(dt,T,!!(keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD));U.cam.value.copy(cam.position);sky.position.copy(cam.position);U.gorigin.value.set(Math.round(cam.position.x/4)*4,Math.round(cam.position.z/4)*4);SURF.material.uniforms.sorigin.value.set(Math.round(cam.position.x/3.2)*3.2,Math.round(cam.position.z/3.2)*3.2);if(frameN%30===0){shoreDistance(cam.position.x,cam.position.z);SURF.visible=SHORE_D<420;U.surfOn.value=SURF.visible?1:0}FAR_TERRAIN.update(cam.position.x,cam.position.z);streamTrees(cam.position.x,cam.position.z);treeLOD();furGround.material.uniforms.origin.value.set(Math.round(cam.position.x/.5)*.5,Math.round(cam.position.z/.5)*.5);
   const mp=motes.geometry.attributes.position;for(let i=0;i<mp.count;i++){let x=mp.getX(i)+WIND_DIR.x*dt*(.6+g*1.6),z=mp.getZ(i)+WIND_DIR.y*dt*(.6+g*1.6),y=mp.getY(i)+Math.sin(T*1.3+i)*dt*.2;
     if(x-me.x>30)x-=60;if(z-me.z>30)z-=60;if(x-me.x<-30)x+=60;if(z-me.z<-30)z+=60;mp.setXYZ(i,x,y,z)}mp.needsUpdate=true;
@@ -1692,11 +1697,14 @@ let FPS_CAP=60,frameN=0;addEventListener('keydown',e=>{if(e.code==='KeyF'){FPS_C
   else{warmU.tex.value=finalTex;warmU.t.value=T;warmU.res.value.set(R.domElement.width,R.domElement.height);R.setRenderTarget(null);R.render(warmScene,postCam)}
   if(EMBED&&!drawnSent&&frameN%2===0)checkDrawn();
   requestAnimationFrame(loop)})(last);
-  // Embedded in the hub (?embed): no title card, the game starts straight away, as fast as before. The hub
-  // keeps its start picture over the game until the game says 'manca-drawn': that is sent from the loop as
-  // soon as a frame really shows the field (a few pixels read back right after drawing are no longer
-  // near-black), so the cover lifts the moment there is something to see, not before, not later.
-  if(EMBED){begin(true);
+  // Embedded in the hub (?embed): no title card. The hub loads the game as soon as its page opens, hidden
+  // under its start picture. The game draws until the field is really on screen (checkDrawn), tells the hub
+  // 'manca-drawn', then pauses completely (drawing nothing, so the site stays smooth). Pressing the key sends
+  // 'manca-go': it starts at once and the hub lifts the picture, so it feels instant. If the key is pressed
+  // before it has loaded, it starts the moment it can and the picture lifts once the field is drawn.
+  if(EMBED){
+    addEventListener('message',e=>{if(e.source===parent&&e.data==='manca-go'&&!started){PAUSED=false;begin(true)}});
+    try{parent.postMessage('manca-listening',location.origin)}catch(_){}
     // the browser may hold the sound until the first click or key inside the game: wake it then
     const wake=()=>{if(AC&&AC.state==='suspended')AC.resume()};addEventListener('pointerdown',wake);addEventListener('keydown',wake)}
 }
