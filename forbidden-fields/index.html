@@ -1226,9 +1226,13 @@ const HOUSE_COL={"trim.paint":[.86,.84,.79,.5,0],"window.sash":[.84,.82,.77,.45,
  "roof.main":[.3,.29,.29,.85,4],"roof.flashing":[.42,.44,.42,.4,0],"porch.deck":[.46,.4,.34,.7,3],"foliage.leaves":[.1,.24,.07,.8,5],"light.glow":[1.,.85,.6,1.,9],"light.off":[.55,.53,.5,.5,0],"wall.peeling":[.66,.63,.55,.9,5],"prop.plywood":[.6,.5,.34,.9,7],"trim.walnut":[.28,.17,.1,.35,7],"trim.gold":[.66,.52,.24,.2,0],
  "floor.carpet_stained":[.36,.31,.27,1.,5],"floor.carpet":[.45,.38,.32,1.,5],"floor.vinyl_worn":[.6,.58,.52,.5,6],"floor.marble":[.84,.83,.79,.15,6],"cladding.vinyl":[.8,.81,.78,.6,1],"cladding.stucco":[.78,.74,.66,.95,5],
  "cladding.cedar":[.44,.3,.19,.8,7],"wall.cedar":[.5,.35,.22,.7,7],"wall.stucco":[.8,.76,.68,.95,5],"wall.paneling":[.42,.28,.17,.5,7]};
-const houseM=(c,hbv,age=0)=>new THREE.ShaderMaterial({uniforms:{...U,col:{value:new THREE.Vector3(c[0],c[1],c[2])},rough:{value:c[3]},pat:{value:c[4]},hb:{value:hbv},age:{value:age}},side:THREE.DoubleSide,
+/* ambientCG WoodSiding005 (CC0), packed into one texture by Claude: R,G = normal (GL), B = height, A = wood-grain brightness.
+   One tile = 1.84 m of wall (16 courses of 11.5 cm). Loaded as an ImageBitmap with no premultiply, so the alpha channel's detail survives. */
+const SIDING_T=new THREE.Texture();SIDING_T.wrapS=SIDING_T.wrapT=THREE.RepeatWrapping;SIDING_T.anisotropy=8;SIDING_T.flipY=false;
+fetch('textures/siding005_nhl.png').then(r=>r.blob()).then(b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})).then(bm=>{SIDING_T.image=bm;SIDING_T.needsUpdate=true}).catch(()=>{});
+const houseM=(c,hbv,age=0)=>new THREE.ShaderMaterial({uniforms:{...U,sidT:{value:SIDING_T},col:{value:new THREE.Vector3(c[0],c[1],c[2])},rough:{value:c[3]},pat:{value:c[4]},hb:{value:hbv},age:{value:age}},side:THREE.DoubleSide,
  vertexShader:`uniform vec3 cam;varying vec3 vW,vN,vL;varying float vF;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vL=position;vN=normalize(mat3(modelMatrix)*normal);vF=length(vW-cam);gl_Position=projectionMatrix*viewMatrix*w;}`,
- fragmentShader:`uniform vec3 col,sun,fog,cam;uniform float rough,pat,age,night;uniform vec4 hb;varying vec3 vW,vN,vL;varying float vF;${NOISE}${SHADOW}
+ fragmentShader:`uniform vec3 col,sun,fog,cam;uniform float rough,pat,age,night;uniform vec4 hb;uniform sampler2D sidT;varying vec3 vW,vN,vL;varying float vF;${NOISE}${SHADOW}
  void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 c=col;vec3 an=abs(N);
   vec2 uv=an.y>.6?vL.xz:(an.x>an.z?vL.zy:vL.xy);                                      /* house-local box mapping */
   if(pat>8.5){gl_FragColor=vec4(col*1.6,1.);return;}                                  /* lamps glow */
@@ -1242,7 +1246,23 @@ const houseM=(c,hbv,age=0)=>new THREE.ShaderMaterial({uniforms:{...U,col:{value:
   /* relief: boards, shingles, bricks and battens get real depth from the sun's actual direction (tilted faces, drip edges,
      the shadow each course casts on the one below, dark creases), not just a painted brightness ramp */
   vec3 Np=N;float selfSh=0.,aoD=1.;
-  if(an.y<.6&&((pat>.5&&pat<1.5)||(pat>3.5&&pat<4.5)||(pat>1.5&&pat<2.5)||(pat>2.5&&pat<3.5))){
+  if(an.y<.6&&pat>.5&&pat<1.5){
+   /* photo-scanned siding: parallax occlusion (the boards step in and out as you move), the photo's normals, and each board's
+      shadow on the one below marched toward the real sun through the height map */
+   vec2 tu=vec2(uv.x,-uv.y)/1.84;
+   vec3 dp1=dFdx(vW),dp2=dFdy(vW);vec2 du1=dFdx(tu),du2=dFdy(tu);vec3 q2=cross(dp2,N),q1=cross(N,dp1);
+   vec3 T=q2*du1.x+q1*du2.x,B=q2*du1.y+q1*du2.y;float im=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-12));T*=im;B*=im;
+   vec3 V=normalize(cam-vW);vec3 vt=vec3(dot(V,T),dot(V,B),dot(V,N));
+   float near=1.-smoothstep(12.,30.,vF);float dScale=.012*near;   /* ~2 cm of relief in tile units; parallax only up close */
+   if(dScale>0.){float n=mix(6.,18.,abs(vt.z)<.5?1.:0.),ld=1./n,cd=0.;vec2 dd=vt.xy/max(abs(vt.z),.15)*dScale/n;vec2 pu=tu;float hh=1.-texture2D(sidT,pu).b;
+    for(int i=0;i<18;i++){if(float(i)>=n||cd>=hh)break;pu-=dd;hh=1.-texture2D(sidT,pu).b;cd+=ld;}tu=pu;}
+   vec4 tx=texture2D(sidT,tu);vec2 nx=tx.rg*2.-1.;Np=normalize(T*nx.x-B*nx.y+N*sqrt(max(1.-dot(nx,nx),0.)));   /* B points down the image; the map's green points up */
+   c*=mix(1.,tx.a*2.,.5);                                                              /* the photo's grain under the paint */
+   aoD=mix(.62,1.,smoothstep(.15,.8,tx.b));
+   vec3 lt=vec3(dot(sun,T),dot(sun,B),dot(sun,N));
+   if(lt.z>0.&&near>0.){float h0=tx.b,occ=0.;for(int i=1;i<=6;i++){float st=float(i)/6.;vec2 su2=tu+lt.xy/max(lt.z,.12)*.012*st;float hs=texture2D(sidT,su2).b;occ=max(occ,smoothstep(h0+st,h0+st+.08,hs));}selfSh=occ*near;}
+   if(near<1.){float f=fract(uv.y/.115);float sn=dot(sun,N),su=sun.y;float shH=.017*max(su,0.)/max(sn,.05)/.115;selfSh=max(selfSh,(sn>0.?smoothstep(1.-shH-.025,1.-shH+.01,f):0.)*(1.-near));}}   /* far away: the cheap analytic shadow lines */
+  else if(an.y<.6&&((pat>3.5&&pat<4.5)||(pat>1.5&&pat<2.5)||(pat>2.5&&pat<3.5))){
    vec3 Tu=normalize(vec3(0.,1.,0.)-N*N.y),Ts=normalize(cross(Tu,N));float sn=dot(sun,N),su=dot(sun,Tu);
    if(pat<1.5||pat>3.5){float Hc=pat<1.5?.115:.14,dp=pat<1.5?.017:.012;float f=fract((pat<1.5?uv.y:vW.y)/Hc);   /* lap siding / shingle courses: f=0 at a course's bottom edge */
     Np=normalize(N-Tu*.12);                                                            /* each board leans out toward its bottom */
