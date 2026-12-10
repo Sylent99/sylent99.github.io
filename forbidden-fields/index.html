@@ -410,7 +410,7 @@ const groundMat=new THREE.ShaderMaterial({uniforms:U,
  void main(){float vN=fbm(w.xz*.03);float d=length(w-cam);
   vec3 mid=vec3(.27,.36,.11),fresh=vec3(.36,.45,.14),gold=vec3(.6,.55,.27),deep=vec3(.07,.11,.035);
   vec3 body=mix(mid,fresh,smoothstep(.3,.7,vN));body=mix(body,gold,smoothstep(.62,.9,vN)*.7);
-  float streak=n2(w.xz*vec2(14.,3.)+n2(w.xz*.5)*4.);
+  float streak=mix(n2(w.xz*vec2(14.,3.)+n2(w.xz*.5)*4.),.7,smoothstep(6.,24.,length(w-cam)));   /* fine streaks shimmer as noise further out */
   vec3 tx=texture2D(gTex,w.xz/2.4).rgb/vec3(.376,.427,.188);vec3 tx2=texture2D(gTex2,w.xz/13.).rgb/vec3(.267,.361,.157);
   vec3 far=mix(deep,body,mix(.55,.85,streak))*mix(vec3(1.),tx,.85)*mix(vec3(1.),tx2,.35);
   vec2 muv=(vec2((w.x+hgrid.x)*hgrid.z,-(w.z+hgrid.y)*hgrid.z)+.5)/msize;vec3 mcol=texture2D(cmap,muv).rgb;
@@ -445,7 +445,7 @@ const groundMat=new THREE.ShaderMaterial({uniforms:U,
   near+=vec3(1.,.93,.8)*spec*sl*(1.-vCl*.6)*.45;
   near=mix(near,near*vec3(.78,.86,1.05),1.-sl);
   far*=mix(1.,.55,vCl)*mix(.5,1.,sl)*(.5+.7*max(dot(normalize(vTN),sun),0.));float wave=smoothstep(.35,.8,fbm(w.xz*.045-wind*t*.55));far*=.94+.12*wave;
-  vec3 c=mix(near,far,smoothstep(14.,34.,d)*(1.-dirt*.6));
+  vec3 c=mix(near,far,smoothstep(5.,11.,d)*(1.-dirt*.6));
   c*=1.+flashL(w);gl_FragColor=vec4(c,1.);}`});
 const gg=new THREE.PlaneGeometry(1200,1200,300,300);gg.rotateX(-Math.PI/2);
 const ground=new THREE.Mesh(gg,groundMat);ground.frustumCulled=false;scene.add(ground);
@@ -465,8 +465,8 @@ const FAR_TERRAIN=(()=>{const g=new THREE.PlaneGeometry(128,128,128,128);g.rotat
 /* the sea at 0 m */
 {const wg=new THREE.PlaneGeometry(60000,60000,1,1);wg.rotateX(-Math.PI/2);const wm=new THREE.Mesh(wg,new THREE.ShaderMaterial({uniforms:U,
  vertexShader:`uniform vec3 cam;varying vec3 vW;varying float vF;void main(){vec4 w=modelMatrix*vec4(position,1.);w.y-=.15;vW=w.xyz;vF=length(vW-cam);gl_Position=projectionMatrix*viewMatrix*w;}`,
- fragmentShader:`uniform vec3 cam,sun,fog;uniform float t,surfOn;uniform vec2 wind;varying vec3 vW;varying float vF;${NOISE}${SKYREFL}
-  void main(){if(surfOn>.5&&abs(vW.x-cam.x)<370.&&abs(vW.z-cam.z)<370.)discard;vec2 p=vW.xz;float e=.6;float a=fbm(p*.08+wind*t*.05)+.5*fbm(p*.31-wind*t*.11);
+ fragmentShader:`uniform vec3 cam,sun,fog;uniform float t,surfOn;uniform vec2 wind;varying vec3 vW;varying float vF;${NOISE}${HGT}${SKYREFL}
+  void main(){if(surfOn>.5&&abs(vW.x-cam.x)<370.&&abs(vW.z-cam.z)<370.)discard;if(hgtF(vW.x,vW.z)>-.1)discard;   /* no sea over land: a third of the fields are under 1 m high, and far away the depth buffer can't tell 20 cm apart, so the sea painted over them (the grey sheet) */vec2 p=vW.xz;float e=.6;float a=fbm(p*.08+wind*t*.05)+.5*fbm(p*.31-wind*t*.11);
    float bx=fbm((p+vec2(e,0.))*.08+wind*t*.05)+.5*fbm((p+vec2(e,0.))*.31-wind*t*.11),bz=fbm((p+vec2(0.,e))*.08+wind*t*.05)+.5*fbm((p+vec2(0.,e))*.31-wind*t*.11);
    vec3 N=normalize(vec3(-(bx-a)*1.2,1.,-(bz-a)*1.2));N=normalize(mix(N,vec3(0.,1.,0.),smoothstep(60.,500.,vF)*.85));   /* far water calms to a soft mirror: tiny ripples far away only shimmer as white speckle */
    vec3 V=normalize(cam-vW);float fr=.04+.96*pow(1.-max(dot(N,V),0.),5.);
@@ -498,7 +498,8 @@ const furGround=(()=>{const pg=new THREE.PlaneGeometry(72,72,96,96);pg.rotateX(-
    vW=p;vS=aS;vL=len;vDirt=dirt;vWave=wave;vF=length(p-cam);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
   fragmentShader:`uniform vec3 fog,sun,cam;uniform float t,hBrown,hAmount,hClump,hShape;uniform vec2 wind;varying vec3 vW;varying vec2 vFl,vRoot,vSeg;varying float vS,vL,vDirt,vF,vWave;${NOISE}${SHADOW}
   float kk(vec3 T,vec3 L,vec3 V,float p){vec3 H=normalize(L+V);float d=dot(T,H);return pow(sqrt(max(1.-d*d,0.)),p);}
-  void main(){if(vF>54.+h(gl_FragCoord.xy)*5.)discard;if(vS>0.){float st=vF<18.?1.:(vF<34.?2.:3.);if(mod(floor(vS*${(FUR_SHELLS-1).toFixed(1)}+.5),st)>.5)discard;}if(vS>0.&&length(vW.xz-cam.xz)<6.4+h(gl_FragCoord.xy*1.7)*1.4)discard;   /* near you: real strands instead */
+  void main(){if(vF>24.+h(gl_FragCoord.xy)*2.)discard;if(vS==0.&&vF>9.+h(gl_FragCoord.xy)*3.)discard;if(vS>1.15-smoothstep(10.,24.,vF))discard;   /* the fur ends near you: its dark base by ~10 m, the hairs shorten to nothing by ~24 m; past that the ground's own grass colour shows (no dark noisy band) */
+   if(vS>0.){float st=vF<14.?1.:2.;if(mod(floor(vS*${(FUR_SHELLS-1).toFixed(1)}+.5),st)>.5)discard;}if(vS>0.&&length(vW.xz-cam.xz)<6.4+h(gl_FragCoord.xy*1.7)*1.4)discard;   /* near you: real strands instead */
    // locks: hairs converge toward the centre of their clump as they rise
    vec2 cq=vRoot*9.;vec2 ci=floor(cq),best=vec2(0.);float bd=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=ci+vec2(float(x),float(y));vec2 fp=o+vec2(h(o),h(o+17.));float dd=length(fp-cq);if(dd<bd){bd=dd;best=fp;}}
    float cs=pow(vS,exp2(-hShape*2.));vec2 bj=(vec2(h(best+floor(t*6.)),h(best+31.+floor(t*6.)))-.5);   // children gather toward the lock centre (clump, shape)
@@ -518,7 +519,7 @@ const furGround=(()=>{const pg=new THREE.PlaneGeometry(72,72,96,96);pg.rotateX(-
    vec3 T=normalize(vec3(vFl.x*1.5,1.,vFl.y*1.5));vec3 Vv=normalize(cam-vW);
    c+=vec3(.55,.92,.8)*kk(T,sun,Vv,70.)*.32*vS*lit+vec3(.7,.75,.3)*kk(T,sun,Vv,12.)*.08*vS*lit;               // sheen along the hairs
    vec3 V=normalize(cam-vW);c+=vec3(1.,.9,.6)*pow(max(-dot(V,sun),0.),3.)*vS*.25*lit;
-   c*=.95+.12*vWave*vS;c*=1.+flashL(vW);c=mix(c,vec3(.09,.15,.045),smoothstep(18.,44.,vF)*.92);gl_FragColor=vec4(c,1.);}`}));
+   c*=.95+.12*vWave*vS;c*=1.+flashL(vW);gl_FragColor=vec4(c,1.);}`}));
  m.frustumCulled=false;scene.add(m);return m})();
 
 
