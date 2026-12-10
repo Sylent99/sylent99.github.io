@@ -416,8 +416,8 @@ const groundMat=new THREE.ShaderMaterial({uniforms:U,
   vec2 muv=(vec2((w.x+hgrid.x)*hgrid.z,-(w.z+hgrid.y)*hgrid.z)+.5)/msize;vec3 mcol=texture2D(cmap,muv).rgb;
   /* further out: the map's own colours, but carrying the grass's light and dark (its texture and streaks) and big soft patches,
      so the far field still reads as grass instead of a flat smear */
-  float lumF=dot(far,vec3(.3,.59,.11))/.3;float patches=.82+.36*fbm(w.xz*.0045+3.)+.12*fbm(w.xz*.02);
-  vec3 farMap=mcol*vec3(.9,1.,.85)*mix(1.,clamp(lumF,.55,1.45),.55)*patches;
+  float patches=.86+.28*fbm(w.xz*.0045+3.)+.1*fbm(w.xz*.02);   /* big soft patches only: fine texture at a distance turns to noise */
+  vec3 farMap=mcol*vec3(.9,1.,.85)*patches;
   far=mix(far,farMap,smoothstep(30.,260.,d)*.85);
   // --- close-up ground: thatch + soil, dirt, ruts, litter, with real relief and roughness
   vec2 puv=(w.xz+100.)/200.;vec2 pm=texture2D(pathT,puv).rg;
