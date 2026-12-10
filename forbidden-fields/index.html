@@ -537,11 +537,12 @@ const FAR_TERRAIN=(()=>{const g=new THREE.PlaneGeometry(128,128,128,128);g.rotat
    const ox=Math.round(cx/sn)*sn,oz=Math.round(cz/sn)*sn;u.lvl.value.y=ox;u.lvl.value.z=oz;u.inner.value.set(prev.x,prev.z,prev.half-s*1.5);prev={x:ox,z:oz,half:64*s}}}}})();
 /* water colour by depth, like the reference photos: sand glowing through turquoise shallows, then sea-green, then deep sapphire;
    reef and weed patches mottle the seabed. Same function for the far sea and the surf, so they meet without a seam. */
-const WATERCOL=`vec3 waterBody(vec2 p,float dep,vec3 bed,float lit,float nt){
- vec3 turq=vec3(.13,.66,.66),mid=vec3(.03,.40,.56),deep=vec3(.012,.12,.33);
- vec3 c=mix(turq,mid,smoothstep(1.2,7.,dep));c=mix(c,deep,smoothstep(6.,32.,dep));
+const WATERCOL=`vec3 waterBody(vec2 p,float dep,vec3 bed,float lit,float nt,float vy){
+ float path=dep/max(vy,.08);   /* how far your line of sight runs through water: looking across it you see deep water's colour, looking down you see the bottom */
+ vec3 turq=vec3(.07,.36,.35),mid=vec3(.025,.2,.27),deep=vec3(.008,.06,.13);
+ vec3 c=mix(turq,mid,smoothstep(1.,6.,path));c=mix(c,deep,smoothstep(5.,30.,path));
  float reef=smoothstep(.45,.7,fbm(p*.03+3.1));c*=1.-.35*reef*(1.-smoothstep(4.,14.,dep));       /* dark reef/weed under the shallows */
- float see=exp(-dep*.55);c=mix(c,bed*vec3(.8,.97,.95)+vec3(0.,.04,.05),see*.8);              /* the seabed itself, right at the edge */
+ float see=exp(-path*.7);c=mix(c,bed*vec3(.75,.92,.9),see*.75);                               /* the seabed itself, right at the edge */
  return c*lit*mix(1.,.06,nt);}`;
 /* the sea at 0 m */
 {const wg=new THREE.PlaneGeometry(60000,60000,1,1);wg.rotateX(-Math.PI/2);const wm=new THREE.Mesh(wg,new THREE.ShaderMaterial({uniforms:U,
@@ -561,15 +562,15 @@ const WATERCOL=`vec3 waterBody(vec2 p,float dep,vec3 bed,float lit,float nt){
    vec3 V=normalize(cam-vW);float fr=.02+.98*pow(1.-max(dot(N,V),0.),5.);
    float lit=.45+.55*max(sun.y,0.);
    vec3 bed=vec3(.66,.6,.46)*(.55+.6*fbm(p*.045));
-   vec3 body=waterBody(p,dep,bed,lit,night);
+   vec3 body=waterBody(p,dep,bed,lit,night,V.y);
    body+=vec3(.02,.16,.15)*lit*(1.-night)*max(dot(N.xz,normalize(sun.xz+.001))*3.,0.)*(1.-smoothstep(20.,40.,dep));   /* sunlight glowing through the swell's faces */
    vec3 c=mix(body,skyRefl(reflect(-V,N)),fr);
    float sp=max(dot(N,normalize(sun+V)),0.);
    c+=vec3(1.,.93,.82)*(pow(sp,260.)*1.6+pow(sp,40.)*.06)*(1.-.9*night)*step(0.,sun.y);   /* the sun's glitter path */
    /* a ring of white water where the sea meets rock and sand, seen from afar */
    float lace=smoothstep(.42,.72,fbm(p*.35+vec2(t*.12,-t*.08))+.3*fbm(p*1.3-t*.2));
-   float fo=smoothstep(1.8,.15,dep)*(.35+.65*lace)*(.6+.4*sin(t*.9+fbm(p*.02)*9.));
-   c=mix(c,vec3(.92,.95,.96)*lit*mix(1.,.12,night),clamp(fo,0.,1.)*.9);
+   float fo=smoothstep(1.,.1,dep)*(.3+.7*lace)*(.6+.4*sin(t*.9+fbm(p*.02)*9.));
+   c=mix(c,vec3(.92,.95,.96)*lit*mix(1.,.12,night),clamp(fo,0.,1.)*.6);
    gl_FragColor=vec4(c,1.);}`}));wm.frustumCulled=false;scene.add(wm);window.__sea=wm}
 
 /* ---------- FUR GROUND: shell-textured carpet around you (many thin slices, one dot per hair) ---------- */
@@ -1528,11 +1529,11 @@ const SURF=(()=>{const g=new THREE.PlaneGeometry(760,760,240,240);g.rotateX(-Mat
   void main(){vec2 p=vW.xz;float gL=hgtF(p.x,p.y);if(vW.y<gL-.02)discard;if(gL>.6||(gL>-.05&&bareAt(p).y<.5))discard;   /* the surf only runs up sand: these fields are lower than its waves, which used to wash over them as grey water */
    float e=.5;float a=fbm(p*.11+wind*t*.06)+.5*fbm(p*.37-wind*t*.13);
    vec3 dx=dFdx(vW),dz=dFdy(vW);vec3 Ng=normalize(cross(dz,dx));if(Ng.y<0.)Ng=-Ng;
-   vec3 N=normalize(Ng+vec3(dFdx(a)*-8.,0.,dFdy(a)*-8.));
+   float rip=-8.*(1.-smoothstep(25.,120.,vF));vec3 N=normalize(Ng+vec3(dFdx(a)*rip,0.,dFdy(a)*rip));   /* fine ripples fade out before they turn into noisy speckle */
    vec3 V=normalize(cam-vW);float fr=.02+.98*pow(1.-max(dot(N,V),0.),5.);
    float dep=max(vDepth+vW.y,0.);float lit=.45+.55*max(sun.y,0.);
    vec3 bed=mix(texture2D(cmap,mapUv(p)).rgb,vec3(.66,.6,.46),.5)*(.55+.6*fbm(p*.045));
-   vec3 body=waterBody(p,dep,bed,lit,night)*(.8+.35*max(dot(N,sun),0.))*(.75+.25*sunLit(vW));   /* see the sand through shallow water */
+   vec3 body=waterBody(p,dep,bed,lit,night,abs(V.y))*(.8+.35*max(dot(N,sun),0.))*(.75+.25*sunLit(vW));   /* see the sand through shallow water */
    body+=vec3(.04,.30,.26)*lit*(1.-night)*vCrest*smoothstep(8.,1.2,vDepth)*.55;   /* a rising wave glows turquoise as the sun shines through it */
    vec3 c=mix(body,skyRefl(reflect(-V,N)),fr);
    float sp=max(dot(N,normalize(sun+V)),0.);
@@ -1540,11 +1541,11 @@ const SURF=(()=>{const g=new THREE.PlaneGeometry(760,760,240,240);g.rotateX(-Mat
    /* foam: the breaking crest, the whitewater it leaves behind, lace drifting in the surf zone, and the wash at the edge */
    float crest=vBreak*smoothstep(.72,.97,vCrest);
    float behind=vBreak*smoothstep(.0,.8,fract(vPh/6.2832+.25))*(1.-smoothstep(.8,1.,fract(vPh/6.2832+.25)));
-   float lace=smoothstep(.5,.75,fbm(p*.9+vec2(t*.15,-t*.1))+fbm(p*3.1-t*.2)*.35);
+   float lace=smoothstep(.5,.75,fbm(p*.9+vec2(t*.15,-t*.1))+fbm(p*3.1-t*.2)*.35);lace=mix(lace,.25,smoothstep(50.,180.,vF));
    float edge=smoothstep(.5,.0,dep)*(.6+.4*fbm(p*2.+t*.5));
-   float swash=smoothstep(1.6,.2,vDepth)*lace*(.35+.45*vCrest);   /* white water churning round rocks and along the edge */
+   float swash=smoothstep(.9,.1,vDepth)*lace*vCrest*.6;   /* white water churning round rocks and along the edge */
    float foam=clamp(crest*1.2+behind*lace*.9+edge+swash+smoothstep(2.5,.6,vDepth)*lace*.25,0.,1.);
-   foam*=.75+.35*fbm(p*6.+t*.4);
+   foam*=mix(.75+.35*fbm(p*6.+t*.4),.9,smoothstep(30.,120.,vF));
    c=mix(c,(vec3(.93,.95,.95)*(.55+.55*max(dot(Ng,sun),0.)*sunLit(vW))+vec3(.06,.08,.1))*mix(1.,.12,night),foam);
    c*=1.+flashL(vW);
    gl_FragColor=vec4(c,1.);}`}));
@@ -1561,6 +1562,7 @@ function updateAudio(t,g){if(!AC||muted)return;const now=AC.currentTime;
 
 /* ---------- moving around ---------- */
 const me={x:0,z:0,y:null,yaw:Math.atan2(-SUN.x,-SUN.z)+.6,pitch:-.05},keys={};let started=false,drag=null;
+window.__dbg={me,hgt};   /* lets a test browser stand you at a spot (used to check the sea on a real GPU) */
 addEventListener('keydown',e=>keys[e.code]=true);addEventListener('keyup',e=>keys[e.code]=false);
 const cv=R.domElement;cv.style.touchAction='none';
 for(const ev of ['touchmove','gesturestart','gesturechange'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});   /* no page scroll or pinch-zoom while playing */
