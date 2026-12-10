@@ -1228,7 +1228,7 @@ const HOUSE_COL={"trim.paint":[.86,.84,.79,.5,0],"window.sash":[.84,.82,.77,.45,
  "cladding.cedar":[.44,.3,.19,.8,7],"wall.cedar":[.5,.35,.22,.7,7],"wall.stucco":[.8,.76,.68,.95,5],"wall.paneling":[.42,.28,.17,.5,7]};
 const houseM=(c,hbv,age=0)=>new THREE.ShaderMaterial({uniforms:{...U,col:{value:new THREE.Vector3(c[0],c[1],c[2])},rough:{value:c[3]},pat:{value:c[4]},hb:{value:hbv},age:{value:age}},side:THREE.DoubleSide,
  vertexShader:`uniform vec3 cam;varying vec3 vW,vN,vL;varying float vF;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vL=position;vN=normalize(mat3(modelMatrix)*normal);vF=length(vW-cam);gl_Position=projectionMatrix*viewMatrix*w;}`,
- fragmentShader:`uniform vec3 col,sun,fog,cam;uniform float rough,pat,age;uniform vec4 hb;varying vec3 vW,vN,vL;varying float vF;${NOISE}${SHADOW}
+ fragmentShader:`uniform vec3 col,sun,fog,cam;uniform float rough,pat,age,night;uniform vec4 hb;varying vec3 vW,vN,vL;varying float vF;${NOISE}${SHADOW}
  void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 c=col;vec3 an=abs(N);
   vec2 uv=an.y>.6?vL.xz:(an.x>an.z?vL.zy:vL.xy);                                      /* house-local box mapping */
   if(pat>8.5){gl_FragColor=vec4(col*1.6,1.);return;}                                  /* lamps glow */
@@ -1244,7 +1244,9 @@ const houseM=(c,hbv,age=0)=>new THREE.ShaderMaterial({uniforms:{...U,col:{value:
    c=mix(c,vec3(dot(c,vec3(.33))),age*.3);}
   vec3 lp=vL;float inside=step(hb.x+.35,lp.x)*step(lp.x,hb.y-.35)*step(hb.z+.35,lp.z)*step(lp.z,hb.w-.35)*step(lp.y,9.2)*step(.05,lp.y);
   float lit=sunLit(vW+N*.06);float dif=max(dot(N,sun),0.)*lit;
-  vec3 amb=vec3(.36,.42,.55)*(.35+.3*N.y);amb=mix(amb,amb*.42+vec3(.07,.055,.035),inside);  /* rooms are dimmer, warm */
+  vec3 amb=ambT*.6*(.5+.5*N.y)*mix(.6,1.,skyVis(vW))                                  /* the whole sky lights the shade (half of it for a wall) */
+   +vec3(.3,.33,.22)*sunT*max(sun.y,0.)*.55*(.5-.5*N.y)*(1.-night);                  /* sunlit ground bouncing light back up onto walls and eaves */
+  amb=mix(amb,amb*.42+vec3(.07,.055,.035),inside);  /* rooms are dimmer, warm */
   vec3 o=c*(sunT*vec3(.95,.93,.89)*dif*1.05+amb);
   vec3 V=normalize(cam-vW);o+=vec3(1.,.95,.85)*pow(max(dot(N,normalize(sun+V)),0.),mix(80.,8.,rough))*(1.-rough)*.6*lit;
   o*=1.+flashL(vW);gl_FragColor=vec4(o,1.);}`});
