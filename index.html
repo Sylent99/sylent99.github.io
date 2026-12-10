@@ -147,6 +147,12 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--mint);outline-offse
  .word{margin:14px 0}
 }
 @media (prefers-reduced-motion:reduce){.pic img{animation:none}}
+/* phones and tablets: once the game starts it fills the whole screen (any shape, portrait or landscape),
+   and the page under it never scrolls, bounces or zooms */
+html.mfull,html.mfull body{overflow:hidden;overscroll-behavior:none;touch-action:none;height:100%}
+html.mfull .pic{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-height:none;min-height:0;aspect-ratio:auto;z-index:60;border:0;margin:0}
+.mexit{display:none}
+html.mfull .mexit{display:block;position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:61;width:44px;height:44px;padding:0;border-radius:50%;border:2px solid #f4f2ec;background:rgba(0,0,0,.45);color:#f4f2ec;font:24px/40px monospace;text-align:center;cursor:pointer}
 </style>
 </head>
 <body>
@@ -208,6 +214,9 @@ function show(){
 function startGame(){
   if(wantPlay)return;wantPlay=true;pressT=performance.now();loadGame();go();
   document.querySelector('.bgw').classList.add('rest');   // the backdrop holds still while the game runs, so it never costs the game a frame
+  if(matchMedia('(pointer:coarse)').matches){             // touch screens: the game takes the whole screen
+    document.documentElement.classList.add('mfull');
+    try{const el=document.documentElement,fs=el.requestFullscreen||el.webkitRequestFullscreen;if(fs){const p=fs.call(el,{navigationUI:'hide'});if(p&&p.catch)p.catch(()=>{})}}catch(_){}}
   // freeze the picture's slow drift where it is, and start the game zoomed in exactly as much, so the picture
   // lifts off a view that matches it; the zoom eases out once you take control ('manca-moved')
   const still=pic.querySelector(':scope>img'),tr=getComputedStyle(still).transform;
@@ -217,6 +226,9 @@ function startGame(){
   setTimeout(()=>{drawn=true;show()},20000);                    // never stuck behind the picture
 }
 addEventListener('pageshow',()=>document.querySelectorAll('.btn.key.pressed').forEach(k=>k.classList.remove('pressed')));
+{const x=document.createElement('button');x.className='mexit';x.type='button';x.setAttribute('aria-label','Leave full screen');x.textContent='\u00d7';
+ x.onclick=()=>{document.documentElement.classList.remove('mfull');try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else if(document.webkitFullscreenElement)document.webkitExitFullscreen()}catch(_){}};
+ document.body.appendChild(x)}
 const wt=document.querySelector('.word text');
 const wts=[...wt.querySelectorAll('tspan')];
 let n=0,expected=0;
