@@ -1397,7 +1397,7 @@ const SURF=(()=>{const g=new THREE.PlaneGeometry(760,760,240,240);g.rotateX(-Mat
    vW=p;vF=length(p-cam);vDepth=depth;vPh=ph;vBreak=brk*(1.-smoothstep(-1.,-.2,-depth-.3));vCrest=wv;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
  fragmentShader:`uniform vec3 cam,sun,fog;uniform float t,night;uniform vec2 wind;uniform sampler2D cmap;${HGT}${NOISE}${SHADOW}${SKYREFL}
   varying vec3 vW;varying float vF,vDepth,vPh,vBreak,vCrest;
-  void main(){vec2 p=vW.xz;if(vW.y<hgtF(p.x,p.y)-.02)discard;
+  void main(){vec2 p=vW.xz;float gL=hgtF(p.x,p.y);if(vW.y<gL-.02)discard;if(gL>.6||(gL>-.05&&bareAt(p).y<.5))discard;   /* the surf only runs up sand: these fields are lower than its waves, which used to wash over them as grey water */
    float e=.5;float a=fbm(p*.11+wind*t*.06)+.5*fbm(p*.37-wind*t*.13);
    vec3 dx=dFdx(vW),dz=dFdy(vW);vec3 Ng=normalize(cross(dz,dx));if(Ng.y<0.)Ng=-Ng;
    vec3 N=normalize(Ng+vec3(dFdx(a)*-8.,0.,dFdy(a)*-8.));
