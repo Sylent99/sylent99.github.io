@@ -247,6 +247,9 @@ vec3 bareAt(vec2 xz){vec2 g=vec2((xz.x+hgrid.x)*hgrid.z,-(xz.y+hgrid.y)*hgrid.z)
 float waterAt(vec2 xz){vec2 g=vec2((xz.x+hgrid.x)*hgrid.z,-(xz.y+hgrid.y)*hgrid.z)-.5;vec2 c=clamp(floor(g),vec2(0.),msize-2.),f=clamp(g-c,0.,1.);ivec2 i=ivec2(c);
  float a=step(abs(floor(texelFetch(covmap,i,0).r*255.+.5)-1.),.5),b=step(abs(floor(texelFetch(covmap,i+ivec2(1,0),0).r*255.+.5)-1.),.5),cc=step(abs(floor(texelFetch(covmap,i+ivec2(0,1),0).r*255.+.5)-1.),.5),d=step(abs(floor(texelFetch(covmap,i+ivec2(1,1),0).r*255.+.5)-1.),.5);
  return mix(mix(a,b,f.x),mix(cc,d,f.x),f.y);}   /* how much the map calls this spot water (class 1) */
+vec3 seabedC(float h){return mix(vec3(.5,.46,.35),vec3(.17,.2,.18),smoothstep(.3,9.,-h));}   /* sand under the shallows, darker rock and weed deeper (the map's colour photo paints the sea blue) */
+float nearSea(vec2 xz){float s=waterAt(xz);for(int k=0;k<6;k++){float a=float(k)*1.0472;s=max(s,waterAt(xz+vec2(cos(a),sin(a))*16.));}return s;}
+float shoreF(vec2 xz,float h,float n){return nearSea(xz)*smoothstep(1.9,.7,h+n);}   /* a strip of sand where low land meets the sea */
 vec2 mapUv(vec2 xz){return (vec2((xz.x+hgrid.x)*hgrid.z,-(xz.y+hgrid.y)*hgrid.z)+.5)/msize;}`;
 {
 /* ---------- shared wind: one gust signal drives grass, flowers, trees, clouds and sound ---------- */
@@ -524,6 +527,9 @@ const groundMat=new THREE.ShaderMaterial({uniforms:U,
   near=mix(near,near*vec3(.78,.86,1.05),1.-sl);
   far*=mix(1.,.55,vCl)*mix(.5,1.,sl)*(.5+.7*max(dot(normalize(vTN),sun),0.));float wave=smoothstep(.35,.8,fbm(w.xz*.045-wind*t*.55));far*=.94+.12*wave;
   vec3 c=mix(near,far,smoothstep(5.,11.,d)*(1.-dirt*.6));
+  {float gH=hgtF(w.x,w.z);float lt=(.45+.7*max(dot(normalize(vTN),sun),0.))*mix(.6,1.,sl);
+   float shr=shoreF(w.xz,gH,(fbm(w.xz*.05)-.5)*.8);vec3 sandC=vec3(.62,.56,.42)*(.85+.3*fbm(w.xz*.9))*(1.-.4*smoothstep(.7,.05,gH));   /* dry sand, darker where it's wet */
+   c=mix(c,sandC*lt,shr);c=mix(c,seabedC(gH)*lt,waterAt(w.xz));}
   c*=1.+flashL(w);gl_FragColor=vec4(c,1.);}`});
 const gg=new THREE.PlaneGeometry(1200,1200,300,300);gg.rotateX(-Math.PI/2);
 const ground=new THREE.Mesh(gg,groundMat);ground.frustumCulled=false;scene.add(ground);
@@ -532,9 +538,10 @@ const FAR_TERRAIN=(()=>{const g=new THREE.PlaneGeometry(128,128,128,128);g.rotat
  for(let L=0;L<5;L++){const m=new THREE.ShaderMaterial({uniforms:{...U,lvl:{value:new THREE.Vector3(16*(1<<L),0,0)},inner:{value:new THREE.Vector3(0,0,0)}},polygonOffset:true,polygonOffsetFactor:1+L,polygonOffsetUnits:4+4*L,
    vertexShader:`uniform vec3 lvl,cam;${HGT}varying vec3 vW,vN;varying float vF;void main(){vec2 xz=lvl.yz+position.xz*lvl.x;float h=hgtF(xz.x,xz.y);float e=max(lvl.x,9.3);
     vN=normalize(vec3(-(hgtF(xz.x+e,xz.y)-hgtF(xz.x-e,xz.y))/(2.*e),1.,-(hgtF(xz.x,xz.y+e)-hgtF(xz.x,xz.y-e))/(2.*e)));vW=vec3(xz.x,h-.3,xz.y);vF=length(vW-cam);gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`,
-   fragmentShader:`uniform vec3 inner,sun,fog;uniform sampler2D cmap;uniform vec4 hgrid;uniform vec2 msize;varying vec3 vW,vN;varying float vF;
+   fragmentShader:`uniform vec3 inner,sun,fog;uniform sampler2D cmap;${HGT}varying vec3 vW,vN;varying float vF;
     void main(){if(inner.z>0.&&abs(vW.x-inner.x)<inner.z&&abs(vW.z-inner.y)<inner.z)discard;
      vec3 c=texture2D(cmap,(vec2((vW.x+hgrid.x)*hgrid.z,-(vW.z+hgrid.y)*hgrid.z)+.5)/msize).rgb*vec3(.74,1.,1.45);
+     float gH=vW.y+.3;c=mix(c,vec3(.6,.55,.42),shoreF(vW.xz,gH,0.));c=mix(c,seabedC(gH),waterAt(vW.xz));
      c*=.45+.75*max(dot(normalize(vN),sun),0.);gl_FragColor=vec4(c,1.);}`});
   const me=new THREE.Mesh(g,m);me.frustumCulled=false;grp.add(me);lv.push(me)}
  scene.add(grp);
@@ -591,7 +598,7 @@ const furGround=(()=>{const pg=new THREE.PlaneGeometry(72,72,96,96);pg.rotateX(-
    return o+wind*bnd*len*(gD*.6+wave*gD*1.4)*hSway;}
   void main(){vec3 p=position;p.xz+=origin;vRoot=p.xz;vec2 pm=texture2D(pathT,(p.xz+100.)/200.).rg;
    float patchM=smoothstep(.6,.76,fbm(p.xz*.11+3.))*.85;float dirt=clamp(max(patchM,pm.r*1.1),0.,1.);
-   float len=mix(1.15*hLen,.1,dirt)*(.5+.9*fbm(p.xz*.22))*(1.-.6*pm.g*(1.-pm.r))*smoothstep(.1,.9,hgtF(p.x,p.z))*(1.-inHouseF(p.xz))*grassAt(p.xz);
+   float len=mix(1.15*hLen,.1,dirt)*(.5+.9*fbm(p.xz*.22))*(1.-.6*pm.g*(1.-pm.r))*smoothstep(.1,.9,hgtF(p.x,p.z))*(1.-inHouseF(p.xz))*grassAt(p.xz)*(1.-shoreF(p.xz,hgtF(p.x,p.z),(fbm(p.xz*.05)-.5)*.8));
    float wave=smoothstep(.35,.8,fbm(p.xz*.045-wind*t*.55));
    p.y=hgtF(p.x,p.z)-.015+aS*len*.72;
    vec2 flow=normalize(wind+(vec2(fbm(p.xz*.3)-.5,fbm(p.xz*.3+7.3)-.5))*1.1);vFl=flow;          // hair lies down in swirls
@@ -650,7 +657,7 @@ const nearFur=(()=>{const S=16,SEG=6,LOCKS=3800,PER=30;const strand=[];for(let i
   void main(){float tt=position.y,sd=position.x;
    vec2 lk=aL.xy;lk+=${S.toFixed(1)}*floor((cam.xz-lk)/${S.toFixed(1)}+.5);vec2 root=lk+aL.zw;
    vec2 pm=texture2D(pathT,(root+100.)/200.).rg;float patchM=smoothstep(.6,.76,fbm(root*.11+3.))*.85;float dirt=clamp(max(patchM,pm.r*1.1),0.,1.);
-   float len=mix(1.15*hLen,.1,dirt)*(.5+.9*fbm(root*.22))*(1.-.6*pm.g*(1.-pm.r))*smoothstep(.1,.9,hgtF(root.x,root.y))*(1.-inHouseF(root))*grassAt(root);
+   float len=mix(1.15*hLen,.1,dirt)*(.5+.9*fbm(root*.22))*(1.-.6*pm.g*(1.-pm.r))*smoothstep(.1,.9,hgtF(root.x,root.y))*(1.-inHouseF(root))*grassAt(root)*(1.-shoreF(root,hgtF(root.x,root.y),(fbm(root*.05)-.5)*.8));
    float wave=smoothstep(.35,.8,fbm(root*.045-wind*t*.55));
    vec2 flow=normalize(wind+(vec2(fbm(root*.3)-.5,fbm(root*.3+7.3)-.5))*1.1);float lkr=h(lk*1.37+.5);float ja=(lkr-.5)*.9+(aR.x-.5)*.35;flow=mat2(cos(ja),sin(ja),-sin(ja),cos(ja))*flow;   /* each lock swirls its own way */
    float gD=mix(gust,gustL,hDrag)*(1.-.55*hDrag);float n9=fbm(root*.6)*9.;
