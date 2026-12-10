@@ -264,7 +264,7 @@ const scene=new THREE.Scene();const cam=new THREE.PerspectiveCamera(62,1,.1,2600
 const SUN=new THREE.Vector3(-.55,.16,-.82).normalize();
 let HOUR=17.5;const SUN_PHI0=Math.atan2(-.82,-.55);
 function setHour(h){HOUR=(h+24)%24;const el=Math.max(-.35,Math.sin((HOUR-6)/12*Math.PI)*.75),ce=Math.sqrt(1-el*el),phi=SUN_PHI0+(HOUR-17.5)*Math.PI/12;
- SUN.set(Math.cos(phi)*ce,el,Math.sin(phi)*ce);const n=Math.min(1,Math.max(0,(.06-el)/.22));if(typeof U!=='undefined'){U.night.value=n*n*(3-2*n);U.cloudCov.value=.5+(.72-.5)*U.night.value}}
+ SUN.set(Math.cos(phi)*ce,el,Math.sin(phi)*ce);if(window.SKY_SUN&&el>0)SUN.copy(window.SKY_SUN);const n=Math.min(1,Math.max(0,(.06-el)/.22));if(typeof U!=='undefined'){U.night.value=n*n*(3-2*n);U.cloudCov.value=.5+(.72-.5)*U.night.value}}
 addEventListener('keydown',e=>{if(e.code==='KeyT')setHour(HOUR+1)});
 const FOG=new THREE.Color(0xbccbe0),SKYTOP=new THREE.Color(0x0d2a96);
 const resize=()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',resize);resize();
@@ -343,9 +343,13 @@ const _cw=new THREE.DataTexture(_cb.wx,256,256,THREE.RGBAFormat);_cw.wrapS=_cw.w
    and its glare painted out, so the only sun is the game's. The photo and the sun are separate: the photo only turns
    slowly with the wind (one sharp picture, no cross-fade), the sun crosses it with the hours.
    PANO_BASE puts the photo's busiest cumulus in the start view; PANO_SPIN is the drift (radians per second, ~2.5°/min). */
-const PANO_BASE=1.5,PANO_SPIN=.00075;
-const _pano=new THREE.TextureLoader().load('map/sky_puresky.jpg?v=2');_pano.wrapS=THREE.RepeatWrapping;_pano.minFilter=THREE.LinearFilter;_pano.generateMipmaps=false;
+const PANO_BASE=1.5,PANO_SPIN=0;   /* the sky holds still: the photo's own sun is the sun, so the clouds and light stay matched */
+/* where the photo's sun is (texture u,v; v from the top), measured on the original HDR's brightest pixel */
+const SKY_SUN_UV={u:.60046,v:.26099};
+window.SKY_SUN=(()=>{const a=(SKY_SUN_UV.u-.5)*Math.PI*2-PANO_BASE,y=Math.cos(Math.PI*SKY_SUN_UV.v),ce=Math.sqrt(1-y*y);return new THREE.Vector3(Math.cos(a)*ce,y,Math.sin(a)*ce)})();
+const _pano=new THREE.TextureLoader().load('map/sky_sunflowers.jpg');_pano.wrapS=THREE.RepeatWrapping;_pano.minFilter=THREE.LinearFilter;_pano.generateMipmaps=false;
 const U={pano:{value:0},panoT:{value:_pano},panoOff:{value:0},cloudCov:{value:.5},cloudScale:{value:.0015},cloudDens:{value:4.5},cloudTop:{value:.82},cloudBright:{value:2.0},cloudBase:{value:.82},cloudVol:{value:_cv},cloudDet:{value:_cd},cloudWx:{value:_cw},heroVol:{value:_hvT},heroA:{value:_heroA},heroB:{value:_heroB},lodR:{value:new THREE.Vector4(60,76,60,76)},surfOn:{value:1},flash:{value:new THREE.Vector4()},flashDir:{value:new THREE.Vector3(0,0,-1)},night:{value:0},gain:{value:1},hxfA:{value:[0,1,2,3,4,5,6,7].map(k=>{const h=HOUSES[k];return h?new THREE.Vector4(h.x,h.z,Math.cos(h.rot),Math.sin(h.rot)):new THREE.Vector4(1e6,1e6,1,0)})},hboxA:{value:[0,1,2,3,4,5,6,7].map(k=>{const h=HOUSES[k];return h?new THREE.Vector4(h.lo[0]-.4,h.hi[0]+.4,h.lo[1]-.4,h.hi[1]+.4):new THREE.Vector4(1,0,1,0)})},hmap:{value:hmapT},covmap:{value:covT},cmap:{value:colT},hgrid:{value:new THREE.Vector4(AX,BZ,1/MS,0)},msize:{value:new THREE.Vector2(MC,MR)},gorigin:{value:new THREE.Vector2()},roughT:{value:roughT},litN:{value:litN},dirtT:{value:dirtT},dirtN:{value:dirtN},litT:{value:litT},leafyT:{value:leafyT},leafyN:{value:leafyN},barkT:{value:barkT},barkH:{value:barkH},pathT:{value:pathT},treesU:{value:[]},shadowMapA:{value:null},shadowMapB:{value:null},shadowFA:{value:null},shadowFB:{value:null},sunMatFA:{value:new THREE.Matrix4()},sunMatFB:{value:new THREE.Matrix4()},shadowMix:{value:0},sunMatA:{value:new THREE.Matrix4()},sunMatB:{value:new THREE.Matrix4()},gTex:{value:gTex},gTex2:{value:gTex2},t:{value:0},gust:{value:.6},wind:{value:WIND_DIR},sun:{value:SUN},fog:{value:FOG},cam:{value:new THREE.Vector3()},hStiff:{value:.53},hLen:{value:1.5},hSway:{value:.24},hDrag:{value:1.0},hBrown:{value:.04},hAmount:{value:1.6},hClump:{value:0},hShape:{value:.5},gustL:{value:.6}};
+setHour(HOUR);   /* put the sun where the sky photo has it from the first frame */
 
 /* what water mirrors: the sky photo by day (the old blue at dusk and night) */
 const SKYREFL=`uniform sampler2D panoT;uniform float panoOff;
@@ -395,7 +399,7 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(22000,48,24),new THREE.ShaderM
      float sph=atan(sdir.z,sdir.x)+panoOff;vec3 q=texture2D(panoT,vec2(fract(sph/6.2831853+.5),1.-acos(clamp(sdir.y,-1.,1.))/3.14159265)).rgb;
      float mx=max(q.r,max(q.g,q.b)),mn=min(q.r,min(q.g,q.b));vis+=smoothstep(.3,.65,(mx-mn)/max(mx,1e-3));}vis/=5.;}
    float sd2=max(dot(dd,sun),0.);vec3 sc=mix(vec3(1.,.94,.84),vec3(1.,.64,.34),smoothstep(.35,.0,sun.y));
-   pc+=sc*(smoothstep(.99993,.99997,sd2)*2.5*vis+pow(sd2,900.)*.7*mix(.2,1.,vis)+pow(sd2,60.)*.12*mix(.5,1.,vis))*smoothstep(-.03,.02,sun.y)*smoothstep(-.01,.01,dd.y);
+   /* the photo's own sun shows; no second sun drawn on top */
    c=mix(c,pc,pano);cl=max(cl,pano);}
   c*=mix(1.,.42,night);vec2 sq=d.xz/(d.y+.05)*300.;c+=vec3(.85,.9,1.)*step(.9975,h(floor(sq)))*night*smoothstep(0.,.25,d.y)*(1.-cl)*.8;   /* stars */
   float md=dot(d,mn);c+=vec3(.92,.94,1.)*smoothstep(.99993,.99997,md)*night*1.5*(1.-cl)+vec3(.5,.58,.8)*smoothstep(.9985,.99993,md)*night*.25*(1.-cl);   /* the moon, opposite the sun: crisp disc + tight glow */
