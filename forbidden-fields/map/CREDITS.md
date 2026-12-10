@@ -24,3 +24,8 @@ Beatrice downloaded: tonemapped (ACES, exposure 0.85, saturation +15%), then gra
 
 The wind (direction and strength) comes live from the Open-Meteo weather API (https://open-meteo.com), for Portree, Isle of Skye.
 Weather data by Open-Meteo.com, licensed CC BY 4.0.
+
+## Skies through the day (map/skies/)
+Poly Haven "pure sky" HDRIs, CC0 (public domain), graded to the game's navy look:
+Qwantani set (dawn, sunrise, morning, mid-morning, noon, afternoon, late afternoon, sunset, dusk 1 and 2, moonrise, night, moon noon)
+and Kloppenheim 01, 02, 03, 05, 06, 07. https://polyhaven.com
