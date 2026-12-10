@@ -1232,23 +1232,37 @@ const houseM=(c,hbv,age=0)=>new THREE.ShaderMaterial({uniforms:{...U,col:{value:
  void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 c=col;vec3 an=abs(N);
   vec2 uv=an.y>.6?vL.xz:(an.x>an.z?vL.zy:vL.xy);                                      /* house-local box mapping */
   if(pat>8.5){gl_FragColor=vec4(col*1.6,1.);return;}                                  /* lamps glow */
-  if(pat>.5&&pat<1.5){float f=fract(uv.y/.115);c*=.8+.2*smoothstep(0.,.25,f)-.12*step(.93,f);}                       /* lap siding */
+  if(pat>.5&&pat<1.5){float f=fract(uv.y/.115);c*=.95+.05*smoothstep(0.,.25,f);c*=.94+.12*h(vec2(floor(uv.y/.115),floor(uv.x/3.7+h(vec2(floor(uv.y/.115),3.)))));}   /* lap siding: slight board-to-board variation; its depth comes from the relief below */                       /* lap siding */
   else if(pat>1.5&&pat<2.5){float row=floor(uv.y/.075);float f=fract(uv.y/.075),g=fract(uv.x/.21+.5*mod(row,2.));c*=(.82+.3*h(vec2(floor(uv.x/.21+.5*mod(row,2.)),row)))*(1.-.45*(step(.88,f)+step(.93,g)));}  /* brick */
   else if(pat>2.5&&pat<3.5){vec2 q=an.y>.6?vL.xz:uv;float b=floor(q.x/.09);float f=fract(q.x/.09);c*=(.82+.32*h(vec2(b,floor(q.y/1.8+h(vec2(b,1.))))))*(1.-.35*step(.95,f));c*=.92+.16*fbm(vec2(q.x*40.,q.y*2.));} /* boards */
   else if(pat>3.5&&pat<4.5){float row=floor(vW.y/.14);float f=fract(vW.y/.14),g=fract((uv.x+uv.y)/.3+.5*mod(row,2.));c*=(.8+.35*h(vec2(floor((uv.x+uv.y)/.3+.5*mod(row,2.)),row)))*(1.-.4*step(.85,f)-.25*step(.95,g));}  /* shingles */
   else if(pat>4.5&&pat<5.5){c*=.92+.1*fbm(uv*3.)+.05*fbm(uv*30.);}                     /* plaster / concrete */
   else if(pat>5.5&&pat<6.5){vec2 f=fract(uv/.15);c*=1.-.25*(step(.94,f.x)+step(.94,f.y));}  /* tile */
   else if(pat>6.5&&pat<7.5){c*=.85+.25*fbm(vec2(uv.x*3.,uv.y*30.));}                    /* stained wood grain */
+  /* relief: boards, shingles, bricks and battens get real depth from the sun's actual direction (tilted faces, drip edges,
+     the shadow each course casts on the one below, dark creases), not just a painted brightness ramp */
+  vec3 Np=N;float selfSh=0.,aoD=1.;
+  if(an.y<.6&&((pat>.5&&pat<1.5)||(pat>3.5&&pat<4.5)||(pat>1.5&&pat<2.5)||(pat>2.5&&pat<3.5))){
+   vec3 Tu=normalize(vec3(0.,1.,0.)-N*N.y),Ts=normalize(cross(Tu,N));float sn=dot(sun,N),su=dot(sun,Tu);
+   if(pat<1.5||pat>3.5){float Hc=pat<1.5?.115:.14,dp=pat<1.5?.017:.012;float f=fract((pat<1.5?uv.y:vW.y)/Hc);   /* lap siding / shingle courses: f=0 at a course's bottom edge */
+    Np=normalize(N-Tu*.12);                                                            /* each board leans out toward its bottom */
+    float edge=smoothstep(.07,.0,f);Np=normalize(mix(Np,normalize(N*.25-Tu),edge));     /* the butt edge faces down */
+    float shH=dp*max(su,0.)/max(sn,.05)/Hc;selfSh=sn>0.?smoothstep(1.-shH-.025,1.-shH+.01,f)*(1.-edge):0.;   /* shadow under the course above */
+    aoD=mix(.72,1.,smoothstep(1.,.82,f))*mix(.85,1.,smoothstep(0.,.07,f));}
+   else if(pat<2.5){float row=floor(uv.y/.075);float fy=fract(uv.y/.075),fx=fract(uv.x/.21+.5*mod(row,2.));      /* brick: recessed mortar */
+    float m=max(step(.88,fy),step(.93,fx));Np=normalize(N+Tu*(smoothstep(.8,.88,fy)-smoothstep(.06,0.,fy))*.5*(1.-m)+Ts*(smoothstep(.87,.93,fx)-smoothstep(.05,0.,fx))*.4*(1.-m));
+    selfSh=m*step(0.,sn)*smoothstep(.6,1.4,max(su,0.)/max(sn,.05));aoD=mix(1.,.62,m);}
+   else{vec2 q=uv;float fb=fract(q.x/.09);Np=normalize(N+Ts*(smoothstep(.1,0.,fb)-smoothstep(.9,1.,fb))*.45);aoD=mix(1.,.7,smoothstep(.95,1.,fb));}}   /* boards: rounded edges, dark gaps */
   if(age>0.){float gr=fbm(vW.xz*.6+vW.y*.4);c=mix(c,c*vec3(.72,.7,.62)*(.65+.45*gr),age*.75);   /* grime */
    c*=1.-age*.35*smoothstep(.55,.8,fbm(vec2(uv.x*3.,uv.y*.35)))*step(an.y,.6);   /* water stains running down */
    c=mix(c,vec3(dot(c,vec3(.33))),age*.3);}
   vec3 lp=vL;float inside=step(hb.x+.35,lp.x)*step(lp.x,hb.y-.35)*step(hb.z+.35,lp.z)*step(lp.z,hb.w-.35)*step(lp.y,9.2)*step(.05,lp.y);
-  float lit=sunLit(vW+N*.06);float dif=max(dot(N,sun),0.)*lit;
-  vec3 amb=ambT*.6*(.5+.5*N.y)*mix(.6,1.,skyVis(vW))                                  /* the whole sky lights the shade (half of it for a wall) */
-   +vec3(.3,.33,.22)*sunT*max(sun.y,0.)*.55*(.5-.5*N.y)*(1.-night);                  /* sunlit ground bouncing light back up onto walls and eaves */
+  float lit=sunLit(vW+N*.06);float dif=max(dot(Np,sun),0.)*lit*(1.-selfSh*.92);
+  vec3 amb=ambT*.6*(.5+.5*Np.y)*mix(.6,1.,skyVis(vW))                                  /* the whole sky lights the shade (half of it for a wall) */
+   +vec3(.3,.33,.22)*sunT*max(sun.y,0.)*.55*(.5-.5*Np.y)*(1.-night);amb*=aoD;                  /* sunlit ground bouncing light back up onto walls and eaves */
   amb=mix(amb,amb*.42+vec3(.07,.055,.035),inside);  /* rooms are dimmer, warm */
   vec3 o=c*(sunT*vec3(.95,.93,.89)*dif*1.05+amb);
-  vec3 V=normalize(cam-vW);o+=vec3(1.,.95,.85)*pow(max(dot(N,normalize(sun+V)),0.),mix(80.,8.,rough))*(1.-rough)*.6*lit;
+  vec3 V=normalize(cam-vW);o+=vec3(1.,.95,.85)*pow(max(dot(Np,normalize(sun+V)),0.),mix(80.,8.,rough))*(1.-rough)*.6*lit*(1.-selfSh);
   o*=1.+flashL(vW);gl_FragColor=vec4(o,1.);}`});
 const glassM=new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,side:THREE.DoubleSide,
  vertexShader:`varying vec3 vW,vN;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`,
