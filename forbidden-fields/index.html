@@ -787,7 +787,7 @@ function bladeField(count,radius,opts){
     float veins=.9+.1*sin(vA*12.57+vD*40.);float streak=.88+.24*n2(vec2(vA*3.+vD*97.,vY*38.));
     float edge=smoothstep(.6,1.,abs(vA));pal*=veins*streak;pal=mix(pal,pal*1.25+vec3(.03,.04,.0),edge*.6*(1.-tint));
     vec3 c=mix(pal,vC*mix(.45,1.15,vY),tint);
-    float lit=sunLit(vW);c*=mix(1.,.55,vCl)*mix(ambT*.54,sunT,lit);          // cloud shadows + real sun shadows
+    float lit=sunLit(vW);float sh=mix(1.,.55,vCl)*mix(.48,1.,lit);c*=mix(1.,.55,vCl)*mix(ambT*.54,sunT,lit);          // cloud shadows + real sun shadows
     c+=vec3(.8,.9,.3)*vBk*pow(vY,1.5)*.85*sh;                              // light through the strands, like the fur
     c+=vec3(.85,.85,.75)*vSh*vY*.08*sh;                                    // grazing sheen
     c*=.94+.16*vS*vY;c+=vec3(1.,.88,.55)*vS*vY*vY*.12*sh;
