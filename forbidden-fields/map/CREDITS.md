@@ -19,3 +19,8 @@ Disney's note: the cloud model used for reference is a photograph by Kevin Udy o
 
 "Sunflowers (Pure Sky)" HDRI from Poly Haven (https://polyhaven.com), CC0 (public domain). Converted from the 4K EXR
 Beatrice downloaded: tonemapped (ACES, exposure 0.85, saturation +15%), then graded to match Beatrice's edited church photo (deep navy sky: blue hues pushed to 228° and high saturation at about 62% brightness; a contrast curve with a lifted black point for the clouds), dithered, and saved as an 8-bit 4096x2048 JPG.
+
+## Live wind
+
+The wind (direction and strength) comes live from the Open-Meteo weather API (https://open-meteo.com), for Portree, Isle of Skye.
+Weather data by Open-Meteo.com, licensed CC BY 4.0.

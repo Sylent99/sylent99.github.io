@@ -247,6 +247,15 @@ vec2 mapUv(vec2 xz){return (vec2((xz.x+hgrid.x)*hgrid.z,-(xz.y+hgrid.y)*hgrid.z)
 /* ---------- shared wind: one gust signal drives grass, flowers, trees, clouds and sound ---------- */
 const WIND_DIR=new THREE.Vector2(.82,.57).normalize();
 const gust=t=>{const g=.55+.25*Math.sin(t*.11)+.18*Math.sin(t*.29+1.3)+.12*Math.sin(t*.71+.4)+.08*Math.sin(t*1.37+2.1);return Math.max(.08,Math.min(1.25,g))};
+/* real weather: the live wind over Portree, on the Isle of Skye. It was chosen for its likeness to Manca: a sea-bound land of basalt,
+   heath, meadow and marsh, with scree mountains near 1000 m (the Cuillin), so its wind is the kind that would blow here.
+   From Open-Meteo (free, no key), every 15 minutes. It sets the wind's direction (grass, petals, motes, the clouds' drift) and
+   scales its strength. If it can't be reached (offline, or in the artifact preview), the game keeps its own made-up wind. */
+const LIVE={lat:57.41,lon:-6.19,k:1,dir:WIND_DIR.clone(),ang:0,ok:false,speed:null};
+async function liveWind(){try{const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+LIVE.lat+'&longitude='+LIVE.lon+'&current=wind_speed_10m,wind_direction_10m&wind_speed_unit=ms');
+ const c=(await r.json()).current;if(!c)return;const to=(c.wind_direction_10m+180)*Math.PI/180;   /* the wind blows toward the opposite of where it comes from */
+ LIVE.dir.set(Math.sin(to),-Math.cos(to));LIVE.speed=c.wind_speed_10m;LIVE.k=Math.max(.35,Math.min(1.6,c.wind_speed_10m/6));LIVE.ok=true}catch(_){}}
+liveWind();setInterval(liveWind,15*60*1000);
 
 /* ---------- renderer / scene ---------- */
 const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.outputEncoding=THREE.sRGBEncoding;
@@ -1742,7 +1751,7 @@ const cldU={...U,hist:{value:null},invVPr:{value:new THREE.Matrix4()},prevVPr:{v
 const cldQ=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:cldU,depthTest:false,depthWrite:false,vertexShader:VERT_PASS,fragmentShader:CLOUDPASS_FRAG}));
 const cldScene=new THREE.Scene();cldScene.add(cldQ);cldQ.frustumCulled=false;
 function cloudPass(){
- U.pano.value=THREE.MathUtils.smoothstep(SUN.y,-.05,.08)*(1-U.night.value);SKYU.panoOff.value=PANO_BASE+U.t.value*PANO_SPIN;
+ U.pano.value=THREE.MathUtils.smoothstep(SUN.y,-.05,.08)*(1-U.night.value);SKYU.panoOff.value=PANO_BASE+LIVE.ang;   /* the clouds' drift, at the live wind's pace */
  if(U.pano.value>.999){CLD.have=false;return}   /* full daylight: the photo covers the sky, so the live clouds needn't be drawn */
  const w=Math.max(1,WT.width>>1),h=Math.max(1,WT.height>>1);if(CLD.A.width!==w||CLD.A.height!==h){CLD.A.setSize(w,h);CLD.B.setSize(w,h);CLD.have=false}
  cam.updateMatrixWorld();CLD.rot.extractRotation(cam.matrixWorld).invert();CLD.vpr.multiplyMatrices(cam.projectionMatrix,CLD.rot);
@@ -1859,7 +1868,7 @@ addEventListener('keydown',e=>{if(e.code==='KeyF'){FPS_CAP=FPS_CAP===60?30:FPS_C
 for(const o of scene.children){try{R.compile(o,cam)}catch(_){}await _yield()}
 for(const [sc,c] of [[cldScene,postCam],[filmScene,postCam],[kuwScene,postCam],[postScene,postCam],[warmScene,postCam],[blitScene,postCam]]){try{R.compile(sc,c)}catch(_){}await _yield()}
 await new Promise(r=>setTimeout(r,120));   /* give the background compiles a moment to finish before the first frame uses them */
-(function loop(now){if(PAUSED){last=now;requestAnimationFrame(loop);return}if(FPS_CAP&&now-last<1000/FPS_CAP-1.5){requestAnimationFrame(loop);return}frameN++;const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;const g=gust(T);U.t.value=T;U.gust.value=g;U.gustL.value+=(g-U.gustL.value)*Math.min(1,dt*(1.6-1.3*U.hDrag.value));
+(function loop(now){if(PAUSED){last=now;requestAnimationFrame(loop);return}if(FPS_CAP&&now-last<1000/FPS_CAP-1.5){requestAnimationFrame(loop);return}frameN++;const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;LIVE.ang+=dt*PANO_SPIN*LIVE.k*(LIVE.dir.x>=0?1:-1);if(LIVE.ok)WIND_DIR.lerp(LIVE.dir,Math.min(1,dt*.05)).normalize();const g=Math.min(1.6,gust(T)*LIVE.k);U.t.value=T;U.gust.value=g;U.gustL.value+=(g-U.gustL.value)*Math.min(1,dt*(1.6-1.3*U.hDrag.value));
   if(started){const sp=1.8*dt*(keys.ShiftLeft?2.2:1),f=Math.max(-1,Math.min(1,(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+TM.f)),s=Math.max(-1,Math.min(1,(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+TM.s));
     if(me.y===null)me.y=hgt(me.x,me.z);
     {const k=keys.KeyG?40:1,dx=(-Math.sin(me.yaw)*f+Math.cos(me.yaw)*s)*sp*k,dz=(-Math.cos(me.yaw)*f-Math.sin(me.yaw)*s)*sp*k;
