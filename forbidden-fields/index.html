@@ -535,15 +535,41 @@ const FAR_TERRAIN=(()=>{const g=new THREE.PlaneGeometry(128,128,128,128);g.rotat
  scene.add(grp);
  return {grp,update(cx,cz){let prev={x:Math.round(cx/4)*4,z:Math.round(cz/4)*4,half:600};for(const me of lv){const u=me.material.uniforms,s=u.lvl.value.x,sn=s*2;
    const ox=Math.round(cx/sn)*sn,oz=Math.round(cz/sn)*sn;u.lvl.value.y=ox;u.lvl.value.z=oz;u.inner.value.set(prev.x,prev.z,prev.half-s*1.5);prev={x:ox,z:oz,half:64*s}}}}})();
+/* water colour by depth, like the reference photos: sand glowing through turquoise shallows, then sea-green, then deep sapphire;
+   reef and weed patches mottle the seabed. Same function for the far sea and the surf, so they meet without a seam. */
+const WATERCOL=`vec3 waterBody(vec2 p,float dep,vec3 bed,float lit,float nt){
+ vec3 turq=vec3(.13,.66,.66),mid=vec3(.03,.40,.56),deep=vec3(.012,.12,.33);
+ vec3 c=mix(turq,mid,smoothstep(1.2,7.,dep));c=mix(c,deep,smoothstep(6.,32.,dep));
+ float reef=smoothstep(.45,.7,fbm(p*.03+3.1));c*=1.-.35*reef*(1.-smoothstep(4.,14.,dep));       /* dark reef/weed under the shallows */
+ float see=exp(-dep*.55);c=mix(c,bed*vec3(.8,.97,.95)+vec3(0.,.04,.05),see*.8);              /* the seabed itself, right at the edge */
+ return c*lit*mix(1.,.06,nt);}`;
 /* the sea at 0 m */
 {const wg=new THREE.PlaneGeometry(60000,60000,1,1);wg.rotateX(-Math.PI/2);const wm=new THREE.Mesh(wg,new THREE.ShaderMaterial({uniforms:U,
  vertexShader:`uniform vec3 cam;varying vec3 vW;varying float vF;void main(){vec4 w=modelMatrix*vec4(position,1.);w.y-=.15;vW=w.xyz;vF=length(vW-cam);gl_Position=projectionMatrix*viewMatrix*w;}`,
- fragmentShader:`uniform vec3 cam,sun,fog;uniform float t,surfOn;uniform vec2 wind;varying vec3 vW;varying float vF;${NOISE}${HGT}${SKYREFL}
-  void main(){if(surfOn>.5&&abs(vW.x-cam.x)<370.&&abs(vW.z-cam.z)<370.)discard;if(hgtF(vW.x,vW.z)>-.1)discard;   /* no sea over land: a third of the fields are under 1 m high, and far away the depth buffer can't tell 20 cm apart, so the sea painted over them (the grey sheet) */vec2 p=vW.xz;float e=.6;float a=fbm(p*.08+wind*t*.05)+.5*fbm(p*.31-wind*t*.11);
+ fragmentShader:`uniform vec3 cam,sun,fog;uniform float t,surfOn,night;uniform vec2 wind;varying vec3 vW;varying float vF;${NOISE}${HGT}${SKYREFL}${WATERCOL}
+  void main(){if(surfOn>.5&&abs(vW.x-cam.x)<370.&&abs(vW.z-cam.z)<370.)discard;float gh=hgtF(vW.x,vW.z);if(gh>-.1)discard;   /* no sea over land: a third of the fields are under 1 m high, and far away the depth buffer can't tell 20 cm apart, so the sea painted over them (the grey sheet) */
+   vec2 p=vW.xz;float dep=max(-gh-.15,0.);float calm=smoothstep(80.,900.,vF);
+   /* swell: seven wave trains fanned around the wind, long and slow to short and quick (deep-water speed), the short ones fading with distance */
+   vec2 sl=vec2(0.);float wa=atan(wind.y,wind.x);
+   for(int i=0;i<7;i++){float fi=float(i);float ang=wa+(h(vec2(fi,3.7))-.5)*1.8;vec2 dir=vec2(cos(ang),sin(ang));float k=.03*pow(1.6,fi);
+    float ph=dot(dir,p)*k-sqrt(9.8*k)*t+fi*2.3;sl+=dir*(1.1/pow(1.55,fi))*k*cos(ph)*(1.-calm*smoothstep(1.5,5.,fi));}
+   sl*=mix(.45,1.,smoothstep(.5,6.,dep));   /* sheltered shallows are calmer */
+   float e=.6;float a=fbm(p*.08+wind*t*.05)+.5*fbm(p*.31-wind*t*.11);
    float bx=fbm((p+vec2(e,0.))*.08+wind*t*.05)+.5*fbm((p+vec2(e,0.))*.31-wind*t*.11),bz=fbm((p+vec2(0.,e))*.08+wind*t*.05)+.5*fbm((p+vec2(0.,e))*.31-wind*t*.11);
-   vec3 N=normalize(vec3(-(bx-a)*1.2,1.,-(bz-a)*1.2));N=normalize(mix(N,vec3(0.,1.,0.),smoothstep(60.,500.,vF)*.85));   /* far water calms to a soft mirror: tiny ripples far away only shimmer as white speckle */
-   vec3 V=normalize(cam-vW);float fr=.04+.96*pow(1.-max(dot(N,V),0.),5.);
-   vec3 c=mix(vec3(.02,.07,.08),skyRefl(reflect(-V,N)),fr);c+=vec3(1.,.93,.82)*pow(max(dot(N,normalize(sun+V)),0.),220.)*1.4;
+   float det=1.2*(1.-calm*.9);
+   vec3 N=normalize(vec3(-sl.x-(bx-a)*det,1.,-sl.y-(bz-a)*det));
+   vec3 V=normalize(cam-vW);float fr=.02+.98*pow(1.-max(dot(N,V),0.),5.);
+   float lit=.45+.55*max(sun.y,0.);
+   vec3 bed=vec3(.66,.6,.46)*(.55+.6*fbm(p*.045));
+   vec3 body=waterBody(p,dep,bed,lit,night);
+   body+=vec3(.02,.16,.15)*lit*(1.-night)*max(dot(N.xz,normalize(sun.xz+.001))*3.,0.)*(1.-smoothstep(20.,40.,dep));   /* sunlight glowing through the swell's faces */
+   vec3 c=mix(body,skyRefl(reflect(-V,N)),fr);
+   float sp=max(dot(N,normalize(sun+V)),0.);
+   c+=vec3(1.,.93,.82)*(pow(sp,260.)*1.6+pow(sp,40.)*.06)*(1.-.9*night)*step(0.,sun.y);   /* the sun's glitter path */
+   /* a ring of white water where the sea meets rock and sand, seen from afar */
+   float lace=smoothstep(.42,.72,fbm(p*.35+vec2(t*.12,-t*.08))+.3*fbm(p*1.3-t*.2));
+   float fo=smoothstep(1.8,.15,dep)*(.35+.65*lace)*(.6+.4*sin(t*.9+fbm(p*.02)*9.));
+   c=mix(c,vec3(.92,.95,.96)*lit*mix(1.,.12,night),clamp(fo,0.,1.)*.9);
    gl_FragColor=vec4(c,1.);}`}));wm.frustumCulled=false;scene.add(wm);window.__sea=wm}
 
 /* ---------- FUR GROUND: shell-textured carpet around you (many thin slices, one dot per hair) ---------- */
@@ -1497,27 +1523,29 @@ const SURF=(()=>{const g=new THREE.PlaneGeometry(760,760,240,240);g.rotateX(-Mat
    float swell=(sin(dot(p.xz,vec2(.05,.03))+t*.7)*.12+sin(dot(p.xz,vec2(-.02,.07))+t*.53)*.08)*(1.-shoal);
    p.y=amp*wv+swell+.04*(fbm(p.xz*.4+t*.3)-.5);
    vW=p;vF=length(p-cam);vDepth=depth;vPh=ph;vBreak=brk*(1.-smoothstep(-1.,-.2,-depth-.3));vCrest=wv;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
- fragmentShader:`uniform vec3 cam,sun,fog;uniform float t,night;uniform vec2 wind;uniform sampler2D cmap;${HGT}${NOISE}${SHADOW}${SKYREFL}
+ fragmentShader:`uniform vec3 cam,sun,fog;uniform float t,night;uniform vec2 wind;uniform sampler2D cmap;${HGT}${NOISE}${SHADOW}${SKYREFL}${WATERCOL}
   varying vec3 vW;varying float vF,vDepth,vPh,vBreak,vCrest;
   void main(){vec2 p=vW.xz;float gL=hgtF(p.x,p.y);if(vW.y<gL-.02)discard;if(gL>.6||(gL>-.05&&bareAt(p).y<.5))discard;   /* the surf only runs up sand: these fields are lower than its waves, which used to wash over them as grey water */
    float e=.5;float a=fbm(p*.11+wind*t*.06)+.5*fbm(p*.37-wind*t*.13);
    vec3 dx=dFdx(vW),dz=dFdy(vW);vec3 Ng=normalize(cross(dz,dx));if(Ng.y<0.)Ng=-Ng;
    vec3 N=normalize(Ng+vec3(dFdx(a)*-8.,0.,dFdy(a)*-8.));
-   vec3 V=normalize(cam-vW);float fr=.04+.96*pow(1.-max(dot(N,V),0.),5.);
-   float dep=max(vDepth+vW.y,0.);
-   vec3 bed=texture2D(cmap,mapUv(p)).rgb*vec3(.8,.85,.8);
-   vec3 deep=vec3(.02,.065,.075),shallow=vec3(.07,.22,.2);
-   vec3 body=mix(mix(bed*.8,shallow,smoothstep(0.,.8,dep)),deep,smoothstep(1.,7.,dep));            /* see the sand through shallow water */
-   vec3 c=mix(body*(.5+.6*max(dot(N,sun),0.)),skyRefl(reflect(-V,N)),fr*.85);
-   c+=vec3(1.,.93,.82)*pow(max(dot(N,normalize(sun+V)),0.),180.)*1.2*sunLit(vW);
+   vec3 V=normalize(cam-vW);float fr=.02+.98*pow(1.-max(dot(N,V),0.),5.);
+   float dep=max(vDepth+vW.y,0.);float lit=.45+.55*max(sun.y,0.);
+   vec3 bed=mix(texture2D(cmap,mapUv(p)).rgb,vec3(.66,.6,.46),.5)*(.55+.6*fbm(p*.045));
+   vec3 body=waterBody(p,dep,bed,lit,night)*(.8+.35*max(dot(N,sun),0.))*(.75+.25*sunLit(vW));   /* see the sand through shallow water */
+   body+=vec3(.04,.30,.26)*lit*(1.-night)*vCrest*smoothstep(8.,1.2,vDepth)*.55;   /* a rising wave glows turquoise as the sun shines through it */
+   vec3 c=mix(body,skyRefl(reflect(-V,N)),fr);
+   float sp=max(dot(N,normalize(sun+V)),0.);
+   c+=vec3(1.,.93,.82)*(pow(sp,220.)*1.4+pow(sp,40.)*.05)*sunLit(vW)*(1.-.9*night);
    /* foam: the breaking crest, the whitewater it leaves behind, lace drifting in the surf zone, and the wash at the edge */
    float crest=vBreak*smoothstep(.72,.97,vCrest);
    float behind=vBreak*smoothstep(.0,.8,fract(vPh/6.2832+.25))*(1.-smoothstep(.8,1.,fract(vPh/6.2832+.25)));
    float lace=smoothstep(.5,.75,fbm(p*.9+vec2(t*.15,-t*.1))+fbm(p*3.1-t*.2)*.35);
-   float edge=smoothstep(.35,.0,dep)*(.6+.4*fbm(p*2.+t*.5));
-   float foam=clamp(crest*1.2+behind*lace*.9+edge+smoothstep(2.5,.6,vDepth)*lace*.25,0.,1.);
+   float edge=smoothstep(.5,.0,dep)*(.6+.4*fbm(p*2.+t*.5));
+   float swash=smoothstep(1.6,.2,vDepth)*lace*(.35+.45*vCrest);   /* white water churning round rocks and along the edge */
+   float foam=clamp(crest*1.2+behind*lace*.9+edge+swash+smoothstep(2.5,.6,vDepth)*lace*.25,0.,1.);
    foam*=.75+.35*fbm(p*6.+t*.4);
-   c=mix(c,vec3(.93,.95,.95)*(.55+.55*max(dot(Ng,sun),0.)*sunLit(vW))+vec3(.06,.08,.1),foam);
+   c=mix(c,(vec3(.93,.95,.95)*(.55+.55*max(dot(Ng,sun),0.)*sunLit(vW))+vec3(.06,.08,.1))*mix(1.,.12,night),foam);
    c*=1.+flashL(vW);
    gl_FragColor=vec4(c,1.);}`}));
  m.frustumCulled=false;scene.add(m);return m})();
