@@ -368,7 +368,7 @@ const SKY_SETS={
  qwantani:[[2,'qwantani_moon_noon'],[5,'qwantani_dawn'],[6,'qwantani_sunrise'],[7.5,'qwantani_morning'],[9.5,'qwantani_mid_morning'],[12,'qwantani_noon'],[14,'qwantani_afternoon'],[16.5,'qwantani_late_afternoon'],[18,'qwantani_sunset'],[19.25,'qwantani_dusk_1'],[20,'qwantani_dusk_2'],[21.5,'qwantani_moonrise'],[23.5,'qwantani_night']],
  kloppenheim:[[2,'kloppenheim_07'],[5,'qwantani_dawn'],[6.25,'kloppenheim_01'],[9,'kloppenheim_05'],[12.5,'kloppenheim_03'],[17.5,'kloppenheim_06'],[19.5,'qwantani_dusk_2'],[21,'kloppenheim_02']]};
 const WEEK=['sunflowers','qwantani','kloppenheim','sunflowers','qwantani','kloppenheim','qwantani'];   /* Sunday..Saturday */
-const SKY_REF_H=10,DAY_MINUTES=30;   /* the hour at which sunflowers shows unturned (the view you liked); real minutes per game day */
+const SKY_REF_H=10,DAY_MINUTES=90;   /* the hour at which sunflowers shows unturned (the view you liked); real minutes per game day */
 /* uneven time: sunrise and golden hour run slow, the plain middle of the day and deep night run quick (the day still takes DAY_MINUTES) */
 function timePace(h){const golden=Math.max(THREE.MathUtils.smoothstep(h,4.5,5.5)*(1-THREE.MathUtils.smoothstep(h,8,9)),THREE.MathUtils.smoothstep(h,16.5,17.5)*(1-THREE.MathUtils.smoothstep(h,20.5,21.5)));
  const mid=THREE.MathUtils.smoothstep(h,10,11)*(1-THREE.MathUtils.smoothstep(h,14.5,15.5)),deep=h>22.5||h<3.5?1:0;
