@@ -3,23 +3,333 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Anarchy: Skate · Sylent99</title>
-<meta name="description" content="Anarchy: Skate — balance, grinds, tricks and sessions on the board. Coming soon.">
+<title>Skate practice · Sylent99</title>
+<meta name="description" content="A practice space for the board: Beatrice's trick book, airy momentum, no world.">
 <link rel="icon" type="image/png" href="../forbidden-fields/map/manca_cover.png">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=VT323&display=swap" rel="stylesheet">
 <style>
-html,body{margin:0;height:100%;background:#0d0f14;color:#f4efe6;font-family:Fraunces,serif}
-main{max-width:720px;margin:0 auto;padding:24vh 24px 0;text-align:center}
-a.back{color:inherit;opacity:.55;text-decoration:none;font-size:14px}
-h1{font-weight:600;font-size:44px;margin:18px 0 10px}
-p{opacity:.75;font-size:18px}
+:root{--ink:#f2ede4;--mute:#a9a39a;--acc:#e8b86a;--bg:#14161b}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.4 Fraunces,Georgia,serif;-webkit-user-select:none;user-select:none}
+canvas{display:block;touch-action:none}
+a.back{position:fixed;left:14px;top:12px;color:var(--ink);opacity:.6;text-decoration:none;font-size:14px;z-index:3}
+#trick{position:fixed;left:0;right:0;top:9vh;text-align:center;font-family:VT323,monospace;font-size:clamp(30px,5vw,58px);letter-spacing:.04em;text-shadow:0 2px 0 rgba(0,0,0,.5);pointer-events:none;transition:opacity .5s}
+#trick small{display:block;font-size:.42em;color:var(--mute)}
+#pad{position:fixed;left:18px;bottom:18px;width:230px;height:150px;pointer-events:none;font-family:VT323,monospace}
+.btn{position:absolute;width:38px;height:38px;border-radius:50%;border:2px solid rgba(255,255,255,.28);display:grid;place-items:center;font-size:22px;color:rgba(255,255,255,.55);transition:background .06s}
+.btn.on{color:#111}
+#bA{left:176px;top:96px}#bB{left:214px;top:58px}#bX{left:138px;top:58px}#bY{left:176px;top:20px}
+#bA.on{background:#8fd27a}#bB.on{background:#e8746a}#bX.on{background:#6aa6e8}#bY.on{background:#e8d26a}
+.trig{position:absolute;top:0;width:60px;height:10px;border:1px solid rgba(255,255,255,.28);border-radius:3px;overflow:hidden}
+.trig i{display:block;height:100%;width:0;background:var(--acc)}
+#lt{left:0}#rt{left:150px}
+.stk{position:absolute;width:60px;height:60px;border-radius:50%;border:2px solid rgba(255,255,255,.28)}
+.stk i{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;border-radius:50%;background:var(--ink)}
+#ls{left:0;top:30px}#rs{left:70px;top:86px}
+.lbl{position:absolute;font-size:14px;color:var(--mute)}
+#hist{position:fixed;right:16px;top:54px;width:270px;font-family:VT323,monospace;font-size:19px;line-height:1.15;pointer-events:none;text-align:right;color:var(--mute)}
+#hist div:first-child{color:var(--ink)}
+#hud{position:fixed;left:18px;top:44px;font-family:VT323,monospace;font-size:18px;color:var(--mute);pointer-events:none;white-space:pre}
+#panelBtn{position:fixed;right:14px;top:10px;z-index:4;font:inherit;font-size:14px;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:6px 14px;cursor:pointer}
+#panel{position:fixed;right:0;top:0;bottom:0;width:330px;background:rgba(20,22,27,.94);border-left:1px solid rgba(255,255,255,.1);padding:52px 16px 16px;overflow:auto;transform:translateX(100%);transition:transform .25s;z-index:3;font-size:14px}
+#panel.open{transform:none}
+#panel h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:16px 0 6px;font-weight:600}
+#panel label{display:flex;align-items:center;gap:8px;margin:5px 0}
+#panel input[type=range]{flex:1}
+#panel output{width:44px;text-align:right;font-family:VT323,monospace;font-size:17px}
+.trow{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.trow span{font-size:13px}
+.trow button{font:12px system-ui;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);border-radius:6px;padding:3px 7px;cursor:pointer;min-width:62px}
+.trow button.flip{border-color:var(--acc);color:var(--acc)}
+#keys{position:fixed;left:0;right:0;bottom:14px;text-align:center;font-size:13px;color:var(--mute);pointer-events:none}
+@media (max-width:700px){#hist{display:none}#keys{display:none}}
 </style>
 </head>
 <body>
-<main>
-  <a class="back" href="../">← Sylent99</a>
-  <h1>Anarchy: Skate</h1>
-  <p>The board is in the workshop. This demo is being built on the Anarchy engine — check back soon.</p>
-</main>
+<a class="back" href="../">← Sylent99</a>
+<button id="panelBtn" aria-expanded="false" aria-controls="panel">Tune</button>
+<div id="trick"></div>
+<div id="hud"></div>
+<div id="hist" aria-live="polite"></div>
+<div id="pad" aria-hidden="true">
+ <div class="trig" id="lt"><i></i></div><div class="trig" id="rt"><i></i></div>
+ <div class="lbl" style="left:64px;top:-4px">LT</div><div class="lbl" style="left:214px;top:-4px">RT</div>
+ <div class="stk" id="ls"><i></i></div><div class="stk" id="rs"><i></i></div>
+ <div class="btn" id="bA">A</div><div class="btn" id="bB">B</div><div class="btn" id="bX">X</div><div class="btn" id="bY">Y</div>
+</div>
+<div id="keys">Controller, or keys: W push · S slow · A/D carve · K = A · L = B · J = X · I = Y · H = RT grab (with ←/→) · G = LT revert · drag to look · scroll to zoom</div>
+<aside id="panel" aria-label="Tuning">
+ <h3>Stance</h3>
+ <label><input type="checkbox" id="goofy"> Goofy (mirrors every trick)</label>
+ <label><input type="checkbox" id="mirrorAll"> Mirror all tricks</label>
+ <h3>Feel</h3>
+ <div id="sliders"></div>
+ <h3>Trick directions</h3>
+ <p style="color:var(--mute);margin:0 0 6px;font-size:13px">If a trick spins the wrong way, flip its flip or its spin here. Saved in this browser.</p>
+ <div id="tricks"></div>
+ <h3>Reset</h3>
+ <button id="reset" class="trow" style="display:block;font:13px system-ui;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);border-radius:6px;padding:6px 10px;cursor:pointer">Back to defaults</button>
+</aside>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* Skate practice: a board in an empty space for trying inputs and tricks (like a practice mode).
+   Everything here is original: the trick book is Beatrice's own control scheme; the numbers are tuned by feel.
+   Units: metres, seconds. Board frame: +x = nose, +y = up, +z = toe side for a regular rider. */
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('skate.'+k);return v===null?d:JSON.parse(v)}catch(_){return d}},set(k,v){try{localStorage.setItem('skate.'+k,JSON.stringify(v))}catch(_){}}};
+
+/* ---------------------------------------------------------------- tuning */
+const FEEL_DEF={push:6.5,accel:3.2,coast:.18,grip:2.4,turn:2.1,pop:3.1,grav:5.2,hang:.55,hover:.45,flipT:.42,seq:.18,hold:.17};
+const FEEL_UI=[['push','Push speed (m/s)',2,14,.5],['accel','Push strength',1,8,.1],['coast','Rolling loss',0,1,.01],['grip','Carve grip (low = slidey)',.4,8,.1],
+ ['turn','Turn rate',.5,4,.1],['pop','Pop height',1.5,6,.1],['grav','Gravity (low = airy)',2,12,.1],['hang','Float at the top',0,1,.05],
+ ['hover','Hover height (m)',.1,1.5,.05],['flipT','Flip time (s)',.2,.9,.01],['seq','Button chain window (s)',.08,.4,.01],['hold','Hold for 360 (s)',.08,.4,.01]];
+let FEEL=Object.assign({},FEEL_DEF,store.get('feel',{}));
+
+/* ---------------------------------------------------------------- the trick book (Beatrice's design)
+   tokens: A B X Y, and Xh / Bh when X or B was held before A.
+   flip: +1 kickflip roll, -1 heelflip roll. spin: board yaw in degrees, + = backside, - = frontside. */
+const BOOK={
+ 'A':{name:'Ollie'},'AA':{name:'Big ollie',pop:1.35},'AB':{name:'Kickflip',flip:1},'AX':{name:'Heelflip',flip:-1},
+ 'XA':{name:'Shove-it',spin:180},'BA':{name:'Frontside shove-it',spin:-180},
+ 'BB':{name:'No-comply',pop:.75,style:'nocomply'},'XX':{name:'Fastplant',pop:.85,style:'fastplant'},
+ 'XAB':{name:'Varial kickflip',spin:180,flip:1},'XAX':{name:'Inward heelflip',spin:180,flip:-1},
+ 'BAX':{name:'Varial heelflip',spin:-180,flip:-1},'BAB':{name:'Hardflip',spin:-180,flip:1},
+ 'XhA':{name:'360 shove-it',spin:360},'BhA':{name:'Frontside 360 shove-it',spin:-360},
+ 'XhAB':{name:'Tre flip',spin:360,flip:1},'XhAX':{name:'360 inward heelflip',spin:360,flip:-1},
+ 'BhAX':{name:'Laser flip',spin:-360,flip:-1},'BhAB':{name:'360 hardflip',spin:-360,flip:1},
+ 'Y':{name:'Chinese nollie',pop:.6,nollie:true},'YY':{name:'Nollie',nollie:true}};
+const ORDER=Object.keys(BOOK);
+let MIR=store.get('mirror',{});   // per trick: {flip:bool, spin:bool}
+const tokStr=a=>a.join('');
+const prefixTokens=t=>{const s=tokStr(t);return Object.keys(BOOK).some(k=>k!==s&&k.startsWith(s))};
+
+/* ---------------------------------------------------------------- scene */
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.outputEncoding=THREE.sRGBEncoding;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+document.body.prepend(R.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x14161b);scene.fog=new THREE.Fog(0x14161b,25,140);
+const cam=new THREE.PerspectiveCamera(55,1,.03,400);
+const resize=()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',resize);resize();
+scene.add(new THREE.HemisphereLight(0xdfe6f2,0x2a2620,.75));
+const sun=new THREE.DirectionalLight(0xfff2dc,1.1);sun.position.set(1,10,.6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-3,right:3,top:3,bottom:-3,near:.5,far:30});scene.add(sun,sun.target);
+/* the grid floor: 1 m lines, 10 m lines brighter, fading out */
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(600,600),new THREE.ShaderMaterial({transparent:false,fog:true,
+ uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{shadowCol:{value:new THREE.Color(0x000000)}}]),
+ vertexShader:`varying vec3 wp;
+#include <fog_pars_vertex>
+void main(){vec4 w=modelMatrix*vec4(position,1.);wp=w.xyz;vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;
+#include <fog_vertex>
+}`,
+ fragmentShader:`varying vec3 wp;
+#include <fog_pars_fragment>
+float line(float w){vec2 g=abs(fract(wp.xz/w-.5)-.5)/fwidth(wp.xz/w);return 1.-min(min(g.x,g.y),1.);}
+void main(){vec3 c=vec3(.085,.09,.105);c+=vec3(.09)*line(1.);c+=vec3(.16,.14,.1)*line(10.);
+ gl_FragColor=vec4(c,1.);
+#include <fog_fragment>
+}`}));
+floor.rotation.x=-Math.PI/2;scene.add(floor);
+const shadowCatch=new THREE.Mesh(new THREE.PlaneGeometry(600,600),new THREE.ShadowMaterial({opacity:.45}));shadowCatch.rotation.x=-Math.PI/2;shadowCatch.position.y=.002;shadowCatch.receiveShadow=true;scene.add(shadowCatch);
+
+/* ---------------------------------------------------------------- the board (built here, no imported model) */
+function makeBoard(){
+ const L=.8,W=.205,KICK=.15,KH=.052,TH=.012;
+ const half=L/2,r=W/2,s=new THREE.Shape();
+ // top-view outline: straight sides, round nose and tail
+ // points every ~1.5 cm so the kicks can bend smoothly (the shape's triangles only have its outline points)
+ const pts=[],N=40;
+ for(let i=0;i<=N;i++)pts.push(new THREE.Vector2(-half+r+(L-2*r)*i/N,-r));
+ for(let i=1;i<24;i++){const a=-Math.PI/2+Math.PI*i/24;pts.push(new THREE.Vector2(half-r+r*Math.cos(a),r*Math.sin(a)))}
+ for(let i=0;i<=N;i++)pts.push(new THREE.Vector2(half-r-(L-2*r)*i/N,r));
+ for(let i=1;i<24;i++){const a=Math.PI/2+Math.PI*i/24;pts.push(new THREE.Vector2(-half+r+r*Math.cos(a),r*Math.sin(a)))}
+ s.setFromPoints(pts);
+ const bend=g=>{const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i);const k=Math.max(0,Math.abs(x)-(half-KICK))/KICK;
+  const lift=KH*k*k*(3-2*k)+.004*(y/r)*(y/r)*(1-k);p.setZ(i,p.getZ(i)+lift)}g.computeVertexNormals();return g};
+ const deckG=bend(new THREE.ExtrudeGeometry(s,{depth:TH,bevelEnabled:true,bevelThickness:.002,bevelSize:.002,bevelSegments:2,curveSegments:24,steps:1}));
+ // more length segments so the kicks bend smoothly: re-tessellate by subdividing the shape points
+ const gripG=bend(new THREE.ShapeGeometry(s,24));gripG.translate(0,0,TH+.0026);
+ const grp=new THREE.Group();
+ const wood=new THREE.MeshStandardMaterial({color:0xc9a57a,roughness:.7});
+ const grip=new THREE.MeshStandardMaterial({color:0x1d1d20,roughness:.95});
+ const deck=new THREE.Mesh(deckG,wood),top=new THREE.Mesh(gripG,grip);
+ const deckRot=new THREE.Group();deckRot.rotation.x=-Math.PI/2;deckRot.add(deck,top);   // shape x→x, shape y→-z, extrude z→y
+ deck.castShadow=top.castShadow=true;grp.add(deckRot);
+ // a stripe on the bottom so flips read
+ const stripe=new THREE.Mesh(new THREE.PlaneGeometry(.5,.06),new THREE.MeshStandardMaterial({color:0xe8b86a,roughness:.6}));stripe.rotation.x=Math.PI/2;stripe.position.y=-.0025;grp.add(stripe);
+ const metal=new THREE.MeshStandardMaterial({color:0xb9bcc2,metalness:.85,roughness:.35}),ure=new THREE.MeshStandardMaterial({color:0xf1ead8,roughness:.55});
+ for(const sx of [-1,1]){const x=sx*.235;
+  const base=new THREE.Mesh(new THREE.BoxGeometry(.07,.012,.055),metal);base.position.set(x,-.009,0);
+  const hanger=new THREE.Mesh(new THREE.CylinderGeometry(.011,.011,.15,10),metal);hanger.rotation.x=Math.PI/2;hanger.position.set(x+sx*.01,-.042,0);
+  const neck=new THREE.Mesh(new THREE.BoxGeometry(.03,.035,.035),metal);neck.position.set(x+sx*.006,-.028,0);
+  const axle=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.205,8),metal);axle.rotation.x=Math.PI/2;axle.position.set(x+sx*.01,-.042,0);
+  grp.add(base,hanger,neck,axle);
+  for(const sz of [-1,1]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.027,.027,.033,20),ure);w.rotation.x=Math.PI/2;w.position.set(x+sx*.01,-.042,sz*.088);w.castShadow=true;grp.add(w)}}
+ grp.traverse(o=>{if(o.isMesh)o.castShadow=true});
+ return grp}
+const board=makeBoard();
+const pivot=new THREE.Group();   // heading + position; the board turns inside it for tricks
+const trickRot=new THREE.Group();pivot.add(trickRot);trickRot.add(board);scene.add(pivot);
+
+/* ---------------------------------------------------------------- input: gamepad + keyboard */
+const KEYS={},LATCH={};   /* LATCH keeps a quick tap alive until the next frame reads it, so no press is ever missed */
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;KEYS[e.code]=true;LATCH[e.code]=true;if(['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault()});
+addEventListener('keyup',e=>{KEYS[e.code]=false});addEventListener('blur',()=>{for(const k in KEYS)KEYS[k]=false});
+function readInput(){const K=c=>!!(KEYS[c]||LATCH[c]);
+ const pads=navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean):[];const g=pads[0];
+ const dz=v=>Math.abs(v)<.15?0:v;
+ const kx=(KEYS.KeyD?1:0)-(KEYS.KeyA?1:0),ky=(KEYS.KeyW?1:0)-(KEYS.KeyS?1:0),rx=(KEYS.ArrowRight?1:0)-(KEYS.ArrowLeft?1:0),ry=(KEYS.ArrowUp?1:0)-(KEYS.ArrowDown?1:0);
+ const b=i=>g&&g.buttons[i]&&g.buttons[i].pressed,bv=i=>g&&g.buttons[i]?g.buttons[i].value:0;
+ return{lx:g?dz(g.axes[0])||kx:kx,ly:g?(-dz(g.axes[1])||ky):ky,rx:g?dz(g.axes[2])||rx:rx,ry:g?(-dz(g.axes[3])||ry):ry,
+  A:!!(b(0)||K('KeyK')||K('Space')),B:!!(b(1)||K('KeyL')),X:!!(b(2)||K('KeyJ')),Y:!!(b(3)||K('KeyI')),
+  LT:Math.max(bv(6),K('KeyG')?1:0),RT:Math.max(bv(7),K('KeyH')?1:0),pad:!!g}}
+
+/* ---------------------------------------------------------------- the board's state */
+const S={pos:new THREE.Vector3(0,FEEL.hover,0),vel:new THREE.Vector3(),yaw:0,vy:0,air:false,crouch:0,
+ trick:null,tt:0,landT:-9,grab:null,revert:null,revertBuf:-9,t:0,seq:[],seqT:0,firstDown:null,pending:null,lean:0,
+ roll:0,spin:0,pitch:0,bob:0};
+let prev={};
+
+function dirMul(key,kind){let m=1;if($('goofy').checked)m=-m;if($('mirrorAll').checked)m=-m;if(MIR[key]&&MIR[key][kind])m=-m;return m}
+
+function resolveSeq(){
+ const key=tokStr(S.seq);S.seq=[];S.firstDown=null;
+ const t=BOOK[key];if(!t){showTrick('',keyLabel(key)+' → nothing');return}
+ pop(key,t)}
+
+function pop(key,t){
+ if(S.air)return;
+ S.air=true;S.vy=FEEL.pop*(t.pop||1);S.tt=0;
+ S.trick={key,name:t.name,flip:(t.flip||0)*dirMul(key,'flip'),spin:(t.spin||0)*dirMul(key,'spin'),style:t.style||null,nollie:!!t.nollie};
+ showTrick(t.name,keyLabel(key));
+ addHist(t.name,key)}
+
+const keyLabel=k=>(k.match(/[ABXY]h?/g)||[]).map(t=>t.length>1?t[0]+' held':t).join(' · ');
+function showTrick(name,sub){$('trick').innerHTML=name+(sub?`<small>${sub}</small>`:'');$('trick').style.opacity=1;clearTimeout(showTrick.t);showTrick.t=setTimeout(()=>$('trick').style.opacity=0,1600)}
+function addHist(name,key){const d=document.createElement('div');d.textContent=`${key.replace(/h/g,'*')}  ${name}`;$('hist').prepend(d);while($('hist').children.length>12)$('hist').lastChild.remove()}
+
+function buttons(inp,now){
+ // the chain: each face press adds a token; X or B held long enough before A makes the 360 versions
+ for(const b of ['A','B','X','Y']){
+  if(inp[b]&&!prev[b]){
+   if(S.air)continue;
+   if(b==='A'&&S.seq.length===1&&(S.seq[0]==='X'||S.seq[0]==='B')&&S.firstDown&&inp[S.seq[0]]&&now-S.firstDown>=FEEL.hold)S.seq[0]+='h';
+   if(S.seq.length===0&&(b==='X'||b==='B'))S.firstDown=now;
+   S.seq.push(b);S.seqT=now;S.crouch=1;
+   if(!prefixTokens(S.seq))resolveSeq();
+  }}
+ // the window runs out: take what's there (but wait while a first X/B is still held, it may become a 360)
+ if(S.seq.length){const first=S.seq[0];const holding=S.seq.length===1&&(first==='X'||first==='B')&&inp[first];
+  if(!holding&&now-S.seqT>FEEL.seq)resolveSeq()}
+ // revert: LT pressed near the landing
+ if(inp.LT>.5&&!(prev.LT>.5)){if(!S.air&&now-S.landT<.3)startRevert();else S.revertBuf=now}
+}
+function startRevert(){if(S.revert)return;S.revert={t:0,dir:dirMul('revert','spin')};addHist('Revert','LT');showTrick('Revert','')}
+
+/* ---------------------------------------------------------------- physics: airy momentum, carving, no car grip */
+function step(dt,inp){
+ const now=S.t+=dt;
+ buttons(inp,now);
+ const fwd=new THREE.Vector3(Math.cos(S.yaw),0,-Math.sin(S.yaw));
+ let speed=S.vel.length();
+ // steering: carve the heading; in the air the stick turns the board slowly
+ const turn=inp.lx*FEEL.turn*(S.air?.6:(.55+.45*Math.min(1,speed/3)));
+ S.yaw-=turn*dt;S.lean+=((S.air?0:-inp.lx*Math.min(1,speed/2))*.35-S.lean)*Math.min(1,dt*8);
+ if(!S.air){
+  // push up to push speed, slow with the stick back, then coast
+  if(inp.ly>.3&&speed<FEEL.push)S.vel.addScaledVector(fwd,FEEL.accel*inp.ly*dt);
+  if(inp.ly<-.3)S.vel.multiplyScalar(Math.max(0,1-2.2*-inp.ly*dt));
+  speed=S.vel.length();
+  if(speed>0){const loss=FEEL.coast*dt+.0025*speed*speed*dt;S.vel.multiplyScalar(Math.max(0,speed-loss)/speed)}
+  // grip: the travel direction swings toward the nose, keeping speed (low grip = slides like it's on air)
+  speed=S.vel.length();
+  if(speed>.01){const a=Math.atan2(-S.vel.z,S.vel.x);let d=S.yaw-a;d=Math.atan2(Math.sin(d),Math.cos(d));
+   const back=Math.abs(d)>Math.PI/2;   // rolling backwards stays backwards
+   const target=back?S.yaw+Math.PI:S.yaw;let e=target-a;e=Math.atan2(Math.sin(e),Math.cos(e));
+   const na=a+e*Math.min(1,FEEL.grip*dt);S.vel.set(Math.cos(na)*speed,0,-Math.sin(na)*speed)}
+ }
+ // vertical: airy gravity, extra float near the top
+ if(S.air){
+  const g=FEEL.grav*(Math.abs(S.vy)<1.1?1-FEEL.hang*.6:1);S.vy-=g*dt;S.pos.y+=S.vy*dt;S.tt+=dt;
+  if(inp.RT>.5){S.grab=inp.rx<-.5?'Tuck knee':inp.rx>.5?'Melon':'Indy'}else S.grab=null;
+  if(S.grab&&!S.grabShown){S.grabShown=true;addHist(S.grab,'RT');showTrick(S.trick?S.trick.name+' + '+S.grab:S.grab,'')}
+  if(S.pos.y<=FEEL.hover&&S.vy<0){land(now)}
+ }else{S.pos.y+=(FEEL.hover-S.pos.y)*Math.min(1,dt*10);S.grab=null}
+ S.pos.addScaledVector(S.vel,dt);
+ S.crouch=Math.max(0,S.crouch-dt*4);
+ if(S.revert){S.revert.t+=dt;if(S.revert.t>=.35){S.yaw+=Math.PI*S.revert.dir;S.revert=null}}
+}
+function land(now){
+ S.air=false;S.pos.y=FEEL.hover;S.vy=0;S.landT=now;S.grabShown=false;
+ const tr=S.trick;if(tr){const done=S.tt>=FEEL.flipT;
+  if(tr.spin)S.yaw+=tr.spin*Math.PI/180;   // the board stays where its spin left it (a 180 rolls on backwards)
+  if(!done)showTrick(tr.name,'sketchy: landed before it finished')}
+ S.trick=null;
+ if(now-S.revertBuf<.3)startRevert()}
+
+/* ---------------------------------------------------------------- how the board looks this frame */
+function pose(){
+ pivot.position.copy(S.pos);pivot.position.y+=Math.sin(S.t*2.1)*.012*(S.air?0:1);
+ let roll=0,yaw=0,pitch=0,lift=0;
+ const tr=S.trick;
+ if(tr&&S.air){const k=Math.min(1,S.tt/FEEL.flipT),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+  roll=tr.flip*Math.PI*2*e;yaw=tr.spin*Math.PI/180*e;
+  const popK=Math.max(0,1-S.tt/.18);pitch=(tr.nollie?-1:1)*.42*popK;   // tail (or nose) snaps down at the pop
+  if(tr.style==='fastplant')pitch+=.25*Math.sin(Math.min(1,S.tt/.5)*Math.PI);
+  if(tr.style==='nocomply')roll+=.35*Math.sin(Math.min(1,S.tt/.45)*Math.PI)}
+ if(S.grab)pitch+=S.grab==='Tuck knee'?.18:S.grab==='Melon'?-.1:.06;
+ if(S.revert){const k=S.revert.t/.35;yaw+=Math.PI*S.revert.dir*(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2)}
+ pitch-=S.crouch*.06;lift=-S.crouch*.03;
+ pivot.rotation.set(0,S.yaw,0);
+ trickRot.rotation.set(S.lean+roll,yaw,pitch,'YZX');trickRot.position.y=lift}
+
+/* ---------------------------------------------------------------- camera: chase, drag to orbit (grab-style), scroll to zoom */
+const C={yaw:.25,pitch:.3,dist:2.4,drag:null};
+R.domElement.addEventListener('pointerdown',e=>{C.drag={x:e.clientX,y:e.clientY};R.domElement.setPointerCapture(e.pointerId)});
+R.domElement.addEventListener('pointermove',e=>{if(!C.drag)return;const k=cam.fov*Math.PI/180/innerHeight;C.yaw-=(e.clientX-C.drag.x)*k*2;C.pitch=Math.max(-.2,Math.min(1.35,C.pitch+(e.clientY-C.drag.y)*k*2));C.drag={x:e.clientX,y:e.clientY}});
+addEventListener('pointerup',()=>C.drag=null);
+R.domElement.addEventListener('wheel',e=>{e.preventDefault();C.dist=Math.max(.8,Math.min(30,C.dist*Math.exp(e.deltaY*.0015)))},{passive:false});
+const camPos=new THREE.Vector3(),look=new THREE.Vector3();let camYaw=0;
+function placeCam(dt,inp){
+ if(inp.ry&&!S.air&&!inp.RT){C.pitch=Math.max(-.2,Math.min(1.35,C.pitch+inp.ry*dt*1.2))}
+ let d=S.yaw-camYaw;d=Math.atan2(Math.sin(d),Math.cos(d));camYaw+=d*Math.min(1,dt*2.5);
+ const a=camYaw+Math.PI+C.yaw;   // behind the board
+ const tgt=S.pos.clone().add(new THREE.Vector3(0,.25,0));
+ const want=new THREE.Vector3(tgt.x+Math.cos(a)*Math.cos(C.pitch)*C.dist,tgt.y+Math.sin(C.pitch)*C.dist,tgt.z-Math.sin(a)*Math.cos(C.pitch)*C.dist);
+ want.y=Math.max(.15,want.y);
+ camPos.lerp(want,Math.min(1,dt*7));look.lerp(tgt,Math.min(1,dt*10));cam.position.copy(camPos);cam.lookAt(look);
+ sun.position.set(S.pos.x+1,10,S.pos.z+.6);sun.target.position.copy(S.pos)}
+
+/* ---------------------------------------------------------------- HUD */
+function drawPad(inp){
+ for(const b of ['A','B','X','Y'])$('b'+b).classList.toggle('on',inp[b]);
+ $('lt').firstChild.style.width=inp.LT*100+'%';$('rt').firstChild.style.width=inp.RT*100+'%';
+ $('ls').firstChild.style.transform=`translate(${inp.lx*22}px,${-inp.ly*22}px)`;$('rs').firstChild.style.transform=`translate(${inp.rx*22}px,${-inp.ry*22}px)`;
+ $('hud').textContent=`${(S.vel.length()*3.6).toFixed(0)} km/h${S.air?'   air '+S.tt.toFixed(2)+' s':''}\n${inp.pad?'controller':'keyboard'} · ${$('goofy').checked?'goofy':'regular'}${S.seq.length?'\nchain: '+S.seq.join(' · '):''}`}
+
+/* ---------------------------------------------------------------- tuning panel */
+function buildPanel(){
+ const sl=$('sliders');sl.innerHTML='';
+ for(const [k,label,mn,mx,st] of FEEL_UI){const l=document.createElement('label');l.innerHTML=`<span style="width:130px">${label}</span><input type="range" min="${mn}" max="${mx}" step="${st}" value="${FEEL[k]}"><output>${FEEL[k]}</output>`;
+  const r=l.querySelector('input'),o=l.querySelector('output');r.oninput=()=>{FEEL[k]=+r.value;o.textContent=r.value;store.set('feel',FEEL)};sl.appendChild(l)}
+ const tl=$('tricks');tl.innerHTML='';
+ const rows=ORDER.filter(k=>BOOK[k].flip||BOOK[k].spin).concat(['revert']);
+ for(const k of rows){const t=BOOK[k]||{name:'Revert',spin:180};const m=MIR[k]||{};const d=document.createElement('div');d.className='trow';
+  d.innerHTML=`<span>${t.name} <span style="color:var(--mute)">${k==='revert'?'LT':k.replace(/h/g,'*')}</span></span>`;
+  for(const kind of ['flip','spin']){const b=document.createElement('button');const has=kind==='flip'?t.flip:t.spin;
+   if(!has){b.style.visibility='hidden'}b.textContent=(m[kind]?'⇄ ':'')+kind;b.className=m[kind]?'flip':'';b.setAttribute('aria-pressed',!!m[kind]);
+   b.onclick=()=>{MIR[k]=MIR[k]||{};MIR[k][kind]=!MIR[k][kind];store.set('mirror',MIR);buildPanel()};d.appendChild(b)}
+  tl.appendChild(d)}}
+$('goofy').checked=store.get('goofy',false);$('mirrorAll').checked=store.get('mirrorAll',false);
+$('goofy').onchange=()=>store.set('goofy',$('goofy').checked);$('mirrorAll').onchange=()=>store.set('mirrorAll',$('mirrorAll').checked);
+$('reset').onclick=()=>{FEEL=Object.assign({},FEEL_DEF);MIR={};store.set('feel',FEEL);store.set('mirror',MIR);buildPanel()};
+$('panelBtn').onclick=()=>{const o=$('panel').classList.toggle('open');$('panelBtn').setAttribute('aria-expanded',o)};
+buildPanel();
+
+/* ---------------------------------------------------------------- loop (fixed 120 Hz steps, drawn at the screen's rate) */
+let last=performance.now(),acc=0;
+(function loop(now){requestAnimationFrame(loop);
+ let dt=Math.min(.1,(now-last)/1000);last=now;acc+=dt;const inp=readInput();
+ let ran=false;while(acc>=1/120){step(1/120,inp);prev={...inp};acc-=1/120;ran=true}
+ if(ran)for(const k in LATCH)delete LATCH[k];   // only once a step has seen the tap
+ pose();placeCam(dt,inp);drawPad(inp);R.render(scene,cam)})(last);
+</script>
 </body>
 </html>
