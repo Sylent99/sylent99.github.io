@@ -46,6 +46,8 @@ canvas{display:block;width:100vw;height:100vh}
 .hp small{display:block;margin-top:6px;color:#888}
 </style>
 <script>if(/[?&]embed\b/.test(location.search))document.documentElement.classList.add('embed')</script>
+<script>/* test hook, only with ?dbgtick in the address: frames run on a timer (so a hidden test browser still draws) and window.__cap=true grabs one frame into window.__img */
+if(/[?&]dbgtick\b/.test(location.search)){window.requestAnimationFrame=cb=>setTimeout(()=>{cb(performance.now());if(window.__cap){window.__cap=false;const cv=[...document.querySelectorAll('canvas')].sort((a,b)=>b.width*b.height-a.width*a.height)[0];const t=document.createElement('canvas');t.width=800;t.height=450;t.getContext('2d').drawImage(cv,0,0,800,450);window.__img=t.toDataURL('image/jpeg',.75)}},33)}</script>
 <div class="veil" id="veil"><div class="card"><h1>Forbidden Fields</h1><p>Wind, grass, birds. Nothing to do.</p><button id="go">Step in, with sound</button></div></div>
 <div class="hp" id="sp"><h3>Clouds (J)</h3>
 <h4>Shape</h4><label>Coverage<input type="range" min=".1" max=".95" step=".01" data-s="cloudCov"><span></span></label>
