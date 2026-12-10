@@ -302,9 +302,9 @@ function bakeShadow(keyI,cx,cz){ // render both bracketing keys around the playe
   const saveH=HOUR; for(const k of [0,1]){ SUN.copy(suns[k]);
     sunCam.position.set(cx+SUN.x*110,cam.position.y+SUN.y*110,cz+SUN.z*110);sunCam.lookAt(cx,cam.position.y-1,cz);sunCam.updateMatrixWorld();
     BAKE_RT[k].mat.multiplyMatrices(sunCam.projectionMatrix,sunCam.matrixWorldInverse);
-    sky.visible=motes.visible=petals.visible=flyLeaves.visible=ground.visible=furGround.visible=nearFur.visible=FAR_TERRAIN.grp.visible=window.__sea.visible=SURF.visible=false;
+    sky.visible=fireflies.visible=motes.visible=petals.visible=flyLeaves.visible=ground.visible=furGround.visible=nearFur.visible=FAR_TERRAIN.grp.visible=window.__sea.visible=SURF.visible=false;
     R.setRenderTarget(BAKE_RT[k].rt);scene.overrideMaterial=SHADOW_DEPTH;R.clear();R.render(scene,sunCam);scene.overrideMaterial=null;
-    sky.visible=motes.visible=petals.visible=flyLeaves.visible=ground.visible=furGround.visible=nearFur.visible=FAR_TERRAIN.grp.visible=window.__sea.visible=true;SURF.visible=SHORE_D<420;   /* (the sea used to stay hidden after this bake, leaving the bare grey seabed showing) */
+    sky.visible=fireflies.visible=motes.visible=petals.visible=flyLeaves.visible=ground.visible=furGround.visible=nearFur.visible=FAR_TERRAIN.grp.visible=window.__sea.visible=true;SURF.visible=SHORE_D<420;   /* (the sea used to stay hidden after this bake, leaving the bare grey seabed showing) */
   }
   setHour(saveH); U.shadowMapA.value=BAKE_RT[i0].rt.depthTexture; U.shadowMapB.value=BAKE_RT[i0+1].rt.depthTexture;
   U.sunMatA.value.copy(BAKE_RT[0].mat); U.sunMatB.value.copy(BAKE_RT[1].mat);
@@ -317,9 +317,9 @@ function bakeShadowFar(keyI,cx,cz){const saveH=HOUR,suns=[keyI.sunA,keyI.sunB];
   [0,1].forEach((k,j)=>{SUN.copy(suns[j]);
    sunCamF.position.set(cx+SUN.x*3000,cam.position.y+SUN.y*3000,cz+SUN.z*3000);sunCamF.lookAt(cx,cam.position.y-1,cz);sunCamF.updateMatrixWorld();
    (j?U.sunMatFB:U.sunMatFA).value.multiplyMatrices(sunCamF.projectionMatrix,sunCamF.matrixWorldInverse);
-   sky.visible=motes.visible=petals.visible=flyLeaves.visible=ground.visible=furGround.visible=nearFur.visible=FAR_TERRAIN.grp.visible=window.__sea.visible=SURF.visible=false;
+   sky.visible=fireflies.visible=motes.visible=petals.visible=flyLeaves.visible=ground.visible=furGround.visible=nearFur.visible=FAR_TERRAIN.grp.visible=window.__sea.visible=SURF.visible=false;
    R.setRenderTarget(FAR_RT[j]);scene.overrideMaterial=SHADOW_DEPTH;R.clear();R.render(scene,sunCamF);scene.overrideMaterial=null;
-   sky.visible=motes.visible=petals.visible=flyLeaves.visible=ground.visible=furGround.visible=nearFur.visible=FAR_TERRAIN.grp.visible=window.__sea.visible=true;SURF.visible=SHORE_D<420;});
+   sky.visible=fireflies.visible=motes.visible=petals.visible=flyLeaves.visible=ground.visible=furGround.visible=nearFur.visible=FAR_TERRAIN.grp.visible=window.__sea.visible=true;SURF.visible=SHORE_D<420;});
   setHour(saveH);U.shadowFA.value=FAR_RT[0].depthTexture;U.shadowFB.value=FAR_RT[1].depthTexture}
 const hmapT=new THREE.DataTexture(MAP.H,MC,MR,THREE.RedFormat,THREE.FloatType);hmapT.minFilter=hmapT.magFilter=THREE.NearestFilter;hmapT.needsUpdate=true;
 const covT=new THREE.DataTexture(MAP.C,MC,MR,THREE.RedFormat,THREE.UnsignedByteType);covT.minFilter=covT.magFilter=THREE.NearestFilter;covT.needsUpdate=true;
@@ -355,33 +355,43 @@ const PANO_BASE=1.5,PANO_SPIN=0;   /* the sky holds still: each photo's own sun 
    n: how dark it is (0 day .. 1 night); el: light height in degrees when the sun is under the horizon (dawn, dusk).
    Each photo is turned so its sun moves across the sky with the hours (sunflowers at 10:00 keeps the view you liked). */
 const SKY_PHOTOS={
- sunflowers:{u:.60046,v:.26099,n:0},
- qwantani_dawn:{u:.59717,v:.45215,n:.55,el:3},qwantani_sunrise:{u:.6001,v:.4873,n:.12},qwantani_morning:{u:.6001,v:.3877,n:0},
- qwantani_mid_morning:{u:.6001,v:.27637,n:0},qwantani_noon:{u:.6001,v:.22363,n:0},qwantani_afternoon:{u:.6001,v:.27246,n:0},
- qwantani_late_afternoon:{u:.6001,v:.39355,n:0},qwantani_sunset:{u:.6001,v:.46582,n:.08},qwantani_dusk_1:{u:.59521,v:.3877,n:.45,el:3},
- qwantani_dusk_2:{u:.604,v:.43652,n:.62,el:2},qwantani_moonrise:{u:.6001,v:.42285,n:1},qwantani_night:{u:.62451,v:.45,n:1,el:35},
- qwantani_moon_noon:{u:.6001,v:.16309,n:1},
- kloppenheim_01:{u:.59912,v:.47949,n:.2},kloppenheim_05:{u:.6001,v:.08691,n:0},kloppenheim_03:{u:.6001,v:.1748,n:0},
- kloppenheim_06:{u:.60693,v:.45605,n:.08},kloppenheim_02:{u:.59912,v:.40527,n:1},kloppenheim_07:{u:.6001,v:.28613,n:1}};
+ sunflowers:{u:.60046,v:.26099,n:0,t:[0.979,1.002,1.047]},
+ qwantani_dawn:{u:.59717,v:.45215,n:.55,el:3,t:[0.984,0.997,1.075]},qwantani_sunrise:{u:.6001,v:.4873,n:.12,t:[0.973,1.0,1.084]},qwantani_morning:{u:.6001,v:.3877,n:0,t:[0.977,0.994,1.122]},
+ qwantani_mid_morning:{u:.6001,v:.27637,n:0,t:[0.95,0.999,1.162]},qwantani_noon:{u:.6001,v:.22363,n:0,t:[0.959,1.002,1.104]},qwantani_afternoon:{u:.6001,v:.27246,n:0,t:[0.963,0.999,1.115]},
+ qwantani_late_afternoon:{u:.6001,v:.39355,n:0,t:[0.962,0.999,1.122]},qwantani_sunset:{u:.6001,v:.46582,n:.08,t:[0.966,1.001,1.088]},qwantani_dusk_1:{u:.59521,v:.3877,n:.45,el:3,t:[0.964,0.999,1.112]},
+ qwantani_dusk_2:{u:.604,v:.43652,n:.62,el:2,t:[1.063,0.97,1.108]},qwantani_moonrise:{u:.6001,v:.42285,n:1,t:[0.797,1.01,1.5]},qwantani_night:{u:.62451,v:.45,n:1,el:35,t:[0.902,1.004,1.253]},
+ qwantani_moon_noon:{u:.6001,v:.16309,n:1,t:[0.773,1.018,1.493]},
+ kloppenheim_01:{u:.59912,v:.47949,n:.2,t:[1.0,0.994,1.062]},kloppenheim_05:{u:.6001,v:.08691,n:0,t:[0.967,0.989,1.203]},kloppenheim_03:{u:.6001,v:.1748,n:0,t:[1.007,0.989,1.085]},
+ kloppenheim_06:{u:.60693,v:.45605,n:.08,t:[0.964,0.999,1.118]},kloppenheim_02:{u:.59912,v:.40527,n:1,t:[0.841,1.007,1.399]},kloppenheim_07:{u:.6001,v:.28613,n:1,t:[0.857,1.008,1.347]}};
 const SKY_SETS={
  sunflowers:[[2,'qwantani_moon_noon'],[5,'qwantani_dawn'],[6,'qwantani_sunrise'],[7.5,'qwantani_morning'],[10,'sunflowers'],[16.5,'qwantani_late_afternoon'],[18,'qwantani_sunset'],[19.25,'qwantani_dusk_1'],[20,'qwantani_dusk_2'],[21.5,'qwantani_moonrise'],[23.5,'qwantani_night']],
  qwantani:[[2,'qwantani_moon_noon'],[5,'qwantani_dawn'],[6,'qwantani_sunrise'],[7.5,'qwantani_morning'],[9.5,'qwantani_mid_morning'],[12,'qwantani_noon'],[14,'qwantani_afternoon'],[16.5,'qwantani_late_afternoon'],[18,'qwantani_sunset'],[19.25,'qwantani_dusk_1'],[20,'qwantani_dusk_2'],[21.5,'qwantani_moonrise'],[23.5,'qwantani_night']],
  kloppenheim:[[2,'kloppenheim_07'],[5,'qwantani_dawn'],[6.25,'kloppenheim_01'],[9,'kloppenheim_05'],[12.5,'kloppenheim_03'],[17.5,'kloppenheim_06'],[19.5,'qwantani_dusk_2'],[21,'kloppenheim_02']]};
 const WEEK=['sunflowers','qwantani','kloppenheim','sunflowers','qwantani','kloppenheim','qwantani'];   /* Sunday..Saturday */
-const SKY_FADE=.3,SKY_REF_H=10,DAY_MINUTES=24;   /* fade length (game hours); the hour whose turn is unrotated; real minutes per game day */
+const SKY_REF_H=10,DAY_MINUTES=30;   /* the hour at which sunflowers shows unturned (the view you liked); real minutes per game day */
+/* uneven time: sunrise and golden hour run slow, the plain middle of the day and deep night run quick (the day still takes DAY_MINUTES) */
+function timePace(h){const golden=Math.max(THREE.MathUtils.smoothstep(h,4.5,5.5)*(1-THREE.MathUtils.smoothstep(h,8,9)),THREE.MathUtils.smoothstep(h,16.5,17.5)*(1-THREE.MathUtils.smoothstep(h,20.5,21.5)));
+ const mid=THREE.MathUtils.smoothstep(h,10,11)*(1-THREE.MathUtils.smoothstep(h,14.5,15.5)),deep=h>22.5||h<3.5?1:0;
+ return 1-golden*.6+mid*.6+deep*.8}
+const TIME_K=(()=>{let sec=0;for(let h=0;h<24;h+=.01)sec+=.01/timePace(h);return 24*DAY_MINUTES*60/(sec*24)})();   /* game hours per real second at pace 1, so a day lasts DAY_MINUTES */
+/* fades: long and soft around dawn and dusk, quicker in the day */
+const skyFade=h=>(h>=4&&h<=8.5)||(h>=16.5&&h<=21.75)?.9:.35;
+/* the sun's compass direction moves steadily with the hour (east to west); each photo is turned so its own sun sits there */
+const SKY_AZ0=(.60046-.5)*Math.PI*2-PANO_BASE,skyAz=h=>SKY_AZ0+(h-SKY_REF_H)*Math.PI/12,skyOff=(name,h)=>(SKY_PHOTOS[name].u-.5)*Math.PI*2-skyAz(h);
 let SKY_DAY=new Date().getDay();
-function skyDir(name,h){const P=SKY_PHOTOS[name],off=PANO_BASE-(h-SKY_REF_H)*Math.PI/12,a=(P.u-.5)*Math.PI*2-off;
+function skyDir(name,h){const P=SKY_PHOTOS[name],a=skyAz(h);
  let y=Math.cos(Math.PI*P.v);if(P.el!==undefined)y=Math.sin(P.el*Math.PI/180);const ce=Math.sqrt(1-y*y);return new THREE.Vector3(Math.cos(a)*ce,y,Math.sin(a)*ce)}
 function skyState(h){const K=SKY_SETS[WEEK[SKY_DAY]];let i=K.length-1;for(let k=0;k<K.length;k++)if(K[k][0]<=h)i=k;
- const j=(i+1)%K.length;let hj=K[j][0];if(hj<=h)hj+=24;const m=THREE.MathUtils.smoothstep(h,hj-SKY_FADE,hj);
- const A=K[i],B=K[j];return{a:A[1],b:B[1],ha:A[0],hb:B[0],m,sunA:skyDir(A[1],A[0]),sunB:skyDir(B[1],B[0]),
+ const j=(i+1)%K.length;let hj=K[j][0];if(hj<=h)hj+=24;const m=THREE.MathUtils.smoothstep(h,hj-skyFade(K[j][0]),hj);
+ const A=K[i],B=K[j],tA=SKY_PHOTOS[A[1]].t,tB=SKY_PHOTOS[B[1]].t;return{a:A[1],b:B[1],ha:A[0],hb:B[0],m,sunA:skyDir(A[1],h),sunB:skyDir(B[1],h),
+  tint:new THREE.Vector3(tA[0]+(tB[0]-tA[0])*m,tA[1]+(tB[1]-tA[1])*m,tA[2]+(tB[2]-tA[2])*m),
   night:SKY_PHOTOS[A[1]].n*(1-m)+SKY_PHOTOS[B[1]].n*m,key:A[1]+'>'+B[1]}}
 /* the photos load when first needed; only a few stay in memory */
 const SKY_TEX={},_skyLoader=new THREE.TextureLoader();
 function skyTex(name){let e=SKY_TEX[name];if(!e){e=SKY_TEX[name]={ready:false};e.t=_skyLoader.load('map/skies/sky_'+name+'.jpg',()=>{e.ready=true;if(SKYST)skyApply()});
   e.t.wrapS=THREE.RepeatWrapping;e.t.minFilter=THREE.LinearFilter;e.t.generateMipmaps=false}
  e.used=performance.now();const keys=Object.keys(SKY_TEX);if(keys.length>5){keys.sort((x,y)=>SKY_TEX[x].used-SKY_TEX[y].used);const old=keys[0];if(old!==name&&!(SKYST&&(old===SKYST.a||old===SKYST.b))){SKY_TEX[old].t.dispose();delete SKY_TEX[old]}}return e}
-function skyApply(){const st=SKYST,A=skyTex(st.a),B=skyTex(st.b),offA=PANO_BASE-(st.ha-SKY_REF_H)*Math.PI/12,offB=PANO_BASE-(st.hb-SKY_REF_H)*Math.PI/12;
+function skyApply(){const st=SKYST,A=skyTex(st.a),B=skyTex(st.b),offA=skyOff(st.a,HOUR),offB=skyOff(st.b,HOUR);
  if(A.ready){U.panoT.value=A.t;U.panoOff.value=offA}
  if(B.ready){U.panoT2.value=B.t;U.panoOff2.value=offB;U.panoMix.value=A.ready?st.m:1}else{U.panoT2.value=U.panoT.value;U.panoOff2.value=U.panoOff.value;U.panoMix.value=0}}
 const _pano=new THREE.Texture();
@@ -1099,8 +1109,8 @@ const houseM=(c,hbv,age=0)=>new THREE.ShaderMaterial({uniforms:{...U,col:{value:
   o*=1.+flashL(vW);gl_FragColor=vec4(o,1.);}`});
 const glassM=new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,side:THREE.DoubleSide,
  vertexShader:`varying vec3 vW,vN;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`,
- fragmentShader:`uniform vec3 cam,sun,fog;varying vec3 vW,vN;void main(){vec3 N=normalize(vN);vec3 V=normalize(cam-vW);if(dot(N,V)<0.)N=-N;float fr=.06+.94*pow(1.-max(dot(N,V),0.),5.);
-  vec3 c=mix(vec3(.05,.07,.08),mix(fog,vec3(.25,.38,.7),.5),fr);c+=vec3(1.,.95,.85)*pow(max(dot(N,normalize(sun+V)),0.),300.)*2.;gl_FragColor=vec4(c,.18+.6*fr);}`});
+ fragmentShader:`uniform vec3 cam,sun,fog;uniform float night;varying vec3 vW,vN;void main(){vec3 N=normalize(vN);vec3 V=normalize(cam-vW);if(dot(N,V)<0.)N=-N;float fr=.06+.94*pow(1.-max(dot(N,V),0.),5.);
+  vec3 c=mix(vec3(.05,.07,.08),mix(fog,vec3(.25,.38,.7),.5),fr);c+=vec3(1.,.95,.85)*pow(max(dot(N,normalize(sun+V)),0.),300.)*2.*(1.-night);float lamp=smoothstep(.3,.8,night);c=mix(c,vec3(1.,.6,.22),lamp*(1.-fr*.5));gl_FragColor=vec4(c,mix(.18+.6*fr,.92,lamp));}`});   /* at night, lamplight in the windows */
 function buildHouse(H){const {meta,bytes}=H;const lo=meta.lo,hi=meta.hi,grp=new THREE.Group(),HB=new THREE.Vector4(H.lo[0]-.4,H.hi[0]+.4,H.lo[1]-.4,H.hi[1]+.4);
  /* grade: the highest ground under the footprint, so the house never sinks into the hill */
  let base=-1e9,low=1e9;for(let lx=H.lo[0];lx<=H.hi[0];lx+=1)for(let lz=H.lo[1];lz<=H.hi[1];lz+=1){const c=Math.cos(-H.rot),sn=Math.sin(-H.rot);const x=H.x+c*lx-sn*lz,z=H.z+sn*lx+c*lz;const h=hgt(x,z);base=Math.max(base,h);low=Math.min(low,h)}
@@ -1279,6 +1289,18 @@ streamTrees(0,0,true);
 const motes=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(Array.from({length:600*3},(_,i)=>i%3===1?Math.random()*4:(Math.random()-.5)*60),3)),
  new THREE.PointsMaterial({color:0xfff0c8,size:.05,transparent:true,opacity:.75,depthWrite:false}));scene.add(motes);
 
+/* ---------- fireflies: on summer nights, low over the grass around you, blinking slowly ---------- */
+const FFN=160,ffG=new THREE.BufferGeometry(),ffP=new Float32Array(FFN*3),ffPh=new Float32Array(FFN);
+for(let i=0;i<FFN;i++){ffP.set([(Math.random()-.5)*50,.25+Math.random()*1.8,(Math.random()-.5)*50],i*3);ffPh[i]=Math.random()*100}
+ffG.setAttribute('position',new THREE.BufferAttribute(ffP,3));ffG.setAttribute('ph',new THREE.BufferAttribute(ffPh,1));
+const fireflies=new THREE.Points(ffG,new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+ vertexShader:`uniform float t,night;uniform vec3 cam;attribute float ph;varying float vA;${HGT}
+  void main(){vec3 p=position;p.x+=sin(t*.23+ph)*1.6;p.z+=cos(t*.19+ph*1.3)*1.6;p.xz=mod(p.xz-cam.xz+25.,50.)-25.+cam.xz;p.y+=hgtF(p.x,p.z)+sin(t*.5+ph*2.)*.25;
+   float blink=smoothstep(.55,1.,sin(t*(.6+.4*fract(ph*.37))+ph*6.)),dist=length(p-cam);vA=blink*smoothstep(.45,.85,night)*smoothstep(28.,14.,dist);
+   vec4 mv=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(90./-mv.z,1.5,14.);}`,
+ fragmentShader:`varying float vA;void main(){if(vA<.01)discard;float r=length(gl_PointCoord-.5);float a=smoothstep(.5,0.,r);gl_FragColor=vec4(vec3(.9,1.,.25)*a*vA*1.6,1.);}`}));
+fireflies.frustumCulled=false;scene.add(fireflies);
+
 /* ---------- petals riding the wind, like Flower ---------- */
 const PN=700,petG=new THREE.BufferGeometry(),petP=new Float32Array(PN*3),petC=new Float32Array(PN*3),petS=[];
 for(let i=0;i<PN;i++){petP.set([(Math.random()-.5)*50,1+Math.random()*5,(Math.random()-.5)*50],i*3);const c=[[1,.72,.78],[1,.96,.92],[1,.85,.4],[.95,.55,.6]][Math.random()*4|0];petC.set(c,i*3);petS.push(Math.random()*100)}
@@ -1398,14 +1420,31 @@ function startAudio(){if(AC)return;AC=new (window.AudioContext||window.webkitAud
   const sh=AC.createBiquadFilter();sh.type='peaking';sh.frequency.value=5200;sh.gain.value=4;rustG=AC.createGain();rustG.gain.value=.05;r.connect(hp).connect(sh).connect(rustG).connect(dry);r.start();
   {const sb=AC.createBufferSource();sb.buffer=noiseBuf(AC,9,true);sb.loop=true;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;surfG=AC.createGain();surfG.gain.value=0;sb.connect(lp).connect(surfG).connect(dry);sb.start();
    const hb=AC.createBufferSource();hb.buffer=noiseBuf(AC,7,false);hb.loop=true;const bp2=AC.createBiquadFilter();bp2.type='bandpass';bp2.frequency.value=2400;bp2.Q.value=.6;hissG=AC.createGain();hissG.gain.value=0;hb.connect(bp2).connect(hissG).connect(dry);hb.start()}
-  birds();loadCues()}
+  birds();crickets();owl();loadCues()}
 function chirp(when,pan,kind){const o=AC.createOscillator(),g=AC.createGain(),p=AC.createStereoPanner?AC.createStereoPanner():null;const f0=2400+Math.random()*2200;
   o.type='sine';const n=kind?1:2+Math.random()*4|0;let t=when;
   for(let i=0;i<n;i++){const d=.05+Math.random()*.09;o.frequency.setValueAtTime(f0*(1+Math.random()*.2),t);o.frequency.exponentialRampToValueAtTime(f0*(kind?.55:1.35+Math.random()*.4),t+d);
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05+Math.random()*.05,t+.01);g.gain.exponentialRampToValueAtTime(.0005,t+d);t+=d+.03+Math.random()*.08}
   o.connect(g);if(p){p.pan.value=pan;g.connect(p).connect(master)}else g.connect(master);o.start(when);o.stop(t+.1)}
-function birds(){if(!AC)return;const now=AC.currentTime;const k=Math.random()<.3;const pan=Math.random()*2-1;const reps=1+(Math.random()*3|0);
-  for(let i=0;i<reps;i++)chirp(now+i*(.5+Math.random()*.4),pan,k);setTimeout(birds,1500+Math.random()*6000)}
+/* the birds follow the day: a dawn chorus, steady by day, almost none at night */
+const dawnK=()=>THREE.MathUtils.smoothstep(HOUR,4.5,5.5)*(1-THREE.MathUtils.smoothstep(HOUR,8,9.5));
+function birds(){if(!AC)return;const now=AC.currentTime,dk=dawnK(),nt=U.night.value;
+  if(Math.random()>nt*.95){const k=Math.random()<.3;const pan=Math.random()*2-1;const reps=1+(Math.random()*3|0)+(dk>.5?2:0);
+   for(let i=0;i<reps;i++)chirp(now+i*(.5+Math.random()*.4),pan,k)}
+  setTimeout(birds,(1500+Math.random()*6000)/(1+2.5*dk))}
+/* night: crickets trilling in the grass, now and then an owl */
+function crickets(){if(!AC)return;const nt=U.night.value;
+  if(!muted&&nt>.3){const now=AC.currentTime,pan=Math.random()*2-1,f=4200+Math.random()*900,o=AC.createOscillator(),g=AC.createGain(),p=AC.createStereoPanner?AC.createStereoPanner():null;
+   o.type='sine';o.frequency.value=f;g.gain.value=0;let t=now;const pulses=3+(Math.random()*5|0),v=(.012+Math.random()*.014)*nt;
+   for(let i=0;i<pulses;i++){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.linearRampToValueAtTime(0,t+.028);t+=.045}
+   o.connect(g);if(p){p.pan.value=pan;g.connect(p).connect(master)}else g.connect(master);o.start(now);o.stop(t+.05)}
+  setTimeout(crickets,nt>.3?120+Math.random()*500:3000)}
+function owl(){if(!AC)return;const nt=U.night.value;
+  if(!muted&&nt>.7&&Math.random()<.5){const now=AC.currentTime,pan=Math.random()*1.6-.8,p=AC.createStereoPanner?AC.createStereoPanner():null;
+   const hoot=(t0,d,f)=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(f,t0);o.frequency.linearRampToValueAtTime(f*.9,t0+d);
+    g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.05,t0+.06);g.gain.linearRampToValueAtTime(0,t0+d);o.connect(g);if(p)g.connect(p);else g.connect(master);o.start(t0);o.stop(t0+d+.05)};
+   if(p){p.pan.value=pan;p.connect(master)}hoot(now,.35,370);hoot(now+.55,.18,360);hoot(now+.8,.5,340)}
+  setTimeout(owl,15000+Math.random()*30000)}
 let steps=[];
 function loadSteps(){for(let i=0;i<5;i++)fetch('audio/footstep_grass_00'+i+'.ogg').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(buf=>steps.push(buf)).catch(()=>{})}
 await _yield();
@@ -1455,7 +1494,7 @@ const SURF=(()=>{const g=new THREE.PlaneGeometry(760,760,240,240);g.rotateX(-Mat
 let SHORE_D=1e9;function shoreDistance(cx,cz){let best=1e9;for(let r=10;r<=340&&r<best;r+=15)for(let k=0;k<24;k++){const a=k/24*6.283;if(hgt(cx+Math.cos(a)*r,cz+Math.sin(a)*r)<-.2){best=r;break}}SHORE_D=best}
 
 function updateAudio(t,g){if(!AC||muted)return;const now=AC.currentTime;
-  windG.gain.setTargetAtTime(.22+g*.55,now,.4);windF.frequency.setTargetAtTime(220+g*780,now,.5);
+  windG.gain.setTargetAtTime((.22+g*.55)*(1-.25*THREE.MathUtils.smoothstep(HOUR,11,13)*(1-THREE.MathUtils.smoothstep(HOUR,14,16))),now,.4);windF.frequency.setTargetAtTime(220+g*780,now,.5);
   windF.userData.whG.gain.setTargetAtTime(Math.max(0,g-.7)*.08,now,.6);windF.userData.bp.frequency.setTargetAtTime(700+g*500+Math.sin(t*.3)*120,now,.8);
   rustG.gain.setTargetAtTime(.02+g*g*.16,now,.25);
   if(surfG){const near=Math.pow(Math.max(0,1-SHORE_D/350),1.6),cyc=(t/SURF_T)%1,crash=Math.pow(Math.max(0,Math.sin(cyc*Math.PI*2-1.2)),3);
@@ -1532,11 +1571,11 @@ const film=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial(
   c+=hb/12.*vec3(1.,.42,.22)*1.8;
   // film response: soft shoulder on highlights, lifted warm toe, gentle stock colour
   vec3 ng=c*mix(1.,.14,night)*mix(vec3(1.),vec3(.72,.84,1.25),night)+max(c-.75,0.)*night*1.2;c=ng*gain;   /* night keeps lamps and stars, camcorder gain */
-  c=c*.86;c=c/(1.+c*.62)*1.4;c=mix(vec3(.016,.014,.014),vec3(.94,.93,.9),c);c=pow(c,vec3(1.12));
+  c=c*.86;c=c/(1.+c*.62)*1.4;c=mix(vec3(.016,.014,.014)*(1.-.9*night),vec3(.94,.93,.9),c);c=pow(c,vec3(1.12));
   float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.35);c*=mix(vec3(.94,1.02,1.04),vec3(1.04,1.,.9),smoothstep(.2,.8,l));c=max(c,0.);
   // grain: organic clumps, strongest in the mid-tones, new pattern every frame
   vec2 gq=floor(v*res)+vec2(frame*131.7,frame*71.3);float g=h(gq*.7311)*.5+h(gq*1.913+3.1)*.3+h(floor(gq*.5)*1.37)*.4-.6;
-  c+=g*mix(.045,.09,4.*l*(1.-l));
+  c+=g*mix(.045,.09,4.*l*(1.-l))*mix(1.,.3,night);
   // exposure flicker, soft vignette, the odd speck of dust
   c*=1.+(vn(vec2(frame*.9,7.))-.5)*.03;c*=1.-.42*pow(length(cc*vec2(1.,1.15)),2.6);
   float dust=step(.9994,h(floor(v*res/3.)+floor(frame)));c=mix(c,vec3(.08),dust*.7);
@@ -1611,12 +1650,12 @@ const airU={tex:{value:null},depthT:{value:null},res:{value:new THREE.Vector2(16
  windDir:{value:new THREE.Vector2()},windDrift:{value:new THREE.Vector2()},
  mistD:{value:.0018},mistK:{value:1/3.5},mistMost:{value:.85},strokes:{value:.8},groundY:{value:0},
  hazeA:{value:30},hazeB:{value:800},hazeStrokes:{value:.35},
- mistCol:{value:new THREE.Vector3(.6,.66,.72)},hazeCol:{value:new THREE.Vector3()},
+ mistCol:{value:new THREE.Vector3(.6,.66,.72)},hazeCol:{value:new THREE.Vector3()},lightTint:{value:new THREE.Vector3(1,1,1)},groundMist:{value:0},nightW:{value:0},
  sunDir:{value:new THREE.Vector3()},sunCol:{value:new THREE.Vector3()},glow:{value:.6}};
 const air=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:airU,depthTest:false,depthWrite:false,
  vertexShader:VERT_PASS,
- fragmentShader:`uniform sampler2D tex;uniform mat4 invVP;uniform vec2 res,windDir,windDrift;uniform vec3 eye,mistCol,hazeCol,sunDir,sunCol;
-uniform float t,mistD,mistK,mistMost,strokes,groundY,hazeA,hazeB,hazeStrokes,glow;varying vec2 v;${DEPTH_FN}
+ fragmentShader:`uniform sampler2D tex;uniform mat4 invVP;uniform vec2 res,windDir,windDrift;uniform vec3 eye,mistCol,hazeCol,sunDir,sunCol,lightTint;
+uniform float groundMist,nightW,t,mistD,mistK,mistMost,strokes,groundY,hazeA,hazeB,hazeStrokes,glow;varying vec2 v;${DEPTH_FN}
 const float SKY_REACH=3000.;
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);
  float a=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5453),b=fract(sin(dot(i+vec2(1.,0.),vec2(127.1,311.7)))*43758.5453);
@@ -1628,6 +1667,11 @@ void main(){
  float dist=sky?SKY_REACH:min(distAt(v),SKY_REACH);
  vec3 p=worldAt(v,invVP,sky?1.:d);vec3 vd=normalize(p-eye);
  vec3 src=texture2D(tex,v).rgb;
+ /* the world lit in the colour of the sky above it; at night (in the Analog look, which has no night grade of its own) the field goes
+    dark and moonlit-blue while lamps and fireflies (bright, strongly coloured) keep glowing; the night sky photo dims a little more */
+ if(!sky){float mx=max(src.r,max(src.g,src.b)),mn=min(src.r,min(src.g,src.b));float keep=max(step(.85,src.r)*smoothstep(.3,.45,src.g)*(1.-smoothstep(.62,.8,src.g))*step(src.b,.35),   /* lamplight orange */
+   smoothstep(.8,.95,src.g)*step(.6,src.r)*step(src.r,.93)*step(src.b,.4))*nightW;   /* firefly yellow-green (flowers don't match either) */
+  src=mix(src*lightTint*mix(vec3(1.),vec3(.08,.1,.17),nightW),src,keep);}else src*=mix(1.,.6,nightW);
  // the strokes: near, lying along the wind on the ground and drifting with it; far, long horizontal
  // bands by direction, so they stay put as you walk
  vec2 q=p.xz+windDrift,wd=windDir;
@@ -1643,7 +1687,7 @@ void main(){
  float dm=abs(kvl)<1e-3?base*dist:base*(1.-exp(min(-kvl,30.)))/(k*vd.y);
  dm*=mix(1.,.25+1.5*n,strokes);
  float mistA=mistMost*(1.-exp(-max(dm,0.)));
- if(!sky)mistA=0.;   // the mist only paints the sky (the upper air): the ground, trees and houses stay clear
+ if(!sky)mistA*=groundMist;   // the mist paints the sky; on the ground only at dawn, low in the fields (the upper air): the ground, trees and houses stay clear
  // the light glowing through the air on its side
  float toward=max(dot(vd,sunDir),0.);
  vec3 glo=sunCol*glow*(.35*pow(toward,4.)+.65*pow(toward,24.));
@@ -1856,6 +1900,9 @@ function composite(dt,T,g){
     airU.sunDir.value.copy(SUN);
     airU.sunCol.value.set(sc.x*(1-n)+.74*n*.5,sc.y*(1-n)+.76*n*.5,sc.z*(1-n)+n*.5);
     airU.glow.value=.6*(1-n)+.3*n;
+    airU.nightW.value=camOn?0:n;
+    {const st=SKYST,lw=THREE.MathUtils.smoothstep(SUN.y,.32,.03)*(1-n);airU.lightTint.value.copy(st.tint).multiply(new THREE.Vector3(1+.12*lw,1-.02*lw,1-.2*lw));   /* low sun: golden light */
+     airU.groundMist.value=.55*THREE.MathUtils.smoothstep(HOUR,4.2,5.5)*(1-THREE.MathUtils.smoothstep(HOUR,7.5,9))}
     R.setRenderTarget(PA);R.render(airScene,postCam);src=PA.texture}
   // the datamosh, with its own history of what the far picture looked like
   if(false){ // datamosh disabled: smeared far blocks did not read well
@@ -1911,7 +1958,7 @@ function camcorder(dt,t,moving){const turn=Math.hypot(me.yaw-CC.ly,me.pitch-CC.l
  if(CC.still>3.)CC.zoom=Math.min(.22,CC.zoom+.03*dt*(Math.sin(t*2.3)>.4?1:.15));else CC.zoom=Math.max(0,CC.zoom-.6*dt);
  cam.fov=62*(1-CC.zoom);cam.updateProjectionMatrix();
  const d=.45*Math.PI/180,w=2*Math.PI*.11;cam.rotation.x+=d*(Math.sin(t*w)*.6+Math.sin(t*w*2.7+1.3)*.3);cam.rotation.y+=d*(Math.sin(t*w*.8+2.1)*.6+Math.sin(t*w*3.1)*.25);cam.rotation.z+=d*.4*Math.sin(t*w*1.3+.7);
- const light=(1-U.night.value)*(.6+.4*Math.max(0,Math.sin(-me.pitch+.3)))+(CC.flash?.3:0),want=Math.pow(2,.9*(1-Math.min(1,Math.max(0,light))));
+ const light=(1-U.night.value)*(.6+.4*Math.max(0,Math.sin(-me.pitch+.3)))+(CC.flash?.3:0),want=Math.pow(2,.9*(1-Math.min(1,Math.max(0,light)))*(1-.8*U.night.value));   /* at night the camera doesn't brighten the dark */
  const k=1/1.6;CC.gv+=((want-CC.gain)*k*4-CC.gv*2*.55*Math.sqrt(k)*2)*dt;CC.gain+=CC.gv*dt;U.gain.value=CC.gain;
  const fd=new THREE.Vector3(0,0,-1).applyQuaternion(cam.quaternion);U.flash.value.set(cam.position.x+fd.x*.2,cam.position.y-.15,cam.position.z+fd.z*.2,CC.flash?1:0);U.flashDir.value.copy(fd)}
 /* ---------- hub hand-off: tell the hub when the field is actually on screen ---------- */
@@ -1928,7 +1975,7 @@ addEventListener('keydown',e=>{if(e.code==='KeyF'){FPS_CAP=FPS_CAP===60?30:FPS_C
 for(const o of scene.children){try{R.compile(o,cam)}catch(_){}await _yield()}
 for(const [sc,c] of [[cldScene,postCam],[filmScene,postCam],[kuwScene,postCam],[postScene,postCam],[warmScene,postCam],[blitScene,postCam]]){try{R.compile(sc,c)}catch(_){}await _yield()}
 await new Promise(r=>setTimeout(r,120));   /* give the background compiles a moment to finish before the first frame uses them */
-(function loop(now){if(PAUSED){last=now;requestAnimationFrame(loop);return}if(FPS_CAP&&now-last<1000/FPS_CAP-1.5){requestAnimationFrame(loop);return}frameN++;const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;{let h=HOUR+dt*24/(DAY_MINUTES*60);if(h>=24){h-=24;SKY_DAY=(SKY_DAY+1)%7}setHour(h)}   /* the clock runs: a game day takes DAY_MINUTES real minutes; at midnight the next weekday's skies */LIVE.ang+=dt*PANO_SPIN*LIVE.k*(LIVE.dir.x>=0?1:-1);if(LIVE.ok)WIND_DIR.lerp(LIVE.dir,Math.min(1,dt*.05)).normalize();const g=Math.min(1.6,gust(T)*LIVE.k);U.t.value=T;U.gust.value=g;U.gustL.value+=(g-U.gustL.value)*Math.min(1,dt*(1.6-1.3*U.hDrag.value));
+(function loop(now){if(PAUSED){last=now;requestAnimationFrame(loop);return}if(FPS_CAP&&now-last<1000/FPS_CAP-1.5){requestAnimationFrame(loop);return}frameN++;const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;{let h=HOUR+dt*TIME_K*timePace(HOUR);if(h>=24){h-=24;SKY_DAY=(SKY_DAY+1)%7}setHour(h)}   /* the clock runs: a game day takes DAY_MINUTES real minutes; at midnight the next weekday's skies */LIVE.ang+=dt*PANO_SPIN*LIVE.k*(LIVE.dir.x>=0?1:-1);if(LIVE.ok)WIND_DIR.lerp(LIVE.dir,Math.min(1,dt*.05)).normalize();const g=Math.min(1.6,gust(T)*LIVE.k);U.t.value=T;U.gust.value=g;U.gustL.value+=(g-U.gustL.value)*Math.min(1,dt*(1.6-1.3*U.hDrag.value));
   if(started){const sp=1.8*dt*(keys.ShiftLeft?2.2:1),f=Math.max(-1,Math.min(1,(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+TM.f)),s=Math.max(-1,Math.min(1,(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+TM.s));
     if(me.y===null)me.y=hgt(me.x,me.z);
     {const k=keys.KeyG?40:1,dx=(-Math.sin(me.yaw)*f+Math.cos(me.yaw)*s)*sp*k,dz=(-Math.cos(me.yaw)*f-Math.sin(me.yaw)*s)*sp*k;
@@ -1942,9 +1989,9 @@ await new Promise(r=>setTimeout(r,120));   /* give the background compiles a mom
     if(x-me.x>30)x-=60;if(z-me.z>30)z-=60;if(x-me.x<-30)x+=60;if(z-me.z<-30)z+=60;mp.setXYZ(i,x,y,z)}mp.needsUpdate=true;
   petalsStep(dt,T,g);leavesStep(dt,T,g);updateAudio(T,g);
   // baked sun shadows: re-bake only when the hour key or the player's 12 m cell changes
-  {const c=cam.position, st=SKYST, cell=Math.floor(c.x/12)+','+Math.floor(c.z/12);
-   if(bakeKey!==st.key||bakeCell!==cell){bakeKey=st.key;bakeCell=cell;bakeShadow(st,c.x,c.z)}
-   const cellF=Math.floor(c.x/200)+','+Math.floor(c.z/200);if(bakeFKey!==st.key||bakeFCell!==cellF){bakeFKey=st.key;bakeFCell=cellF;bakeShadowFar(st,c.x,c.z)}
+  {const c=cam.position, st=SKYST, sk=st.key+'@'+Math.floor(HOUR*12), skF=st.key+'@'+Math.floor(HOUR*4), cell=Math.floor(c.x/12)+','+Math.floor(c.z/12);
+   if(bakeKey!==sk||bakeCell!==cell){bakeKey=sk;bakeCell=cell;bakeShadow(st,c.x,c.z)}
+   const cellF=Math.floor(c.x/200)+','+Math.floor(c.z/200);if(bakeFKey!==skF||bakeFCell!==cellF){bakeFKey=skF;bakeFCell=cellF;bakeShadowFar(st,c.x,c.z)}
    U.shadowMix.value=st.m}
   const finalTex=composite(dt,T,g);
   if(look===0){filmU.t.value=T;filmU.frame.value=Math.floor(T*24);filmU.tex.value=finalTex;R.setRenderTarget(null);R.render(filmScene,postCam)}
