@@ -1579,7 +1579,7 @@ function updateAudio(t,g){if(!AC||muted)return;const now=AC.currentTime;
 
 /* ---------- moving around ---------- */
 const me={x:0,z:0,y:null,yaw:Math.atan2(-SUN.x,-SUN.z)+.6,pitch:-.05},keys={};let started=false,drag=null;
-window.__dbg={me,hgt};   /* lets a test browser stand you at a spot (used to check the sea on a real GPU) */
+window.__dbg={me,hgt,SURF,U,ground,furGround,nearFur,FAR:FAR_TERRAIN,get sea(){return window.__sea}};   /* lets a test browser stand you at a spot (used to check the sea on a real GPU) */
 addEventListener('keydown',e=>keys[e.code]=true);addEventListener('keyup',e=>keys[e.code]=false);
 const cv=R.domElement;cv.style.touchAction='none';
 for(const ev of ['touchmove','gesturestart','gesturechange'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});   /* no page scroll or pinch-zoom while playing */
