@@ -333,7 +333,8 @@ function bakeShadowFar(keyI,cx,cz){const saveH=HOUR,suns=[keyI.sunA,keyI.sunB];
   setHour(saveH);U.shadowFA.value=FAR_RT[0].depthTexture;U.shadowFB.value=FAR_RT[1].depthTexture}
 /* height (R) and land type (G, class/255) in one texture: shaders are limited to 16 textures on phones and Windows Chrome, and the ground was at 16 */
 const HC=new Float32Array(MC*MR*2);for(let i=0;i<MC*MR;i++){HC[i*2]=MAP.H[i];HC[i*2+1]=MAP.C[i]/255}
-const hmapT=new THREE.DataTexture(HC,MC,MR,THREE.RGFormat,THREE.FloatType);hmapT.minFilter=hmapT.magFilter=THREE.NearestFilter;hmapT.needsUpdate=true;
+const hmapT=new THREE.DataTexture(HC,MC,MR,THREE.RGFormat,THREE.FloatType);hmapT.internalFormat='RG32F';   /* three r128 doesn't pick RG32F itself: without this the heights upload as nothing and the land goes flat */
+hmapT.minFilter=hmapT.magFilter=THREE.NearestFilter;hmapT.needsUpdate=true;
 /* ---------- BAKED TERRAIN LIGHT: a horizon map, made once at load on the GPU ----------
    For every point of the map (2 cells = 18.5 m per texel), how high the land's horizon rises in 16 directions, up to ~4.4 km.
    Any sun, any hour, any sky photo then gets correct hill and mountain shadows to the horizon (sun below the horizon
