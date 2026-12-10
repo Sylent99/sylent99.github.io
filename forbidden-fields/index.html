@@ -411,8 +411,8 @@ const groundMat=new THREE.ShaderMaterial({uniforms:U,
   vec3 mid=vec3(.27,.36,.11),fresh=vec3(.36,.45,.14),gold=vec3(.6,.55,.27),deep=vec3(.07,.11,.035);
   vec3 body=mix(mid,fresh,smoothstep(.3,.7,vN));body=mix(body,gold,smoothstep(.62,.9,vN)*.7);
   float streak=mix(n2(w.xz*vec2(14.,3.)+n2(w.xz*.5)*4.),.7,smoothstep(6.,24.,length(w-cam)));   /* fine streaks shimmer as noise further out */
-  vec3 tx=texture2D(gTex,w.xz/2.4).rgb/vec3(.376,.427,.188);vec3 tx2=texture2D(gTex2,w.xz/13.).rgb/vec3(.267,.361,.157);
-  vec3 far=mix(deep,body,mix(.55,.85,streak))*mix(vec3(1.),tx,.85)*mix(vec3(1.),tx2,.35);
+  vec3 tx=texture2D(gTex,w.xz/2.4).rgb/vec3(.376,.427,.188);
+  vec3 far=mix(deep,body,mix(.55,.85,streak))*mix(vec3(1.),tx,.85);
   vec2 muv=(vec2((w.x+hgrid.x)*hgrid.z,-(w.z+hgrid.y)*hgrid.z)+.5)/msize;vec3 mcol=texture2D(cmap,muv).rgb;
   /* further out: the map's own colours, but carrying the grass's light and dark (its texture and streaks) and big soft patches,
      so the far field still reads as grass instead of a flat smear */
@@ -439,7 +439,7 @@ const groundMat=new THREE.ShaderMaterial({uniforms:U,
   near=mix(near,near*1.6+.05,step(.988,h(floor(w.xz*38.)))*dirt*.7);                     // grit and tiny pebbles
   vec3 N=normalize(vec3(tn.x*1.5,tn.z,tn.y*1.5));N=normalize(N+(gN-vec3(0.,1.,0.))+(normalize(vTN)-vec3(0.,1.,0.)));
   float lam=max(dot(N,sun),0.);float cav=smoothstep(.55,1.,N.y);
-  float sl=sunLit(w);float vCl=cshade(w,t,sun);
+  float sl=sunLit(w);float vCl=0.;   /* no cloud shadows here: they cost 4 textures, and phones and Windows Chrome allow only 16 per shader; over that the ground isn't drawn at all (the 'invisible terrain') */
   vec3 V=normalize(cam-w);vec3 Hh=normalize(sun+V);float spec=pow(max(dot(N,Hh),0.),mix(90.,6.,rough))*(1.-rough)*1.6;
   near*=(.36+.95*lam*sl)*mix(.75,1.,cav)*mix(1.,.6,vCl);near*=mix(.62,1.,dirt*.7+lit*.3);  // grass shades the soil it grows from
   near+=vec3(1.,.93,.8)*spec*sl*(1.-vCl*.6)*.45;
