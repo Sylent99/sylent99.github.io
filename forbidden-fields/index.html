@@ -242,6 +242,9 @@ float grassAt(vec2 xz){vec2 g=vec2((xz.x+hgrid.x)*hgrid.z,-(xz.y+hgrid.y)*hgrid.
 vec3 bareAt(vec2 xz){vec2 g=vec2((xz.x+hgrid.x)*hgrid.z,-(xz.y+hgrid.y)*hgrid.z)-.5;vec2 c=clamp(floor(g),vec2(0.),msize-2.),f=clamp(g-c,0.,1.);ivec2 i=ivec2(c);
  vec3 a=bareOf(floor(texelFetch(covmap,i,0).r*255.+.5)),b=bareOf(floor(texelFetch(covmap,i+ivec2(1,0),0).r*255.+.5)),cc=bareOf(floor(texelFetch(covmap,i+ivec2(0,1),0).r*255.+.5)),d=bareOf(floor(texelFetch(covmap,i+ivec2(1,1),0).r*255.+.5));
  return mix(mix(a,b,f.x),mix(cc,d,f.x),f.y);}
+float waterAt(vec2 xz){vec2 g=vec2((xz.x+hgrid.x)*hgrid.z,-(xz.y+hgrid.y)*hgrid.z)-.5;vec2 c=clamp(floor(g),vec2(0.),msize-2.),f=clamp(g-c,0.,1.);ivec2 i=ivec2(c);
+ float a=step(abs(floor(texelFetch(covmap,i,0).r*255.+.5)-1.),.5),b=step(abs(floor(texelFetch(covmap,i+ivec2(1,0),0).r*255.+.5)-1.),.5),cc=step(abs(floor(texelFetch(covmap,i+ivec2(0,1),0).r*255.+.5)-1.),.5),d=step(abs(floor(texelFetch(covmap,i+ivec2(1,1),0).r*255.+.5)-1.),.5);
+ return mix(mix(a,b,f.x),mix(cc,d,f.x),f.y);}   /* how much the map calls this spot water (class 1) */
 vec2 mapUv(vec2 xz){return (vec2((xz.x+hgrid.x)*hgrid.z,-(xz.y+hgrid.y)*hgrid.z)+.5)/msize;}`;
 {
 /* ---------- shared wind: one gust signal drives grass, flowers, trees, clouds and sound ---------- */
@@ -548,7 +551,7 @@ const WATERCOL=`vec3 waterBody(vec2 p,float dep,vec3 bed,float lit,float nt,floa
 {const wg=new THREE.PlaneGeometry(60000,60000,1,1);wg.rotateX(-Math.PI/2);const wm=new THREE.Mesh(wg,new THREE.ShaderMaterial({uniforms:U,
  vertexShader:`uniform vec3 cam;varying vec3 vW;varying float vF;void main(){vec4 w=modelMatrix*vec4(position,1.);w.y-=.15;vW=w.xyz;vF=length(vW-cam);gl_Position=projectionMatrix*viewMatrix*w;}`,
  fragmentShader:`uniform vec3 cam,sun,fog;uniform float t,surfOn,night;uniform vec2 wind;varying vec3 vW;varying float vF;${NOISE}${HGT}${SKYREFL}${WATERCOL}
-  void main(){if(surfOn>.5&&abs(vW.x-cam.x)<370.&&abs(vW.z-cam.z)<370.)discard;float gh=hgtF(vW.x,vW.z);if(gh>-.1)discard;   /* no sea over land: a third of the fields are under 1 m high, and far away the depth buffer can't tell 20 cm apart, so the sea painted over them (the grey sheet) */
+  void main(){if(surfOn>.5&&abs(vW.x-cam.x)<370.&&abs(vW.z-cam.z)<370.)discard;float gh=hgtF(vW.x,vW.z);if(gh>-.1||waterAt(vW.xz)+(fbm(vW.xz*.05)-.5)*.3<.5)discard;   /* only where the map has sea: some fields lie below 0 m and were being flooded */   /* no sea over land: a third of the fields are under 1 m high, and far away the depth buffer can't tell 20 cm apart, so the sea painted over them (the grey sheet) */
    vec2 p=vW.xz;float dep=max(-gh-.15,0.);float calm=smoothstep(80.,900.,vF);
    /* swell: seven wave trains fanned around the wind, long and slow to short and quick (deep-water speed), the short ones fading with distance */
    vec2 sl=vec2(0.);float wa=atan(wind.y,wind.x);
@@ -1534,7 +1537,7 @@ const SURF=(()=>{const g=new THREE.PlaneGeometry(760,760,320,320);g.rotateX(-Mat
    vW=p;vF=length(p-cam);vDepth=depth;vPh=ph;vBreak=brk*(1.-smoothstep(-1.,-.2,-depth-.3));vCrest=wv;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
  fragmentShader:`uniform vec3 cam,sun,fog;uniform float t,night;uniform vec2 wind;uniform sampler2D cmap;${HGT}${NOISE}${SHADOW}${SKYREFL}${WATERCOL}
   varying vec3 vW,vN;varying float vF,vDepth,vPh,vBreak,vCrest;
-  void main(){vec2 p=vW.xz;float gL=hgtF(p.x,p.y);if(vW.y<gL-.02)discard;if(gL>.6||(gL>-.05&&bareAt(p).y<.5))discard;   /* the surf only runs up sand: these fields are lower than its waves, which used to wash over them as grey water */
+  void main(){vec2 p=vW.xz;float gL=hgtF(p.x,p.y);if(vW.y<gL-.02)discard;bool isSea=waterAt(p)+(fbm(p*.05)-.5)*.3>.5,isBeach=bareAt(p).y>.5&&gL>-1.5;if(gL>.6||!(isSea||isBeach))discard;   /* water only over the map's sea and up its beaches, never over low fields */   /* the surf only runs up sand: these fields are lower than its waves, which used to wash over them as grey water */
    float e=.5;float a=fbm(p*.11+wind*t*.06)+.5*fbm(p*.37-wind*t*.13);
    vec3 Ng=normalize(vN);
    float rip=-8.*(1.-smoothstep(25.,120.,vF));vec3 N=normalize(Ng+vec3(dFdx(a)*rip,0.,dFdy(a)*rip));   /* fine ripples fade out before they turn into noisy speckle */
