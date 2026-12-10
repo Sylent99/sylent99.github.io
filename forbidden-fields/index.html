@@ -267,7 +267,7 @@ let HOUR=11;const SUN_PHI0=Math.atan2(-.82,-.55);
 let SKYST=null;
 function setHour(h){HOUR=((h%24)+24)%24;SKYST=skyState(HOUR);SUN.copy(SKYST.sunA).lerp(SKYST.sunB,SKYST.m).normalize();
  if(typeof U!=='undefined'){U.night.value=SKYST.night;U.cloudCov.value=.5+(.72-.5)*U.night.value;skyApply()}}
-addEventListener('keydown',e=>{if(e.code==='KeyT')setHour(HOUR+1);if(e.code==='KeyY'){SKY_DAY=(SKY_DAY+1)%7;setHour(HOUR)}});   /* T: an hour on; Y: next day's sky set (a "time rift") */
+addEventListener('keydown',e=>{if(e.code==='KeyT')setHour(HOUR+1);if(e.code==='KeyY'){SKY_DAY=(SKY_DAY+1)%7;SKY_DAYN++;setHour(HOUR)}});   /* T: an hour on; Y: next day's sky set (a "time rift") */
 const FOG=new THREE.Color(0xbccbe0),SKYTOP=new THREE.Color(0x0d2a96);
 const resize=()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',resize);resize();
 const EMBED=document.documentElement.classList.contains('embed');   /* opened inside the hub's screen */
@@ -362,12 +362,43 @@ const SKY_PHOTOS={
  qwantani_dusk_2:{u:.604,v:.43652,n:.62,el:2,t:[1.063,0.97,1.108]},qwantani_moonrise:{u:.6001,v:.42285,n:1,t:[0.797,1.01,1.5]},qwantani_night:{u:.62451,v:.45,n:1,el:35,t:[0.902,1.004,1.253]},
  qwantani_moon_noon:{u:.6001,v:.16309,n:1,t:[0.773,1.018,1.493]},
  kloppenheim_01:{u:.59912,v:.47949,n:.2,t:[1.0,0.994,1.062]},kloppenheim_05:{u:.6001,v:.08691,n:0,t:[0.967,0.989,1.203]},kloppenheim_03:{u:.6001,v:.1748,n:0,t:[1.007,0.989,1.085]},
- kloppenheim_06:{u:.60693,v:.45605,n:.08,t:[0.964,0.999,1.118]},kloppenheim_02:{u:.59912,v:.40527,n:1,t:[0.841,1.007,1.399]},kloppenheim_07:{u:.6001,v:.28613,n:1,t:[0.857,1.008,1.347]}};
+ kloppenheim_06:{u:.60693,v:.45605,n:.08,t:[0.964,0.999,1.118]},kloppenheim_02:{u:.59912,v:.40527,n:1,t:[0.841,1.007,1.399]},kloppenheim_07:{u:.6001,v:.28613,n:1,t:[0.857,1.008,1.347]},
+ /* crimson and auburn sunsets (graded warm from Poly Haven's cloudy sunsets), and more partly cloudy days */
+ belfast_sunset:{u:0.60498,v:0.48730,n:.1,t:[1.247,0.933,0.931]},
+ drackenstein_quarry:{u:0.60010,v:0.46777,n:.1,t:[1.281,0.926,0.903]},
+ evening_road_01:{u:0.60400,v:0.40723,n:.1,t:[1.254,0.933,0.919]},
+ hilly_terrain_01:{u:0.60010,v:0.43652,n:.1,t:[1.240,0.938,0.910]},
+ industrial_sunset:{u:0.60107,v:0.47754,n:.1,t:[1.235,0.938,0.920]},
+ industrial_sunset_02:{u:0.60010,v:0.48730,n:.1,t:[1.244,0.933,0.939]},
+ quarry_04:{u:0.60010,v:0.46777,n:.1,t:[1.268,0.927,0.930]},
+ rocky_ridge:{u:0.63916,v:0.46777,n:.1,t:[1.257,0.932,0.917]},
+ scythian_tombs:{u:0.59912,v:0.42676,n:.1,t:[1.247,0.935,0.912]},
+ table_mountain_1:{u:0.63721,v:0.42871,n:.1,t:[1.256,0.933,0.916]},
+ table_mountain_2:{u:0.63818,v:0.45996,n:.1,t:[1.251,0.935,0.912]},
+ wasteland_clouds:{u:0.60010,v:0.45801,n:.1,t:[1.229,0.940,0.920]},
+ citrus_orchard:{u:0.70361,v:0.41504,n:.1,t:[1.279,0.923,0.942]},
+ kloofendal_48d_partly_cloudy:{u:0.59521,v:0.23340,n:0,t:[0.930,1.005,1.153]},
+ kloofendal_38d_partly_cloudy:{u:0.60010,v:0.29004,n:0,t:[0.960,1.004,1.079]},
+ farm_field:{u:0.60107,v:0.21582,n:0,t:[0.980,1.002,1.038]},
+ aristea_wreck:{u:0.62354,v:0.23926,n:0,t:[0.989,1.000,1.037]}};
 const SKY_SETS={
  sunflowers:[[2,'qwantani_moon_noon'],[5,'qwantani_dawn'],[6,'qwantani_sunrise'],[7.5,'qwantani_morning'],[10,'sunflowers'],[16.5,'qwantani_late_afternoon'],[18,'qwantani_sunset'],[19.25,'qwantani_dusk_1'],[20,'qwantani_dusk_2'],[21.5,'qwantani_moonrise'],[23.5,'qwantani_night']],
  qwantani:[[2,'qwantani_moon_noon'],[5,'qwantani_dawn'],[6,'qwantani_sunrise'],[7.5,'qwantani_morning'],[9.5,'qwantani_mid_morning'],[12,'qwantani_noon'],[14,'qwantani_afternoon'],[16.5,'qwantani_late_afternoon'],[18,'qwantani_sunset'],[19.25,'qwantani_dusk_1'],[20,'qwantani_dusk_2'],[21.5,'qwantani_moonrise'],[23.5,'qwantani_night']],
  kloppenheim:[[2,'kloppenheim_07'],[5,'qwantani_dawn'],[6.25,'kloppenheim_01'],[9,'kloppenheim_05'],[12.5,'kloppenheim_03'],[17.5,'kloppenheim_06'],[19.5,'qwantani_dusk_2'],[21,'kloppenheim_02']]};
-const WEEK=['sunflowers','kloppenheim','sunflowers','qwantani','kloppenheim','sunflowers','kloppenheim'];   /* Sunday..Saturday: mostly cloudy days; the clear, hazy Qwantani set once a week */
+const WEEK=['sunflowers','kloppenheim','sunflowers','qwantani','kloppenheim','sunflowers','kloppenheim'];
+/* every sunflowers and Kloppenheim day swaps its sunrise and sunset for a crimson one from EMBER, a different one each day
+   (SKY_DAYN counts days); Kloppenheim days also take their morning from CLOUDY. Qwantani day stays as shot. */
+const EMBER=['belfast_sunset','table_mountain_1','evening_road_01','wasteland_clouds','rocky_ridge','drackenstein_quarry','table_mountain_2','scythian_tombs','hilly_terrain_01','industrial_sunset_02','quarry_04','citrus_orchard','industrial_sunset'];
+const CLOUDY=['kloofendal_48d_partly_cloudy','farm_field','kloppenheim_05','aristea_wreck','kloofendal_38d_partly_cloudy'];
+let SKY_DAYN=Math.floor((Date.now()-new Date().getTimezoneOffset()*60000)/864e5);
+const _daySet={k:null,v:null};
+function daySet(){const set=WEEK[SKY_DAY],k=set+SKY_DAYN;if(_daySet.k===k)return _daySet.v;
+ const pick=(arr,i)=>arr[((i%arr.length)+arr.length)%arr.length];
+ const K=SKY_SETS[set].map(e=>{let nm=e[1];if(set!=='qwantani'){
+   if(nm==='qwantani_sunset'||nm==='kloppenheim_06')nm=pick(EMBER,SKY_DAYN*2);
+   else if(nm==='qwantani_sunrise'||nm==='kloppenheim_01')nm=pick(EMBER,SKY_DAYN*2+7);
+   else if(nm==='kloppenheim_05')nm=pick(CLOUDY,SKY_DAYN)}return[e[0],nm]});
+ _daySet.k=k;_daySet.v=K;return K}   /* Sunday..Saturday: mostly cloudy days; the clear, hazy Qwantani set once a week */
 const SKY_REF_H=10,DAY_MINUTES=30;   /* the hour at which sunflowers shows unturned (the view you liked); real minutes per game day */
 /* uneven time: sunrise and golden hour run slow, the plain middle of the day and deep night run quick (the day still takes DAY_MINUTES) */
 function timePace(h){const golden=Math.max(THREE.MathUtils.smoothstep(h,4.5,5.5)*(1-THREE.MathUtils.smoothstep(h,8,9)),THREE.MathUtils.smoothstep(h,16.5,17.5)*(1-THREE.MathUtils.smoothstep(h,20.5,21.5)));
@@ -381,7 +412,7 @@ const SKY_AZ0=(.60046-.5)*Math.PI*2-PANO_BASE,skyAz=h=>SKY_AZ0+(h-SKY_REF_H)*Mat
 let SKY_DAY=new Date().getDay();
 function skyDir(name,h){const P=SKY_PHOTOS[name],a=skyAz(h);
  let y=Math.cos(Math.PI*P.v);if(P.el!==undefined)y=Math.sin(P.el*Math.PI/180);const ce=Math.sqrt(1-y*y);return new THREE.Vector3(Math.cos(a)*ce,y,Math.sin(a)*ce)}
-function skyState(h){const K=SKY_SETS[WEEK[SKY_DAY]];let i=K.length-1;for(let k=0;k<K.length;k++)if(K[k][0]<=h)i=k;
+function skyState(h){const K=daySet();let i=K.length-1;for(let k=0;k<K.length;k++)if(K[k][0]<=h)i=k;
  const j=(i+1)%K.length;let hj=K[j][0];if(hj<=h)hj+=24;const m=THREE.MathUtils.smoothstep(h,hj-skyFade(K[j][0]),hj);
  const A=K[i],B=K[j],tA=SKY_PHOTOS[A[1]].t,tB=SKY_PHOTOS[B[1]].t;return{a:A[1],b:B[1],ha:A[0],hb:B[0],m,sunA:skyDir(A[1],h),sunB:skyDir(B[1],h),
   tint:new THREE.Vector3(tA[0]+(tB[0]-tA[0])*m,tA[1]+(tB[1]-tA[1])*m,tA[2]+(tB[2]-tA[2])*m),
@@ -1975,7 +2006,7 @@ addEventListener('keydown',e=>{if(e.code==='KeyF'){FPS_CAP=FPS_CAP===60?30:FPS_C
 for(const o of scene.children){try{R.compile(o,cam)}catch(_){}await _yield()}
 for(const [sc,c] of [[cldScene,postCam],[filmScene,postCam],[kuwScene,postCam],[postScene,postCam],[warmScene,postCam],[blitScene,postCam]]){try{R.compile(sc,c)}catch(_){}await _yield()}
 await new Promise(r=>setTimeout(r,120));   /* give the background compiles a moment to finish before the first frame uses them */
-(function loop(now){if(PAUSED){last=now;requestAnimationFrame(loop);return}if(FPS_CAP&&now-last<1000/FPS_CAP-1.5){requestAnimationFrame(loop);return}frameN++;const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;{let h=HOUR+dt*TIME_K*timePace(HOUR);if(h>=24){h-=24;SKY_DAY=(SKY_DAY+1)%7}setHour(h)}   /* the clock runs: a game day takes DAY_MINUTES real minutes; at midnight the next weekday's skies */LIVE.ang+=dt*PANO_SPIN*LIVE.k*(LIVE.dir.x>=0?1:-1);if(LIVE.ok)WIND_DIR.lerp(LIVE.dir,Math.min(1,dt*.05)).normalize();const g=Math.min(1.6,gust(T)*LIVE.k);U.t.value=T;U.gust.value=g;U.gustL.value+=(g-U.gustL.value)*Math.min(1,dt*(1.6-1.3*U.hDrag.value));
+(function loop(now){if(PAUSED){last=now;requestAnimationFrame(loop);return}if(FPS_CAP&&now-last<1000/FPS_CAP-1.5){requestAnimationFrame(loop);return}frameN++;const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;{let h=HOUR+dt*TIME_K*timePace(HOUR);if(h>=24){h-=24;SKY_DAY=(SKY_DAY+1)%7;SKY_DAYN++}setHour(h)}   /* the clock runs: a game day takes DAY_MINUTES real minutes; at midnight the next weekday's skies */LIVE.ang+=dt*PANO_SPIN*LIVE.k*(LIVE.dir.x>=0?1:-1);if(LIVE.ok)WIND_DIR.lerp(LIVE.dir,Math.min(1,dt*.05)).normalize();const g=Math.min(1.6,gust(T)*LIVE.k);U.t.value=T;U.gust.value=g;U.gustL.value+=(g-U.gustL.value)*Math.min(1,dt*(1.6-1.3*U.hDrag.value));
   if(started){const sp=1.8*dt*(keys.ShiftLeft?2.2:1),f=Math.max(-1,Math.min(1,(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+TM.f)),s=Math.max(-1,Math.min(1,(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+TM.s));
     if(me.y===null)me.y=hgt(me.x,me.z);
     {const k=keys.KeyG?40:1,dx=(-Math.sin(me.yaw)*f+Math.cos(me.yaw)*s)*sp*k,dz=(-Math.cos(me.yaw)*f-Math.sin(me.yaw)*s)*sp*k;

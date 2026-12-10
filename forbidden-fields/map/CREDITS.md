@@ -29,3 +29,6 @@ Weather data by Open-Meteo.com, licensed CC BY 4.0.
 Poly Haven "pure sky" HDRIs, CC0 (public domain), graded to the game's navy look:
 Qwantani set (dawn, sunrise, morning, mid-morning, noon, afternoon, late afternoon, sunset, dusk 1 and 2, moonrise, night, moon noon)
 and Kloppenheim 01, 02, 03, 05, 06, 07. https://polyhaven.com
+Also (graded to crimson/auburn sunsets in this game): Belfast Sunset, Drackenstein Quarry, Evening Road 01, Hilly Terrain 01, Industrial Sunset and 02,
+Quarry 04, Rocky Ridge, Scythian Tombs, Table Mountain 1 and 2, Wasteland Clouds, Citrus Orchard; partly cloudy days: Kloofendal 48d and 38d
+Partly Cloudy, Farm Field, Aristea Wreck. All "pure sky" HDRIs from Poly Haven, CC0.
