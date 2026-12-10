@@ -593,7 +593,7 @@ const FUR_SHELLS=34;
 const furGround=(()=>{const pg=new THREE.PlaneGeometry(72,72,96,96);pg.rotateX(-Math.PI/2);
  const g=new THREE.InstancedBufferGeometry();g.index=pg.index;g.attributes.position=pg.attributes.position;
  const sh=new Float32Array(FUR_SHELLS);for(let i=0;i<FUR_SHELLS;i++)sh[i]=i/(FUR_SHELLS-1);g.setAttribute('aS',new THREE.InstancedBufferAttribute(sh,1));g.instanceCount=FUR_SHELLS;
- const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{...U,origin:{value:new THREE.Vector2()}},
+ const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{...U,origin:{value:new THREE.Vector2()}},polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-8,
   vertexShader:`uniform float t,gust,gustL,hStiff,hDrag,hBrown,hLen,hSway;uniform vec2 wind,origin;uniform vec3 cam;uniform sampler2D pathT;attribute float aS;varying vec3 vW;varying vec2 vFl,vRoot,vSeg;varying float vS,vL,vDirt,vF,vWave;${NOISE}
   ${HGT}
   vec2 dispAt(float a,vec2 flow,float len,float wave,float gD,float n9){float bnd=pow(a,1.+2.*hStiff)*(1.5-hStiff);
@@ -603,7 +603,7 @@ const furGround=(()=>{const pg=new THREE.PlaneGeometry(72,72,96,96);pg.rotateX(-
    float patchM=smoothstep(.6,.76,fbm(p.xz*.11+3.))*.85;float dirt=clamp(max(patchM,pm.r*1.1),0.,1.);
    float len=mix(1.15*hLen,.1,dirt)*(.5+.9*fbm(p.xz*.22))*(1.-.6*pm.g*(1.-pm.r))*smoothstep(.1,.9,hgtF(p.x,p.z)+(fbm(p.xz*.13)-.5)*1.2)*(1.-inHouseF(p.xz))*grassAt(p.xz)*(1.-shoreF(p.xz,hgtF(p.x,p.z),(fbm(p.xz*.09)-.5)*1.8+(fbm(p.xz*.45)-.5)*.5));
    float wave=smoothstep(.35,.8,fbm(p.xz*.045-wind*t*.55));
-   p.y=hgtF(p.x,p.z)-.015+aS*len*.72;
+   p.y=hgtF(p.x,p.z)+.04+aS*len*.72;   /* a hair above the ground: the ground mesh is coarser (4 m) and in places rose above the fur and hid it, in straight-edged patches */
    vec2 flow=normalize(wind+(vec2(fbm(p.xz*.3)-.5,fbm(p.xz*.3+7.3)-.5))*1.1);vFl=flow;          // hair lies down in swirls
    float gD=mix(gust,gustL,hDrag)*(1.-.55*hDrag);float n9=fbm(p.xz*.6)*9.;          // air drag: slower, softer response
    vec2 d0=dispAt(aS,flow,len,wave,gD,n9);vSeg=dispAt(aS+1./${(FUR_SHELLS-1).toFixed(1)},flow,len,wave,gD,n9)-d0;   // where this strand is one slice higher
@@ -613,7 +613,8 @@ const furGround=(()=>{const pg=new THREE.PlaneGeometry(72,72,96,96);pg.rotateX(-
    vW=p;vS=aS;vL=len;vDirt=dirt;vWave=wave;vF=length(p-cam);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
   fragmentShader:`uniform vec3 fog,sun,cam;uniform float t,hBrown,hAmount,hClump,hShape;uniform vec2 wind;uniform sampler2D cmap;uniform vec4 hgrid;uniform vec2 msize;varying vec3 vW;varying vec2 vFl,vRoot,vSeg;varying float vS,vL,vDirt,vF,vWave;${NOISE}${SHADOW}
   float kk(vec3 T,vec3 L,vec3 V,float p){vec3 H=normalize(L+V);float d=dot(T,H);return pow(sqrt(max(1.-d*d,0.)),p);}
-  void main(){if(vF>24.+h(gl_FragCoord.xy)*2.)discard;if(vS==0.&&vF>9.+h(gl_FragCoord.xy)*3.)discard;if(vS>1.15-smoothstep(10.,24.,vF))discard;   /* the fur ends near you: its dark base by ~10 m, the hairs shorten to nothing by ~24 m; past that the ground's own grass colour shows (no dark noisy band) */
+  void main(){if(vL<.07+h(gl_FragCoord.xy)*.08)discard;   /* no fur where the grass has no length (sand, beach, paths): it used to lie there flat */
+   if(vF>24.+h(gl_FragCoord.xy)*2.)discard;if(vS==0.&&vF>9.+h(gl_FragCoord.xy)*3.)discard;if(vS>1.15-smoothstep(10.,24.,vF))discard;   /* the fur ends near you: its dark base by ~10 m, the hairs shorten to nothing by ~24 m; past that the ground's own grass colour shows (no dark noisy band) */
    if(vS>0.){float st=vF<14.?1.:2.;if(mod(floor(vS*${(FUR_SHELLS-1).toFixed(1)}+.5),st)>.5)discard;}if(vS>0.&&length(vW.xz-cam.xz)<6.4+h(gl_FragCoord.xy*1.7)*1.4)discard;   /* near you: real strands instead */
    // locks: hairs converge toward the centre of their clump as they rise
    vec2 cq=vRoot*9.;vec2 ci=floor(cq),best=vec2(0.);float bd=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=ci+vec2(float(x),float(y));vec2 fp=o+vec2(h(o),h(o+17.));float dd=length(fp-cq);if(dd<bd){bd=dd;best=fp;}}
