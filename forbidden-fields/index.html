@@ -514,7 +514,8 @@ float sunLit(vec3 wp){float ts=terrainSun(wp);if(ts<.002)return 0.;vec4 sc=sunMa
  float nearL=mix(sunLit1(wp,sunMatA,shadowMapA),sunLit1(wp,sunMatB,shadowMapB),shadowMix);if(edge>.12)return nearL*ts;
  float farL=mix(sunLitF1(wp,sunMatFA,shadowFA),sunLitF1(wp,sunMatFB,shadowFB),shadowMix);return mix(farL,nearL,smoothstep(0.,.12,edge))*ts;}`;
 /* ---------- sky with drifting clouds ---------- */
-const NOISE=`#ifndef AMBT_DECL
+const NOISE=`
+#ifndef AMBT_DECL
 #define AMBT_DECL
 uniform vec3 ambT,sunT;   /* shade and sunlight colours, read from the sky photo (see skyLight) */
 #endif
