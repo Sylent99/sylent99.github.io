@@ -498,7 +498,7 @@ const groundMat=new THREE.ShaderMaterial({uniforms:U,
   /* further out: the map's own colours, but carrying the grass's light and dark (its texture and streaks) and big soft patches,
      so the far field still reads as grass instead of a flat smear */
   float patches=.86+.28*fbm(w.xz*.0045+3.)+.1*fbm(w.xz*.02);   /* big soft patches only: fine texture at a distance turns to noise */
-  vec3 farMap=mcol*vec3(.74,1.,1.45)*patches;
+  vec3 farMap=mcol*vec3(.74,1.,1.45)*patches;farMap.b=min(farMap.b,farMap.g*.5);   /* the colour photo is blue along the coast (it shows the water): keep the land green */
   far=mix(far,farMap,smoothstep(14.,70.,d)*.9);   /* the field's own colour from 14 m out, the same colour the far blades melt into, so they don't stand out as tufts */
   // --- close-up ground: thatch + soil, dirt, ruts, litter, with real relief and roughness
   vec2 puv=(w.xz+100.)/200.;vec2 pm=texture2D(pathT,puv).rg;
@@ -540,7 +540,7 @@ const FAR_TERRAIN=(()=>{const g=new THREE.PlaneGeometry(128,128,128,128);g.rotat
     vN=normalize(vec3(-(hgtF(xz.x+e,xz.y)-hgtF(xz.x-e,xz.y))/(2.*e),1.,-(hgtF(xz.x,xz.y+e)-hgtF(xz.x,xz.y-e))/(2.*e)));vW=vec3(xz.x,h-.3,xz.y);vF=length(vW-cam);gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`,
    fragmentShader:`uniform vec3 inner,sun,fog;uniform sampler2D cmap;${HGT}varying vec3 vW,vN;varying float vF;
     void main(){if(inner.z>0.&&abs(vW.x-inner.x)<inner.z&&abs(vW.z-inner.y)<inner.z)discard;
-     vec3 c=texture2D(cmap,(vec2((vW.x+hgrid.x)*hgrid.z,-(vW.z+hgrid.y)*hgrid.z)+.5)/msize).rgb*vec3(.74,1.,1.45);
+     vec3 c=texture2D(cmap,(vec2((vW.x+hgrid.x)*hgrid.z,-(vW.z+hgrid.y)*hgrid.z)+.5)/msize).rgb*vec3(.74,1.,1.45);c.b=min(c.b,c.g*.5);
      float gH=vW.y+.3;c=mix(c,vec3(.6,.55,.42),shoreF(vW.xz,gH,0.));c=mix(c,seabedC(gH),waterAt(vW.xz));
      c*=.45+.75*max(dot(normalize(vN),sun),0.);gl_FragColor=vec4(c,1.);}`});
   const me=new THREE.Mesh(g,m);me.frustumCulled=false;grp.add(me);lv.push(me)}
@@ -565,11 +565,11 @@ const WATERCOL=`vec3 waterBody(vec2 p,float dep,vec3 bed,float lit,float nt,floa
    /* swell: seven wave trains fanned around the wind, long and slow to short and quick (deep-water speed), the short ones fading with distance */
    vec2 sl=vec2(0.);float wa=atan(wind.y,wind.x);
    for(int i=0;i<7;i++){float fi=float(i);float ang=wa+(h(vec2(fi,3.7))-.5)*1.8;vec2 dir=vec2(cos(ang),sin(ang));float k=.03*pow(1.6,fi);
-    float ph=dot(dir,p)*k-sqrt(9.8*k)*t+fi*2.3;sl+=dir*(1.1/pow(1.55,fi))*k*cos(ph)*(1.-calm*smoothstep(1.5,5.,fi));}
+    float ph=dot(dir,p)*k-sqrt(9.8*k)*t+fi*2.3;sl+=dir*(.6/pow(1.55,fi))*k*cos(ph)*(1.-calm*smoothstep(1.5,5.,fi));}
    sl*=mix(.45,1.,smoothstep(.5,6.,dep));   /* sheltered shallows are calmer */
    float e=.6;float a=fbm(p*.08+wind*t*.05)+.5*fbm(p*.31-wind*t*.11);
    float bx=fbm((p+vec2(e,0.))*.08+wind*t*.05)+.5*fbm((p+vec2(e,0.))*.31-wind*t*.11),bz=fbm((p+vec2(0.,e))*.08+wind*t*.05)+.5*fbm((p+vec2(0.,e))*.31-wind*t*.11);
-   float det=1.2*(1.-calm*.9);
+   float det=.5*(1.-calm*.9);
    vec3 N=normalize(vec3(-sl.x-(bx-a)*det,1.,-sl.y-(bz-a)*det));
    vec3 V=normalize(cam-vW);float fr=.02+.98*pow(1.-max(dot(N,V),0.),5.);
    float lit=.45+.55*max(sun.y,0.);
@@ -629,7 +629,7 @@ const furGround=(()=>{const pg=new THREE.PlaneGeometry(72,72,96,96);pg.rotateX(-
    float lit=sunLit(vW);c*=mix(vec3(.74,.86,1.08),vec3(1.05,1.,.92),lit);float cl=cshade(vW,t,sun);
    float ao=mix(.38,1.,pow(vS,1.1))*mix(1.,.85,smoothstep(.25,.7,lockD)*(1.-vS));float edgeF=smoothstep(9.,22.,vF);ao=mix(ao,1.,edgeF*.8);
    c*=ao*(.55+.6*lit)*mix(1.,.6,cl);   // dark valleys between locks
-   vec3 mcol=texture2D(cmap,(vec2((vW.x+hgrid.x)*hgrid.z,-(vW.z+hgrid.y)*hgrid.z)+.5)/msize).rgb*vec3(.74,1.,1.45)*(.86+.28*fbm(vW.xz*.0045+3.));
+   vec3 mcol=texture2D(cmap,(vec2((vW.x+hgrid.x)*hgrid.z,-(vW.z+hgrid.y)*hgrid.z)+.5)/msize).rgb*vec3(.74,1.,1.45)*(.86+.28*fbm(vW.xz*.0045+3.));mcol.b=min(mcol.b,mcol.g*.5);
    c=mix(c,mcol*mix(.5,1.,lit)*(.5+.7*max(sun.y,0.)),edgeF*.75*(1.-vDirt));   /* toward its edge the fur takes the ground's own colour and light, so it melts into the field instead of leaving a dark ring around you */
    vec3 T=normalize(vec3(vFl.x*1.5,1.,vFl.y*1.5));vec3 Vv=normalize(cam-vW);
    c+=vec3(.55,.92,.8)*kk(T,sun,Vv,70.)*.32*vS*lit+vec3(.7,.75,.3)*kk(T,sun,Vv,12.)*.08*vS*lit;               // sheen along the hairs
@@ -736,7 +736,7 @@ function bladeField(count,radius,opts){
     c*=.94+.16*vS*vY;c+=vec3(1.,.88,.55)*vS*vY*vY*.12*sh;
     vec3 V=normalize(cam-vW);vec3 Tb=normalize(vec3(vNb.x*.6,1.,vNb.z*.6));
     c+=(vec3(1.,.96,.8)*kk(Tb,sun,V,60.)*.3+vec3(.7,.8,.3)*kk(Tb,sun,V,10.)*.07)*vY*lit*(1.-vCl*.6);   // sheen along the strands
-    if(tint<.5){vec3 mcol=texture2D(cmap,(vec2((vW.x+hgrid.x)*hgrid.z,-(vW.z+hgrid.y)*hgrid.z)+.5)/msize).rgb*vec3(.74,1.,1.45)*(.86+.28*fbm(vW.xz*.0045+3.));
+    if(tint<.5){vec3 mcol=texture2D(cmap,(vec2((vW.x+hgrid.x)*hgrid.z,-(vW.z+hgrid.y)*hgrid.z)+.5)/msize).rgb*vec3(.74,1.,1.45)*(.86+.28*fbm(vW.xz*.0045+3.));mcol.b=min(mcol.b,mcol.g*.5);
      c=mix(c,mcol*mix(.5,1.,lit)*(.5+.7*max(sun.y,0.))*mix(.92,1.06,vY),smoothstep(14.,40.,vF));}   /* further out, blades take the ground's own colour, so they add texture to the field instead of speckle */
     gl_FragColor=vec4(c,1.);}`});
   const m=new THREE.Mesh(base,mat);m.frustumCulled=false;return m}
@@ -1539,7 +1539,7 @@ const SURF=(()=>{const g=new THREE.PlaneGeometry(760,760,320,320);g.rotateX(-Mat
    float shoal=smoothstep(9.,1.2,depth);brk=smoothstep(3.2,.3,depth);
    wv=pow(.5+.5*sin(ph),2.6);float amp=(.14+.55*shoal)*(1.-.45*brk)*smoothstep(-6.,0.,dist);
    float swell=(sin(dot(q,vec2(.05,.03))+t*.7)*.12+sin(dot(q,vec2(-.02,.07))+t*.53)*.08)*(1.-shoal);
-   return amp*wv+swell+.04*(fbm(q*.4+t*.3)-.5);}
+   return amp*wv+swell+.015*(fbm(q*.4+t*.3)-.5);}
   void main(){vec3 p=position;p.xz+=sorigin;float depth,ph,brk,wv,d1,p1,b1,w1;p.y=surfY(p.xz,depth,ph,brk,wv);
    /* smooth normals from the wave shape itself (the old per-triangle normals made the waves look faceted, low-poly) */
    float e=.7;float hx=surfY(p.xz+vec2(e,0.),d1,p1,b1,w1),hz=surfY(p.xz+vec2(0.,e),d1,p1,b1,w1);vN=normalize(vec3(p.y-hx,e,p.y-hz));
@@ -1549,7 +1549,7 @@ const SURF=(()=>{const g=new THREE.PlaneGeometry(760,760,320,320);g.rotateX(-Mat
   void main(){vec2 p=vW.xz;float gL=hgtF(p.x,p.y);if(vW.y<gL-.02)discard;bool isSea=waterAt(p)+(fbm(p*.05)-.5)*.3>.5,isBeach=bareAt(p).y>.5&&gL>-1.5;if(gL>.6||!(isSea||isBeach))discard;   /* water only over the map's sea and up its beaches, never over low fields */   /* the surf only runs up sand: these fields are lower than its waves, which used to wash over them as grey water */
    float e=.5;float a=fbm(p*.11+wind*t*.06)+.5*fbm(p*.37-wind*t*.13);
    vec3 Ng=normalize(vN);
-   float rip=-8.*(1.-smoothstep(25.,120.,vF));vec3 N=normalize(Ng+vec3(dFdx(a)*rip,0.,dFdy(a)*rip));   /* fine ripples fade out before they turn into noisy speckle */
+   float rip=-3.*(1.-smoothstep(25.,120.,vF));vec3 N=normalize(Ng+vec3(dFdx(a)*rip,0.,dFdy(a)*rip));   /* fine ripples fade out before they turn into noisy speckle */
    vec3 V=normalize(cam-vW);float dep=max(vDepth+vW.y,0.);float film=smoothstep(.02,.14,dep);   /* a film of water only a few cm deep (flat sand at sea level) barely shows: it used to draw as a white, mirror-like sheet */
    float fr=(.02+.98*pow(1.-max(dot(N,V),0.),5.))*film;float lit=.45+.55*max(sun.y,0.);
    vec3 bed=mix(texture2D(cmap,mapUv(p)).rgb,vec3(.66,.6,.46),.5)*(.55+.6*fbm(p*.045));
