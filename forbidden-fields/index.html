@@ -1708,7 +1708,7 @@ addEventListener('pointermove',e=>{if(!TP.has(e.pointerId))return;TP.set(e.point
   let da=g.a-tPrev.a;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;me.yaw+=da;
   const sp=Math.hypot(dx,dy)/dt,k=.045*(1+4*sp*sp),pinch=(g.d-tPrev.d)*.08*(1+4*sp*sp);   /* m per px: fine when slow, far when fast */
   const f=dy*k+pinch,sd=-dx*k;PAN.f+=f;PAN.s+=sd;PAN.vf=PAN.vf*.5+.5*f/dt*1000;PAN.vs=PAN.vs*.5+.5*sd/dt*1000;PAN.t=g.t;tPrev=g;return}
- if(drag&&drag.id===e.pointerId){const now=performance.now(),dt=Math.max(1,now-drag.t),dyaw=-(e.clientX-drag.x)*.005,dp=-(e.clientY-drag.y)*.005;
+ if(drag&&drag.id===e.pointerId){const now=performance.now(),dt=Math.max(1,now-drag.t),k=cam.fov*Math.PI/180/innerHeight,dyaw=(e.clientX-drag.x)*k,dp=(e.clientY-drag.y)*k;   /* grab the view: the spot under the finger stays under the finger */
   me.yaw+=dyaw;me.pitch=Math.max(-1.3,Math.min(1.2,me.pitch+dp));LOOKV.y=LOOKV.y*.5+.5*dyaw/dt*1000;LOOKV.p=LOOKV.p*.5+.5*dp/dt*1000;drag={x:e.clientX,y:e.clientY,id:e.pointerId,t:now}}});
 const tUp=e=>{if(!TP.delete(e.pointerId))return;
  if(TP.size<2&&tPrev){tPrev=null;PAN.held=false;if(performance.now()-(PAN.t||0)>80)PAN.vf=PAN.vs=0}

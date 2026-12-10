@@ -24,6 +24,12 @@ Her local folder (Downloads\Manca) was not written to. A `git pull` there brings
 |---|---|
 | "Idk I want it like Google Maps level of fidelity / The touch controls are still poor" and then, answering which feel: "So the look is street view style (one finger drag) maybe slight momentum, but I want the movement to feel like the maps movement (1 finger becomes 2 fingers) and you can rotate whilst moving etc and you can hold it on the screen, but the idea is that the character doesn't need human limitations in a map as big as it is" | Rewrote touch again. **One finger = look**: follows the finger 1:1 (0.005 rad/px), with a small fling on release (velocity smoothed over moves, applied at half strength, decays `exp(-7·dt)`, zeroed if the finger rested >80 ms first). **Two fingers = Google Maps-style movement**: grab the ground and pull. Pulling down moves you forward and pulling sideways slides you (grab-the-world directions, like Maps). Twisting turns you while moving (`me.yaw += Δangle`). Spreading moves forward and pinching backs up. Holding still holds you still (`PAN.held`). Releasing after a swipe flings (decays `exp(-3.5·dt)`). **No walking-speed limit**: metres per pixel = `0.045·(1+4·v²)` with v in px/ms, so slow drags are fine and fast swipes cover hundreds of metres. Movement runs in 1.5 m steps through the same sea/house checks, and a blocked step stops the fling. Trackpad scroll unchanged. Open question for her: whether "pull down = forward" (Maps grab style) is the direction she wants. |
 
+## Third correction: one-finger look is grab-style
+
+| Beatrice's words | What was done |
+|---|---|
+| "Is the camera on mobile controls usually inverted? I want the whole thing to feel touch and drag you know?" | One-finger look was FPS-style: dragging right turned the view right. Now it's Street View / Maps grab-style, matching the two-finger move. You drag the picture: dragging right turns the view left, and dragging down looks up. It's 1:1, at `cam.fov`/`innerHeight` radians per pixel, so the spot under the finger stays under it. The fling keeps working the same way. |
+
 ## Checks
 - `node --check` on every inline script: clean. No shaders were changed.
 - Not run in a browser here.
