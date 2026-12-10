@@ -725,7 +725,7 @@ function bladeField(count,radius,opts){
     vec3 V=normalize(cam-vW);vec3 Tb=normalize(vec3(vNb.x*.6,1.,vNb.z*.6));
     c+=(vec3(1.,.96,.8)*kk(Tb,sun,V,60.)*.3+vec3(.7,.8,.3)*kk(Tb,sun,V,10.)*.07)*vY*lit*(1.-vCl*.6);   // sheen along the strands
     if(tint<.5){vec3 mcol=texture2D(cmap,(vec2((vW.x+hgrid.x)*hgrid.z,-(vW.z+hgrid.y)*hgrid.z)+.5)/msize).rgb*vec3(.9,1.,.85)*(.86+.28*fbm(vW.xz*.0045+3.));
-     c=mix(c,mcol*mix(.5,1.,lit)*(.5+.7*max(sun.y,0.))*mix(.75,1.1,vY),smoothstep(30.,110.,vF)*.7);}   /* further out, blades take the ground's own colour, so they add texture to the field instead of speckle */
+     c=mix(c,mcol*mix(.5,1.,lit)*(.5+.7*max(sun.y,0.))*mix(.92,1.06,vY),smoothstep(22.,70.,vF)*.88);}   /* further out, blades take the ground's own colour, so they add texture to the field instead of speckle */
     gl_FragColor=vec4(c,1.);}`});
   const m=new THREE.Mesh(base,mat);m.frustumCulled=false;return m}
 await _yield();
@@ -734,7 +734,7 @@ const grassCol=(x,z)=>{const n=Math.sin(x*.05)*Math.cos(z*.04)*.5+.5,dry=Math.ra
 const N=Math.min(220000,Math.round(120000*Math.min(1.6,innerWidth*innerHeight/1.2e6)+60000));
                  // near: dense tufts
  // undergrowth: hides the soil
-scene.add(bladeField(Math.round(N*.5),200,{w:.2,h:[.4,.4],tuft:3,fadeIn:17,fadeOut:150,color:grassCol})); // far only: grows in from 17 m (under the fur's edge, so there's no bare band) and fades out by 150 m, where blades are only speckle
+scene.add(bladeField(Math.round(N*.5),200,{w:.2,h:[.4,.4],tuft:3,fadeIn:17,fadeOut:110,color:grassCol})); // far only: grows in from 17 m (under the fur's edge, so there's no bare band) and fades out by 150 m, where blades are only speckle
    // tall wispy seed grasses
 // wildflowers: short wide blades with bright tips
 const FLPAL=[[.9,.89,.84],[.92,.9,.86],[.95,.82,.35],[.88,.84,.55],[.62,.52,.78],[.72,.6,.8],[.78,.32,.3],[.86,.62,.66]];
@@ -1538,8 +1538,8 @@ const SURF=(()=>{const g=new THREE.PlaneGeometry(760,760,320,320);g.rotateX(-Mat
    float e=.5;float a=fbm(p*.11+wind*t*.06)+.5*fbm(p*.37-wind*t*.13);
    vec3 Ng=normalize(vN);
    float rip=-8.*(1.-smoothstep(25.,120.,vF));vec3 N=normalize(Ng+vec3(dFdx(a)*rip,0.,dFdy(a)*rip));   /* fine ripples fade out before they turn into noisy speckle */
-   vec3 V=normalize(cam-vW);float fr=.02+.98*pow(1.-max(dot(N,V),0.),5.);
-   float dep=max(vDepth+vW.y,0.);float lit=.45+.55*max(sun.y,0.);
+   vec3 V=normalize(cam-vW);float dep=max(vDepth+vW.y,0.);float film=smoothstep(.02,.14,dep);   /* a film of water only a few cm deep (flat sand at sea level) barely shows: it used to draw as a white, mirror-like sheet */
+   float fr=(.02+.98*pow(1.-max(dot(N,V),0.),5.))*film;float lit=.45+.55*max(sun.y,0.);
    vec3 bed=mix(texture2D(cmap,mapUv(p)).rgb,vec3(.66,.6,.46),.5)*(.55+.6*fbm(p*.045));
    vec3 body=waterBody(p,dep,bed,lit,night,abs(V.y),.25)*(.8+.35*max(dot(N,sun),0.))*(.75+.25*sunLit(vW));   /* see the sand through shallow water */
    body+=vec3(.04,.30,.26)*lit*(1.-night)*vCrest*smoothstep(8.,1.2,vDepth)*.55;   /* a rising wave glows turquoise as the sun shines through it */
@@ -1550,10 +1550,10 @@ const SURF=(()=>{const g=new THREE.PlaneGeometry(760,760,320,320);g.rotateX(-Mat
    float crest=vBreak*smoothstep(.72,.97,vCrest);
    float behind=vBreak*smoothstep(.0,.8,fract(vPh/6.2832+.25))*(1.-smoothstep(.8,1.,fract(vPh/6.2832+.25)));
    float lace=smoothstep(.5,.75,fbm(p*.9+vec2(t*.15,-t*.1))+fbm(p*3.1-t*.2)*.35);lace=mix(lace,.25,smoothstep(50.,180.,vF));
-   float edge=smoothstep(.5,.0,dep)*(.6+.4*fbm(p*2.+t*.5));
+   float edge=smoothstep(.5,.12,dep)*(.6+.4*fbm(p*2.+t*.5));
    float swash=smoothstep(.9,.1,vDepth)*lace*vCrest*.6;   /* white water churning round rocks and along the edge */
    float foam=clamp(crest*1.2+behind*lace*.9+edge+swash+smoothstep(2.5,.6,vDepth)*lace*.25,0.,1.);
-   foam*=mix(.75+.35*fbm(p*6.+t*.4),.9,smoothstep(30.,120.,vF));
+   foam*=mix(.75+.35*fbm(p*6.+t*.4),.9,smoothstep(30.,120.,vF))*film;
    c=mix(c,(vec3(.93,.95,.95)*(.55+.55*max(dot(Ng,sun),0.)*sunLit(vW))+vec3(.06,.08,.1))*mix(1.,.12,night),foam);
    c*=1.+flashL(vW);
    /* clear water: in the shallows you see the real ground through it; deeper, at a glancing angle, or where it reflects or foams, it turns solid */
