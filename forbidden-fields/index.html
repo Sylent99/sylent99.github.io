@@ -537,12 +537,12 @@ const FAR_TERRAIN=(()=>{const g=new THREE.PlaneGeometry(128,128,128,128);g.rotat
    const ox=Math.round(cx/sn)*sn,oz=Math.round(cz/sn)*sn;u.lvl.value.y=ox;u.lvl.value.z=oz;u.inner.value.set(prev.x,prev.z,prev.half-s*1.5);prev={x:ox,z:oz,half:64*s}}}}})();
 /* water colour by depth, like the reference photos: sand glowing through turquoise shallows, then sea-green, then deep sapphire;
    reef and weed patches mottle the seabed. Same function for the far sea and the surf, so they meet without a seam. */
-const WATERCOL=`vec3 waterBody(vec2 p,float dep,vec3 bed,float lit,float nt,float vy){
+const WATERCOL=`vec3 waterBody(vec2 p,float dep,vec3 bed,float lit,float nt,float vy,float bm){
  float path=dep/max(vy,.08);   /* how far your line of sight runs through water: looking across it you see deep water's colour, looking down you see the bottom */
  vec3 turq=vec3(.07,.36,.35),mid=vec3(.025,.2,.27),deep=vec3(.008,.06,.13);
  vec3 c=mix(turq,mid,smoothstep(1.,6.,path));c=mix(c,deep,smoothstep(5.,30.,path));
  float reef=smoothstep(.45,.7,fbm(p*.03+3.1));c*=1.-.35*reef*(1.-smoothstep(4.,14.,dep));       /* dark reef/weed under the shallows */
- float see=exp(-path*.7);c=mix(c,bed*vec3(.75,.92,.9),see*.75);                               /* the seabed itself, right at the edge */
+ float see=exp(-path*.7);c=mix(c,bed*vec3(.75,.92,.9),see*bm);                               /* the seabed itself, right at the edge */
  return c*lit*mix(1.,.06,nt);}`;
 /* the sea at 0 m */
 {const wg=new THREE.PlaneGeometry(60000,60000,1,1);wg.rotateX(-Math.PI/2);const wm=new THREE.Mesh(wg,new THREE.ShaderMaterial({uniforms:U,
@@ -562,7 +562,7 @@ const WATERCOL=`vec3 waterBody(vec2 p,float dep,vec3 bed,float lit,float nt,floa
    vec3 V=normalize(cam-vW);float fr=.02+.98*pow(1.-max(dot(N,V),0.),5.);
    float lit=.45+.55*max(sun.y,0.);
    vec3 bed=vec3(.66,.6,.46)*(.55+.6*fbm(p*.045));
-   vec3 body=waterBody(p,dep,bed,lit,night,V.y);
+   vec3 body=waterBody(p,dep,bed,lit,night,V.y,.75);
    body+=vec3(.02,.16,.15)*lit*(1.-night)*max(dot(N.xz,normalize(sun.xz+.001))*3.,0.)*(1.-smoothstep(20.,40.,dep));   /* sunlight glowing through the swell's faces */
    vec3 c=mix(body,skyRefl(reflect(-V,N)),fr);
    float sp=max(dot(N,normalize(sun+V)),0.);
@@ -1511,29 +1511,32 @@ function stepSound(){if(!AC||muted||!steps.length)return;const s=AC.createBuffer
 /* ---------- the surf: waves roll in toward the shore, steepen in the shallows, break into foam and wash up the sand ----------
    Distance to shore is read from the map: water depth over the seabed slope. One wave clock (7 s) drives the waves and the sound. */
 const SURF_T=7.;
-const SURF=(()=>{const g=new THREE.PlaneGeometry(760,760,240,240);g.rotateX(-Math.PI/2);
+const SURF=(()=>{const g=new THREE.PlaneGeometry(760,760,320,320);g.rotateX(-Math.PI/2);
  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{...U,sorigin:{value:new THREE.Vector2()}},
  vertexShader:`uniform vec2 sorigin;uniform float t;uniform vec2 wind;uniform vec3 cam;${HGT}${NOISE}
-  varying vec3 vW;varying float vF,vDepth,vPh,vBreak,vCrest;
-  void main(){vec3 p=position;p.xz+=sorigin;float gh=hgtF(p.x,p.z);float depth=-gh;
-   float e=3.;vec2 gr=vec2(hgtF(p.x+e,p.z)-hgtF(p.x-e,p.z),hgtF(p.x,p.z+e)-hgtF(p.x,p.z-e))/(2.*e);float sl=max(length(gr),.012);
-   float dist=clamp(depth/sl,-60.,500.)+fbm(p.xz*.012)*14.;                       /* metres to the shore (negative: up the beach) */
-   float ph=dist*6.2832/16.+t*6.2832/${SURF_T.toFixed(1)};                           /* crests travel shoreward */
-   float shoal=smoothstep(9.,1.2,depth),brk=smoothstep(1.8,.3,depth);
-   float wv=pow(.5+.5*sin(ph),2.6);float amp=(.14+.55*shoal)*(1.-.45*brk)*smoothstep(-6.,0.,dist);
-   float swell=(sin(dot(p.xz,vec2(.05,.03))+t*.7)*.12+sin(dot(p.xz,vec2(-.02,.07))+t*.53)*.08)*(1.-shoal);
-   p.y=amp*wv+swell+.04*(fbm(p.xz*.4+t*.3)-.5);
+  varying vec3 vW,vN;varying float vF,vDepth,vPh,vBreak,vCrest;
+  float surfY(vec2 q,out float depth,out float ph,out float brk,out float wv){float gh=hgtF(q.x,q.y);depth=-gh;
+   float e=3.;vec2 gr=vec2(hgtF(q.x+e,q.y)-hgtF(q.x-e,q.y),hgtF(q.x,q.y+e)-hgtF(q.x,q.y-e))/(2.*e);float sl=max(length(gr),.012);
+   float dist=clamp(depth/sl,-60.,500.)+fbm(q*.012)*14.;                       /* metres to the shore (negative: up the beach) */
+   ph=dist*6.2832/16.+t*6.2832/${SURF_T.toFixed(1)};                           /* crests travel shoreward */
+   float shoal=smoothstep(9.,1.2,depth);brk=smoothstep(1.8,.3,depth);
+   wv=pow(.5+.5*sin(ph),2.6);float amp=(.14+.55*shoal)*(1.-.45*brk)*smoothstep(-6.,0.,dist);
+   float swell=(sin(dot(q,vec2(.05,.03))+t*.7)*.12+sin(dot(q,vec2(-.02,.07))+t*.53)*.08)*(1.-shoal);
+   return amp*wv+swell+.04*(fbm(q*.4+t*.3)-.5);}
+  void main(){vec3 p=position;p.xz+=sorigin;float depth,ph,brk,wv,d1,p1,b1,w1;p.y=surfY(p.xz,depth,ph,brk,wv);
+   /* smooth normals from the wave shape itself (the old per-triangle normals made the waves look faceted, low-poly) */
+   float e=.7;float hx=surfY(p.xz+vec2(e,0.),d1,p1,b1,w1),hz=surfY(p.xz+vec2(0.,e),d1,p1,b1,w1);vN=normalize(vec3(p.y-hx,e,p.y-hz));
    vW=p;vF=length(p-cam);vDepth=depth;vPh=ph;vBreak=brk*(1.-smoothstep(-1.,-.2,-depth-.3));vCrest=wv;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
  fragmentShader:`uniform vec3 cam,sun,fog;uniform float t,night;uniform vec2 wind;uniform sampler2D cmap;${HGT}${NOISE}${SHADOW}${SKYREFL}${WATERCOL}
-  varying vec3 vW;varying float vF,vDepth,vPh,vBreak,vCrest;
+  varying vec3 vW,vN;varying float vF,vDepth,vPh,vBreak,vCrest;
   void main(){vec2 p=vW.xz;float gL=hgtF(p.x,p.y);if(vW.y<gL-.02)discard;if(gL>.6||(gL>-.05&&bareAt(p).y<.5))discard;   /* the surf only runs up sand: these fields are lower than its waves, which used to wash over them as grey water */
    float e=.5;float a=fbm(p*.11+wind*t*.06)+.5*fbm(p*.37-wind*t*.13);
-   vec3 dx=dFdx(vW),dz=dFdy(vW);vec3 Ng=normalize(cross(dz,dx));if(Ng.y<0.)Ng=-Ng;
+   vec3 Ng=normalize(vN);
    float rip=-8.*(1.-smoothstep(25.,120.,vF));vec3 N=normalize(Ng+vec3(dFdx(a)*rip,0.,dFdy(a)*rip));   /* fine ripples fade out before they turn into noisy speckle */
    vec3 V=normalize(cam-vW);float fr=.02+.98*pow(1.-max(dot(N,V),0.),5.);
    float dep=max(vDepth+vW.y,0.);float lit=.45+.55*max(sun.y,0.);
    vec3 bed=mix(texture2D(cmap,mapUv(p)).rgb,vec3(.66,.6,.46),.5)*(.55+.6*fbm(p*.045));
-   vec3 body=waterBody(p,dep,bed,lit,night,abs(V.y))*(.8+.35*max(dot(N,sun),0.))*(.75+.25*sunLit(vW));   /* see the sand through shallow water */
+   vec3 body=waterBody(p,dep,bed,lit,night,abs(V.y),.25)*(.8+.35*max(dot(N,sun),0.))*(.75+.25*sunLit(vW));   /* see the sand through shallow water */
    body+=vec3(.04,.30,.26)*lit*(1.-night)*vCrest*smoothstep(8.,1.2,vDepth)*.55;   /* a rising wave glows turquoise as the sun shines through it */
    vec3 c=mix(body,skyRefl(reflect(-V,N)),fr);
    float sp=max(dot(N,normalize(sun+V)),0.);
@@ -1548,7 +1551,9 @@ const SURF=(()=>{const g=new THREE.PlaneGeometry(760,760,240,240);g.rotateX(-Mat
    foam*=mix(.75+.35*fbm(p*6.+t*.4),.9,smoothstep(30.,120.,vF));
    c=mix(c,(vec3(.93,.95,.95)*(.55+.55*max(dot(Ng,sun),0.)*sunLit(vW))+vec3(.06,.08,.1))*mix(1.,.12,night),foam);
    c*=1.+flashL(vW);
-   gl_FragColor=vec4(c,1.);}`}));
+   /* clear water: in the shallows you see the real ground through it; deeper, at a glancing angle, or where it reflects or foams, it turns solid */
+   float clr=exp(-dep/max(abs(V.y),.08)*.45);float al=max(max(1.-clr*.9,fr),foam);
+   gl_FragColor=vec4(c,al);}`,transparent:true}));
  m.frustumCulled=false;scene.add(m);return m})();
 /* how far the nearest open water is (for the surf's sound), sampled now and then */
 let SHORE_D=1e9;function shoreDistance(cx,cz){let best=1e9;for(let r=10;r<=340&&r<best;r+=15)for(let k=0;k<24;k++){const a=k/24*6.283;if(hgt(cx+Math.cos(a)*r,cz+Math.sin(a)*r)<-.2){best=r;break}}SHORE_D=best}
@@ -2045,7 +2050,7 @@ await new Promise(r=>setTimeout(r,120));   /* give the background compiles a mom
     {const hf=HOUSE_COLL.floor(me.x,me.z,me.y),gr=hgt(me.x,me.z),tgt=Math.max(gr,hf===null?-1e9:hf);me.y=tgt>me.y?tgt:me.y+(tgt-me.y)*Math.min(1,dt*10)}
     const bob=(f||s)?Math.sin(T*7)*.025:0;if(f||s){stepT+=dt*(keys.ShiftLeft?2.2:1);if(stepT>.45){stepT=0;stepSound()}}cam.position.set(me.x,Math.max(me.y,-.3)+1.62+bob,me.z)}
   else{if(!EMBED)me.yaw+=dt*.02;cam.position.set(0,hgt(0,0)+1.62,0)}   /* embedded: hold the start view (the hub's picture is this view) */
-  cam.rotation.set(me.pitch,me.yaw,0);camcorder(dt,T,!!(keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||TM.f||TM.s));U.cam.value.copy(cam.position);sky.position.copy(cam.position);U.gorigin.value.set(Math.round(cam.position.x/4)*4,Math.round(cam.position.z/4)*4);SURF.material.uniforms.sorigin.value.set(Math.round(cam.position.x/3.2)*3.2,Math.round(cam.position.z/3.2)*3.2);if(frameN%30===0){shoreDistance(cam.position.x,cam.position.z);SURF.visible=SHORE_D<420;U.surfOn.value=SURF.visible?1:0}FAR_TERRAIN.update(cam.position.x,cam.position.z);streamTrees(cam.position.x,cam.position.z);treeLOD();furGround.material.uniforms.origin.value.set(Math.round(cam.position.x/.5)*.5,Math.round(cam.position.z/.5)*.5);
+  cam.rotation.set(me.pitch,me.yaw,0);camcorder(dt,T,!!(keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||TM.f||TM.s));U.cam.value.copy(cam.position);sky.position.copy(cam.position);U.gorigin.value.set(Math.round(cam.position.x/4)*4,Math.round(cam.position.z/4)*4);SURF.material.uniforms.sorigin.value.set(Math.round(cam.position.x/2.375)*2.375,Math.round(cam.position.z/2.375)*2.375);if(frameN%30===0){shoreDistance(cam.position.x,cam.position.z);SURF.visible=SHORE_D<420;U.surfOn.value=SURF.visible?1:0}FAR_TERRAIN.update(cam.position.x,cam.position.z);streamTrees(cam.position.x,cam.position.z);treeLOD();furGround.material.uniforms.origin.value.set(Math.round(cam.position.x/.5)*.5,Math.round(cam.position.z/.5)*.5);
   const mp=motes.geometry.attributes.position;for(let i=0;i<mp.count;i++){let x=mp.getX(i)+WIND_DIR.x*dt*(.6+g*1.6),z=mp.getZ(i)+WIND_DIR.y*dt*(.6+g*1.6),y=mp.getY(i)+Math.sin(T*1.3+i)*dt*.2;
     if(x-me.x>30)x-=60;if(z-me.z>30)z-=60;if(x-me.x<-30)x+=60;if(z-me.z<-30)z+=60;mp.setXYZ(i,x,y,z)}mp.needsUpdate=true;
   petalsStep(dt,T,g);leavesStep(dt,T,g);updateAudio(T,g);
