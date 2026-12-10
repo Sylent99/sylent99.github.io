@@ -1693,15 +1693,28 @@ addEventListener('keydown',e=>keys[e.code]=true);addEventListener('keyup',e=>key
 const cv=R.domElement;cv.style.touchAction='none';
 for(const ev of ['touchmove','gesturestart','gesturechange'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});   /* no page scroll or pinch-zoom while playing */
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===cv){me.yaw-=e.movementX*.0019;me.pitch=Math.max(-1.3,Math.min(1.2,me.pitch-e.movementY*.0019))}});
-cv.addEventListener('pointerdown',e=>{if(!started)return;if(e.pointerType==='mouse'){try{const p=cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(_){}}drag={x:e.clientX,y:e.clientY}});
-/* touch: one finger looks around; two fingers walk (hold to walk forward; slide them down to back up, sideways to step aside) */
-const TP=new Map(),TM={f:0,s:0};let tStart=null;const tMid=()=>{let x=0,y=0;for(const p of TP.values()){x+=p.x;y+=p.y}return{x:x/TP.size,y:y/TP.size}};
-cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!started)return;TP.set(e.pointerId,{x:e.clientX,y:e.clientY});if(TP.size>=2){drag=null;tStart=tMid();TM.f=1;TM.s=0}});
-addEventListener('pointermove',e=>{if(!TP.has(e.pointerId))return;TP.set(e.pointerId,{x:e.clientX,y:e.clientY});
- if(TP.size>=2&&tStart){const m=tMid(),dy=(m.y-tStart.y)/70,dx=(m.x-tStart.x)/70;TM.f=Math.max(-1,Math.min(1,1-Math.max(0,dy)*2+Math.min(0,dy)));TM.s=Math.abs(dx)<.25?0:Math.max(-1,Math.min(1,dx))}});
-const tUp=e=>{if(!TP.delete(e.pointerId))return;if(TP.size<2){TM.f=TM.s=0;tStart=null;const r=TP.values().next().value;drag=r?{x:r.x,y:r.y}:null}};addEventListener('pointerup',tUp);addEventListener('pointercancel',tUp);
-cv.addEventListener('pointermove',e=>{if(!drag||document.pointerLockElement===cv||TP.size>=2)return;me.yaw-=(e.clientX-drag.x)*.004;me.pitch=Math.max(-1.3,Math.min(1.2,me.pitch-(e.clientY-drag.y)*.004));drag={x:e.clientX,y:e.clientY}});
-addEventListener('pointerup',()=>drag=null);
+cv.addEventListener('pointerdown',e=>{if(!started||e.pointerType==='touch')return;if(e.pointerType==='mouse'){try{const p=cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(_){}}drag={x:e.clientX,y:e.clientY}});
+/* touch: left part of the screen is a stick (drag from where your thumb lands to walk; push past the ring to run), the rest looks around.
+   trackpad / wheel: two-finger scroll walks (up = forward, sideways = step aside); scroll faster to run, it eases out when you stop. */
+const TP=new Map(),TM={f:0,s:0,run:false},WH={f:0,s:0};let stickId=null,stickO=null;
+const STICK=document.createElement('div');STICK.style.cssText='position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border:2px solid rgba(255,247,234,.35);border-radius:50%;pointer-events:none;display:none;z-index:5';
+const KNOB=document.createElement('div');KNOB.style.cssText='position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(255,247,234,.3)';STICK.appendChild(KNOB);document.body.appendChild(STICK);
+const stickSide=x=>x<innerWidth*.42;
+cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!started)return;
+ if(stickId===null&&stickSide(e.clientX)){stickId=e.pointerId;stickO={x:e.clientX,y:e.clientY};STICK.style.left=e.clientX+'px';STICK.style.top=e.clientY+'px';KNOB.style.transform='';STICK.style.display='block';drag=null;return}
+ TP.set(e.pointerId,{x:e.clientX,y:e.clientY});drag={x:e.clientX,y:e.clientY,id:e.pointerId}},true);
+addEventListener('pointermove',e=>{
+ if(e.pointerId===stickId){let dx=e.clientX-stickO.x,dy=e.clientY-stickO.y;const L=Math.hypot(dx,dy),R0=60;
+  TM.run=L>R0*1.35;const k=Math.min(L,R0)/(L||1);KNOB.style.transform=`translate(${dx*k}px,${dy*k}px)`;
+  const dead=8,m=Math.max(0,Math.min(L,R0)-dead)/(R0-dead)/(L||1);TM.f=-dy*m;TM.s=dx*m;return}
+ if(TP.has(e.pointerId)&&drag&&drag.id===e.pointerId){me.yaw-=(e.clientX-drag.x)*.005;me.pitch=Math.max(-1.3,Math.min(1.2,me.pitch-(e.clientY-drag.y)*.005));drag={x:e.clientX,y:e.clientY,id:e.pointerId}}});
+const tUp=e=>{if(e.pointerId===stickId){stickId=null;TM.f=TM.s=0;TM.run=false;STICK.style.display='none';return}
+ if(!TP.delete(e.pointerId))return;if(drag&&drag.id===e.pointerId){const r=[...TP.entries()][0];drag=r?{x:r[1].x,y:r[1].y,id:r[0]}:null}};
+addEventListener('pointerup',tUp);addEventListener('pointercancel',tUp);
+cv.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!drag||document.pointerLockElement===cv)return;me.yaw-=(e.clientX-drag.x)*.004;me.pitch=Math.max(-1.3,Math.min(1.2,me.pitch-(e.clientY-drag.y)*.004));drag={x:e.clientX,y:e.clientY}});
+addEventListener('wheel',e=>{e.preventDefault();if(!started||e.ctrlKey)return;const u=e.deltaMode===1?33:e.deltaMode===2?innerHeight:1;
+ WH.f=Math.max(-2.2,Math.min(2.2,WH.f-e.deltaY*u/90));WH.s=Math.max(-2.2,Math.min(2.2,WH.s+e.deltaX*u/90))},{passive:false});
+addEventListener('pointerup',e=>{if(e.pointerType!=='touch')drag=null});
 document.getElementById('go').onclick=e=>{e.stopPropagation();begin(true)};
 document.getElementById('veil').onclick=()=>begin(true);
 const muteB=document.getElementById('mute');
@@ -2157,21 +2170,28 @@ function checkDrawn(){const gl=R.getContext(),w=gl.drawingBufferWidth,h=gl.drawi
 let last=performance.now(),T=0;
 let FPS_CAP=60,frameN=0,PAUSED=false;   /* PAUSED: loaded early behind the hub's start screen, drawing nothing until started */
 addEventListener('keydown',e=>{if(e.code==='KeyF'){FPS_CAP=FPS_CAP===60?30:FPS_CAP===30?0:60;console.log('fps cap',FPS_CAP||'off')}});
+/* P: performance readout (fps, how long each frame takes the CPU, picture size, draw calls) so the PC and the phone can be compared */
+const PERF={on:false,el:null,n:0,t0:0,cpu:0,calls:0,tris:0};R.info.autoReset=false;
+const perfToggle=()=>{PERF.on=!PERF.on;if(!PERF.el){PERF.el=document.createElement('pre');PERF.el.style.cssText='position:fixed;left:8px;top:8px;margin:0;padding:6px 9px;background:rgba(0,0,0,.55);color:#eee;font:12px/1.35 ui-monospace,monospace;z-index:9;pointer-events:none;border-radius:6px';document.body.appendChild(PERF.el)}PERF.el.style.display=PERF.on?'block':'none'};
+addEventListener('touchstart',e=>{if(e.touches.length===3)perfToggle()});
+addEventListener('keydown',e=>{if(e.code==='KeyP')perfToggle()});
+function perfTick(now,cpu){PERF.n++;PERF.cpu+=cpu;PERF.calls+=R.info.render.calls;PERF.tris+=R.info.render.triangles;R.info.reset();
+ if(now-PERF.t0>=500){if(PERF.on&&PERF.el){const n=PERF.n,ws=new THREE.Vector2();R.getDrawingBufferSize(ws);PERF.el.textContent=`${(n*1000/(now-PERF.t0)).toFixed(0)} fps  cap ${FPS_CAP||'off'} (F)\ncpu ${(PERF.cpu/n).toFixed(1)} ms/frame\nworld ${WT.width}x${WT.height}  screen ${ws.x}x${ws.y}\ndraws ${(PERF.calls/n|0)}  tris ${((PERF.tris/n)/1000|0)}k\ncores ${navigator.hardwareConcurrency||'?'}`}PERF.n=0;PERF.cpu=0;PERF.calls=0;PERF.tris=0;PERF.t0=now}}
 /* warm-up before the first frame: compile every shader one object at a time with a breath in between, so the
    page (and the hub's LOADING panel) never freezes on one long compile at the first frame */
 for(const o of scene.children){try{R.compile(o,cam)}catch(_){}await _yield()}
 for(const [sc,c] of [[cldScene,postCam],[filmScene,postCam],[kuwScene,postCam],[postScene,postCam],[warmScene,postCam],[blitScene,postCam]]){try{R.compile(sc,c)}catch(_){}await _yield()}
 await new Promise(r=>setTimeout(r,120));   /* give the background compiles a moment to finish before the first frame uses them */
-(function loop(now){if(PAUSED){last=now;requestAnimationFrame(loop);return}if(FPS_CAP&&now-last<1000/FPS_CAP-1.5){requestAnimationFrame(loop);return}frameN++;const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;{let h=HOUR+dt*TIME_K*timePace(HOUR);if(h>=24){h-=24;SKY_DAY=(SKY_DAY+1)%7;SKY_DAYN++}setHour(h)}   /* the clock runs: a game day takes DAY_MINUTES real minutes; at midnight the next weekday's skies */LIVE.ang+=dt*PANO_SPIN*LIVE.k*(LIVE.dir.x>=0?1:-1);if(LIVE.ok)WIND_DIR.lerp(LIVE.dir,Math.min(1,dt*.05)).normalize();const g=Math.min(1.6,gust(T)*LIVE.k);U.t.value=T;U.gust.value=g;U.gustL.value+=(g-U.gustL.value)*Math.min(1,dt*(1.6-1.3*U.hDrag.value));
-  if(started){const sp=1.8*dt*(keys.ShiftLeft?2.2:1),f=Math.max(-1,Math.min(1,(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+TM.f)),s=Math.max(-1,Math.min(1,(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+TM.s));
+(function loop(now){if(PAUSED){last=now;requestAnimationFrame(loop);return}if(FPS_CAP&&now-last<1000/FPS_CAP-1.5){requestAnimationFrame(loop);return}frameN++;const _pt0=performance.now();const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;{let h=HOUR+dt*TIME_K*timePace(HOUR);if(h>=24){h-=24;SKY_DAY=(SKY_DAY+1)%7;SKY_DAYN++}setHour(h)}   /* the clock runs: a game day takes DAY_MINUTES real minutes; at midnight the next weekday's skies */LIVE.ang+=dt*PANO_SPIN*LIVE.k*(LIVE.dir.x>=0?1:-1);if(LIVE.ok)WIND_DIR.lerp(LIVE.dir,Math.min(1,dt*.05)).normalize();const g=Math.min(1.6,gust(T)*LIVE.k);U.t.value=T;U.gust.value=g;U.gustL.value+=(g-U.gustL.value)*Math.min(1,dt*(1.6-1.3*U.hDrag.value));
+  if(started){{const k=Math.exp(-dt*4);WH.f*=k;WH.s*=k;if(Math.abs(WH.f)<.02)WH.f=0;if(Math.abs(WH.s)<.02)WH.s=0}const RUN=keys.ShiftLeft||TM.run||Math.hypot(WH.f,WH.s)>1.25;const sp=1.8*dt*(RUN?2.2:1),f=Math.max(-1,Math.min(1,(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+TM.f+WH.f)),s=Math.max(-1,Math.min(1,(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+TM.s+WH.s));
     if(me.y===null)me.y=hgt(me.x,me.z);
     {const k=keys.KeyG?40:1,dx=(-Math.sin(me.yaw)*f+Math.cos(me.yaw)*s)*sp*k,dz=(-Math.cos(me.yaw)*f-Math.sin(me.yaw)*s)*sp*k;
      const ok=(x,z)=>(hgt(x,z)>-.4||keys.KeyG)&&!HOUSE_COLL.blocked(x,z,me.y);
      if(ok(me.x+dx,me.z+dz)){me.x+=dx;me.z+=dz}else if(ok(me.x+dx,me.z)){me.x+=dx}else if(ok(me.x,me.z+dz)){me.z+=dz}}
     {const hf=HOUSE_COLL.floor(me.x,me.z,me.y),gr=hgt(me.x,me.z),tgt=Math.max(gr,hf===null?-1e9:hf);me.y=tgt>me.y?tgt:me.y+(tgt-me.y)*Math.min(1,dt*10)}
-    const bob=(f||s)?Math.sin(T*7)*.025:0;if(f||s){stepT+=dt*(keys.ShiftLeft?2.2:1);if(stepT>.45){stepT=0;stepSound()}}cam.position.set(me.x,Math.max(me.y,-.3)+1.62+bob,me.z)}
+    const bob=(f||s)?Math.sin(T*7)*.025:0;if(f||s){stepT+=dt*(RUN?2.2:1);if(stepT>.45){stepT=0;stepSound()}}cam.position.set(me.x,Math.max(me.y,-.3)+1.62+bob,me.z)}
   else{if(!EMBED)me.yaw+=dt*.02;cam.position.set(0,hgt(0,0)+1.62,0)}   /* embedded: hold the start view (the hub's picture is this view) */
-  cam.rotation.set(me.pitch,me.yaw,0);camcorder(dt,T,!!(keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||TM.f||TM.s));U.cam.value.copy(cam.position);sky.position.copy(cam.position);U.gorigin.value.set(Math.round(cam.position.x/4)*4,Math.round(cam.position.z/4)*4);SURF.material.uniforms.sorigin.value.set(Math.round(cam.position.x/2.375)*2.375,Math.round(cam.position.z/2.375)*2.375);if(frameN%30===0){shoreDistance(cam.position.x,cam.position.z);SURF.visible=SHORE_D<420;U.surfOn.value=SURF.visible?1:0}FAR_TERRAIN.update(cam.position.x,cam.position.z);streamTrees(cam.position.x,cam.position.z);treeLOD();furGround.material.uniforms.origin.value.set(Math.round(cam.position.x/.5)*.5,Math.round(cam.position.z/.5)*.5);
+  cam.rotation.set(me.pitch,me.yaw,0);camcorder(dt,T,!!(keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||TM.f||TM.s||WH.f||WH.s));U.cam.value.copy(cam.position);sky.position.copy(cam.position);U.gorigin.value.set(Math.round(cam.position.x/4)*4,Math.round(cam.position.z/4)*4);SURF.material.uniforms.sorigin.value.set(Math.round(cam.position.x/2.375)*2.375,Math.round(cam.position.z/2.375)*2.375);if(frameN%30===0){shoreDistance(cam.position.x,cam.position.z);SURF.visible=SHORE_D<420;U.surfOn.value=SURF.visible?1:0}FAR_TERRAIN.update(cam.position.x,cam.position.z);streamTrees(cam.position.x,cam.position.z);treeLOD();furGround.material.uniforms.origin.value.set(Math.round(cam.position.x/.5)*.5,Math.round(cam.position.z/.5)*.5);
   const mp=motes.geometry.attributes.position;for(let i=0;i<mp.count;i++){let x=mp.getX(i)+WIND_DIR.x*dt*(.6+g*1.6),z=mp.getZ(i)+WIND_DIR.y*dt*(.6+g*1.6),y=mp.getY(i)+Math.sin(T*1.3+i)*dt*.2;
     if(x-me.x>30)x-=60;if(z-me.z>30)z-=60;if(x-me.x<-30)x+=60;if(z-me.z<-30)z+=60;mp.setXYZ(i,x,y,z)}mp.needsUpdate=true;
   petalsStep(dt,T,g);leavesStep(dt,T,g);updateAudio(T,g);
@@ -2189,7 +2209,7 @@ await new Promise(r=>setTimeout(r,120));   /* give the background compiles a mom
     postU.tex.value=RT.texture;postU.t.value=T;R.setRenderTarget(null);R.render(postScene,postCam)}
   else{warmU.tex.value=finalTex;warmU.t.value=T;warmU.res.value.set(R.domElement.width,R.domElement.height);R.setRenderTarget(null);R.render(warmScene,postCam)}
   if(EMBED&&!drawnSent&&frameN%2===0)checkDrawn();
-  requestAnimationFrame(loop)})(last);
+  perfTick(now,performance.now()-_pt0);requestAnimationFrame(loop)})(last);
   // Embedded in the hub (?embed): no title card. The hub loads the game as soon as its page opens, hidden
   // under its start picture. The game draws until the field is really on screen (checkDrawn), tells the hub
   // 'manca-drawn', then pauses completely (drawing nothing, so the site stays smooth). Pressing the key sends
