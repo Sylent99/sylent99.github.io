@@ -238,10 +238,13 @@ uniform sampler2D covmap;
 float grassOf(float k){return k==10.?1.:k==11.?.9:k==16.?.7:k==13.?.85:k==12.?.8:k==6.?.45:k==9.?.4:k==8.?.4:k==7.?.3:k==14.?.5:0.;}
 vec3 bareOf(float k){return vec3(k==3.||k==4.||k==15.?1.:0.,k==2.?1.:0.,k==5.?1.:0.);}   /* rock, sand, snow */
 ivec2 covCell(vec2 xz){return ivec2(clamp(floor(vec2((xz.x+hgrid.x)*hgrid.z,-(xz.y+hgrid.y)*hgrid.z)),vec2(0.),msize-2.));}
-float grassAt(vec2 xz){vec2 g=vec2((xz.x+hgrid.x)*hgrid.z,-(xz.y+hgrid.y)*hgrid.z)-.5;vec2 c=clamp(floor(g),vec2(0.),msize-2.),f=clamp(g-c,0.,1.);ivec2 i=ivec2(c);
+float _h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float _vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(_h1(i),_h1(i+vec2(1.,0.)),f.x),mix(_h1(i+vec2(0.,1.)),_h1(i+vec2(1.,1.)),f.x),f.y);}
+vec2 covWarp(vec2 xz){return xz+(vec2(_vn(xz*.045),_vn(xz*.045+17.3))-.5)*18.+(vec2(_vn(xz*.17+5.),_vn(xz*.17+9.1))-.5)*5.;}   /* read the land-type map a little off from true, so its 9 m squares give curvy natural edges instead of straight lines */
+float grassAt(vec2 xz){xz=covWarp(xz);vec2 g=vec2((xz.x+hgrid.x)*hgrid.z,-(xz.y+hgrid.y)*hgrid.z)-.5;vec2 c=clamp(floor(g),vec2(0.),msize-2.),f=clamp(g-c,0.,1.);ivec2 i=ivec2(c);
  float a=grassOf(floor(texelFetch(covmap,i,0).r*255.+.5)),b=grassOf(floor(texelFetch(covmap,i+ivec2(1,0),0).r*255.+.5)),cc=grassOf(floor(texelFetch(covmap,i+ivec2(0,1),0).r*255.+.5)),d=grassOf(floor(texelFetch(covmap,i+ivec2(1,1),0).r*255.+.5));
  return mix(mix(a,b,f.x),mix(cc,d,f.x),f.y);}
-vec3 bareAt(vec2 xz){vec2 g=vec2((xz.x+hgrid.x)*hgrid.z,-(xz.y+hgrid.y)*hgrid.z)-.5;vec2 c=clamp(floor(g),vec2(0.),msize-2.),f=clamp(g-c,0.,1.);ivec2 i=ivec2(c);
+vec3 bareAt(vec2 xz){xz=covWarp(xz);vec2 g=vec2((xz.x+hgrid.x)*hgrid.z,-(xz.y+hgrid.y)*hgrid.z)-.5;vec2 c=clamp(floor(g),vec2(0.),msize-2.),f=clamp(g-c,0.,1.);ivec2 i=ivec2(c);
  vec3 a=bareOf(floor(texelFetch(covmap,i,0).r*255.+.5)),b=bareOf(floor(texelFetch(covmap,i+ivec2(1,0),0).r*255.+.5)),cc=bareOf(floor(texelFetch(covmap,i+ivec2(0,1),0).r*255.+.5)),d=bareOf(floor(texelFetch(covmap,i+ivec2(1,1),0).r*255.+.5));
  return mix(mix(a,b,f.x),mix(cc,d,f.x),f.y);}
 float waterAt(vec2 xz){vec2 g=vec2((xz.x+hgrid.x)*hgrid.z,-(xz.y+hgrid.y)*hgrid.z)-.5;vec2 c=clamp(floor(g),vec2(0.),msize-2.),f=clamp(g-c,0.,1.);ivec2 i=ivec2(c);
@@ -528,7 +531,7 @@ const groundMat=new THREE.ShaderMaterial({uniforms:U,
   far*=mix(1.,.55,vCl)*mix(.5,1.,sl)*(.5+.7*max(dot(normalize(vTN),sun),0.));float wave=smoothstep(.35,.8,fbm(w.xz*.045-wind*t*.55));far*=.94+.12*wave;
   vec3 c=mix(near,far,smoothstep(5.,11.,d)*(1.-dirt*.6));
   {float gH=hgtF(w.x,w.z);float lt=(.45+.7*max(dot(normalize(vTN),sun),0.))*mix(.6,1.,sl);
-   float shr=shoreF(w.xz,gH,(fbm(w.xz*.05)-.5)*.8);vec3 sandC=vec3(.62,.56,.42)*(.85+.3*fbm(w.xz*.9))*(1.-.4*smoothstep(.7,.05,gH));   /* dry sand, darker where it's wet */
+   float shr=shoreF(w.xz,gH,(fbm(w.xz*.09)-.5)*1.8+(fbm(w.xz*.45)-.5)*.5);vec3 sandC=vec3(.62,.56,.42)*(.85+.3*fbm(w.xz*.9))*(1.-.4*smoothstep(.7,.05,gH));   /* dry sand, darker where it's wet */
    c=mix(c,sandC*lt,shr);c=mix(c,seabedC(gH)*lt,waterAt(w.xz));}
   c*=1.+flashL(w);gl_FragColor=vec4(c,1.);}`});
 const gg=new THREE.PlaneGeometry(1200,1200,300,300);gg.rotateX(-Math.PI/2);
@@ -598,7 +601,7 @@ const furGround=(()=>{const pg=new THREE.PlaneGeometry(72,72,96,96);pg.rotateX(-
    return o+wind*bnd*len*(gD*.6+wave*gD*1.4)*hSway;}
   void main(){vec3 p=position;p.xz+=origin;vRoot=p.xz;vec2 pm=texture2D(pathT,(p.xz+100.)/200.).rg;
    float patchM=smoothstep(.6,.76,fbm(p.xz*.11+3.))*.85;float dirt=clamp(max(patchM,pm.r*1.1),0.,1.);
-   float len=mix(1.15*hLen,.1,dirt)*(.5+.9*fbm(p.xz*.22))*(1.-.6*pm.g*(1.-pm.r))*smoothstep(.1,.9,hgtF(p.x,p.z))*(1.-inHouseF(p.xz))*grassAt(p.xz)*(1.-shoreF(p.xz,hgtF(p.x,p.z),(fbm(p.xz*.05)-.5)*.8));
+   float len=mix(1.15*hLen,.1,dirt)*(.5+.9*fbm(p.xz*.22))*(1.-.6*pm.g*(1.-pm.r))*smoothstep(.1,.9,hgtF(p.x,p.z))*(1.-inHouseF(p.xz))*grassAt(p.xz)*(1.-shoreF(p.xz,hgtF(p.x,p.z),(fbm(p.xz*.09)-.5)*1.8+(fbm(p.xz*.45)-.5)*.5));
    float wave=smoothstep(.35,.8,fbm(p.xz*.045-wind*t*.55));
    p.y=hgtF(p.x,p.z)-.015+aS*len*.72;
    vec2 flow=normalize(wind+(vec2(fbm(p.xz*.3)-.5,fbm(p.xz*.3+7.3)-.5))*1.1);vFl=flow;          // hair lies down in swirls
@@ -657,7 +660,7 @@ const nearFur=(()=>{const S=16,SEG=6,LOCKS=3800,PER=30;const strand=[];for(let i
   void main(){float tt=position.y,sd=position.x;
    vec2 lk=aL.xy;lk+=${S.toFixed(1)}*floor((cam.xz-lk)/${S.toFixed(1)}+.5);vec2 root=lk+aL.zw;
    vec2 pm=texture2D(pathT,(root+100.)/200.).rg;float patchM=smoothstep(.6,.76,fbm(root*.11+3.))*.85;float dirt=clamp(max(patchM,pm.r*1.1),0.,1.);
-   float len=mix(1.15*hLen,.1,dirt)*(.5+.9*fbm(root*.22))*(1.-.6*pm.g*(1.-pm.r))*smoothstep(.1,.9,hgtF(root.x,root.y))*(1.-inHouseF(root))*grassAt(root)*(1.-shoreF(root,hgtF(root.x,root.y),(fbm(root*.05)-.5)*.8));
+   float len=mix(1.15*hLen,.1,dirt)*(.5+.9*fbm(root*.22))*(1.-.6*pm.g*(1.-pm.r))*smoothstep(.1,.9,hgtF(root.x,root.y))*(1.-inHouseF(root))*grassAt(root)*(1.-shoreF(root,hgtF(root.x,root.y),(fbm(root*.09)-.5)*1.8+(fbm(root*.45)-.5)*.5));
    float wave=smoothstep(.35,.8,fbm(root*.045-wind*t*.55));
    vec2 flow=normalize(wind+(vec2(fbm(root*.3)-.5,fbm(root*.3+7.3)-.5))*1.1);float lkr=h(lk*1.37+.5);float ja=(lkr-.5)*.9+(aR.x-.5)*.35;flow=mat2(cos(ja),sin(ja),-sin(ja),cos(ja))*flow;   /* each lock swirls its own way */
    float gD=mix(gust,gustL,hDrag)*(1.-.55*hDrag);float n9=fbm(root*.6)*9.;
@@ -1537,7 +1540,7 @@ const SURF=(()=>{const g=new THREE.PlaneGeometry(760,760,320,320);g.rotateX(-Mat
    float dist=clamp(depth/sl,-60.,500.)+fbm(q*.012)*14.;                       /* metres to the shore (negative: up the beach) */
    ph=dist*6.2832/16.+t*6.2832/${SURF_T.toFixed(1)};                           /* crests travel shoreward */
    float shoal=smoothstep(9.,1.2,depth);brk=smoothstep(3.2,.3,depth);
-   wv=pow(.5+.5*sin(ph),2.6);float amp=(.14+.55*shoal)*(1.-.45*brk)*smoothstep(-6.,0.,dist);
+   wv=pow(.5+.5*sin(ph),2.6);float amp=(.07+.38*shoal)*(1.-.45*brk)*smoothstep(-6.,0.,dist);
    float swell=(sin(dot(q,vec2(.05,.03))+t*.7)*.12+sin(dot(q,vec2(-.02,.07))+t*.53)*.08)*(1.-shoal);
    return amp*wv+swell+.015*(fbm(q*.4+t*.3)-.5);}
   void main(){vec3 p=position;p.xz+=sorigin;float depth,ph,brk,wv,d1,p1,b1,w1;p.y=surfY(p.xz,depth,ph,brk,wv);
@@ -1556,7 +1559,7 @@ const SURF=(()=>{const g=new THREE.PlaneGeometry(760,760,320,320);g.rotateX(-Mat
    vec3 body=waterBody(p,dep,bed,lit,night,abs(V.y),.25)*(.8+.35*max(dot(N,sun),0.))*(.75+.25*sunLit(vW));   /* see the sand through shallow water */
    body+=vec3(.03,.12,.1)*lit*(1.-night)*vCrest*smoothstep(8.,1.2,vDepth)*.5;   /* a rising wave glows turquoise as the sun shines through it */
    body=mix(body,vec3(.07,.17,.13)*lit*mix(1.,.06,night),smoothstep(5.,1.,vDepth)*.6*film);   /* stirred-up sand turns the surf zone green */
-   vec3 c=mix(body,skyRefl(reflect(-V,N)),fr);
+   vec3 c=mix(body,skyRefl(reflect(-V,N))*.72,fr*.85);
    float sp=max(dot(N,normalize(sun+V)),0.);
    c+=vec3(1.,.93,.82)*(pow(sp,220.)*1.4+pow(sp,40.)*.05)*sunLit(vW)*(1.-.9*night);
    /* foam: the breaking crest, the whitewater it leaves behind, lace drifting in the surf zone, and the wash at the edge */
@@ -1566,7 +1569,7 @@ const SURF=(()=>{const g=new THREE.PlaneGeometry(760,760,320,320);g.rotateX(-Mat
    float edge=smoothstep(.5,.12,dep)*(.6+.4*fbm(p*2.+t*.5));
    float swash=smoothstep(.9,.1,vDepth)*lace*vCrest*.6;   /* white water churning round rocks and along the edge */
    float stk=smoothstep(.38,.72,fbm(p*.22+vec2(vPh*.35,-vPh*.2))+.35*fbm(p*1.6+t*.12));   /* white water streaks trailing behind each breaker */
-   float foam=clamp(crest*1.3+behind*stk*.95+edge*.8+swash*.6,0.,1.);
+   float foam=clamp(crest*1.1+behind*stk*.45+edge*.8+swash*.6,0.,1.);
    foam*=mix(.75+.35*fbm(p*6.+t*.4),.9,smoothstep(30.,120.,vF))*film;
    c=mix(c,(vec3(.93,.95,.95)*(.55+.55*max(dot(Ng,sun),0.)*sunLit(vW))+vec3(.06,.08,.1))*mix(1.,.12,night),foam);
    c*=1.+flashL(vW);
