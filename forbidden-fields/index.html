@@ -350,14 +350,9 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(22000,48,24),new THREE.ShaderM
   vec3 mn=normalize(vec3(-sun.x,max(-sun.y,.15),-sun.z));vec4 ck=texture2D(cloudTex,gl_FragCoord.xy/skyRes);float cl=ck.a;c=c*(1.-cl)+ck.rgb;
   /* by day: the photographed sky, turned so its sun is the game's sun; warmer and dimmer as the sun gets low; the game's own fog below the horizon */
   if(pano>0.){vec3 dd=normalize(d);
-   /* the clouds drift with the wind: the photo is treated as a cloud deck overhead and slid downwind (two copies half a cycle apart,
-      cross-faded, so it can drift forever without jumping). Near the horizon and around the sun it holds still. */
-   float hold=smoothstep(.0,.1,dd.y)*(1.-smoothstep(.985,.998,dot(dd,sun)));float y=max(dd.y,.02);
-   float p1=fract(t/70.),p2=fract(t/70.+.5),w1=1.-abs(2.*p1-1.);
-   vec3 pc=vec3(0.);
-   for(int k=0;k<2;k++){float pk=k==0?p1:p2;vec2 q=dd.xz/y-wind*(pk*.14*hold);vec3 d2=normalize(vec3(q.x*y,y,q.y*y));if(dd.y<.02)d2=dd;
-    float ph=atan(d2.z,d2.x)+panoOff;vec2 uv=vec2(fract(ph/6.2831853+.5),1.-acos(clamp(d2.y,-1.,1.))/3.14159265);
-    pc+=texture2D(panoT,uv).rgb*(k==0?w1:1.-w1);}
+   /* one sharp copy of the photo (the cross-faded drifting version showed two images at once, so it's off for now) */
+   float ph=atan(dd.z,dd.x)+panoOff;vec2 uv=vec2(fract(ph/6.2831853+.5),1.-acos(clamp(dd.y,-1.,1.))/3.14159265);
+   vec3 pc=texture2D(panoT,uv).rgb;
    float lowSun=smoothstep(.3,.02,sun.y);pc*=mix(vec3(1.),vec3(1.05,.97,.9),lowSun);
    pc=mix(fog,pc,smoothstep(-.01,.05,dd.y));
    /* a real sun: a crisp disc and its glow at the game's sun, over the photo; it moves with the hours */
