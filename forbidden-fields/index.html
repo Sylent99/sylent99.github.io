@@ -1694,17 +1694,25 @@ const cv=R.domElement;cv.style.touchAction='none';
 for(const ev of ['touchmove','gesturestart','gesturechange'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});   /* no page scroll or pinch-zoom while playing */
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===cv){me.yaw-=e.movementX*.0019;me.pitch=Math.max(-1.3,Math.min(1.2,me.pitch-e.movementY*.0019))}});
 cv.addEventListener('pointerdown',e=>{if(!started||e.pointerType==='touch')return;if(e.pointerType==='mouse'){try{const p=cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(_){}}drag={x:e.clientX,y:e.clientY}});
-/* touch, no on-screen controls: one finger looks around; two fingers walk the way a trackpad scroll does
-   (slide them up = forward, down = back, sideways = step aside; slide fast to run; it eases out when you let go).
-   trackpad / wheel: two-finger scroll walks the same way. */
-const TP=new Map(),TM={f:0,s:0,run:false},WH={f:0,s:0};let tPrev=null;
-const tMid=()=>{let x=0,y=0;for(const p of TP.values()){x+=p.x;y+=p.y}return{x:x/TP.size,y:y/TP.size}};
-cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!started)return;TP.set(e.pointerId,{x:e.clientX,y:e.clientY});
- if(TP.size>=2){drag=null;tPrev=tMid()}else drag={x:e.clientX,y:e.clientY,id:e.pointerId}},true);
+/* touch, no on-screen controls, Google Maps feel:
+   one finger = look (Street View drag, follows the finger, small fling when you let go).
+   two fingers = move like panning a map: grab the ground and pull (pull down = go forward, pull sideways = slide), twist to turn,
+   spread to go forward / pinch to back up; holding still stops you; a quick swipe flings you and covers ground fast (no walking-speed limit).
+   trackpad / wheel: two-finger scroll walks (up = forward). */
+const TP=new Map(),TM={f:0,s:0,run:false},WH={f:0,s:0},PAN={f:0,s:0,vf:0,vs:0,held:false},LOOKV={y:0,p:0};let tPrev=null;
+const tGeo=()=>{const v=[...TP.values()];const x=(v[0].x+v[1].x)/2,y=(v[0].y+v[1].y)/2;return{x,y,d:Math.hypot(v[1].x-v[0].x,v[1].y-v[0].y),a:Math.atan2(v[1].y-v[0].y,v[1].x-v[0].x),t:performance.now()}};
+cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!started)return;TP.set(e.pointerId,{x:e.clientX,y:e.clientY});LOOKV.y=LOOKV.p=0;
+ if(TP.size>=2){drag=null;tPrev=tGeo();PAN.held=true;PAN.vf=PAN.vs=0}else drag={x:e.clientX,y:e.clientY,id:e.pointerId,t:performance.now()}},true);
 addEventListener('pointermove',e=>{if(!TP.has(e.pointerId))return;TP.set(e.pointerId,{x:e.clientX,y:e.clientY});
- if(TP.size>=2&&tPrev){const m=tMid();WH.f=Math.max(-2.2,Math.min(2.2,WH.f-(m.y-tPrev.y)/12));WH.s=Math.max(-2.2,Math.min(2.2,WH.s+(m.x-tPrev.x)/12));tPrev=m;return}
- if(drag&&drag.id===e.pointerId){me.yaw-=(e.clientX-drag.x)*.005;me.pitch=Math.max(-1.3,Math.min(1.2,me.pitch-(e.clientY-drag.y)*.005));drag={x:e.clientX,y:e.clientY,id:e.pointerId}}});
-const tUp=e=>{if(!TP.delete(e.pointerId))return;if(TP.size<2)tPrev=null;if(TP.size===1){const r=[...TP.entries()][0];drag={x:r[1].x,y:r[1].y,id:r[0]}}else if(!TP.size)drag=null};
+ if(TP.size>=2&&tPrev){const g=tGeo(),dt=Math.max(1,g.t-tPrev.t),dx=g.x-tPrev.x,dy=g.y-tPrev.y;
+  let da=g.a-tPrev.a;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;me.yaw+=da;
+  const sp=Math.hypot(dx,dy)/dt,k=.045*(1+4*sp*sp),pinch=(g.d-tPrev.d)*.08*(1+4*sp*sp);   /* m per px: fine when slow, far when fast */
+  const f=dy*k+pinch,sd=-dx*k;PAN.f+=f;PAN.s+=sd;PAN.vf=PAN.vf*.5+.5*f/dt*1000;PAN.vs=PAN.vs*.5+.5*sd/dt*1000;PAN.t=g.t;tPrev=g;return}
+ if(drag&&drag.id===e.pointerId){const now=performance.now(),dt=Math.max(1,now-drag.t),dyaw=-(e.clientX-drag.x)*.005,dp=-(e.clientY-drag.y)*.005;
+  me.yaw+=dyaw;me.pitch=Math.max(-1.3,Math.min(1.2,me.pitch+dp));LOOKV.y=LOOKV.y*.5+.5*dyaw/dt*1000;LOOKV.p=LOOKV.p*.5+.5*dp/dt*1000;drag={x:e.clientX,y:e.clientY,id:e.pointerId,t:now}}});
+const tUp=e=>{if(!TP.delete(e.pointerId))return;
+ if(TP.size<2&&tPrev){tPrev=null;PAN.held=false;if(performance.now()-(PAN.t||0)>80)PAN.vf=PAN.vs=0}
+ if(TP.size===1){const r=[...TP.entries()][0];drag={x:r[1].x,y:r[1].y,id:r[0],t:performance.now()};LOOKV.y=LOOKV.p=0}else if(!TP.size){if(drag&&performance.now()-drag.t>80){LOOKV.y=LOOKV.p=0}drag=null}};
 addEventListener('pointerup',tUp);addEventListener('pointercancel',tUp);
 cv.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!drag||document.pointerLockElement===cv)return;me.yaw-=(e.clientX-drag.x)*.004;me.pitch=Math.max(-1.3,Math.min(1.2,me.pitch-(e.clientY-drag.y)*.004));drag={x:e.clientX,y:e.clientY}});
 addEventListener('wheel',e=>{e.preventDefault();if(!started||e.ctrlKey)return;const u=e.deltaMode===1?33:e.deltaMode===2?innerHeight:1;
@@ -2183,6 +2191,11 @@ await new Promise(r=>setTimeout(r,120));   /* give the background compiles a mom
     {const k=keys.KeyG?40:1,dx=(-Math.sin(me.yaw)*f+Math.cos(me.yaw)*s)*sp*k,dz=(-Math.cos(me.yaw)*f-Math.sin(me.yaw)*s)*sp*k;
      const ok=(x,z)=>(hgt(x,z)>-.4||keys.KeyG)&&!HOUSE_COLL.blocked(x,z,me.y);
      if(ok(me.x+dx,me.z+dz)){me.x+=dx;me.z+=dz}else if(ok(me.x+dx,me.z)){me.x+=dx}else if(ok(me.x,me.z+dz)){me.z+=dz}}
+    {if(!PAN.held){const k=Math.exp(-dt*3.5);PAN.f+=PAN.vf*dt;PAN.s+=PAN.vs*dt;PAN.vf*=k;PAN.vs*=k;if(Math.hypot(PAN.vf,PAN.vs)<.05)PAN.vf=PAN.vs=0}
+     if(PAN.f||PAN.s){const L=Math.hypot(PAN.f,PAN.s),n=Math.max(1,Math.ceil(L/1.5)),df=PAN.f/n,ds=PAN.s/n;PAN.f=PAN.s=0;
+      for(let i=0;i<n;i++){const dx=-Math.sin(me.yaw)*df+Math.cos(me.yaw)*ds,dz=-Math.cos(me.yaw)*df-Math.sin(me.yaw)*ds;
+       if(hgt(me.x+dx,me.z+dz)>-.4&&!HOUSE_COLL.blocked(me.x+dx,me.z+dz,me.y)){me.x+=dx;me.z+=dz;me.y=Math.max(me.y,hgt(me.x,me.z))}else{PAN.vf=PAN.vs=0;break}}}
+     if(!drag&&(LOOKV.y||LOOKV.p)){const k=Math.exp(-dt*7);me.yaw+=LOOKV.y*dt*.5;me.pitch=Math.max(-1.3,Math.min(1.2,me.pitch+LOOKV.p*dt*.5));LOOKV.y*=k;LOOKV.p*=k;if(Math.abs(LOOKV.y)+Math.abs(LOOKV.p)<.01)LOOKV.y=LOOKV.p=0}}
     {const hf=HOUSE_COLL.floor(me.x,me.z,me.y),gr=hgt(me.x,me.z),tgt=Math.max(gr,hf===null?-1e9:hf);me.y=tgt>me.y?tgt:me.y+(tgt-me.y)*Math.min(1,dt*10)}
     const bob=(f||s)?Math.sin(T*7)*.025:0;if(f||s){stepT+=dt*(RUN?2.2:1);if(stepT>.45){stepT=0;stepSound()}}cam.position.set(me.x,Math.max(me.y,-.3)+1.62+bob,me.z)}
   else{if(!EMBED)me.yaw+=dt*.02;cam.position.set(0,hgt(0,0)+1.62,0)}   /* embedded: hold the start view (the hub's picture is this view) */
