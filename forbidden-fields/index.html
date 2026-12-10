@@ -596,7 +596,7 @@ const furGround=(()=>{const pg=new THREE.PlaneGeometry(72,72,96,96);pg.rotateX(-
    p.xz+=(vec2(fbm(p.xz*1.7+t*1.9),fbm(p.xz*1.7+9.1-t*1.6))-.5)*hBrown*aS*len*1.2;   // brownian jitter
    vec2 aw=p.xz-cam.xz;float part=smoothstep(.55,.05,length(aw))*aS;p.xz+=normalize(aw+1e-4)*part*len*.8;
    vW=p;vS=aS;vL=len;vDirt=dirt;vWave=wave;vF=length(p-cam);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-  fragmentShader:`uniform vec3 fog,sun,cam;uniform float t,hBrown,hAmount,hClump,hShape;uniform vec2 wind;varying vec3 vW;varying vec2 vFl,vRoot,vSeg;varying float vS,vL,vDirt,vF,vWave;${NOISE}${SHADOW}
+  fragmentShader:`uniform vec3 fog,sun,cam;uniform float t,hBrown,hAmount,hClump,hShape;uniform vec2 wind;uniform sampler2D cmap;uniform vec4 hgrid;uniform vec2 msize;varying vec3 vW;varying vec2 vFl,vRoot,vSeg;varying float vS,vL,vDirt,vF,vWave;${NOISE}${SHADOW}
   float kk(vec3 T,vec3 L,vec3 V,float p){vec3 H=normalize(L+V);float d=dot(T,H);return pow(sqrt(max(1.-d*d,0.)),p);}
   void main(){if(vF>24.+h(gl_FragCoord.xy)*2.)discard;if(vS==0.&&vF>9.+h(gl_FragCoord.xy)*3.)discard;if(vS>1.15-smoothstep(10.,24.,vF))discard;   /* the fur ends near you: its dark base by ~10 m, the hairs shorten to nothing by ~24 m; past that the ground's own grass colour shows (no dark noisy band) */
    if(vS>0.){float st=vF<14.?1.:2.;if(mod(floor(vS*${(FUR_SHELLS-1).toFixed(1)}+.5),st)>.5)discard;}if(vS>0.&&length(vW.xz-cam.xz)<6.4+h(gl_FragCoord.xy*1.7)*1.4)discard;   /* near you: real strands instead */
@@ -611,11 +611,14 @@ const furGround=(()=>{const pg=new THREE.PlaneGeometry(72,72,96,96);pg.rotateX(-
      if(vS<=hk&&length(l-dc*tq)<(1.-vS/hk)*.5){hit=true;sh=shk;break;}}
     if(!hit)discard;}
    float vN=fbm(vW.xz*.03);
-   vec3 deep=vec3(.008,.04,.02),mid=vec3(.04,.2,.09),fresh=vec3(.08,.32,.15),gold=vec3(.5,.45,.1),soil=vec3(.3,.2,.1),dry=vec3(.55,.52,.18);
+   vec3 deep=vec3(.03,.07,.02),mid=vec3(.17,.29,.08),fresh=vec3(.24,.38,.11),gold=vec3(.55,.5,.2),soil=vec3(.32,.23,.12),dry=vec3(.58,.54,.22);   /* same greens as the ground's far grass (they were ~3x darker, so the grass went dark as you walked up to it) */
    vec3 tip=mix(mix(mid,fresh,smoothstep(.3,.7,vN)),gold,smoothstep(.62,.9,vN)*.7);tip=mix(tip,dry,step(.93,sh)*.8);tip=mix(tip,soil*1.35,vDirt);tip=mix(tip,gold,smoothstep(12.,70.,vF)*.65);
    vec3 c=mix(mix(deep,soil*.6,vDirt),tip,pow(vS,.8));c*=.93+.14*h(best+5.);
    float lit=sunLit(vW);c*=mix(vec3(.74,.86,1.08),vec3(1.05,1.,.92),lit);float cl=cshade(vW,t,sun);
-   float ao=mix(.2,1.,pow(vS,1.1))*mix(1.,.85,smoothstep(.25,.7,lockD)*(1.-vS));c*=ao*(.55+.6*lit)*mix(1.,.6,cl);   // dark valleys between locks
+   float ao=mix(.2,1.,pow(vS,1.1))*mix(1.,.85,smoothstep(.25,.7,lockD)*(1.-vS));float edgeF=smoothstep(9.,22.,vF);ao=mix(ao,1.,edgeF*.8);
+   c*=ao*(.55+.6*lit)*mix(1.,.6,cl);   // dark valleys between locks
+   vec3 mcol=texture2D(cmap,(vec2((vW.x+hgrid.x)*hgrid.z,-(vW.z+hgrid.y)*hgrid.z)+.5)/msize).rgb*vec3(.9,1.,.85)*(.86+.28*fbm(vW.xz*.0045+3.));
+   c=mix(c,mcol*mix(.5,1.,lit)*(.5+.7*max(sun.y,0.)),edgeF*.75*(1.-vDirt));   /* toward its edge the fur takes the ground's own colour and light, so it melts into the field instead of leaving a dark ring around you */
    vec3 T=normalize(vec3(vFl.x*1.5,1.,vFl.y*1.5));vec3 Vv=normalize(cam-vW);
    c+=vec3(.55,.92,.8)*kk(T,sun,Vv,70.)*.32*vS*lit+vec3(.7,.75,.3)*kk(T,sun,Vv,12.)*.08*vS*lit;               // sheen along the hairs
    vec3 V=normalize(cam-vW);c+=vec3(1.,.9,.6)*pow(max(-dot(V,sun),0.),3.)*vS*.25*lit;
@@ -659,7 +662,7 @@ const nearFur=(()=>{const S=16,SEG=6,LOCKS=3800,PER=30;const strand=[];for(let i
   fragmentShader:`uniform vec3 fog,sun,cam;uniform float t;uniform vec2 wind;varying vec3 vW,vTg;varying float vS,vDirt,vF,vR,vWave,vT,vLk,vSd;${NOISE}${SHADOW}
   float kk(vec3 T,vec3 L,vec3 V,float p){vec3 H=normalize(L+V);float d=dot(T,H);return pow(sqrt(max(1.-d*d,0.)),p);}
   void main(){float vN=fbm(vW.xz*.03);
-   vec3 deep=vec3(.008,.04,.02),mid=vec3(.04,.2,.09),fresh=vec3(.08,.32,.15),gold=vec3(.5,.45,.1),soil=vec3(.3,.2,.1),dry=vec3(.55,.52,.18);
+   vec3 deep=vec3(.03,.07,.02),mid=vec3(.17,.29,.08),fresh=vec3(.24,.38,.11),gold=vec3(.55,.5,.2),soil=vec3(.32,.23,.12),dry=vec3(.58,.54,.22);   /* same greens as the ground's far grass (they were ~3x darker, so the grass went dark as you walked up to it) */
    vec3 tip=mix(mix(mid,fresh,smoothstep(.3,.7,vN)),gold,smoothstep(.62,.9,vN)*.7);tip=mix(tip,dry,step(.93,vR)*.8);tip=mix(tip,soil*1.35,vDirt);tip=mix(tip,gold,smoothstep(12.,70.,vF)*.65);
    vec3 c=mix(mix(deep,soil*.6,vDirt),tip,pow(vS,.8));c*=.8+.4*fract(vR*7.31);c*=mix(vec3(1.04,.98,.9),vec3(.9,1.03,1.1),fract(vR*3.17));
    float lit=sunLit(vW);c*=mix(vec3(.74,.86,1.08),vec3(1.05,1.,.92),lit);float cl=cshade(vW,t,sun);
