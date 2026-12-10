@@ -703,11 +703,11 @@ function bladeField(count,radius,opts){
     vW=w;vY=y;vS=wave;vN=fbm(wp*.03);vC=aCol;vF=length(w-cam);vA=aAcr;vD=aShape.w;vT=wp*.37+vec2(aAcr*.012+aShape.w,y*.35);
     vec3 vd=normalize(w-cam);vBk=pow(max(dot(vd,sun),0.),3.);vSh=pow(1.-abs(vd.y),4.);
     vCl=cshade(w,t,sun);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
-   fragmentShader:`uniform vec3 fog,sun,cam;uniform float tint;uniform sampler2D gTex;${NOISE}${SHADOW}
+   fragmentShader:`uniform vec3 fog,sun,cam;uniform float tint;uniform sampler2D gTex,cmap;uniform vec4 hgrid;uniform vec2 msize;${NOISE}${SHADOW}
    float kk(vec3 T,vec3 L,vec3 V,float p){vec3 H=normalize(L+V);float d=dot(T,H);return pow(sqrt(max(1.-d*d,0.)),p);}
    varying vec3 vC,vW,vNb;varying vec2 vT;varying float vY,vF,vS,vN,vA,vD,vBk,vCl,vSh;
    void main(){
-    vec3 deep=vec3(.03,.12,.015),mid=vec3(.14,.44,.05),fresh=vec3(.22,.58,.06),gold=vec3(.55,.62,.12),straw=vec3(.62,.6,.25),dead=vec3(.4,.38,.14);
+    vec3 deep=vec3(.03,.07,.02),mid=vec3(.17,.29,.08),fresh=vec3(.24,.38,.11),gold=vec3(.55,.5,.2),straw=vec3(.6,.56,.26),dead=vec3(.4,.36,.15);   /* the field's own greens (these were far brighter, so far blades read as green speckle) */
     vec3 body=mix(mid,fresh,smoothstep(.3,.7,vN));body=mix(body,gold,smoothstep(.62,.9,vN)*.7);
     vec3 pal=mix(deep,body,smoothstep(.0,.6,vY));
     pal=mix(pal,straw,smoothstep(.72,1.,vY)*(.35+.4*vN));                 // dry tips
@@ -724,6 +724,8 @@ function bladeField(count,radius,opts){
     c*=.94+.16*vS*vY;c+=vec3(1.,.88,.55)*vS*vY*vY*.12*sh;
     vec3 V=normalize(cam-vW);vec3 Tb=normalize(vec3(vNb.x*.6,1.,vNb.z*.6));
     c+=(vec3(1.,.96,.8)*kk(Tb,sun,V,60.)*.3+vec3(.7,.8,.3)*kk(Tb,sun,V,10.)*.07)*vY*lit*(1.-vCl*.6);   // sheen along the strands
+    if(tint<.5){vec3 mcol=texture2D(cmap,(vec2((vW.x+hgrid.x)*hgrid.z,-(vW.z+hgrid.y)*hgrid.z)+.5)/msize).rgb*vec3(.9,1.,.85)*(.86+.28*fbm(vW.xz*.0045+3.));
+     c=mix(c,mcol*mix(.5,1.,lit)*(.5+.7*max(sun.y,0.))*mix(.75,1.1,vY),smoothstep(30.,110.,vF)*.7);}   /* further out, blades take the ground's own colour, so they add texture to the field instead of speckle */
     gl_FragColor=vec4(c,1.);}`});
   const m=new THREE.Mesh(base,mat);m.frustumCulled=false;return m}
 await _yield();
@@ -732,7 +734,7 @@ const grassCol=(x,z)=>{const n=Math.sin(x*.05)*Math.cos(z*.04)*.5+.5,dry=Math.ra
 const N=Math.min(220000,Math.round(120000*Math.min(1.6,innerWidth*innerHeight/1.2e6)+60000));
                  // near: dense tufts
  // undergrowth: hides the soil
-scene.add(bladeField(Math.round(N*.5),200,{w:.2,h:[.4,.4],tuft:3,minR:36,fadeIn:38,color:grassCol})); // far only: never near you
+scene.add(bladeField(Math.round(N*.5),200,{w:.2,h:[.4,.4],tuft:3,fadeIn:17,fadeOut:150,color:grassCol})); // far only: grows in from 17 m (under the fur's edge, so there's no bare band) and fades out by 150 m, where blades are only speckle
    // tall wispy seed grasses
 // wildflowers: short wide blades with bright tips
 const FLPAL=[[.9,.89,.84],[.92,.9,.86],[.95,.82,.35],[.88,.84,.55],[.62,.52,.78],[.72,.6,.8],[.78,.32,.3],[.86,.62,.66]];
