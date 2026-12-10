@@ -356,8 +356,14 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(22000,48,24),new THREE.ShaderM
    float lowSun=smoothstep(.3,.02,sun.y);pc*=mix(vec3(1.),vec3(1.05,.97,.9),lowSun);
    pc=mix(fog,pc,smoothstep(-.01,.05,dd.y));
    /* a real sun: a crisp disc and its glow at the game's sun, over the photo; it moves with the hours */
+   /* ...but only where the photo shows open sky at the sun: look at the photo in a small ring around the sun; deep blue there
+      means clear sky (full sun), white/grey means a cloud is in front (the disc hides, the glow softens) */
+   float vis=0.;{vec3 t1=normalize(cross(sun,vec3(0.,1.,0.))+vec3(1e-4)),t2=cross(t1,sun);
+    for(int k=0;k<5;k++){float a=float(k)*1.2566;vec3 sdir=normalize(sun+(t1*cos(a)+t2*sin(a))*(k==0?0.:.01));if(k==0)sdir=sun;
+     float sph=atan(sdir.z,sdir.x)+panoOff;vec3 q=texture2D(panoT,vec2(fract(sph/6.2831853+.5),1.-acos(clamp(sdir.y,-1.,1.))/3.14159265)).rgb;
+     float mx=max(q.r,max(q.g,q.b)),mn=min(q.r,min(q.g,q.b));vis+=smoothstep(.3,.65,(mx-mn)/max(mx,1e-3));}vis/=5.;}
    float sd2=max(dot(dd,sun),0.);vec3 sc=mix(vec3(1.,.94,.84),vec3(1.,.64,.34),smoothstep(.35,.0,sun.y));
-   pc+=sc*(smoothstep(.99993,.99997,sd2)*.8+pow(sd2,900.)*.22+pow(sd2,60.)*.04)*smoothstep(-.03,.02,sun.y)*smoothstep(-.01,.01,dd.y);
+   pc+=sc*(smoothstep(.99993,.99997,sd2)*2.5*vis+pow(sd2,900.)*.7*mix(.2,1.,vis)+pow(sd2,60.)*.12*mix(.5,1.,vis))*smoothstep(-.03,.02,sun.y)*smoothstep(-.01,.01,dd.y);
    c=mix(c,pc,pano);cl=max(cl,pano);}
   c*=mix(1.,.42,night);vec2 sq=d.xz/(d.y+.05)*300.;c+=vec3(.85,.9,1.)*step(.9975,h(floor(sq)))*night*smoothstep(0.,.25,d.y)*(1.-cl)*.8;   /* stars */
   float md=dot(d,mn);c+=vec3(.92,.94,1.)*smoothstep(.99993,.99997,md)*night*1.5*(1.-cl)+vec3(.5,.58,.8)*smoothstep(.9985,.99993,md)*night*.25*(1.-cl);   /* the moon, opposite the sun: crisp disc + tight glow */
