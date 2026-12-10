@@ -368,12 +368,12 @@ const SKY_SETS={
  qwantani:[[2,'qwantani_moon_noon'],[5,'qwantani_dawn'],[6,'qwantani_sunrise'],[7.5,'qwantani_morning'],[9.5,'qwantani_mid_morning'],[12,'qwantani_noon'],[14,'qwantani_afternoon'],[16.5,'qwantani_late_afternoon'],[18,'qwantani_sunset'],[19.25,'qwantani_dusk_1'],[20,'qwantani_dusk_2'],[21.5,'qwantani_moonrise'],[23.5,'qwantani_night']],
  kloppenheim:[[2,'kloppenheim_07'],[5,'qwantani_dawn'],[6.25,'kloppenheim_01'],[9,'kloppenheim_05'],[12.5,'kloppenheim_03'],[17.5,'kloppenheim_06'],[19.5,'qwantani_dusk_2'],[21,'kloppenheim_02']]};
 const WEEK=['sunflowers','qwantani','kloppenheim','sunflowers','qwantani','kloppenheim','qwantani'];   /* Sunday..Saturday */
-const SKY_REF_H=10,DAY_MINUTES=90;   /* the hour at which sunflowers shows unturned (the view you liked); real minutes per game day */
+const SKY_REF_H=10,DAY_MINUTES=30;   /* the hour at which sunflowers shows unturned (the view you liked); real minutes per game day */
 /* uneven time: sunrise and golden hour run slow, the plain middle of the day and deep night run quick (the day still takes DAY_MINUTES) */
 function timePace(h){const golden=Math.max(THREE.MathUtils.smoothstep(h,4.5,5.5)*(1-THREE.MathUtils.smoothstep(h,8,9)),THREE.MathUtils.smoothstep(h,16.5,17.5)*(1-THREE.MathUtils.smoothstep(h,20.5,21.5)));
  const mid=THREE.MathUtils.smoothstep(h,10,11)*(1-THREE.MathUtils.smoothstep(h,14.5,15.5)),deep=h>22.5||h<3.5?1:0;
  return 1-golden*.6+mid*.6+deep*.8}
-const TIME_K=(()=>{let sec=0;for(let h=0;h<24;h+=.01)sec+=.01/timePace(h);return 24*DAY_MINUTES*60/(sec*24)})();   /* game hours per real second at pace 1, so a day lasts DAY_MINUTES */
+const TIME_K=(()=>{let sec=0;for(let h=0;h<24;h+=.01)sec+=.01/timePace(h);return sec/(DAY_MINUTES*60)})();   /* game hours per real second at pace 1, so a day lasts DAY_MINUTES */
 /* fades: long and soft around dawn and dusk, quicker in the day */
 const skyFade=h=>(h>=4&&h<=8.5)||(h>=16.5&&h<=21.75)?.9:.35;
 /* the sun's compass direction moves steadily with the hour (east to west); each photo is turned so its own sun sits there */
