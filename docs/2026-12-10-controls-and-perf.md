@@ -12,6 +12,12 @@ Her local folder (Downloads\Manca) was not written to. A `git pull` there brings
 | "Also I'd like to work on mobile controls more" / "The movement on mobile wasn't working great" | Replaced the two-finger walk scheme. Now a touch that lands on the **left 42 % of the screen** becomes a floating stick. Its ring appears where the thumb lands (120 px ring, 46 px knob). Dragging walks in that direction, with an 8 px dead zone, proportional up to 60 px. Pushing past 1.35× the ring runs. Any touch on the rest of the screen **looks around** (0.005 rad per px). Stick and look work at the same time. The old mouse drag-look no longer reacts to touches. |
 | "I can actually work on it on PC because I have a track pad, so we can tie the movement to scrolling" | Added **wheel/trackpad walking**. Two-finger scroll up = forward, down = back, sideways = step aside (`WH.f -= deltaY/90`, `WH.s += deltaX/90`, clamped ±2.2). It eases out at `exp(-4·dt)` after you stop. Scrolling hard (`|WH|` > 1.25) runs. Pinch (ctrlKey wheel) is ignored. Page scroll is blocked (`passive:false`). Direction may be reversed on her trackpad. If so, flip the two signs in the `wheel` listener. A plain mouse wheel also walks in steps. |
 
+## Correction (same afternoon)
+
+| Beatrice's words | What was done |
+|---|---|
+| "Why did you add a stick dude / I wanted no touch screen controller garbage" | Removed the floating stick and its ring entirely. There are no on-screen controls now. Phone: one finger looks around (0.005 rad per px). Two fingers walk the way a trackpad scroll does: slide them up = forward, down = back, sideways = step aside (`WH.f -= dy/12`, `WH.s += dx/12` per move, clamped ±2.2). Slide fast to run, and it eases out when you let go. This uses the same `WH` momentum as the trackpad, so phone and trackpad walking feel the same. Lesson: she doesn't want any visible touch controller. |
+
 ## Checks
 - `node --check` on every inline script: clean. No shaders were changed.
 - Not run in a browser here.
