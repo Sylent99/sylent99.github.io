@@ -500,7 +500,11 @@ float sunLitF1(vec3 wp,mat4 sunMat,sampler2D shadowMap){vec4 sc=sunMat*vec4(wp,1
  float l=0.;vec2 tx=vec2(1./2048.);for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){l+=smoothstep(p.z-.00045,p.z+.00012,texture2D(shadowMap,p.xy+vec2(float(i),float(j))*tx).r);}return l/9.;}
 /* baked terrain light (see HZ_RT): hill shadows for any sun, and how much sky a spot sees */
 uniform sampler2D hzT;uniform vec4 hzG;uniform vec2 hzN;uniform vec3 hzSun;
+#ifndef AMBT_DECL
+#define AMBT_DECL
 uniform vec3 ambT,sunT;   /* shade and sunlight colours, read from the sky photo (see skyLight) */
+#endif
+
 vec2 hzUV(vec3 wp){return clamp((vec2((wp.x+hzG.x)*hzG.z,-(wp.z+hzG.y)*hzG.z)+.5)/hzN,vec2(.0005),vec2(.9995));}
 float hzOne(vec2 uv,float i){float tl=floor(i/4.),ch=i-tl*4.;vec4 v=texture2D(hzT,(uv+vec2(mod(tl,2.),floor(tl/2.)))*.5);return ch<.5?v.r:ch<1.5?v.g:ch<2.5?v.b:v.a;}
 float terrainSun(vec3 wp){if(hzSun.y<-.01)return 1.;vec2 uv=hzUV(wp);float fi=fract(atan(-hzSun.z,hzSun.x)/6.2831853)*16.,i0=floor(fi);
@@ -510,7 +514,11 @@ float sunLit(vec3 wp){float ts=terrainSun(wp);if(ts<.002)return 0.;vec4 sc=sunMa
  float nearL=mix(sunLit1(wp,sunMatA,shadowMapA),sunLit1(wp,sunMatB,shadowMapB),shadowMix);if(edge>.12)return nearL*ts;
  float farL=mix(sunLitF1(wp,sunMatFA,shadowFA),sunLitF1(wp,sunMatFB,shadowFB),shadowMix);return mix(farL,nearL,smoothstep(0.,.12,edge))*ts;}`;
 /* ---------- sky with drifting clouds ---------- */
-const NOISE=`float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+const NOISE=`#ifndef AMBT_DECL
+#define AMBT_DECL
+uniform vec3 ambT,sunT;   /* shade and sunlight colours, read from the sky photo (see skyLight) */
+#endif
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n2(p);p*=2.03;a*=.5;}return v;}
 precision highp sampler3D;uniform float cloudCov,cloudScale,cloudDens,cloudTop,cloudBright,cloudBase;uniform sampler3D cloudVol;
