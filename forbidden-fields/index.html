@@ -1711,14 +1711,16 @@ addEventListener('pointermove',e=>{if(!TP.has(e.pointerId))return;TP.set(e.point
  if(drag&&drag.id===e.pointerId){const now=performance.now(),dt=Math.max(1,now-drag.t),k=cam.fov*Math.PI/180/innerHeight,dyaw=(e.clientX-drag.x)*k,dp=(e.clientY-drag.y)*k;   /* grab the view: the spot under the finger stays under the finger */
   me.yaw+=dyaw;me.pitch=Math.max(-1.3,Math.min(1.2,me.pitch+dp));LOOKV.y=LOOKV.y*.5+.5*dyaw/dt*1000;LOOKV.p=LOOKV.p*.5+.5*dp/dt*1000;drag={x:e.clientX,y:e.clientY,id:e.pointerId,t:now}}});
 const tUp=e=>{if(!TP.delete(e.pointerId))return;
- if(TP.size<2&&tPrev){tPrev=null;PAN.held=false;if(performance.now()-(PAN.t||0)>80)PAN.vf=PAN.vs=0}
+ if(TP.size<2&&tPrev){tPrev=null;PAN.held=false}   /* lifting glides out from whatever speed you had (cruise included) */
  if(TP.size===1){const r=[...TP.entries()][0];drag={x:r[1].x,y:r[1].y,id:r[0],t:performance.now()};LOOKV.y=LOOKV.p=0}else if(!TP.size){if(drag&&performance.now()-drag.t>80){LOOKV.y=LOOKV.p=0}drag=null}};
 addEventListener('pointerup',tUp);addEventListener('pointercancel',tUp);
 cv.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!drag||document.pointerLockElement===cv)return;me.yaw-=(e.clientX-drag.x)*.004;me.pitch=Math.max(-1.3,Math.min(1.2,me.pitch-(e.clientY-drag.y)*.004));drag={x:e.clientX,y:e.clientY}});
-addEventListener('wheel',e=>{e.preventDefault();if(!started||e.ctrlKey)return;   /* trackpad: the ground moves with your fingers, 1:1, faster the faster you swipe */
- const u=e.deltaMode===1?33:e.deltaMode===2?innerHeight:1,dy=e.deltaY*u,dx=e.deltaX*u;
- if(e.deltaMode!==0||(dx===0&&Math.abs(dy)>=100&&Math.abs(dy)%100===0)){PAN.f-=Math.sign(dy)*2;return}   /* a mouse wheel notch: a 2 m step */
- const m=Math.hypot(dx,dy),k=.012*(1+(m/20)**2);PAN.f-=dy*k;PAN.s+=dx*k},{passive:false});
+addEventListener('wheel',e=>{e.preventDefault();if(!started||e.ctrlKey)return;   /* trackpad: the ground moves with your fingers, 1:1, faster the faster you swipe; hold Shift for 8x the distance */
+ const u=e.deltaMode===1?33:e.deltaMode===2?innerHeight:1;let dy=e.deltaY*u,dx=e.deltaX*u;
+ if(e.shiftKey&&dy===0&&dx!==0){dy=dx;dx=0}   /* Windows turns Shift+scroll sideways: read it back as forward */
+ const big=e.shiftKey?8:1;
+ if(e.deltaMode!==0||(dx===0&&Math.abs(dy)>=100&&Math.abs(dy)%100===0)){PAN.f-=Math.sign(dy)*2*big;return}   /* a mouse wheel notch: a 2 m step */
+ const m=Math.hypot(dx,dy),k=.012*(1+(m/20)**2)*big;PAN.f-=dy*k;PAN.s+=dx*k},{passive:false});
 addEventListener('pointerup',e=>{if(e.pointerType!=='touch')drag=null});
 document.getElementById('go').onclick=e=>{e.stopPropagation();begin(true)};
 document.getElementById('veil').onclick=()=>begin(true);
@@ -2193,7 +2195,8 @@ await new Promise(r=>setTimeout(r,120));   /* give the background compiles a mom
     {const k=keys.KeyG?40:1,dx=(-Math.sin(me.yaw)*f+Math.cos(me.yaw)*s)*sp*k,dz=(-Math.cos(me.yaw)*f-Math.sin(me.yaw)*s)*sp*k;
      const ok=(x,z)=>(hgt(x,z)>-.4||keys.KeyG)&&!HOUSE_COLL.blocked(x,z,me.y);
      if(ok(me.x+dx,me.z+dz)){me.x+=dx;me.z+=dz}else if(ok(me.x+dx,me.z)){me.x+=dx}else if(ok(me.x,me.z+dz)){me.z+=dz}}
-    {if(!PAN.held){const k=Math.exp(-dt*3.5);PAN.f+=PAN.vf*dt;PAN.s+=PAN.vs*dt;PAN.vf*=k;PAN.vs*=k;if(Math.hypot(PAN.vf,PAN.vs)<.05)PAN.vf=PAN.vs=0}
+    {if(!PAN.held){const k=Math.exp(-dt*2.2);PAN.f+=PAN.vf*dt;PAN.s+=PAN.vs*dt;PAN.vf*=k;PAN.vs*=k;if(Math.hypot(PAN.vf,PAN.vs)<.05)PAN.vf=PAN.vs=0}
+     else if(performance.now()-(PAN.t||0)>70){PAN.f+=PAN.vf*dt;PAN.s+=PAN.vs*dt}   /* two fingers resting after a swipe: keep cruising at that speed */
      PAN.mv=!!(PAN.f||PAN.s);if(PAN.f||PAN.s){const L=Math.hypot(PAN.f,PAN.s),n=Math.max(1,Math.ceil(L/1.5)),df=PAN.f/n,ds=PAN.s/n;PAN.f=PAN.s=0;
       for(let i=0;i<n;i++){const dx=-Math.sin(me.yaw)*df+Math.cos(me.yaw)*ds,dz=-Math.cos(me.yaw)*df-Math.sin(me.yaw)*ds;
        if(hgt(me.x+dx,me.z+dz)>-.4&&!HOUSE_COLL.blocked(me.x+dx,me.z+dz,me.y)){me.x+=dx;me.z+=dz;me.y=Math.max(me.y,hgt(me.x,me.z))}else{PAN.vf=PAN.vs=0;break}}}

@@ -57,3 +57,9 @@ Her local folder (Downloads\Manca) was not written to. A `git pull` there brings
 | Beatrice's words | What was done |
 |---|---|
 | "The scroll to move on PC is much better, though it's not fast enough / Should feel like super responsive to what the fingers are doing" | Trackpad scroll now moves the player directly, like the two-finger touch: each scroll event moves you `delta · k` metres, with `k = 0.012·(1+(|delta|/20)²)`. Slow scrolling is about walking pace, and fast swipes cover tens of metres per event. There's no speed cap and no smoothing lag. The OS's own scroll momentum gives the glide. Up = forward, sideways = step aside. A mouse-wheel notch (deltaMode ≠ 0, or exact multiples of 100) is a 2 m step. It's applied through the same `PAN` path as touch: 1.5 m sub-steps, sea/house checks, camcorder walking shake. The old `WH` smoothing is no longer fed (left in place, always 0). |
+
+## Holding movement and fast travel
+
+| Beatrice's words | What was done |
+|---|---|
+| "But we do need to figure out how we can hold the movement instead of having to zoom in over and over / Or to make traveling large areas with a toggle easier like holding shift makes the scale larger" | **Touch:** two fingers resting on the screen after a swipe (no move for 70 ms) keep you cruising at the swipe's speed. Lifting glides out from that speed (decay `exp(-2.2·dt)`, was 3.5). Putting two fingers down still stops you first, Maps-style. **Trackpad:** holding Shift multiplies scroll distance by 8. Windows turns Shift+scroll into sideways scroll, so with Shift held a purely sideways event is read back as forward. Sideways stepping doesn't work while Shift is held. |
