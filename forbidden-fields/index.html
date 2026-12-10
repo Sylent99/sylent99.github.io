@@ -458,8 +458,30 @@ function skyApply(){const st=SKYST,A=skyTex(st.a),B=skyTex(st.b),offA=skyOff(st.
  if(A.ready){U.panoT.value=A.t;U.panoOff.value=offA}
  if(B.ready){U.panoT2.value=B.t;U.panoOff2.value=offB;U.panoMix.value=A.ready?st.m:1}else{U.panoT2.value=U.panoT.value;U.panoOff2.value=U.panoOff.value;U.panoMix.value=0}}
 const _pano=new THREE.Texture();
-const U={pano:{value:1},panoT:{value:_pano},panoOff:{value:0},panoT2:{value:_pano},panoOff2:{value:0},panoMix:{value:0},cloudCov:{value:.5},cloudScale:{value:.0015},cloudDens:{value:4.5},cloudTop:{value:.82},cloudBright:{value:2.0},cloudBase:{value:.82},cloudVol:{value:_cv},cloudDet:{value:_cd},cloudWx:{value:_cw},heroVol:{value:_hvT},heroA:{value:_heroA},heroB:{value:_heroB},lodR:{value:new THREE.Vector4(60,76,60,76)},surfOn:{value:1},flash:{value:new THREE.Vector4()},flashDir:{value:new THREE.Vector3(0,0,-1)},night:{value:0},gain:{value:1},hxfA:{value:[0,1,2,3,4,5,6,7].map(k=>{const h=HOUSES[k];return h?new THREE.Vector4(h.x,h.z,Math.cos(h.rot),Math.sin(h.rot)):new THREE.Vector4(1e6,1e6,1,0)})},hboxA:{value:[0,1,2,3,4,5,6,7].map(k=>{const h=HOUSES[k];return h?new THREE.Vector4(h.lo[0]-.4,h.hi[0]+.4,h.lo[1]-.4,h.hi[1]+.4):new THREE.Vector4(1,0,1,0)})},hmap:{value:hmapT},hzT:{value:HZ_RT.texture},hzG:{value:new THREE.Vector4(AX,BZ,1/MS,0)},hzN:{value:new THREE.Vector2(MC,MR)},hzSun:{value:SUN},cmap:{value:colT},hgrid:{value:new THREE.Vector4(AX,BZ,1/MS,0)},msize:{value:new THREE.Vector2(MC,MR)},gorigin:{value:new THREE.Vector2()},roughT:{value:roughT},litN:{value:litN},dirtT:{value:dirtT},dirtN:{value:dirtN},litT:{value:litT},leafyT:{value:leafyT},leafyN:{value:leafyN},barkT:{value:barkT},barkH:{value:barkH},pathT:{value:pathT},treesU:{value:[]},shadowMapA:{value:null},shadowMapB:{value:null},shadowFA:{value:null},shadowFB:{value:null},sunMatFA:{value:new THREE.Matrix4()},sunMatFB:{value:new THREE.Matrix4()},shadowMix:{value:0},sunMatA:{value:new THREE.Matrix4()},sunMatB:{value:new THREE.Matrix4()},gTex:{value:gTex},gTex2:{value:gTex2},t:{value:0},gust:{value:.6},wind:{value:WIND_DIR},sun:{value:SUN},fog:{value:FOG},cam:{value:new THREE.Vector3()},hStiff:{value:.53},hLen:{value:1.5},hSway:{value:.24},hDrag:{value:1.0},hBrown:{value:.04},hAmount:{value:1.6},hClump:{value:0},hShape:{value:.5},gustL:{value:.6}};
+const U={pano:{value:1},panoT:{value:_pano},panoOff:{value:0},panoT2:{value:_pano},panoOff2:{value:0},panoMix:{value:0},cloudCov:{value:.5},cloudScale:{value:.0015},cloudDens:{value:4.5},cloudTop:{value:.82},cloudBright:{value:2.0},cloudBase:{value:.82},cloudVol:{value:_cv},cloudDet:{value:_cd},cloudWx:{value:_cw},heroVol:{value:_hvT},heroA:{value:_heroA},heroB:{value:_heroB},lodR:{value:new THREE.Vector4(60,76,60,76)},surfOn:{value:1},flash:{value:new THREE.Vector4()},flashDir:{value:new THREE.Vector3(0,0,-1)},night:{value:0},gain:{value:1},hxfA:{value:[0,1,2,3,4,5,6,7].map(k=>{const h=HOUSES[k];return h?new THREE.Vector4(h.x,h.z,Math.cos(h.rot),Math.sin(h.rot)):new THREE.Vector4(1e6,1e6,1,0)})},hboxA:{value:[0,1,2,3,4,5,6,7].map(k=>{const h=HOUSES[k];return h?new THREE.Vector4(h.lo[0]-.4,h.hi[0]+.4,h.lo[1]-.4,h.hi[1]+.4):new THREE.Vector4(1,0,1,0)})},hmap:{value:hmapT},hzT:{value:HZ_RT.texture},hzG:{value:new THREE.Vector4(AX,BZ,1/MS,0)},hzN:{value:new THREE.Vector2(MC,MR)},hzSun:{value:SUN},ambT:{value:new THREE.Vector3(.74,.86,1.08)},sunT:{value:new THREE.Vector3(1.05,1.,.92)},cmap:{value:colT},hgrid:{value:new THREE.Vector4(AX,BZ,1/MS,0)},msize:{value:new THREE.Vector2(MC,MR)},gorigin:{value:new THREE.Vector2()},roughT:{value:roughT},litN:{value:litN},dirtT:{value:dirtT},dirtN:{value:dirtN},litT:{value:litT},leafyT:{value:leafyT},leafyN:{value:leafyN},barkT:{value:barkT},barkH:{value:barkH},pathT:{value:pathT},treesU:{value:[]},shadowMapA:{value:null},shadowMapB:{value:null},shadowFA:{value:null},shadowFB:{value:null},sunMatFA:{value:new THREE.Matrix4()},sunMatFB:{value:new THREE.Matrix4()},shadowMix:{value:0},sunMatA:{value:new THREE.Matrix4()},sunMatB:{value:new THREE.Matrix4()},gTex:{value:gTex},gTex2:{value:gTex2},t:{value:0},gust:{value:.6},wind:{value:WIND_DIR},sun:{value:SUN},fog:{value:FOG},cam:{value:new THREE.Vector3()},hStiff:{value:.53},hLen:{value:1.5},hSway:{value:.24},hDrag:{value:1.0},hBrown:{value:.04},hAmount:{value:1.6},hClump:{value:0},hShape:{value:.5},gustL:{value:.6}};
 setHour(HOUR);   /* put the sun where the sky photo has it from the first frame */
+/* ---------- SKY-COLOURED LIGHT: shade takes the colour of the sky overhead, sunlight the colour of the sky around the sun ----------
+   Read from the current sky photo(s) (shrunk to 64x32 once each) twice a second, so a golden evening warms the land and a
+   grey day cools and softens it. Everything (ground, grass, trees, houses, far hills) is lit by the same two colours. */
+const _skyPx=new WeakMap();
+function skyPixels(tex){const im=tex&&tex.image;if(!im||!im.width)return null;let p=_skyPx.get(im);if(p)return p;
+ const cv=document.createElement('canvas');cv.width=64;cv.height=32;const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,64,32);p=g.getImageData(0,0,64,32).data;_skyPx.set(im,p);return p}
+function skyRead(tex,off){const p=skyPixels(tex);if(!p)return null;const a=[0,0,0],sc=[0,0,0];let wa=0,ws=0;
+ for(let j=0;j<32;j++){const v=1-(j+.5)/32,dy=Math.cos(Math.PI*(1-v)),cl=Math.sqrt(Math.max(0,1-dy*dy));
+  for(let i=0;i<64;i++){const k=(j*64+i)*4,r=p[k]/255,gg=p[k+1]/255,b=p[k+2]/255;
+   if(dy>0){const w=dy*cl;a[0]+=r*w;a[1]+=gg*w;a[2]+=b*w;wa+=w}
+   const az=((i+.5)/64-.5)*6.2831853-off,dx=cl*Math.cos(az),dz=cl*Math.sin(az),cs=dx*SUN.x+dy*SUN.y+dz*SUN.z;
+   if(cs>.95){const w=(cs-.95)*cl;sc[0]+=r*w;sc[1]+=gg*w;sc[2]+=b*w;ws+=w}}}
+ return {amb:a.map(x=>x/Math.max(wa,1e-6)),sun:ws>0?sc.map(x=>x/ws):null}}
+const _AMB0=[.74,.86,1.08],_SUN0=[1.05,1.,.92];
+function skyLight(){const A=skyRead(U.panoT.value,U.panoOff.value);if(!A)return;const m=U.panoMix.value;
+ const B=m>.002&&U.panoT2.value!==U.panoT.value?skyRead(U.panoT2.value,U.panoOff2.value):null;
+ const mixv=(x,y)=>y?x.map((v,i)=>v+(y[i]-v)*m):x;const amb=mixv(A.amb,B&&B.amb),sun=A.sun?mixv(A.sun,B&&B.sun):_SUN0;
+ const hue=(c,l0,lo,hi)=>{const L=c[0]*.3+c[1]*.59+c[2]*.11||1;return c.map(x=>Math.min(hi,Math.max(lo,x/L*l0)))};
+ const k=.75*(1-U.night.value);   /* at night keep the old moonlit blue */
+ const ah=hue(amb,.89,.55,1.3),sh=hue(sun,1.,.6,1.3);
+ U.ambT.value.set(..._AMB0.map((v,i)=>v+(ah[i]-v)*k));U.sunT.value.set(..._SUN0.map((v,i)=>v+(sh[i]-v)*k))}
+setInterval(skyLight,500);
 
 /* what water mirrors: the sky photo by day (the old blue at dusk and night) */
 /* the sky photo(s) in a direction: the current one, cross-faded into the next near its hour */
@@ -478,6 +500,7 @@ float sunLitF1(vec3 wp,mat4 sunMat,sampler2D shadowMap){vec4 sc=sunMat*vec4(wp,1
  float l=0.;vec2 tx=vec2(1./2048.);for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){l+=smoothstep(p.z-.00045,p.z+.00012,texture2D(shadowMap,p.xy+vec2(float(i),float(j))*tx).r);}return l/9.;}
 /* baked terrain light (see HZ_RT): hill shadows for any sun, and how much sky a spot sees */
 uniform sampler2D hzT;uniform vec4 hzG;uniform vec2 hzN;uniform vec3 hzSun;
+uniform vec3 ambT,sunT;   /* shade and sunlight colours, read from the sky photo (see skyLight) */
 vec2 hzUV(vec3 wp){return clamp((vec2((wp.x+hzG.x)*hzG.z,-(wp.z+hzG.y)*hzG.z)+.5)/hzN,vec2(.0005),vec2(.9995));}
 float hzOne(vec2 uv,float i){float tl=floor(i/4.),ch=i-tl*4.;vec4 v=texture2D(hzT,(uv+vec2(mod(tl,2.),floor(tl/2.)))*.5);return ch<.5?v.r:ch<1.5?v.g:ch<2.5?v.b:v.a;}
 float terrainSun(vec3 wp){if(hzSun.y<-.01)return 1.;vec2 uv=hzUV(wp);float fi=fract(atan(-hzSun.z,hzSun.x)/6.2831853)*16.,i0=floor(fi);
@@ -553,10 +576,10 @@ const groundMat=new THREE.ShaderMaterial({uniforms:U,
   float lam=max(dot(N,sun),0.);float cav=smoothstep(.55,1.,N.y);
   float sl=sunLit(w);float vCl=0.;   /* no cloud shadows here: they cost 4 textures, and phones and Windows Chrome allow only 16 per shader; over that the ground isn't drawn at all (the 'invisible terrain') */
   vec3 V=normalize(cam-w);vec3 Hh=normalize(sun+V);float spec=pow(max(dot(N,Hh),0.),mix(90.,6.,rough))*(1.-rough)*1.6;
-  near*=(.36+.95*lam*sl)*mix(.75,1.,cav)*mix(1.,.6,vCl);near*=mix(.62,1.,dirt*.7+lit*.3);  // grass shades the soil it grows from
+  near*=(.36*ambT/.89+.95*lam*sl*sunT)*mix(.75,1.,cav)*mix(1.,.6,vCl);near*=mix(.62,1.,dirt*.7+lit*.3);  // grass shades the soil it grows from
   near+=vec3(1.,.93,.8)*spec*sl*(1.-vCl*.6)*.45;
   near=mix(near,near*vec3(.78,.86,1.05),1.-sl);
-  far*=mix(1.,.55,vCl)*mix(.5,1.,sl)*(.5+.7*max(dot(normalize(vTN),sun),0.));float wave=smoothstep(.35,.8,fbm(w.xz*.045-wind*t*.55));far*=.94+.12*wave;
+  far*=mix(1.,.55,vCl)*mix(.5*ambT/.89,sunT,sl)*(.5+.7*max(dot(normalize(vTN),sun),0.));float wave=smoothstep(.35,.8,fbm(w.xz*.045-wind*t*.55));far*=.94+.12*wave;
   vec3 c=mix(near,far,smoothstep(5.,11.,d)*(1.-dirt*.6));
   {float gH=hgtF(w.x,w.z);float lt=(.45+.7*max(dot(normalize(vTN),sun),0.))*mix(.6,1.,sl);
    float shr=shoreF(w.xz,gH,(fbm(w.xz*.09)-.5)*1.8+(fbm(w.xz*.45)-.5)*.5);vec3 sandC=vec3(.62,.56,.42)*(.85+.3*fbm(w.xz*.9))*(1.-.4*smoothstep(.7,.05,gH));   /* dry sand, darker where it's wet */
@@ -574,7 +597,7 @@ const FAR_TERRAIN=(()=>{const g=new THREE.PlaneGeometry(128,128,128,128);g.rotat
     void main(){if(inner.z>0.&&abs(vW.x-inner.x)<inner.z&&abs(vW.z-inner.y)<inner.z)discard;
      vec3 c=texture2D(cmap,(vec2((vW.x+hgrid.x)*hgrid.z,-(vW.z+hgrid.y)*hgrid.z)+.5)/msize).rgb*vec3(.74,1.,1.45);c.b=min(c.b,c.g*.5);
      float gH=vW.y+.3;c=mix(c,vec3(.6,.55,.42),shoreF(vW.xz,gH,0.));c=mix(c,seabedC(gH),waterAt(vW.xz));
-     c*=.45*mix(.55,1.,skyVis(vW))+.75*max(dot(normalize(vN),sun),0.)*terrainSun(vW);gl_FragColor=vec4(c,1.);}`});   /* hills shade valleys all the way to the horizon */
+     c*=.45*mix(.55,1.,skyVis(vW))*ambT/.89+.75*max(dot(normalize(vN),sun),0.)*terrainSun(vW)*sunT;gl_FragColor=vec4(c,1.);}`});   /* hills shade valleys all the way to the horizon */
   const me=new THREE.Mesh(g,m);me.frustumCulled=false;grp.add(me);lv.push(me)}
  scene.add(grp);
  return {grp,update(cx,cz){let prev={x:Math.round(cx/4)*4,z:Math.round(cz/4)*4,half:600};for(const me of lv){const u=me.material.uniforms,s=u.lvl.value.x,sn=s*2;
@@ -659,7 +682,7 @@ const furGround=(()=>{const pg=new THREE.PlaneGeometry(72,72,96,96);pg.rotateX(-
    vec3 deep=vec3(.04,.09,.04),mid=vec3(.17,.32,.14),fresh=vec3(.22,.4,.16),gold=vec3(.45,.46,.2),soil=vec3(.32,.25,.14),dry=vec3(.5,.5,.24);   /* same greens as the ground's far grass (they were ~3x darker, so the grass went dark as you walked up to it) */
    vec3 tip=mix(mix(mid,fresh,smoothstep(.3,.7,vN)),gold,smoothstep(.62,.9,vN)*.7);tip=mix(tip,dry,step(.93,sh)*.8);tip=mix(tip,soil*1.35,vDirt);tip=mix(tip,gold,smoothstep(12.,70.,vF)*.25);
    vec3 c=mix(mix(deep,soil*.6,vDirt),tip,pow(vS,.8));c*=.93+.14*h(best+5.);
-   float lit=sunLit(vW);c*=mix(vec3(.74,.86,1.08),vec3(1.05,1.,.92),lit);float cl=cshade(vW,t,sun);
+   float lit=sunLit(vW);c*=mix(ambT,sunT,lit);float cl=cshade(vW,t,sun);
    float ao=mix(.38,1.,pow(vS,1.1))*mix(1.,.85,smoothstep(.25,.7,lockD)*(1.-vS));float edgeF=smoothstep(9.,22.,vF);ao=mix(ao,1.,edgeF*.8);
    c*=ao*(.55+.6*lit)*mix(1.,.6,cl);   // dark valleys between locks
    vec3 mcol=texture2D(cmap,(vec2((vW.x+hgrid.x)*hgrid.z,-(vW.z+hgrid.y)*hgrid.z)+.5)/msize).rgb*vec3(.74,1.,1.45)*(.86+.28*fbm(vW.xz*.0045+3.));mcol.b=min(mcol.b,mcol.g*.5);
@@ -710,7 +733,7 @@ const nearFur=(()=>{const S=16,SEG=6,LOCKS=3800,PER=30;const strand=[];for(let i
    vec3 deep=vec3(.04,.09,.04),mid=vec3(.17,.32,.14),fresh=vec3(.22,.4,.16),gold=vec3(.45,.46,.2),soil=vec3(.32,.25,.14),dry=vec3(.5,.5,.24);   /* same greens as the ground's far grass (they were ~3x darker, so the grass went dark as you walked up to it) */
    vec3 tip=mix(mix(mid,fresh,smoothstep(.3,.7,vN)),gold,smoothstep(.62,.9,vN)*.7);tip=mix(tip,dry,step(.93,vR)*.8);tip=mix(tip,soil*1.35,vDirt);tip=mix(tip,gold,smoothstep(12.,70.,vF)*.25);
    vec3 c=mix(mix(deep,soil*.6,vDirt),tip,pow(vS,.8));c*=.8+.4*fract(vR*7.31);c*=mix(vec3(1.04,.98,.9),vec3(.9,1.03,1.1),fract(vR*3.17));
-   float lit=sunLit(vW);c*=mix(vec3(.74,.86,1.08),vec3(1.05,1.,.92),lit);float cl=cshade(vW,t,sun);
+   float lit=sunLit(vW);c*=mix(ambT,sunT,lit);float cl=cshade(vW,t,sun);
    c*=mix(.12,1.,pow(vT,1.1))*(.9+.2*vLk)*(.5+.65*lit)*mix(1.,.6,cl);   /* black crevices at the roots, each lock its own shade */
    vec3 Vv=normalize(cam-vW);c+=vec3(.55,.92,.8)*kk(vTg,sun,Vv,70.)*.5*vT*vT*lit+vec3(.7,.75,.3)*kk(vTg,sun,Vv,12.)*.08*vS*lit;
    c+=vec3(1.,.9,.6)*pow(max(-dot(-Vv,sun),0.),3.)*vS*.25*lit;
@@ -764,7 +787,7 @@ function bladeField(count,radius,opts){
     float veins=.9+.1*sin(vA*12.57+vD*40.);float streak=.88+.24*n2(vec2(vA*3.+vD*97.,vY*38.));
     float edge=smoothstep(.6,1.,abs(vA));pal*=veins*streak;pal=mix(pal,pal*1.25+vec3(.03,.04,.0),edge*.6*(1.-tint));
     vec3 c=mix(pal,vC*mix(.45,1.15,vY),tint);
-    float lit=sunLit(vW);float sh=mix(1.,.55,vCl)*mix(.48,1.,lit);c*=sh;          // cloud shadows + real sun shadows
+    float lit=sunLit(vW);c*=mix(1.,.55,vCl)*mix(ambT*.54,sunT,lit);          // cloud shadows + real sun shadows
     c+=vec3(.8,.9,.3)*vBk*pow(vY,1.5)*.85*sh;                              // light through the strands, like the fur
     c+=vec3(.85,.85,.75)*vSh*vY*.08*sh;                                    // grazing sheen
     c*=.94+.16*vS*vY;c+=vec3(1.,.88,.55)*vS*vY*vY*.12*sh;
@@ -903,7 +926,7 @@ const barkM=new THREE.ShaderMaterial({uniforms:U,defines:{LODK:'0.'},vertexShade
   c=mix(c,vec3(.05,.09,.03)*(.6+bk.g),smoothstep(.35,.9,N.y)*.6*smoothstep(.35,.6,H)+smoothstep(.8,0.,vH)*.35*fbm(vW.xz*3.));
   c*=mix(.12,1.08,smoothstep(.12,.62,H));                       // furrows are deep and dark
   c*=mix(.45,1.,smoothstep(-.2,.9,vH));
-  float l=max(dot(Nb,sun),0.)*sunLit(vW)*shd;c*=.32+.85*l;c=mix(c,c*vec3(.72,.84,1.12),1.-l);
+  float l=max(dot(Nb,sun),0.)*sunLit(vW)*shd;c*=.32*ambT/.89+.85*l*sunT;c=mix(c,c*vec3(.72,.84,1.12),1.-l);
   c*=1.+flashL(vW);c=mix(c,vec3(.11,.14,.19),1.-exp(-vF*.002));gl_FragColor=vec4(c,1.);}`});
 const barkPM=barkM.clone();barkPM.uniforms=U;barkPM.defines={LODK:'1.'};
 const crownM=new THREE.ShaderMaterial({uniforms:{...U,leaf:{value:leafTex}},side:THREE.DoubleSide,
@@ -927,7 +950,7 @@ const crownM=new THREE.ShaderMaterial({uniforms:{...U,leaf:{value:leafTex}},side
   if(hs(gl_FragCoord.xy)>smoothstep(.08,.3,vEdge))discard;                          // fade cards seen edge-on
   float lam=max(dot(vN,sun),0.);float lit=sunLit(vW+vN*.25);
   vec3 c=mix(vec3(.2,.3,.09),vec3(.42,.52,.16),.35+.65*vR)*(tx.rgb/vec3(.47,.59,.27));c*=mix(.55,1.1,vIn);                                                // darker deep inside each clump
-  float l=lam*lit;c*=.42+.85*l;c=mix(c*vec3(.72,.82,1.08),c,l);                     // bluish shade
+  float l=lam*lit;c*=.42*ambT/.89+.85*l*sunT;c=mix(c*ambT*.93,c,l);                     // bluish shade
   vec3 vd=normalize(vW-cam);c+=vec3(.55,.62,.15)*pow(max(dot(vd,sun),0.),4.)*.35*vIn*lit; // light through the leaves
   c*=1.+flashL(vW);gl_FragColor=vec4(c,1.);}`});
 await _yield();
@@ -959,7 +982,7 @@ const furTreeM=new THREE.ShaderMaterial({uniforms:U,
     if(!hit)discard;}
   vec3 c=mix(vec3(.002,.022,.01),mix(vec3(.02,.15,.05),vec3(.045,.21,.07),s),pow(vS,.75));
   float lam=max(dot(vNr,sun),0.)*.8+.2;float lit=sunLit(vW+vNr*.3);float l=lam*lit;
-  c*=mix(.5,1.,vS)*(.42+.8*l);c=mix(c*vec3(.72,.84,1.1),c,l);
+  c*=mix(.5,1.,vS)*(.42*ambT/.89+.8*l*sunT);c=mix(c*vec3(.72,.84,1.1),c,l);
   vec3 V=normalize(vW-cam);c+=vec3(.6,.75,.2)*pow(max(dot(V,sun),0.),4.)*vS*.45*lit;
   c+=(vec3(1.,.96,.78)*kk(vDir,sun,-V,60.)*.3+vec3(.6,.75,.3)*kk(vDir,sun,-V,10.)*.08)*vS*lit;     // sheen along the hair
   c*=1.+flashL(vW);gl_FragColor=vec4(c,1.);}`});
@@ -986,7 +1009,7 @@ const hairM=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,alphaToCo
  void main(){vec3 a=vec3(.002,.022,.01),b=mix(vec3(.02,.15,.05),vec3(.045,.21,.07),fract(vSeed*13.));
   vec3 c=mix(a,b,smoothstep(0.,.75,vT));c*=mix(.25,1.,vT)*(.75+.5*fract(vSeed*5.3));c=mix(c,c*vec3(1.15,1.05,.7),smoothstep(.7,1.,vT)*.5);
   float lam=max(dot(vNr,sun),0.)*.8+.2;float lit=sunLit(vW+vNr*.2);float l=lam*lit;
-  c*=(.38+.85*l)*mix(.6,1.,vT);c=mix(c*vec3(.72,.85,1.1),c,l);
+  c*=(.38*ambT/.89+.85*l*sunT)*mix(.6,1.,vT);c=mix(c*vec3(.72,.85,1.1),c,l);
   vec3 V=normalize(vW-cam);c+=vec3(.1,.26,.06)*pow(max(dot(V,sun),0.),6.)*.35*lit*vT;          // sun through the hair
   vec3 Tg=normalize(vTg);c+=vec3(.5,.75,.6)*kk(Tg,sun,-V,70.)*.1*lit*vT+vec3(.2,.35,.15)*kk(Tg,sun,-V,10.)*.03*lit;   // sheen along strands
   c*=1.+flashL(vW);c=mix(c,vec3(.11,.14,.19),1.-exp(-vF*.002));gl_FragColor=vec4(c,1.);}`});
@@ -1018,7 +1041,7 @@ const leafM=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,
   vec3 N=normalize(mix(Nl,normalize(vN),.72));                                            /* clump-shaped shading reads soft from afar */
   float lit=sunLit(vW+normalize(vN)*.25);float dif=max(dot(N,sun),0.)*lit;
   float ao=mix(.35,1.,vIn);                                                               /* inner leaves sit in shade */
-  c*=.78+.44*vCl;vec3 col=c*(.2+1.05*dif)*ao;col=mix(col,col*vec3(.7,.82,1.15),1.-dif);col+=c*vec3(.35,.45,.62)*.45*max(N.y,0.)*ao;   /* each clump its own tone; sky light on top */
+  c*=.78+.44*vCl;vec3 col=c*(.2*ambT/.89+1.05*dif*sunT)*ao;col=mix(col,col*ambT*.93,1.-dif);col+=c*ambT*.48*.45*max(N.y,0.)*ao;   /* each clump its own tone; sky light on top */
   float back=pow(max(dot(-V,sun),0.),3.)*lit*max(dot(-Nl*sign(dot(Nl,V)),sun),0.);
   col+=c*vec3(1.6,1.9,.55)*back*1.3*(.5+.5*vIn);                                           /* sun glowing through the leaf */
   vec3 H=normalize(sun+V);col+=vec3(.95,.97,.9)*pow(max(dot(Nl,H),0.),80.)*.55*lit;       /* waxy shine */
@@ -1144,7 +1167,7 @@ const frondM=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,
   c=mix(c,vec3(.09,.07,.04),stem*.7);
   vec3 V=normalize(cam-vW);vec3 Nf=normalize(vNf);if(!gl_FrontFacing)Nf=-Nf;vec3 N=normalize(mix(Nf,vN,.8));
   float lit=sunLit(vW+vN*.2);float dif=max(dot(N,sun),0.)*lit;float ao=mix(.3,1.,vIn)*mix(.55,1.,y);
-  vec3 col=c*(.2+1.05*dif)*ao;col=mix(col,col*vec3(.7,.82,1.15),1.-dif);col+=c*vec3(.3,.4,.55)*.4*max(N.y,0.)*ao;
+  vec3 col=c*(.2*ambT/.89+1.05*dif*sunT)*ao;col=mix(col,col*ambT*.93,1.-dif);col+=c*ambT*.42*.4*max(N.y,0.)*ao;
   col+=vec3(.6,.7,.6)*pow(max(dot(Nf,normalize(sun+V)),0.),40.)*.12*lit;
   col*=1.+flashL(vW);col=mix(col,vec3(.11,.14,.19),1.-exp(-vF*.002));gl_FragColor=vec4(col,1.);}`});
 function pineFronds(branches,rnd){const q=new THREE.PlaneGeometry(1,1);q.translate(0,.5,0);
@@ -1213,7 +1236,7 @@ const houseM=(c,hbv,age=0)=>new THREE.ShaderMaterial({uniforms:{...U,col:{value:
   vec3 lp=vL;float inside=step(hb.x+.35,lp.x)*step(lp.x,hb.y-.35)*step(hb.z+.35,lp.z)*step(lp.z,hb.w-.35)*step(lp.y,9.2)*step(.05,lp.y);
   float lit=sunLit(vW+N*.06);float dif=max(dot(N,sun),0.)*lit;
   vec3 amb=vec3(.36,.42,.55)*(.35+.3*N.y);amb=mix(amb,amb*.42+vec3(.07,.055,.035),inside);  /* rooms are dimmer, warm */
-  vec3 o=c*(vec3(1.,.93,.82)*dif*1.05+amb);
+  vec3 o=c*(sunT*vec3(.95,.93,.89)*dif*1.05+amb);
   vec3 V=normalize(cam-vW);o+=vec3(1.,.95,.85)*pow(max(dot(N,normalize(sun+V)),0.),mix(80.,8.,rough))*(1.-rough)*.6*lit;
   o*=1.+flashL(vW);gl_FragColor=vec4(o,1.);}`});
 const glassM=new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,side:THREE.DoubleSide,
@@ -1275,7 +1298,7 @@ U.treesU.value=[0,1,2,3,4,5,6,7].map(()=>new THREE.Vector4(1e5,1e5,1,0));
   void main(){vec3 p=position*(1.+(h(position+aO.xyz)-.5)*.35)*aSq*aO.w;vec3 w=p+aO.xyz;vN=normalize(normal/aSq);vW=w;vF=length(w-cam);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
   fragmentShader:`uniform vec3 fog,sun;uniform sampler2D dirtT;varying vec3 vW,vN;varying float vF;${SHADOW}
   void main(){vec3 c=texture2D(dirtT,vW.xz*1.3+vW.y).rgb*vec3(.95,.95,1.)*1.25;c=mix(c,vec3(dot(c,vec3(.33))),.55);float l=max(dot(vN,sun),0.)*sunLit(vW+vN*.05);
-   c*=.38+.9*l;c=mix(c*vec3(.8,.88,1.05),c,l);c*=mix(.7,1.,smoothstep(-.4,.6,vN.y));gl_FragColor=vec4(c,1.);}`}));
+   c*=.38*ambT/.89+.9*l*sunT;c=mix(c*vec3(.8,.88,1.05),c,l);c*=mix(.7,1.,smoothstep(-.4,.6,vN.y));gl_FragColor=vec4(c,1.);}`}));
  m.frustumCulled=false;scene.add(m)}
 
 /* ---------- leaves torn off in the gusts ---------- */
@@ -1293,7 +1316,7 @@ const treeMat=new THREE.ShaderMaterial({uniforms:U,vertexShader:`uniform float t
  void main(){vec3 c;if(vY<6.){c=vec3(.12,.08,.05);}else{
    float az=atan(vN.x,vN.z);float st=fbm(vec2(az*9.,vP.y*.9))*.6+fbm(vec2(az*31.,vP.y*2.2))*.4;st=mix(st,.5,smoothstep(150.,1600.,vF)*.85);   /* hair falling down the dome; detail fades with distance */
    c=mix(vec3(.002,.022,.01),mix(vec3(.02,.16,.05),vec3(.045,.22,.07),st),smoothstep(.15,.85,st+vN.y*.25));
-   float l=max(dot(vN,sun),0.)*.85+.15;c*=.35+.9*l;c*=mix(.45,1.,smoothstep(-.6,.4,vN.y));}
+   float l=max(dot(vN,sun),0.)*.85+.15;c*=.35*ambT/.89+.9*l*sunT;c*=mix(.45,1.,smoothstep(-.6,.4,vN.y));}
   gl_FragColor=vec4(c,1.);}`});
 {const g=new THREE.InstancedBufferGeometry();const cone=new THREE.ConeGeometry(3.2,14,7,1);cone.translate(0,7,0);g.index=cone.index;g.attributes.position=cone.attributes.position;
  const n=0,a=new Float32Array(4);for(let i=0;i<n;i++){const ang=Math.random()*Math.PI*2,r=150+Math.random()*120,x=Math.cos(ang)*r,z=Math.sin(ang)*r;a.set([x,hgt(x,z)-1,z,.7+Math.random()*1.1],i*4)}
@@ -1325,10 +1348,10 @@ const farTreeM=(kind)=>new THREE.ShaderMaterial({uniforms:{...U,kind:{value:kind
   if(vPart<.5){c=vec3(.12,.08,.05)*(.5+.6*max(dot(N,sun),0.));}
   else if(kind<.5){float bl=fbm(vP.xz*1.6+vP.y*1.1+vR*9.)*.7+fbm(vP.xy*4.2+vR*3.)*.3;          /* blotchy leaf clumps */
    c=mix(vec3(.004,.03,.012),mix(vec3(.02,.15,.05),vec3(.05,.22,.07),fract(vR*7.)),smoothstep(.3,.75,bl));
-   float l=max(dot(N,sun),0.);c*=.25+1.05*l*(.55+.6*bl);c+=c*vec3(.35,.45,.62)*.5*max(N.y,0.);c*=mix(.5,1.,smoothstep(-.5,.4,N.y));}
+   float l=max(dot(N,sun),0.);c*=.25*ambT/.89+1.05*l*(.55+.6*bl)*sunT;c+=c*vec3(.35,.45,.62)*.5*max(N.y,0.);c*=mix(.5,1.,smoothstep(-.5,.4,N.y));}
   else{float az=atan(vP.x,vP.z);float nd=fbm(vec2(az*14.,vP.y*3.))*.6+fbm(vec2(az*40.,vP.y*9.))*.4;   /* needle sprays */
    c=mix(vec3(.008,.035,.016),mix(vec3(.025,.1,.04),vec3(.05,.14,.06),fract(vR*5.)),smoothstep(.25,.8,nd));
-   float l=max(dot(N,sun),0.);c*=.3+.95*l;c+=c*vec3(.3,.4,.55)*.4*max(N.y,0.);}
+   float l=max(dot(N,sun),0.);c*=.3*ambT/.89+.95*l*sunT;c+=c*vec3(.3,.4,.55)*.4*max(N.y,0.);}
   gl_FragColor=vec4(c,1.);}`});
 const FAR=(()=>{
  const merge=(parts)=>{let n=0;for(const [g] of parts)n+=g.attributes.position.count;const P=new Float32Array(n*3),N=new Float32Array(n*3),A=new Float32Array(n);let o=0;
