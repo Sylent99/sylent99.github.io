@@ -357,7 +357,7 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(22000,48,24),new THREE.ShaderM
    pc=mix(fog,pc,smoothstep(-.01,.05,dd.y));
    /* a real sun: a crisp disc and its glow at the game's sun, over the photo; it moves with the hours */
    float sd2=max(dot(dd,sun),0.);vec3 sc=mix(vec3(1.,.94,.84),vec3(1.,.64,.34),smoothstep(.35,.0,sun.y));
-   pc+=sc*(smoothstep(.99993,.99997,sd2)*2.5+pow(sd2,900.)*.7+pow(sd2,60.)*.12)*smoothstep(-.03,.02,sun.y)*smoothstep(-.01,.01,dd.y);
+   pc+=sc*(smoothstep(.99993,.99997,sd2)*.8+pow(sd2,900.)*.22+pow(sd2,60.)*.04)*smoothstep(-.03,.02,sun.y)*smoothstep(-.01,.01,dd.y);
    c=mix(c,pc,pano);cl=max(cl,pano);}
   c*=mix(1.,.42,night);vec2 sq=d.xz/(d.y+.05)*300.;c+=vec3(.85,.9,1.)*step(.9975,h(floor(sq)))*night*smoothstep(0.,.25,d.y)*(1.-cl)*.8;   /* stars */
   float md=dot(d,mn);c+=vec3(.92,.94,1.)*smoothstep(.99993,.99997,md)*night*1.5*(1.-cl)+vec3(.5,.58,.8)*smoothstep(.9985,.99993,md)*night*.25*(1.-cl);   /* the moon, opposite the sun: crisp disc + tight glow */
