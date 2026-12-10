@@ -1,0 +1,25 @@
+# Forbidden Fields: phone controls, trackpad walking, performance readout (2026-12-10, afternoon)
+
+**STATUS:** pushed (commit 076ae1b on `main`). Only `forbidden-fields/index.html` changed. Not seen running by Claude. She tests on the live site. The game runs on the home page (sylent99.github.io). Never point her to a separate game address.
+
+Her local folder (Downloads\Manca) was not written to. A `git pull` there brings this in.
+
+## Requests, word for word, and what was done
+
+| Beatrice's words | What was done |
+|---|---|
+| "How can I mirror that performance and quietness on my i7 8700 and RX580 8GB? / Especially if I never have to here my fans go above zero RPM again" and later "Go for it" (to "Should I start with the fps cap?") | Found the game **already has a 60 fps cap** (`FPS_CAP=60`, F cycles 60 / 30 / off), and the world already renders at most ~750 lines (`sizeRT`: `600/innerHeight` × `WORLD_SS` 1.25; post at 480 lines). So frame count and pixel count aren't the main reason the fans ramp. The likely cost is per-pixel shader work (fur, strands, POM siding, water). That's unmeasured. Added a **performance readout**: P on a keyboard, or a three-finger touch on a phone. It shows fps, the cap, CPU ms per frame (measured from the loop's start, after the cap check), world target size, screen buffer size, draw calls and triangles per frame (`R.info.autoReset=false`, reset in `perfTick`), and CPU cores. Updates every 0.5 s. Note: on a 144 Hz monitor the cap's skip rule (`now-last < 1000/60-1.5`) gives a steady ~48 fps. On 60/120 Hz it gives 60. |
+| "Also I'd like to work on mobile controls more" / "The movement on mobile wasn't working great" | Replaced the two-finger walk scheme. Now a touch that lands on the **left 42 % of the screen** becomes a floating stick. Its ring appears where the thumb lands (120 px ring, 46 px knob). Dragging walks in that direction, with an 8 px dead zone, proportional up to 60 px. Pushing past 1.35× the ring runs. Any touch on the rest of the screen **looks around** (0.005 rad per px). Stick and look work at the same time. The old mouse drag-look no longer reacts to touches. |
+| "I can actually work on it on PC because I have a track pad, so we can tie the movement to scrolling" | Added **wheel/trackpad walking**. Two-finger scroll up = forward, down = back, sideways = step aside (`WH.f -= deltaY/90`, `WH.s += deltaX/90`, clamped ±2.2). It eases out at `exp(-4·dt)` after you stop. Scrolling hard (`|WH|` > 1.25) runs. Pinch (ctrlKey wheel) is ignored. Page scroll is blocked (`passive:false`). Direction may be reversed on her trackpad. If so, flip the two signs in the `wheel` listener. A plain mouse wheel also walks in steps. |
+
+## Checks
+- `node --check` on every inline script: clean. No shaders were changed.
+- Not run in a browser here.
+
+## Still asked for today (not started)
+- "Better house model (we can work on it together in Architect)"
+- "Skateboarding ported"
+- "Driving is easy to port too but we need to discuss how we'd build a clean model"
+- "and better water"
+- Texture library plan (from earlier in this chat): `ambientcg.js` for palettes, a GitHub Action that fetches the textures a palette uses, a shared crate page in the site, and Poly Haven added to the catalog. Her words: "we'll make it like the game has the full library and API for AmbientCG and PolyHaven so that Claude can request anything, then I'd run a script to acquire the ones used in the palettes".
+- Helper cores: move foliage/chunk building into Web Workers ("That would be great, since obviously my game is good for single core stuff, but PCs benefit with multi core").
