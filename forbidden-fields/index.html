@@ -494,7 +494,7 @@ const groundMat=new THREE.ShaderMaterial({uniforms:U,
      so the far field still reads as grass instead of a flat smear */
   float patches=.86+.28*fbm(w.xz*.0045+3.)+.1*fbm(w.xz*.02);   /* big soft patches only: fine texture at a distance turns to noise */
   vec3 farMap=mcol*vec3(.74,1.,1.45)*patches;
-  far=mix(far,farMap,smoothstep(30.,260.,d)*.85);
+  far=mix(far,farMap,smoothstep(14.,70.,d)*.9);   /* the field's own colour from 14 m out, the same colour the far blades melt into, so they don't stand out as tufts */
   // --- close-up ground: thatch + soil, dirt, ruts, litter, with real relief and roughness
   vec2 puv=(w.xz+100.)/200.;vec2 pm=texture2D(pathT,puv).rg;
   float ee=.6/1024.;float hC=texture2D(pathT,puv).r,hX=texture2D(pathT,puv+vec2(ee,0.)).r,hZ=texture2D(pathT,puv+vec2(0.,ee)).r;
@@ -506,8 +506,8 @@ const groundMat=new THREE.ShaderMaterial({uniforms:U,
   vec3 nDr=texture2D(dirtN,w.xz/2.2).rgb*2.-1.,nDr2=texture2D(dirtN,w.xz/.55+.37).rgb*2.-1.;
   float patchM=smoothstep(.6,.76,fbm(w.xz*.11+3.))*.85;float dirt=clamp(max(patchM,pm.r*1.1)+pm.g*.25,0.,1.);
   vec2 rg=texture2D(roughT,w.xz/2.2).rg;float rough=mix(texture2D(roughT,w.xz/1.7).g,rg.r,dirt);
-  vec3 bare=bareAt(w.xz);float rockF=bare.x,sandF=bare.y,snowF=bare.z;
-  vec3 near=mix(th*vec3(.82,.92,.62),dr,dirt);vec3 rk=texture2D(roughT,w.xz/3.1).rgb*vec3(.55,.54,.52)+dr*.25;near=mix(near,rk,rockF);near=mix(near,vec3(.74,.66,.5)*(.85+.3*fbm(w.xz*.9)),sandF);near=mix(near,vec3(.9,.92,.95),snowF);dirt=max(dirt,max(rockF,sandF));vec3 tn=mix(vec3(nTh.xy+nTh2.xy*.6,nTh.z),vec3(nDr.xy+nDr2.xy*.7,nDr.z),dirt);
+  vec3 bare=bareAt(w.xz);float rockF=bare.x,sandF=bare.y,snowF=bare.z;sandF=smoothstep(.3,.7,sandF+(fbm(w.xz*.07)-.5)*.6);   /* wobble the beach's edge so the map's 9 m squares don't show */
+  vec3 near=mix(th*vec3(.82,.92,.62),dr,dirt);vec3 rk=texture2D(roughT,w.xz/3.1).rgb*vec3(.55,.54,.52)+dr*.25;near=mix(near,rk,rockF);near=mix(near,vec3(.74,.66,.5)*(.85+.3*fbm(w.xz*.9)),sandF);near=mix(near,vec3(.9,.92,.95),snowF);near*=1.-.45*sandF*smoothstep(.9,.05,hgtF(w.x,w.z));   /* dark wet sand along the water */dirt=max(dirt,max(rockF,sandF));vec3 tn=mix(vec3(nTh.xy+nTh2.xy*.6,nTh.z),vec3(nDr.xy+nDr2.xy*.7,nDr.z),dirt);
   float lit=0.;for(int i=0;i<8;i++){vec4 tr=treesU[i];float dd=length(w.xz-tr.xy);lit=max(lit,smoothstep(tr.z*1.3,tr.z*.35,dd));}
   vec3 lt=texture2D(litT,w.xz/1.5).rgb;vec3 nL=texture2D(litN,w.xz/1.5).rgb*2.-1.;near=mix(near,lt*vec3(.9,.85,.8),lit*.85);tn=mix(tn,nL,lit*.85);rough=mix(rough,.75,lit*.85);
   float wet=smoothstep(.55,.82,fbm(w.xz*.18+7.))*.55*dirt+pm.r*.35;                         // damp soil in hollows and rut bottoms
@@ -572,7 +572,7 @@ const WATERCOL=`vec3 waterBody(vec2 p,float dep,vec3 bed,float lit,float nt,floa
    c+=vec3(1.,.93,.82)*(pow(sp,260.)*1.6+pow(sp,40.)*.06)*(1.-.9*night)*step(0.,sun.y);   /* the sun's glitter path */
    /* a ring of white water where the sea meets rock and sand, seen from afar */
    float lace=smoothstep(.42,.72,fbm(p*.35+vec2(t*.12,-t*.08))+.3*fbm(p*1.3-t*.2));
-   float fo=smoothstep(.7,.1,dep)*(.15+.6*lace)*.6*(.6+.4*sin(t*.9+fbm(p*.02)*9.));
+   float fo=smoothstep(2.6,.2,dep)*(.2+.8*lace)*.7*smoothstep(.2,.9,.5+.5*sin(dep*2.4-t*.9))*(.6+.4*sin(t*.9+fbm(p*.02)*9.));
    c=mix(c,vec3(.92,.95,.96)*lit*mix(1.,.12,night),clamp(fo,0.,1.)*.6);
    gl_FragColor=vec4(c,1.);}`}));wm.frustumCulled=false;scene.add(wm);window.__sea=wm}
 
@@ -728,7 +728,7 @@ function bladeField(count,radius,opts){
     vec3 V=normalize(cam-vW);vec3 Tb=normalize(vec3(vNb.x*.6,1.,vNb.z*.6));
     c+=(vec3(1.,.96,.8)*kk(Tb,sun,V,60.)*.3+vec3(.7,.8,.3)*kk(Tb,sun,V,10.)*.07)*vY*lit*(1.-vCl*.6);   // sheen along the strands
     if(tint<.5){vec3 mcol=texture2D(cmap,(vec2((vW.x+hgrid.x)*hgrid.z,-(vW.z+hgrid.y)*hgrid.z)+.5)/msize).rgb*vec3(.74,1.,1.45)*(.86+.28*fbm(vW.xz*.0045+3.));
-     c=mix(c,mcol*mix(.5,1.,lit)*(.5+.7*max(sun.y,0.))*mix(.92,1.06,vY),smoothstep(22.,70.,vF)*.88);}   /* further out, blades take the ground's own colour, so they add texture to the field instead of speckle */
+     c=mix(c,mcol*mix(.5,1.,lit)*(.5+.7*max(sun.y,0.))*mix(.92,1.06,vY),smoothstep(14.,40.,vF));}   /* further out, blades take the ground's own colour, so they add texture to the field instead of speckle */
     gl_FragColor=vec4(c,1.);}`});
   const m=new THREE.Mesh(base,mat);m.frustumCulled=false;return m}
 await _yield();
@@ -737,7 +737,7 @@ const grassCol=(x,z)=>{const n=Math.sin(x*.05)*Math.cos(z*.04)*.5+.5,dry=Math.ra
 const N=Math.min(220000,Math.round(120000*Math.min(1.6,innerWidth*innerHeight/1.2e6)+60000));
                  // near: dense tufts
  // undergrowth: hides the soil
-scene.add(bladeField(Math.round(N*.5),200,{w:.2,h:[.4,.4],tuft:3,fadeIn:17,fadeOut:110,color:grassCol})); // far only: grows in from 17 m (under the fur's edge, so there's no bare band) and fades out by 150 m, where blades are only speckle
+scene.add(bladeField(Math.round(N*.5),200,{w:.2,h:[.4,.4],tuft:3,fadeIn:17,fadeOut:80,color:grassCol})); // far only: grows in from 17 m (under the fur's edge, so there's no bare band) and fades out by 150 m, where blades are only speckle
    // tall wispy seed grasses
 // wildflowers: short wide blades with bright tips
 const FLPAL=[[.9,.89,.84],[.92,.9,.86],[.95,.82,.35],[.88,.84,.55],[.62,.52,.78],[.72,.6,.8],[.78,.32,.3],[.86,.62,.66]];
@@ -1527,7 +1527,7 @@ const SURF=(()=>{const g=new THREE.PlaneGeometry(760,760,320,320);g.rotateX(-Mat
    float e=3.;vec2 gr=vec2(hgtF(q.x+e,q.y)-hgtF(q.x-e,q.y),hgtF(q.x,q.y+e)-hgtF(q.x,q.y-e))/(2.*e);float sl=max(length(gr),.012);
    float dist=clamp(depth/sl,-60.,500.)+fbm(q*.012)*14.;                       /* metres to the shore (negative: up the beach) */
    ph=dist*6.2832/16.+t*6.2832/${SURF_T.toFixed(1)};                           /* crests travel shoreward */
-   float shoal=smoothstep(9.,1.2,depth);brk=smoothstep(1.8,.3,depth);
+   float shoal=smoothstep(9.,1.2,depth);brk=smoothstep(3.2,.3,depth);
    wv=pow(.5+.5*sin(ph),2.6);float amp=(.14+.55*shoal)*(1.-.45*brk)*smoothstep(-6.,0.,dist);
    float swell=(sin(dot(q,vec2(.05,.03))+t*.7)*.12+sin(dot(q,vec2(-.02,.07))+t*.53)*.08)*(1.-shoal);
    return amp*wv+swell+.04*(fbm(q*.4+t*.3)-.5);}
@@ -1546,16 +1546,18 @@ const SURF=(()=>{const g=new THREE.PlaneGeometry(760,760,320,320);g.rotateX(-Mat
    vec3 bed=mix(texture2D(cmap,mapUv(p)).rgb,vec3(.66,.6,.46),.5)*(.55+.6*fbm(p*.045));
    vec3 body=waterBody(p,dep,bed,lit,night,abs(V.y),.25)*(.8+.35*max(dot(N,sun),0.))*(.75+.25*sunLit(vW));   /* see the sand through shallow water */
    body+=vec3(.03,.12,.1)*lit*(1.-night)*vCrest*smoothstep(8.,1.2,vDepth)*.5;   /* a rising wave glows turquoise as the sun shines through it */
+   body=mix(body,vec3(.07,.17,.13)*lit*mix(1.,.06,night),smoothstep(5.,1.,vDepth)*.6*film);   /* stirred-up sand turns the surf zone green */
    vec3 c=mix(body,skyRefl(reflect(-V,N)),fr);
    float sp=max(dot(N,normalize(sun+V)),0.);
    c+=vec3(1.,.93,.82)*(pow(sp,220.)*1.4+pow(sp,40.)*.05)*sunLit(vW)*(1.-.9*night);
    /* foam: the breaking crest, the whitewater it leaves behind, lace drifting in the surf zone, and the wash at the edge */
-   float crest=vBreak*smoothstep(.72,.97,vCrest);
+   float crest=vBreak*smoothstep(.62,.95,vCrest);
    float behind=vBreak*smoothstep(.0,.8,fract(vPh/6.2832+.25))*(1.-smoothstep(.8,1.,fract(vPh/6.2832+.25)));
    float lace=smoothstep(.5,.75,fbm(p*.9+vec2(t*.15,-t*.1))+fbm(p*3.1-t*.2)*.35);lace=mix(lace,.25,smoothstep(50.,180.,vF));
    float edge=smoothstep(.5,.12,dep)*(.6+.4*fbm(p*2.+t*.5));
    float swash=smoothstep(.9,.1,vDepth)*lace*vCrest*.6;   /* white water churning round rocks and along the edge */
-   float foam=clamp(crest*1.1+behind*lace*.5+edge*.7+swash*.6,0.,1.);   /* the photos show almost no foam: just the breaking line and a thin wash at the edge */
+   float stk=smoothstep(.38,.72,fbm(p*.22+vec2(vPh*.35,-vPh*.2))+.35*fbm(p*1.6+t*.12));   /* white water streaks trailing behind each breaker */
+   float foam=clamp(crest*1.3+behind*stk*.95+edge*.8+swash*.6,0.,1.);
    foam*=mix(.75+.35*fbm(p*6.+t*.4),.9,smoothstep(30.,120.,vF))*film;
    c=mix(c,(vec3(.93,.95,.95)*(.55+.55*max(dot(Ng,sun),0.)*sunLit(vW))+vec3(.06,.08,.1))*mix(1.,.12,night),foam);
    c*=1.+flashL(vW);
