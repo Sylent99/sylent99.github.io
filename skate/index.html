@@ -675,8 +675,13 @@ function fitToAir(){const tr=S.trick;if(!FEEL.fit||!S.air||!tr||tr.caught)return
  if(tr.flip&&now<tr.ft0+tr.fd&&tr.ft0+tr.fd>end){const k=clamp01((now-tr.ft0)/tr.fd);tr.fFrom=spinCurve(k,tr.fFrom||0);tr.ft0=now;tr.fd=Math.max(.06,end-now)}
  if(tr.spin&&now<tr.st0+tr.sd&&tr.st0+tr.sd>end){const k=clamp01((now-tr.st0)/tr.sd),f=tr.flip||tr.sFrom;tr.sFrom=f?spinCurve(k,tr.sFrom||0):ease(k);tr.st0=now;tr.sd=Math.max(.06,end-now)}
  if(tr.imp&&now<tr.imp.t0+tr.imp.d&&tr.imp.t0+tr.imp.d>end){tr.imp.d=Math.max(.06,end-tr.imp.t0)}}
+/* how many flips a trick can realistically take: plain kick / heelflips go to five, varials and inwards to three,
+   hardflips and the 360 family to two. Off a no-comply, fastplant, darkslide or primo, three at most. */
+const FLIP_CAP={'Kickflip':5,'Heelflip':5,'Big kickflip':3,'Big heelflip':3,'Varial kickflip':3,'Varial heelflip':3,'Inward heelflip':3,'Hardflip':2,'Tre flip':2,'360 inward heelflip':2,'Laser flip':2,'360 hardflip':2};
+function flipCap(tr){const b=(tr.base||tr.name).replace(/^((No-comply|Fastplant|Late|Darkslide|Primo) )?(Nollie )?/,''),cap=FLIP_CAP[b[0].toUpperCase()+b.slice(1)]||2;
+ return /^(No-comply|Fastplant|Darkslide|Primo)/.test(tr.base||tr.name)||tr.from?Math.min(cap,3):cap}
 function rollPress(lb){const tr=S.trick;if(!S.air||!tr||!tr.flip||!tr.rollNext||lb!==tr.rollNext)return false;
- const n=Math.round(Math.abs(tr.flip));if(n>=5)return false;
+ const n=Math.round(Math.abs(tr.flip));if(n>=flipCap(tr))return false;   // that's as many as this trick realistically takes
  const k=clamp01((S.tt-tr.ft0)/tr.fd);if(!(canFlick()||k<1))return false;
  const doneTurns=spinCurve(k,tr.fFrom||0)*n,nn=n+1;
  tr.flip=Math.sign(tr.flip)*nn;tr.fFrom=doneTurns/nn;tr.ft0=S.tt;tr.fd=Math.max(.24,(nn-doneTurns)*FEEL.flipT*.62);
@@ -688,7 +693,7 @@ const swapAY=k=>k.replace(/[AY]/g,c=>c==='A'?'Y':'A');
 function rollLabel(tr){const kk=tr.added?tr.key+'+'+tr.added:tr.key,nl=tr.nollie&&!tr.added;
  showTrick(tr.name,tr.added?keyLabel(tr.key)+'  +  '+keyLabel(tr.added):nl?'Y held, then '+keyLabel(swapAY(tr.key)):keyLabel(tr.key));
  const top=$('hist').firstChild;if(top)top.textContent=`${physKey(nl?'Y~'+swapAY(kk):kk).replace(/h/g,'*')}  ${tr.name}`}
-function doubleIt(){const tr=S.trick;if(!tr||!tr.flip||tr.doubled||Math.abs(tr.flip)>=2)return;
+function doubleIt(){const tr=S.trick;if(!tr||!tr.flip||tr.doubled||Math.abs(tr.flip)>=2||flipCap(tr)<2)return;
  const k=clamp01((S.tt-tr.ft0)/tr.fd),done=spinCurve(k,tr.fFrom||0);   // fraction of the single turn so far
  if(!(canFlick()||k<1))return;
  tr.doubled=true;tr.flip*=2;setTimeout(fromFix,0);tr.fFrom=done/2;tr.ft0=S.tt;tr.fd=Math.max(.26,(1-tr.fFrom)*FEEL.flipT*1.8);
