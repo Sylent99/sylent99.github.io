@@ -447,7 +447,7 @@ function addFlip(key,t){
  tr.added=key;tr.t0=S.tt;tr.ft0=S.tt;tr.st0=S.tt;tr.fd=tr.sd=Math.min(.5,paceDur(S.tt));tr.flip=(t.flip||0)*dirMul(key,'flip');tr.spin=(t.spin||0)*dirMul(key,'spin')*(tr.nollie?-1:1);
  const base=tr.nollie?'Nollie':(POP_NAME[tr.key]||'Late');let nm=t.name[0].toLowerCase()+t.name.slice(1);
  if(tr.style)nm=nm.replace(/pop shove-it/,'shove-it');   // no-comply / fastplant variations drop the "pop": No-comply shove-it, No-comply 360 shove-it
- tr.name=base+' '+nm;S.vy=Math.max(S.vy,FEEL.pop*(tr.style?.55:.35));   // a little lift so the flip has time
+ tr.name=base+' '+nm;tr.base=tr.name;S.vy=Math.max(S.vy,FEEL.pop*(tr.style?.55:.35));   // a little lift so the flip has time
  showTrick(tr.name,keyLabel(tr.key)+'  +  '+keyLabel(key));addHist(tr.name,tr.key+'+'+key)}
 
 function pop(key,t){
@@ -469,6 +469,7 @@ function addHist(name,key){const d=document.createElement('div');d.textContent=`
 
 function pressTok(b,inp,now,fromY){
  if(b==='A')S.aDownT=now;
+ if(S.air&&S.trick&&S.trick.rollNext&&rollPress(S.trick.nollie&&b==='A'?'Y':b))return;
  if(S.air&&S.trick&&S.trick.caught&&S.trick.land&&(b==='B'||b==='X')){flickOut(b);return}
  if(S.manual&&S.manual.type==='primo'&&b==='X'&&!S.manual.toe){   // primo: X X = toe spin (the back foot comes off, like a fastplant)
   if(now-(S.manual.lastX||-9)<.35){S.seq=[];S.firstTokT=null;startToeSpin(inp);return}S.manual.lastX=now}
@@ -548,7 +549,9 @@ const DOUBLE={'Kickflip':'Double kickflip','Heelflip':'Double heelflip','Varial 
  'Laser flip':'Laser double heelflip','360 hardflip':'360 hard double kickflip','Big kickflip':'Big double kickflip','Big heelflip':'Big double heelflip'};
 function flipName(tr,base){const n=Math.round(Math.abs(tr.flip));if(n<2)return base;
  const pm=base.match(/^((?:No-comply|Fastplant|Late|Big) )?(Nollie )?/),pre=(pm[1]||'')+(pm[2]||''),b=base.slice(pre.length),cap=b[0].toUpperCase()+b.slice(1);
- const d=DOUBLE[cap]||('Double '+b[0].toLowerCase()+b.slice(1));return pre?pre+d[0].toLowerCase()+d.slice(1):d}   // keeps a No-comply / Nollie in front: No-comply varial double kickflip
+ let d=DOUBLE[cap]||('Double '+b[0].toLowerCase()+b.slice(1));
+ if(n>2){const w=['','','double','triple','quadruple','quintuple'][Math.min(n,5)];d=d.replace(/double/,w).replace(/Double/,w[0].toUpperCase()+w.slice(1))}
+ return pre?pre+d[0].toLowerCase()+d.slice(1):d}   // keeps a No-comply / Nollie in front: No-comply varial double kickflip
 /* the flick / scoop window is the way up: from the pop until the board tops out (plus a small grace) */
 const canFlick=()=>S.air&&(S.vy>0||S.t-S.apexT<=FEEL.apexGrace);
 function tryUpgrade(b,inp,now){const tr=S.trick;if(!tr||tr.added||!canFlick())return false;
@@ -576,8 +579,8 @@ function buttons(inp,now){
  // Y: after a Y hold (the nollie set-up), Y does A's job for nollieWin; otherwise a quick tap is a Chinese nollie
  const win=!S.air&&(now<=S.nollieUntil||(S.seq.length>0&&S.chainInWin));
  if(manAY()&&inp.Y&&!prev.Y&&!S.air&&S.aHold&&S.aHold.src==='A'&&!S.manual){S.aHold=null;S.seq=[];startManual('manual')}   // A held, then Y: manual
- else if(inp.Y&&!prev.Y){if(S.air){if(S.seq.length&&S.trick&&S.trick.style&&!S.trick.added&&!S.aHold)resolveSeq();   // a no-comply add still waiting: take it now so Y can wrap it
-  if(!(S.trick&&S.trick.nollie)&&!impossible())doubleIt()}else if(win)pressTok('A',inp,now,true);else S.yDown=now}
+ else if(inp.Y&&!prev.Y){if(S.air){if(S.trick&&S.trick.rollNext&&rollPress(S.trick.nollie?'A':'Y')){}else{if(S.seq.length&&S.trick&&S.trick.style&&!S.trick.added&&!S.aHold)resolveSeq();   // a no-comply add still waiting: take it now so Y can wrap it
+  if(!(S.trick&&S.trick.nollie)&&!impossible())doubleIt()}}else if(win)pressTok('A',inp,now,true);else S.yDown=now}
  if(!inp.Y&&prev.Y&&S.yDown!==null){const held=now-S.yDown;S.yDown=null;
   if(held>=FEEL.hold){S.nollieUntil=now+FEEL.nollieWin}else{S.seq=['Y'];S.seqT=now;resolveSeq()}}
  for(const b of ['A','B','X'])if(inp[b]&&!prev[b])pressTok(b,inp,now,false);
@@ -625,13 +628,32 @@ const pre=tr.added?(POP_NAME[tr.key]||'Late')+' ':'';
  S.vy=Math.max(S.vy,FEEL.pop*.3);S.crouch=Math.max(S.crouch,.4);
  const keys=tr.nollie?base[0]+'YA':base+'Y';showTrick(tr.name,(tr.nollie?'Y held, then ':'')+keyLabel(keys));
  const top=$('hist').firstChild;if(top)top.textContent=`${physKey(keys)}  ${tr.name}`;return true}
+/* flip rolls (Beatrice's "kickflip rotations"): after a double, keep rolling your thumb around the face buttons and every
+   next button adds a flip. Kickflips roll B → Y → X → A → B (A B Y double, A B Y X triple, A B Y X A quad, A B Y X A B
+   quintuple); heelflips roll the other way X → Y → B → A → X. Nollies swap A and Y like always. Up to five. */
+const ROLL={B:['B','Y','X','A'],X:['X','Y','B','A']};
+function rollAfter(tr,b){const ks=(tr.added||tr.key).replace(/h/g,'');let fk=null;for(const c of ks)if(c==='B'||c==='X')fk=c;
+ const flick=tr.flipKey||fk||'B',cyc=ROLL[flick]||ROLL.B;return cyc[(cyc.indexOf(b)+1)%4]}
+function rollPress(lb){const tr=S.trick;if(!S.air||!tr||!tr.flip||!tr.rollNext||lb!==tr.rollNext)return false;
+ const n=Math.round(Math.abs(tr.flip));if(n>=5)return false;
+ const k=clamp01((S.tt-tr.ft0)/tr.fd);if(!(canFlick()||k<1))return false;
+ const doneTurns=spinCurve(k,tr.fFrom||0)*n,nn=n+1;
+ tr.flip=Math.sign(tr.flip)*nn;tr.fFrom=doneTurns/nn;tr.ft0=S.tt;tr.fd=Math.max(.24,(nn-doneTurns)*FEEL.flipT*.62);
+ if(tr.spin){const ks=clamp01((S.tt-tr.st0)/tr.sd),ds=spinCurve(ks,tr.sFrom||0);tr.sFrom=ds;tr.st0=S.tt;tr.sd=tr.fd}
+ S.vy=Math.max(S.vy,FEEL.pop*(.26+.07*nn));
+ if(tr.added)tr.added+=lb;else tr.key+=lb;tr.rollNext=rollAfter(tr,lb);tr.name=flipName(tr,tr.base||tr.name);setTimeout(fromFix,0);
+ rollLabel(tr);return true}
+const swapAY=k=>k.replace(/[AY]/g,c=>c==='A'?'Y':'A');
+function rollLabel(tr){const kk=tr.added?tr.key+'+'+tr.added:tr.key,nl=tr.nollie&&!tr.added;
+ showTrick(tr.name,tr.added?keyLabel(tr.key)+'  +  '+keyLabel(tr.added):nl?'Y held, then '+keyLabel(swapAY(tr.key)):keyLabel(tr.key));
+ const top=$('hist').firstChild;if(top)top.textContent=`${physKey(nl?'Y~'+swapAY(kk):kk).replace(/h/g,'*')}  ${tr.name}`}
 function doubleIt(){const tr=S.trick;if(!tr||!tr.flip||tr.doubled||Math.abs(tr.flip)>=2)return;
  const k=clamp01((S.tt-tr.ft0)/tr.fd),done=spinCurve(k,tr.fFrom||0);   // fraction of the single turn so far
  if(!(canFlick()||k<1))return;
  tr.doubled=true;tr.flip*=2;setTimeout(fromFix,0);tr.fFrom=done/2;tr.ft0=S.tt;tr.fd=Math.max(.26,(1-tr.fFrom)*FEEL.flipT*1.8);
  if(tr.spin){const ks=clamp01((S.tt-tr.st0)/tr.sd),ds=tr.flip||tr.sFrom?spinCurve(ks,tr.sFrom||0):ease(ks);tr.sFrom=ds;tr.st0=S.tt;tr.sd=tr.fd}   // the spin finishes with it
- S.vy=Math.max(S.vy,FEEL.pop*.3);if(tr.added)tr.added+='Y';else tr.key+='Y';tr.name=flipName(tr,tr.base||tr.name);
- const kk=tr.added?tr.key+'+'+tr.added:tr.key;showTrick(tr.name,tr.added?keyLabel(tr.key)+'  +  '+keyLabel(tr.added):keyLabel(tr.key));const top=$('hist').firstChild;if(top)top.textContent=`${physKey(kk)}  ${tr.name}`}
+ S.vy=Math.max(S.vy,FEEL.pop*.3);if(tr.added)tr.added+='Y';else tr.key+='Y';tr.rollNext=rollAfter(tr,'Y');tr.name=flipName(tr,tr.base||tr.name);
+ rollLabel(tr)}
 /* the triggers are your feet: RT front foot, LT back foot (goofy; regular swaps them).
    ground: LT = manual (or a revert right after landing) · RT = nose manual, or RT + stick left/right = powerslide
    air: LT or RT = catch the board where it is (upright = clean, upside down = casper, on its side = primo) · both = stomp

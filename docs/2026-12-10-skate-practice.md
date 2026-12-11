@@ -322,3 +322,9 @@ Headless: toe spin (board still, rider turning); kickflip caught upside down →
 | "And for no comply, she needs to rotate her body a bit" | The planted no-comply body turn is up from 0.6 to 0.7 rad, and her shoulders open a further 0.3 rad toward the nose beyond the hips (`J.nc` → chest facing). |
 
 Screenshots checked: riding (two angles), casper (two angles + numbers), primo, no-comply.
+
+## Flip rolls ("kickflip rotations")
+
+| Beatrice's words | What was done |
+|---|---|
+| "I wanna add the dorkiest thing ever / Kickflip rotations / ABY double / ABYX triple / AYXA quad / ABYXAB quintuple / then push that then get back to what you were doing" | Read "AYXA quad" as A B Y X A (the roll continued), matching the other lines. After a double, rolling the thumb on around the face buttons adds a flip per press (`rollPress`, `tr.rollNext`): **kickflips roll B → Y → X → A → B**: A B Y = Double, A B Y X = Triple, A B Y X A = Quadruple, A B Y X A B = Quintuple kickflip (max 5). **Heelflips roll the other way** (my extension, not asked): A X Y = Double, A X Y B = Triple, A X Y B A = Quadruple, A X Y B A X = Quintuple heelflip. Works on anything with a flip: varials ("Varial quadruple kickflip"), tres ("360 quintuple flip"), no-complys ("No-comply triple kickflip"), nollies (A and Y swapped as always: Y held, then Y B A X Y = "Nollie quadruple kickflip"). Each added flip re-times the rest of the rotation (≈0.22 s per remaining turn) and adds a bit of float (pop × 0.26 + 0.07 per flip) so a quintuple lands clean off flat. Wrong button in the roll does nothing (A B X stays a kickflip; A B Y Y stays a double). Also fixed: no-comply doubles/rolls named themselves twice ("triple triple") because the base name wasn't kept. Headless tests passed for each line above. |
