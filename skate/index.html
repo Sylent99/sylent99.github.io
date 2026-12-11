@@ -298,6 +298,19 @@ function riderPose(dt){
     (a hop if it's up high) as the trick comes in to be caught */
  if(ncHold>0){const g=W(new THREE.Vector3(0,FEEL.hover-S.pos.y,0));const low=g.clone().add(W(rf(-.05,.7,toe*.02)).sub(W(new THREE.Vector3())));
   hips.lerp(low,ncHold)}
+ /* Michelle's feet: her ankle sits ankH above whatever she stands on, and back from the middle of her shoe by halfL
+    (the box shoes were placed by their middle). Casper: front foot hooked under the nose, back foot on the tail's
+    underside. Primo: both feet on the up-facing rail, over the trucks */
+ if(MICH.on&&MICH.ready&&camMode!=='first'&&!(S.manual&&S.manual.toe)){
+  const W0=W(new THREE.Vector3()),dirW=v=>W(v.clone().applyQuaternion(trickRot.quaternion)).sub(W0).normalize();
+  const upB=dirW(new THREE.Vector3(0,1,0)),fac0=W(ez).sub(W0).multiplyScalar(toe),ex0=W(ex).sub(W0);
+  const place=(c,n,sx,h)=>{const t=fac0.clone().addScaledVector(ex0,sx>0?.45:.15);t.addScaledVector(n,-t.dot(n)).normalize();return c.addScaledVector(n,h).addScaledVector(t,-MICH.halfL)};
+  const B=(x,y,z)=>W(new THREE.Vector3(x,y,z).applyMatrix4(trickRot.matrix));
+  const m=S.manual&&S.manual.type;
+  if(m==='casper'){aF=place(B(toBoardX(.22),deckY(.22),0),upB,1,.045);aB=place(B(toBoardX(-.33),deckY(-.33)-.026,0),upB.clone().negate(),-1,MICH.ankH)}
+  else if(m==='primo'||m==='coco'){const sd=S.manual.side,n=dirW(new THREE.Vector3(0,0,-sd));
+   aF=place(B(toBoardX(TRUCK.WB/2),.006,-sd*.105),n,1,MICH.ankH);aB=place(B(toBoardX(-TRUCK.WB/2),.006,-sd*.105),n,-1,MICH.ankH)}
+  else{const lift=v=>v.addScaledVector(upB,-.032);aF=place(lift(aF),upB,1,MICH.ankH);aB=place(lift(aB),upB,-1,MICH.ankH)}}
  // feet: attached ↔ free
  const freeF=hips.clone().add(W(rf(.2,-.5,toe*.02)).sub(W(new THREE.Vector3()))).add(W(offF).sub(W(new THREE.Vector3())));
  const freeB=hips.clone().add(W(rf(-.22,-.5,toe*.02)).sub(W(new THREE.Vector3()))).add(W(offB).sub(W(new THREE.Vector3())));
@@ -305,19 +318,19 @@ function riderPose(dt){
  let wex=W(ex).sub(W(new THREE.Vector3()));const wez=W(ez).sub(W(new THREE.Vector3()));
  let facing=wez.clone().multiplyScalar(toe);   // world direction the rider faces (toe side)
  const footEx=wex.clone(),footFacing=facing.clone();
- if(ncHold>0){const a=.6*ncHold,c=Math.cos(a),sn=Math.sin(a);   // no-comply: the body turns to open toward the nose
+ if(ncHold>0){const a=.7*ncHold,c=Math.cos(a),sn=Math.sin(a);   // no-comply: the body turns to open toward the nose
   const f2=facing.clone().multiplyScalar(c).addScaledVector(wex,sn),x2=wex.clone().multiplyScalar(c).addScaledVector(facing,-sn);facing=f2;wex=x2}
  const pole=facing.clone().add(new THREE.Vector3(0,.15,0)).normalize();
  for(const [side,foot,sx] of [['F',footF,1],['B',footB,-1]]){
   const hip=hips.clone().addScaledVector(wex,sx*.09);
-  const [knee,ank]=ik2(hip,foot,.44,.44,pole);
+  const [knee,ank]=ik2(hip,foot,.44,.44,pole);J['foot'+side]=foot;J.pole=pole;
   limb(M['thigh'+side],hip,knee);limb(M['shin'+side],knee,ank);M['knee'+side].position.copy(knee);J['hip'+side]=hip;J['knee'+side]=knee;J['ank'+side]=ank;
   const f=M['foot'+side];f.position.copy(ank);
   // shoes point toward the toes, the front one angled a little toward the nose
   const fwd=footFacing.clone().addScaledVector(footEx,sx>0?.45:.15).normalize();J['toe'+side]=fwd;
   f.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(),fwd,new THREE.Vector3(0,1,0)));
   if(!S.air||(side==='F'?wF:wB)<.5){f.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(wex,0))}}
- M.pelvis.position.copy(hips);J.hips=hips;J.facing=facing;J.wex=wex;
+ M.pelvis.position.copy(hips);J.hips=hips;J.facing=facing;J.wex=wex;J.nc=ncHold;
  const chest=hips.clone().add(new THREE.Vector3(0,.5-.08*crouch,0)).addScaledVector(facing,.07+.1*crouch).addScaledVector(wex,-.02);
  limb(M.torso,hips,chest);const neckTop=chest.clone().add(new THREE.Vector3(0,.09,0));limb(M.neck,chest,neckTop);
  const head=neckTop.clone().add(new THREE.Vector3(0,.09,0)).addScaledVector(facing,.02);M.head.position.copy(head);RIDER.eye=head.clone().addScaledVector(facing,.06).add(new THREE.Vector3(0,.02,0));RIDER.wex=wex.clone();RIDER.facing=facing.clone();M.hair.position.copy(head).add(new THREE.Vector3(0,.035,0)).addScaledVector(facing,-.02);
@@ -347,6 +360,8 @@ const MICH={on:store.get('michelle',true),ready:false,root:null,b:{},rest:{}};
   // size her so her legs match the IK legs (0.88 m hip to ankle)
   const leg=P('LeftUpLeg').distanceTo(P('LeftLeg'))+P('LeftLeg').distanceTo(P('LeftFoot'));root.scale.multiplyScalar(.88/leg);root.updateMatrixWorld(true);
   for(const n in b)MICH.rest[n]={q:b[n].getWorldQuaternion(new THREE.Quaternion())};
+  MICH.l1=P('LeftUpLeg').distanceTo(P('LeftLeg'));MICH.l2=P('LeftLeg').distanceTo(P('LeftFoot'));
+  {const a=P('LeftFoot'),t=P('LeftToeBase');MICH.ankH=a.y-t.y+.03;MICH.halfL=Math.hypot(t.x-a.x,t.z-a.z)/2}   // ankle height over the sole; half the ankle-to-ball length
   const aim=(n,c)=>{MICH.rest[n].dir=P(c).sub(P(n)).normalize()};
   for(const s2 of ['Left','Right']){aim(s2+'UpLeg',s2+'Leg');aim(s2+'Leg',s2+'Foot');aim(s2+'Foot',s2+'ToeBase');aim(s2+'Arm',s2+'ForeArm');aim(s2+'ForeArm',s2+'Hand')}
   scene.add(root);MICH.root=root;MICH.ready=true},undefined,()=>{})})();
@@ -359,7 +374,8 @@ function aimBone(n,dir,qb){const r=MICH.rest[n],rd=r.dir.clone().applyQuaternion
 function bodyQ(up,fwd){up=up.clone().normalize();const f=fwd.clone().addScaledVector(up,-fwd.dot(up)).normalize(),l=new THREE.Vector3().crossVectors(up,f);
  return new THREE.Quaternion().setFromRotationMatrix(_m.makeBasis(l,up,f))}   // her rest pose faces +z with +y up, so this turns her to face fwd
 function michellePose(){if(!MICH.ready||!MICH.on||!J.hips)return;const b=MICH.b,R0=MICH.rest,root=MICH.root;
- const qh=bodyQ(J.chest.clone().sub(J.hips),J.facing),qc=bodyQ(J.neck.clone().sub(J.chest),J.facing);
+ const tw=.3*(J.nc||0),cf=J.facing.clone().multiplyScalar(Math.cos(tw)).addScaledVector(J.wex,Math.sin(tw));   // no-comply: shoulders open further toward the nose than the hips
+ const qh=bodyQ(J.chest.clone().sub(J.hips),J.facing),qc=bodyQ(J.neck.clone().sub(J.chest),cf);
  root.position.set(0,0,0);root.updateMatrixWorld(true);
  setWorldQ(b.Hips,qh.clone().multiply(R0.Hips.q));
  const hp=b.Hips.getWorldPosition(new THREE.Vector3());root.position.add(J.hips.clone().sub(hp));root.updateMatrixWorld(true);   // her pelvis on the IK hips
@@ -372,7 +388,9 @@ function michellePose(){if(!MICH.ready||!MICH.on||!J.hips)return;const b=MICH.b,
   aimBone(s2+'Arm',J['el'+k].clone().sub(J['sh'+k]),qc);aimBone(s2+'ForeArm',J['wr'+k].clone().sub(J['el'+k]),qc);
   const fa=b[s2+'ForeArm'].getWorldQuaternion(new THREE.Quaternion());
   if(b[s2+'Hand'])setWorldQ(b[s2+'Hand'],fa.multiply(R0[s2+'ForeArm'].q.clone().invert()).multiply(R0[s2+'Hand'].q));
-  aimBone(s2+'UpLeg',J['knee'+k].clone().sub(J['hip'+k]),qh);aimBone(s2+'Leg',J['ank'+k].clone().sub(J['knee'+k]),qh);
+  // her own legs: solve from her real hip joint to the foot target with her bone lengths, so the feet land exactly there
+  const hw=b[s2+'UpLeg'].getWorldPosition(new THREE.Vector3()),[kn,an]=ik2(hw,J['foot'+k],MICH.l1,MICH.l2,J.pole);
+  aimBone(s2+'UpLeg',kn.clone().sub(hw),qh);aimBone(s2+'Leg',an.clone().sub(kn),qh);
   aimBone(s2+'Foot',J['toe'+k].clone().addScaledVector(new THREE.Vector3(0,-1,0),.35),qh)}}
 
 /* a real sneaker, if one is dropped in as skate/shoe.glb (one shoe; the other foot gets a mirrored copy). It's sized to
