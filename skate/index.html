@@ -62,7 +62,7 @@ a.back{position:fixed;left:14px;top:12px;color:var(--ink);opacity:.6;text-decora
  <label><input type="checkbox" id="regular"> Regular (swaps X and B, mirrors every trick). Off = goofy, the book as designed.</label>
  <label><input type="checkbox" id="mirrorAll"> Mirror all tricks</label>
  <h3>Camera</h3>
- <label>View <select id="camSel" style="flex:1;font:inherit;background:#222;color:var(--ink);border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:3px"><option value="side">Side (just off the board)</option><option value="over">Over the board</option><option value="chase">Chase</option></select></label>
+ <label>View <select id="camSel" style="flex:1;font:inherit;background:#222;color:var(--ink);border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:3px"><option value="first">First person (your shoes)</option><option value="side">Side (just off the board)</option><option value="over">Over the board</option><option value="chase">Chase</option></select></label>
  <h3>Feel</h3>
  <div id="sliders"></div>
  <h3>Trick directions</h3>
@@ -72,6 +72,7 @@ a.back{position:fixed;left:14px;top:12px;color:var(--ink);opacity:.6;text-decora
  <button id="reset" class="trow" style="display:block;font:13px system-ui;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);border-radius:6px;padding:6px 10px;cursor:pointer">Back to defaults</button>
 </aside>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
 /* Skate practice: a board in an empty space for trying inputs and tricks (like a practice mode).
    Everything here is original: the trick book is Beatrice's own control scheme; the numbers are tuned by feel.
@@ -305,7 +306,9 @@ function riderPose(dt){
  M.pelvis.position.copy(hips);
  const chest=hips.clone().add(new THREE.Vector3(0,.5-.08*crouch,0)).addScaledVector(facing,.07+.1*crouch).addScaledVector(wex,-.02);
  limb(M.torso,hips,chest);const neckTop=chest.clone().add(new THREE.Vector3(0,.09,0));limb(M.neck,chest,neckTop);
- const head=neckTop.clone().add(new THREE.Vector3(0,.09,0)).addScaledVector(facing,.02);M.head.position.copy(head);M.hair.position.copy(head).add(new THREE.Vector3(0,.035,0)).addScaledVector(facing,-.02);
+ const head=neckTop.clone().add(new THREE.Vector3(0,.09,0)).addScaledVector(facing,.02);M.head.position.copy(head);RIDER.eye=head.clone().addScaledVector(facing,.06).add(new THREE.Vector3(0,.02,0));RIDER.wex=wex.clone();RIDER.facing=facing.clone();M.hair.position.copy(head).add(new THREE.Vector3(0,.035,0)).addScaledVector(facing,-.02);
+ const fp=camMode==='first';
+ for(const n of ['torso','neck','head','hair','pelvis','thighF','thighB','kneeF','kneeB','uarmF','uarmB','farmF','farmB','handF','handB'])M[n].visible=!fp;
  // arms: out for balance, or to the grab
  for(const [side,sx,grab] of [['F',1,handF],['B',-1,handB]]){
   const sh=chest.clone().addScaledVector(wex,sx*.17).add(new THREE.Vector3(0,-.03,0));
@@ -313,6 +316,23 @@ function riderPose(dt){
   const tgt=grab||idle;
   const [el,wr]=ik2(sh,tgt,.28,.27,new THREE.Vector3(0,-1,0).addScaledVector(wex,sx).addScaledVector(facing,-.3).normalize());
   limb(M['uarm'+side],sh,el);limb(M['farm'+side],el,wr);M['hand'+side].position.copy(wr)}}
+
+/* a real sneaker, if one is dropped in as skate/shoe.glb (one shoe; the other foot gets a mirrored copy). It's sized to
+   28 cm long, its longest flat side is turned to point at the toes, and its sole sits where the box shoe's did.
+   Without the file the simple box shoes stay. */
+(function loadShoe(){
+ if(!THREE.GLTFLoader)return;
+ new THREE.GLTFLoader().load('shoe.glb',g=>{
+  const src=g.scene;src.updateMatrixWorld(true);
+  const box=new THREE.Box3().setFromObject(src),size=box.getSize(new THREE.Vector3()),ctr=box.getCenter(new THREE.Vector3());
+  const longX=size.x>size.z,len=Math.max(size.x,size.z),k=.28/len;
+  for(const [side,mir] of [['F',1],['B',-1]]){const f=RIDER.meshes['foot'+side];
+   while(f.children.length)f.remove(f.children[0]);
+   const holder=new THREE.Group(),c=src.clone(true);c.position.set(-ctr.x,-box.min.y,-ctr.z);holder.add(c);
+   if(longX)holder.rotation.y=Math.PI/2;holder.scale.set(k*mir,k,k);holder.position.y=-.029;
+   holder.traverse(o=>{if(o.isMesh)o.castShadow=true});f.add(holder)}
+ },undefined,()=>{});   // no shoe.glb yet: fine
+})();
 
 /* ---------------------------------------------------------------- input: gamepad + keyboard */
 const KEYS={},LATCH={};   /* LATCH keeps a quick tap alive until the next frame reads it, so no press is ever missed */
@@ -465,10 +485,10 @@ function pose(){
  trickRot.rotation.set(RIG.lean+roll,yaw,pitch,'YZX');trickRot.position.y=lift}
 
 /* ---------------------------------------------------------------- camera: chase, drag to orbit (grab-style), scroll to zoom */
-const CAMS={side:{name:'Side',yaw:Math.PI/2-.35,pitch:.12,dist:2.7,h:.75},over:{name:'Over the board',yaw:.15,pitch:1.2,dist:3.8,h:.3},chase:{name:'Chase',yaw:.25,pitch:.22,dist:3.4,h:.8}};
-let camMode=store.get('cam','side');if(!CAMS[camMode])camMode='side';
+const CAMS={first:{name:'First person',yaw:0,pitch:0,dist:0,h:0},side:{name:'Side',yaw:Math.PI/2-.35,pitch:.12,dist:2.7,h:.75},over:{name:'Over the board',yaw:.15,pitch:1.2,dist:3.8,h:.3},chase:{name:'Chase',yaw:.25,pitch:.22,dist:3.4,h:.8}};
+let camMode=store.get('cam2','first');if(!CAMS[camMode])camMode='first';   // first person is the default now
 const C={yaw:CAMS[camMode].yaw,pitch:CAMS[camMode].pitch,dist:CAMS[camMode].dist,drag:null};
-function setCam(m){camMode=m;Object.assign(C,{yaw:CAMS[m].yaw,pitch:CAMS[m].pitch,dist:CAMS[m].dist});store.set('cam',m);const el=$('camSel');if(el)el.value=m;showTrick('',CAMS[m].name+' camera')}
+function setCam(m){camMode=m;Object.assign(C,{yaw:CAMS[m].yaw,pitch:CAMS[m].pitch,dist:CAMS[m].dist});store.set('cam2',m);const el=$('camSel');if(el)el.value=m;showTrick('',CAMS[m].name+' camera')}
 addEventListener('keydown',e=>{if(e.code==='KeyC'&&e.target.tagName!=='INPUT'){const ks=Object.keys(CAMS);setCam(ks[(ks.indexOf(camMode)+1)%ks.length])}});
 R.domElement.addEventListener('pointerdown',e=>{C.drag={x:e.clientX,y:e.clientY};R.domElement.setPointerCapture(e.pointerId)});
 R.domElement.addEventListener('pointermove',e=>{if(!C.drag)return;const k=cam.fov*Math.PI/180/innerHeight;C.yaw-=(e.clientX-C.drag.x)*k*2;C.pitch=Math.max(-.2,Math.min(1.35,C.pitch+(e.clientY-C.drag.y)*k*2));C.drag={x:e.clientX,y:e.clientY}});
@@ -476,6 +496,22 @@ addEventListener('pointerup',()=>C.drag=null);
 R.domElement.addEventListener('wheel',e=>{e.preventDefault();C.dist=Math.max(.8,Math.min(30,C.dist*Math.exp(e.deltaY*.0015)))},{passive:false});
 const camPos=new THREE.Vector3(),look=new THREE.Vector3();let camYaw=0;
 function placeCam(dt,inp){
+ if(camMode==='first'&&RIDER.eye){
+  /* your eyes: looking over the front shoulder toward the nose, tipped down so the shoes and board are in view;
+     the view dips with the pop and lifts a little to spot the landing. Drag / right stick look around. */
+  if(inp.ry&&!inp.RT)C.pitch=Math.max(-.9,Math.min(1.1,C.pitch+inp.ry*dt*1.2));
+  if(inp.rx&&!inp.RT)C.yaw-=inp.rx*dt*1.5;
+  const tr=S.trick,dip=tr&&S.air?-.25*Math.sin(Math.PI*clamp01(S.tt/.35))+(S.vy<0?.12:0):0;
+  // aim at a spot just past the front foot, so the shoes and the nose are always in view; then the look offsets
+  const aim=S.pos.clone().addScaledVector(RIDER.wex,.62).addScaledVector(RIDER.facing,.12).add(new THREE.Vector3(0,.02+dip*1.2,0));
+  let dir=aim.sub(RIDER.eye).normalize();
+  dir.applyAxisAngle(new THREE.Vector3(0,1,0),C.yaw);
+  const side=new THREE.Vector3().crossVectors(dir,new THREE.Vector3(0,1,0)).normalize();
+  dir.applyAxisAngle(side,C.pitch-S.crouch*.05);
+  camPos.lerp(RIDER.eye,Math.min(1,dt*20));cam.position.copy(camPos);cam.lookAt(camPos.clone().add(dir));
+  if(cam.fov!==72){cam.fov=72;cam.updateProjectionMatrix()}
+  sun.position.set(S.pos.x+1,10,S.pos.z+.6);sun.target.position.copy(S.pos);return}
+ if(cam.fov!==55){cam.fov=55;cam.updateProjectionMatrix()}
  if(inp.ry&&!S.air&&!inp.RT){C.pitch=Math.max(-.2,Math.min(1.35,C.pitch+inp.ry*dt*1.2))}
  const sp=Math.hypot(S.vel.x,S.vel.z),head=sp>1?Math.atan2(-S.vel.z,S.vel.x):S.yaw+RIDER.yawOff+(RIDER.fakie?Math.PI:0);
  let d=head-camYaw;d=Math.atan2(Math.sin(d),Math.cos(d));camYaw+=d*Math.min(1,dt*2.5);
