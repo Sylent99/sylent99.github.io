@@ -56,7 +56,7 @@ a.back{position:fixed;left:14px;top:12px;color:var(--ink);opacity:.6;text-decora
  <div class="stk" id="ls"><i></i></div><div class="stk" id="rs"><i></i></div>
  <div class="btn" id="bA">A</div><div class="btn" id="bB">B</div><div class="btn" id="bX">X</div><div class="btn" id="bY">Y</div>
 </div>
-<div id="keys">Controller, or keys: W push · S slow · A/D carve · K = A · L = B · J = X · I = Y · G = LT (back foot) · H = RT (front foot) · Q / E = grabs (LB / RB, with the arrows)  C camera · drag to look · scroll to zoom</div>
+<div id="keys">Controller, or keys: W push · S slow · A/D carve · K = A · L = B · J = X · I = Y · G / H = LT / RT part-way (back / front foot: manuals, slides, reverts) · T / U = LT / RT all the way (big / nollie prep) · Q / E = grabs (LB / RB, with the arrows)  C camera · drag to look · scroll to zoom</div>
 <aside id="panel" aria-label="Tuning">
  <h3>Stance</h3>
  <label><input type="checkbox" id="michelle"> Michelle (placeholder skater). Off = the built-in skater.</label>
@@ -290,7 +290,7 @@ function readInput(){const K=c=>!!(KEYS[c]||LATCH[c]);
  const b=i=>g&&g.buttons[i]&&g.buttons[i].pressed,bv=i=>g&&g.buttons[i]?g.buttons[i].value:0;
  return{lx:g?dz(g.axes[0])||kx:kx,ly:g?(-dz(g.axes[1])||ky):ky,rx:g?dz(g.axes[2])||rx:rx,ry:g?(-dz(g.axes[3])||ry):ry,
   A:!!(b(0)||K('KeyK')||K('Space')),B:!!(b(1)||K('KeyL')),X:!!(b(2)||K('KeyJ')),Y:!!(b(3)||K('KeyI')),
-  LT:Math.max(bv(6),K('KeyG')?1:0),RT:Math.max(bv(7),K('KeyH')?1:0),LB:!!(b(4)||K('KeyQ')),RB:!!(b(5)||K('KeyE')),V:!!(b(8)||K('KeyV')),pad:!!g}}
+  LT:Math.max(bv(6),K('KeyT')?1:K('KeyG')?.6:0),RT:Math.max(bv(7),K('KeyU')?1:K('KeyH')?.6:0),LB:!!(b(4)||K('KeyQ')),RB:!!(b(5)||K('KeyE')),V:!!(b(8)||K('KeyV')),pad:!!g}}
 
 /* ---------------------------------------------------------------- the board's state */
 const S={pos:new THREE.Vector3(0,FEEL.hover,0),vel:new THREE.Vector3(),yaw:0,vy:0,air:false,crouch:0,
