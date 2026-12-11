@@ -262,3 +262,12 @@ Nollie book (goofy; regular swaps X and B):
 | "Um idk what to do about the flips tricks specifically to make it feel realistic or if the same controls is the right move etc" | Went with same controls + automatic extra rotation (above), so nothing new to learn; open to change after testing. |
 
 Headless tests: casper A → "Casper pop out", landed upright; casper A B → "Casper kickflip", upright; primo (both sides) A B → "Primo kickflip", upright; primo X A → "Rail whip", landed back in primo; nose manual + right stick → "Toe spin 360" (430° turned).
+
+## Toe spin correction, catching out of primo
+
+| Beatrice's words | What was done |
+|---|---|
+| "That's not a toe spin" | The right-stick spin in a manual was renamed **"Pivot"** (back wheels) / **"Nose pivot"** (front wheels) and its slider "Pivot". The name "Toe spin" is now free for the real trick. |
+| "In primo, you maybe can double tap b / or something like that? let's discuss" | Not built yet. Under discussion: what exactly the toe spin is (which wheel, which foot, board stays in primo?) and its controls (B B in primo proposed by her). |
+| "Also make it so if you flip out of primo, that in order to casper or primo you must manual catch it" | Already how it works; verified headless: primo kickflip with no catch → lands on its wheels; caught (LT) a quarter in → "Primo kickflip to casper"; caught half way → "Primo kickflip to primo"; same from the other rail. Only a shove-it with no flip (rail whip) stays in primo on its own. |
+| "Then we'll add air rotations and fakie" | Queued for after the toe spin discussion. |
