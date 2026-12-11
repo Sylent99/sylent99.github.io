@@ -217,7 +217,7 @@ function readInput(){const K=c=>!!(KEYS[c]||LATCH[c]);
 
 /* ---------------------------------------------------------------- the board's state */
 const S={pos:new THREE.Vector3(0,FEEL.hover,0),vel:new THREE.Vector3(),yaw:0,vy:0,air:false,crouch:0,
- trick:null,tt:0,landT:-9,grab:null,revert:null,revertBuf:-9,t:0,yDown:null,nollieUntil:-9,seq:[],seqT:0,firstDown:null,pending:null,lean:0,
+ trick:null,tt:0,landT:-9,grab:null,revert:null,revertBuf:-9,t:0,yDown:null,nollieUntil:-9,chainNollie:false,chainInWin:false,seq:[],seqT:0,firstDown:null,pending:null,lean:0,
  roll:0,spin:0,pitch:0,bob:0};
 let prev={};
 
@@ -243,32 +243,36 @@ function addFlip(key,t){
 
 function pop(key,t){
  if(S.air)return;
- const nol=!!t.nollie||nollieReady(S.t);S.nollieUntil=-9;
+ const nol=!!t.nollie||!!S.chainNollie;S.nollieUntil=-9;S.chainNollie=false;S.chainInWin=false;
  const name=!nol||t.nollie?t.name:key==='A'?'Nollie':'Nollie '+t.name[0].toLowerCase()+t.name.slice(1);
  S.air=true;S.vy=FEEL.pop*(t.pop||1)*(nol&&!t.nollie?.92:1);S.tt=0;
  S.trick={key,t0:0,added:null,name,flip:(t.flip||0)*dirMul(key,'flip'),spin:(t.spin||0)*dirMul(key,'spin'),style:t.style||null,nollie:nol};
- showTrick(name,(nol&&!t.nollie?'Y held · ':'')+keyLabel(key));
- addHist(name,(nol&&!t.nollie?'Y~':'')+key)}
-const nollieReady=now=>S.yDown!==null&&now-S.yDown>=FEEL.hold||now<=S.nollieUntil;
+ showTrick(name,(nol&&!t.nollie?'Y held, then ':'')+keyLabel(key).replace(/A/g,nol&&!t.nollie?'Y':'A'));
+ addHist(name,nol&&!t.nollie?'Y~'+key.replace(/A/g,'Y'):key)}
+const nollieReady=now=>now<=S.nollieUntil;
 
 const physKey=k=>$('regular').checked?k.replace(/[XB]/g,c=>c==='X'?'B':'X'):k;   // show the buttons actually pressed
 const keyLabel=k=>(physKey(k).match(/[ABXY]h?/g)||[]).map(t=>t.length>1?t[0]+' held':t).join(' · ');
 function showTrick(name,sub){$('trick').innerHTML=name+(sub?`<small>${sub}</small>`:'');$('trick').style.opacity=1;clearTimeout(showTrick.t);showTrick.t=setTimeout(()=>$('trick').style.opacity=0,1600)}
 function addHist(name,key){const d=document.createElement('div');d.textContent=`${physKey(key).replace(/h/g,'*')}  ${name}`;$('hist').prepend(d);while($('hist').children.length>12)$('hist').lastChild.remove()}
 
+function pressTok(b,inp,now,fromY){
+ if(S.air&&!canAdd()&&!S.seq.length)return;
+ if(!S.seq.length){S.chainInWin=!S.air&&now<=S.nollieUntil;S.chainNollie=false}
+ if(fromY)S.chainNollie=true;   // the A in this chain came from Y: it's a nollie
+ const first=S.seq[0];
+ if(b==='A'&&S.seq.length===1&&(first==='X'||first==='B')&&S.firstDown&&inp[first]&&now-S.firstDown>=FEEL.hold)S.seq[0]+='h';
+ if(S.seq.length===0&&(b==='X'||b==='B'))S.firstDown=now;
+ S.seq.push(b);S.seqT=now;S.crouch=1;
+ if(!prefixTokens(S.seq))resolveSeq()}
 function buttons(inp,now){
  // the chain: each face press adds a token; X or B held long enough before A makes the 360 versions
- if(inp.Y&&!prev.Y&&!S.air)S.yDown=now;
+ // Y: after a Y hold (the nollie set-up), Y does A's job for nollieWin; otherwise a quick tap is a Chinese nollie
+ const win=!S.air&&(now<=S.nollieUntil||(S.seq.length>0&&S.chainInWin));
+ if(inp.Y&&!prev.Y){if(win)pressTok('A',inp,now,true);else if(!S.air)S.yDown=now}
  if(!inp.Y&&prev.Y&&S.yDown!==null){const held=now-S.yDown;S.yDown=null;
   if(held>=FEEL.hold){S.nollieUntil=now+FEEL.nollieWin}else{S.seq=['Y'];S.seqT=now;resolveSeq()}}
- for(const b of ['A','B','X']){
-  if(inp[b]&&!prev[b]){
-   if(S.air&&!canAdd()&&!S.seq.length)continue;
-   if(b==='A'&&S.seq.length===1&&(S.seq[0]==='X'||S.seq[0]==='B')&&S.firstDown&&inp[S.seq[0]]&&now-S.firstDown>=FEEL.hold)S.seq[0]+='h';
-   if(S.seq.length===0&&(b==='X'||b==='B'))S.firstDown=now;
-   S.seq.push(b);S.seqT=now;S.crouch=1;
-   if(!prefixTokens(S.seq))resolveSeq();
-  }}
+ for(const b of ['A','B','X'])if(inp[b]&&!prev[b])pressTok(b,inp,now,false);
  // the window runs out: take what's there (but wait while a first X/B is still held, it may become a 360)
  if(S.seq.length===1&&(S.seq[0]==='X'||S.seq[0]==='B')&&!inp[S.seq[0]]&&prev[S.seq[0]]&&S.firstDown){
   if(now-S.firstDown>=FEEL.hold)S.seq[0]+='h';S.seqT=now}
@@ -362,7 +366,7 @@ function drawPad(inp){
  for(const b of ['A','B','X','Y'])$('b'+b).classList.toggle('on',inp[b]);
  $('lt').firstChild.style.width=inp.LT*100+'%';$('rt').firstChild.style.width=inp.RT*100+'%';
  $('ls').firstChild.style.transform=`translate(${inp.lx*22}px,${-inp.ly*22}px)`;$('rs').firstChild.style.transform=`translate(${inp.rx*22}px,${-inp.ry*22}px)`;
- $('hud').textContent=`${(S.vel.length()*3.6).toFixed(0)} km/h${S.air?'   air '+S.tt.toFixed(2)+' s':''}\n${inp.pad?'controller':'keyboard'} · ${$('regular').checked?'regular':'goofy'}${S.seq.length?'\nchain: '+S.seq.join(' · '):''}${!S.air&&nollieReady(S.t)?'\nnollie ready'+(S.yDown===null?' '+Math.max(0,S.nollieUntil-S.t).toFixed(1)+' s':''):''}`}
+ $('hud').textContent=`${(S.vel.length()*3.6).toFixed(0)} km/h${S.air?'   air '+S.tt.toFixed(2)+' s':''}\n${inp.pad?'controller':'keyboard'} · ${$('regular').checked?'regular':'goofy'}${S.seq.length?'\nchain: '+S.seq.join(' · '):''}${!S.air&&nollieReady(S.t)?'\nnollie ready (Y = A) '+Math.max(0,S.nollieUntil-S.t).toFixed(1)+' s':''}`}
 
 /* ---------------------------------------------------------------- tuning panel */
 function buildPanel(){
