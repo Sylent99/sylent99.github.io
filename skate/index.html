@@ -392,6 +392,7 @@ function addHist(name,key){const d=document.createElement('div');d.textContent=`
 
 function pressTok(b,inp,now,fromY){
  if(b==='A')S.aDownT=now;
+ if(S.air&&b==='A'&&S.trick&&S.trick.nollie&&S.trick.flip){doubleIt();return}   // nollies swap A and Y, so A doubles them
  if(S.aHold&&!S.air){if(b!=='A')S.aHold.q.push(b);return}   // flicks while A is still held: they come out on the release, as a double
  if(S.air&&!S.seq.length&&tryUpgrade(b,inp,now))return;   // continuing the chain in order always counts
  if(S.air&&!canAdd()&&!S.seq.length)return;
@@ -451,7 +452,7 @@ function buttons(inp,now){
  // the chain: each face press adds a token; X or B held long enough before A makes the 360 versions
  // Y: after a Y hold (the nollie set-up), Y does A's job for nollieWin; otherwise a quick tap is a Chinese nollie
  const win=!S.air&&(now<=S.nollieUntil||(S.seq.length>0&&S.chainInWin));
- if(inp.Y&&!prev.Y){if(S.air)doubleIt();else if(win)pressTok('A',inp,now,true);else S.yDown=now}
+ if(inp.Y&&!prev.Y){if(S.air){if(!(S.trick&&S.trick.nollie))doubleIt()}else if(win)pressTok('A',inp,now,true);else S.yDown=now}
  if(!inp.Y&&prev.Y&&S.yDown!==null){const held=now-S.yDown;S.yDown=null;
   if(held>=FEEL.hold){S.nollieUntil=now+FEEL.nollieWin}else{S.seq=['Y'];S.seqT=now;resolveSeq()}}
  for(const b of ['A','B','X'])if(inp[b]&&!prev[b])pressTok(b,inp,now,false);
