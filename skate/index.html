@@ -285,7 +285,8 @@ function riderPose0(dt){
   const many=Math.abs(tr.flip||0)>=2||tr.imp,o1=many?.86:.68,o2=many?.97:.95;   // more than one flip: the feet stay off until the last one is nearly round
   const wLead=bump(k,0,.18,o1,o2),wTrail=bump(k,.06,.24,o1+.02,Math.min(.99,o2+.02));wF=nol?wTrail:wLead;wB=nol?wLead:wTrail;hipH-=.12*bump(k,0,.25,.6,1);
   if(tr.flip){const side=fromBoardZ(Math.sign(tr.flip)),f=Math.sin(Math.PI*clamp01(k/.4));
-   if(nol||tr.style==='nocomply')offB.copy(rf(-.1,.08,side*.3)).multiplyScalar(f);else offF.copy(rf(.1,.08,side*.3)).multiplyScalar(f)}
+   if(tr.style==='nocomply'){wB=bump(k,0,.1,.82,.97);offB.copy(rf(-.08,.16,side*.3)).multiplyScalar(Math.max(f,.5))}   // no-comply: the back foot flicks and stays clear of the board
+   else if(nol)offB.copy(rf(-.1,.08,side*.3)).multiplyScalar(f);else offF.copy(rf(.1,.08,side*.3)).multiplyScalar(f)}
   if(tr.imp){const wrapF=tr.imp.front?!tr.nollie:!!tr.nollie,up=bump(k,0,.12,.85,.97);   // impossible: the wrapping foot rides the board round, the other lifts clear
    if(wrapF){wF=0;wB=up;offB.copy(rf(-.08,.12,0)).multiplyScalar(up)}else{wB=0;wF=up;offF.copy(rf(.08,.12,0)).multiplyScalar(up)}}
   if(tr.spin&&!tr.imp){const sc=Math.sin(Math.PI*clamp01(k/.35));
@@ -467,10 +468,10 @@ const POP_NAME={A:'Late',AA:'Late',BB:'No-comply',XX:'Fastplant'};
 function canAdd(){const tr=S.trick;return S.air&&tr&&!tr.added&&!tr.flip&&!tr.spin&&S.tt<=(tr.style?FEEL.addWin*2:FEEL.addWin)}   // no-comply / fastplant: room for a held X or B set-up
 function addFlip(key,t){
  const tr=S.trick;if(!tr||tr.added)return;
- tr.added=key;tr.t0=S.tt;tr.ft0=S.tt;tr.st0=S.tt;tr.fd=tr.sd=Math.min(.5,paceDur(S.tt));tr.flip=(t.flip||0)*dirMul(key,'flip');tr.spin=(t.spin||0)*dirMul(key,'spin')*(tr.nollie?-1:1);
+ tr.added=key;tr.t0=S.tt;tr.ft0=S.tt;tr.st0=S.tt;tr.fd=tr.sd=Math.max(FEEL.flipT*.95,Math.min(.6,paceDur(S.tt)));tr.flip=(t.flip||0)*dirMul(key,'flip');tr.spin=(t.spin||0)*dirMul(key,'spin')*(tr.nollie?-1:1);
  const base=tr.nollie?'Nollie':(POP_NAME[tr.key]||'Late');let nm=t.name[0].toLowerCase()+t.name.slice(1);
  if(tr.style)nm=nm.replace(/pop shove-it/,'shove-it');   // no-comply / fastplant variations drop the "pop": No-comply shove-it, No-comply 360 shove-it
- tr.name=base+' '+nm;tr.base=tr.name;S.vy=Math.max(S.vy,FEEL.pop*(tr.style?.55:.35));   // a little lift so the flip has time
+ tr.name=base+' '+nm;tr.base=tr.name;S.vy=Math.max(S.vy,tr.style?Math.max(FEEL.pop*.9,2.4):FEEL.pop*.35);   // a no-comply / fastplant trick gets real air so it isn't rushed   // a little lift so the flip has time
  showTrick(tr.name,keyLabel(tr.key)+'  +  '+keyLabel(key));addHist(tr.name,tr.key+'+'+key)}
 
 /* air rotations: in the air the left stick spins you and the board together. Landing snaps to the nearest 180; an odd
@@ -504,7 +505,8 @@ function pop(key,t){
  if(S.grind){endGrind('popped out');S.pos.y+=.02}
  const nol=!!t.nollie||!!S.chainNollie;S.nollieUntil=-9;S.chainNollie=false;S.chainInWin=false;
  const name=!nol||t.nollie?t.name:key==='A'?'Nollie':nollieName(t.name);
- S.air=true;S.vy=FEEL.pop*(t.pop||1)*(nol&&!t.nollie?.92:1);S.tt=0;const fk0=isFakie();if(S.rm)rampToWorld(S.vy),S.vel.y=0;startRot(fk0);
+ S.air=true;S.vy=FEEL.pop*(t.pop||1)*(nol&&!t.nollie?.92:1)+(S.rm?0:Math.max(0,S.vyG||0));S.tt=0;   // popping going up a bank adds its rise
+const fk0=isFakie();if(S.rm)rampToWorld(S.vy),S.vel.y=0;startRot(fk0);
  const gap=S.firstTokT!=null?(S.popPressT!=null?S.popPressT:S.t)-S.firstTokT:0;S.popPressT=null;const _g=0,sd=t.spin&&gap>0?paceDur(gap):FEEL.flipT;S.firstTokT=null;
  S.trick={key,t0:t.flip?FEEL.rocketT*.75:0,ft0:FEEL.rocketT*.75,st0:0,fd:FEEL.flipT,sd,lastT:0,added:null,name,flip:(t.flip||0)*dirMul(key,'flip'),spin:(t.spin||0)*dirMul(key,'spin')*(nol?-1:1),style:t.style||null,nollie:nol};   // a nollie scoop comes from the nose: the board turns the other way
  showTrick(name,(nol&&!t.nollie?'Y held, then ':'')+keyLabel(key).replace(/A/g,nol&&!t.nollie?'Y':'A'));
@@ -688,7 +690,7 @@ const ROLL={B:['B','Y','X','A'],X:['X','Y','B','A']};
 function rollAfter(tr,b){const ks=(tr.added||tr.key).replace(/h/g,'');let fk=null;for(const c of ks)if(c==='B'||c==='X')fk=c;
  const flick=tr.flipKey||fk||'B',cyc=ROLL[flick]||ROLL.B;return cyc[(cyc.indexOf(b)+1)%4]}
 function fitToAir(){const tr=S.trick;if(!FEEL.fit||!S.air||!tr||tr.caught)return;
- S.fitN=(S.fitN||0)+1;if(S.fitN%3===0||S.airT==null)S.airT=S.tt+predictLand(S.vy).t;   // when it'll land (refreshed every few steps)
+ S.airT=S.tt+predictLand(S.vy).t;   // every step: a no-comply add, a double or a roll can give more air at any moment   // when it'll land (refreshed every few steps)
  const end=S.airT-.03,now=S.tt;
  if(tr.flip&&now<tr.ft0+tr.fd&&tr.ft0+tr.fd>end){const k=clamp01((now-tr.ft0)/tr.fd);tr.fFrom=spinCurve(k,tr.fFrom||0);tr.ft0=now;tr.fd=Math.max(.06,end-now)}
  if(tr.spin&&now<tr.st0+tr.sd&&tr.st0+tr.sd>end){const k=clamp01((now-tr.st0)/tr.sd),f=tr.flip||tr.sFrom;tr.sFrom=f?spinCurve(k,tr.sFrom||0):ease(k);tr.st0=now;tr.sd=Math.max(.06,end-now)}
@@ -736,7 +738,7 @@ function triggers(inp,now){
  if(eL&&!S.manual){if(now-S.landT<.3)startRevert();else if(!manAY()&&!S.aHold&&!S.revert&&!S.slide)startManual('manual')}
  if(eR&&!S.manual&&!S.slide)S.ffPend=now;
  if(S.ffPend!=null){
-  if(Math.abs(inp.lx)>.5&&S.vel.length()>.8){startSlide(Math.sign(inp.lx));S.ffPend=null}
+  if(Math.abs(inp.lx)>.5&&S.vel.length()>.8){startSlide(-Math.sign(inp.lx));S.ffPend=null}
   else if(now-S.ffPend>.15){S.ffPend=null;if(inp.RT>.5&&!manAY()&&!S.aHold&&!S.revert&&!S.manual)startManual('nose')}}
  if(S.slide&&(inp.RT<.3||S.vel.length()<.5))endSlide()}
 /* powerslide: front foot (RT) then the stick: the board kicks sideways and scrubs speed; let go to come back straight */
@@ -772,30 +774,70 @@ function startRevert(){if(S.revert)return;S.revert={t:0,dir:dirMul('revert','spi
 /* ---------------------------------------------------------------- physics: airy momentum, carving, no car grip */
 /* ---------------------------------------------------------------- the spot: a concrete slab, a ledge and a flat rail
    The board floats (hover) above the grid, so the spot is a slab at wheel height (WL); heights below are above the slab. */
+/* ---------------------------------------------------------------- the park
+   Everything is data: BOXES are flat-topped blocks (ledges, manual pad, platform, stair steps; grind:true makes their top
+   edges grindable), BANKS are flat slopes (banks, kickers), RAILS are bars (flat or sloped, like a handrail). The ground's
+   height anywhere is the highest of them (sloped ground included), and you bump off anything more than a step higher than
+   where you're rolling. Heights are above the slab (WL). */
 const WL=FEEL.hover-.0814;   // where the wheels touch
-const LEDGE={x0:4,x1:9,z0:-2.9,z1:-2.4,h:.42},RAIL={x0:4,x1:10,z:2.6,h:.36};
+const BOXES=[
+ {x0:4,x1:9,z0:-2.9,z1:-2.4,h:.42,grind:true},             // low ledge
+ {x0:12,x1:22,z0:-6,z1:-5.4,h:.5,grind:true},              // long ledge
+ {x0:12,x1:16,z0:4,z1:6,h:.16,grind:true},                 // manual pad
+ {x0:18,x1:21,z0:2,z1:2.5,h:.3,grind:true},                // bench
+ {x0:26,x1:32,z0:-4,z1:4,h:1.2,grind:true},                // platform at the top of the stairs
+ {x0:25.6,x1:26,z0:-2,z1:2,h:1.0},{x0:25.2,x1:25.6,z0:-2,z1:2,h:.8},{x0:24.8,x1:25.2,z0:-2,z1:2,h:.6},
+ {x0:24.4,x1:24.8,z0:-2,z1:2,h:.4},{x0:24,x1:24.4,z0:-2,z1:2,h:.2},   // five stairs down
+ {x0:-4,x1:0,z0:-12,z1:-9,h:.6,grind:true},                // funbox top
+ {x0:-6,x1:0,z0:18,z1:20,h:1.6}];                          // deck behind the big bank
+const BANKS=[   // rise along axis from h0 at the low end to h1 at the high end
+ {x0:26,x1:32,z0:4,z1:10,axis:'z',lo:10,hi:4,h0:0,h1:1.2},  // bank up to the platform
+ {x0:8,x1:9.5,z0:8,z1:10,axis:'x',lo:8,hi:9.5,h0:0,h1:.45}, // kicker
+ {x0:-6,x1:0,z0:14,z1:18,axis:'z',lo:14,hi:18,h0:0,h1:1.6}, // big bank
+ {x0:-6,x1:-4,z0:-12,z1:-9,axis:'x',lo:-6,hi:-4,h0:0,h1:.6},{x0:0,x1:2,z0:-12,z1:-9,axis:'x',lo:2,hi:0,h0:0,h1:.6}];   // funbox banks
+const RAILS=[
+ {a:[4,.36,2.6],b:[10,.36,2.6]},                           // flat rail
+ {a:[14,.4,10],b:[22,.4,10]},                              // long flat rail
+ {a:[26.2,1.75,2.35],b:[23.8,.55,2.35]},                   // handrail down the stairs
+ {a:[-6,1.15,-9.1],b:[2,1.15,-9.1]}];                      // rail over the funbox
+function bankH(b,x,z){if(x<b.x0||x>b.x1||z<b.z0||z>b.z1)return -1;const u=b.axis==='x'?x:z,t=clamp01((u-b.lo)/(b.hi-b.lo));return b.h0+(b.h1-b.h0)*t}
+function groundH(x,z){let h=0;for(const b of BOXES)if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&b.h>h)h=b.h;for(const b of BANKS){const v=bankH(b,x,z);if(v>h)h=v}return h}
+function groundGrad(x,z){const e=.05;return{x:(groundH(x+e,z)-groundH(x-e,z))/(2*e),z:(groundH(x,z+e)-groundH(x,z-e))/(2*e)}}
 (function buildSpot(){
- const conc=new THREE.MeshStandardMaterial({color:0x8a8780,roughness:.92}),edge=new THREE.MeshStandardMaterial({color:0x6d7178,roughness:.35,metalness:.85});
- const slab=new THREE.Mesh(new THREE.BoxGeometry(42,.06,12),new THREE.MeshStandardMaterial({color:0x5d5b57,roughness:.95}));slab.position.set(-4,WL-.027,0);slab.receiveShadow=true;scene.add(slab);
- const L=LEDGE,lw=L.x1-L.x0,ld=L.z1-L.z0,led=new THREE.Mesh(new THREE.BoxGeometry(lw,L.h,ld),conc);led.position.set((L.x0+L.x1)/2,WL+L.h/2,(L.z0+L.z1)/2);led.castShadow=led.receiveShadow=true;scene.add(led);
- for(const z of [L.z0,L.z1]){const a=new THREE.Mesh(new THREE.BoxGeometry(lw,.02,.02),edge);a.position.set((L.x0+L.x1)/2,WL+L.h-.01,z);scene.add(a)}   // angle iron on both top edges
- const R=RAIL,rl=R.x1-R.x0,bar=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,rl,12),edge);bar.rotation.z=Math.PI/2;bar.position.set((R.x0+R.x1)/2,WL+R.h,R.z);bar.castShadow=true;scene.add(bar);
- for(const x of [R.x0+.3,(R.x0+R.x1)/2,R.x1-.3]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,R.h,8),edge);p.position.set(x,WL+R.h/2,R.z);p.castShadow=true;scene.add(p)}
- const foot=new THREE.Mesh(new THREE.BoxGeometry(rl,.01,.18),edge);foot.position.set((R.x0+R.x1)/2,WL+.005,R.z);scene.add(foot)})();
-// grindable lines. side = which way the obstacle is (into the ledge); a rail has none
-const LINES=[
- {name:'ledge',a:new THREE.Vector3(LEDGE.x0,WL+LEDGE.h,LEDGE.z1),b:new THREE.Vector3(LEDGE.x1,WL+LEDGE.h,LEDGE.z1),obs:new THREE.Vector3(0,0,-1)},
- {name:'ledge',a:new THREE.Vector3(LEDGE.x0,WL+LEDGE.h,LEDGE.z0),b:new THREE.Vector3(LEDGE.x1,WL+LEDGE.h,LEDGE.z0),obs:new THREE.Vector3(0,0,1)},
- {name:'rail',a:new THREE.Vector3(RAIL.x0,WL+RAIL.h,RAIL.z),b:new THREE.Vector3(RAIL.x1,WL+RAIL.h,RAIL.z),obs:null}];
-for(const l of LINES){l.dir=l.b.clone().sub(l.a);l.len=l.dir.length();l.dir.normalize();l.perp=new THREE.Vector3(-l.dir.z,0,l.dir.x)}
-// what the wheels ride on: the slab, or the ledge's top
-function groundAt(x,z){if(S.rm)return FEEL.hover;const dk=rampDeckAt(x,z);if(dk!=null)return dk;const L=LEDGE;return(x>L.x0&&x<L.x1&&z>L.z0&&z<L.z1)?FEEL.hover+L.h:FEEL.hover}
-// bumping into the ledge's sides or the rail while rolling below their tops
-function collide(){if(S.grind||S.air)return;const p=S.pos,L=LEDGE,m=.22;
- if(p.y<FEEL.hover+L.h-.05&&p.x>L.x0-m&&p.x<L.x1+m&&p.z>L.z0-m&&p.z<L.z1+m){
-  const d=[[p.x-(L.x0-m),-1,0],[(L.x1+m)-p.x,1,0],[p.z-(L.z0-m),0,-1],[(L.z1+m)-p.z,0,1]].sort((a,b)=>a[0]-b[0])[0];
-  p.x+=d[1]*d[0];p.z+=d[2]*d[0];const n=new THREE.Vector3(d[1],0,d[2]),vn=S.vel.dot(n);if(vn<0)S.vel.addScaledVector(n,-vn*1.25)}
- const R=RAIL;if(p.y<FEEL.hover+R.h-.03&&p.x>R.x0-.1&&p.x<R.x1+.1&&Math.abs(p.z-R.z)<.2){const s=Math.sign(p.z-R.z)||1;p.z=R.z+s*.2;if(S.vel.z*s<0)S.vel.z*=-.25}}
+ const conc=new THREE.MeshStandardMaterial({color:0x8a8780,roughness:.92}),edge=new THREE.MeshStandardMaterial({color:0x6d7178,roughness:.35,metalness:.85}),
+  bankM=new THREE.MeshStandardMaterial({color:0x7d7a74,roughness:.95,side:THREE.DoubleSide});
+ const slab=new THREE.Mesh(new THREE.BoxGeometry(80,.06,60),new THREE.MeshStandardMaterial({color:0x5d5b57,roughness:.95}));slab.position.set(4,WL-.027,0);slab.receiveShadow=true;scene.add(slab);
+ for(const b of BOXES){const w=b.x1-b.x0,d=b.z1-b.z0,m=new THREE.Mesh(new THREE.BoxGeometry(w,b.h,d),conc);m.position.set((b.x0+b.x1)/2,WL+b.h/2,(b.z0+b.z1)/2);m.castShadow=m.receiveShadow=true;scene.add(m);
+  if(b.grind)for(const z of [b.z0,b.z1]){const a=new THREE.Mesh(new THREE.BoxGeometry(w,.02,.02),edge);a.position.set((b.x0+b.x1)/2,WL+b.h-.01,z);scene.add(a)}}
+ for(const b of BANKS){   // a wedge: low edge on the slab, high edge at h1
+  const g=new THREE.BufferGeometry(),P=[],X=[b.x0,b.x1],Z=[b.z0,b.z1],top=(x,z)=>WL+bankH(b,x,z)+.002,v=(x,y,z)=>P.push(x,y,z);
+  const c=[[X[0],Z[0]],[X[1],Z[0]],[X[1],Z[1]],[X[0],Z[1]]];
+  v(...[c[0][0],top(c[0][0],c[0][1]),c[0][1]]);v(c[2][0],top(c[2][0],c[2][1]),c[2][1]);v(c[1][0],top(c[1][0],c[1][1]),c[1][1]);
+  v(c[0][0],top(c[0][0],c[0][1]),c[0][1]);v(c[3][0],top(c[3][0],c[3][1]),c[3][1]);v(c[2][0],top(c[2][0],c[2][1]),c[2][1]);
+  for(let i=0;i<4;i++){const p=c[i],q=c[(i+1)%4],tp=top(p[0],p[1]),tq=top(q[0],q[1]);v(p[0],WL,p[1]);v(q[0],WL,q[1]);v(q[0],tq,q[1]);v(p[0],WL,p[1]);v(q[0],tq,q[1]);v(p[0],tp,p[1])}
+  g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.computeVertexNormals();const m=new THREE.Mesh(g,bankM);m.castShadow=m.receiveShadow=true;scene.add(m)}
+ for(const r of RAILS){const A=new THREE.Vector3(r.a[0],WL+r.a[1],r.a[2]),B=new THREE.Vector3(r.b[0],WL+r.b[1],r.b[2]),d=B.clone().sub(A),L=d.length();
+  const bar=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,L,12),edge);bar.position.copy(A).add(B).multiplyScalar(.5);bar.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize());bar.castShadow=true;scene.add(bar);
+  const n=Math.max(2,Math.round(L/3)+1);for(let i=0;i<n;i++){const t=(i+.5)/n,p=A.clone().lerp(B,t),gh=WL+groundH(p.x,p.z),post=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,p.y-gh,8),edge);post.position.set(p.x,(p.y+gh)/2,p.z);post.castShadow=true;scene.add(post)}}})();
+// grindable lines: ledge / box top edges (side = into the box) and rails
+const LINES=[];
+for(const b of BOXES)if(b.grind){LINES.push({name:'ledge',a:new THREE.Vector3(b.x0,WL+b.h,b.z1),b:new THREE.Vector3(b.x1,WL+b.h,b.z1),obs:new THREE.Vector3(0,0,-1)});
+ LINES.push({name:'ledge',a:new THREE.Vector3(b.x0,WL+b.h,b.z0),b:new THREE.Vector3(b.x1,WL+b.h,b.z0),obs:new THREE.Vector3(0,0,1)})}
+for(const r of RAILS)LINES.push({name:'rail',a:new THREE.Vector3(r.a[0],WL+r.a[1],r.a[2]),b:new THREE.Vector3(r.b[0],WL+r.b[1],r.b[2]),obs:null});
+for(const l of LINES){l.dir=l.b.clone().sub(l.a);l.len=l.dir.length();l.dir.normalize();const hd=new THREE.Vector3(l.dir.x,0,l.dir.z).normalize();l.perp=new THREE.Vector3(-hd.z,0,hd.x);l.hd=hd;l.hlen=Math.hypot(l.b.x-l.a.x,l.b.z-l.a.z)}
+// what the wheels ride on
+function groundAt(x,z){if(S.rm)return FEEL.hover;const dk=rampDeckAt(x,z);if(dk!=null)return dk;return FEEL.hover+groundH(x,z)}
+// bumping: anything more than a step higher than where you're rolling blocks you (box sides, bank sides, stairs going up);
+// rails block below their bar
+let _prevG=null;
+function collide(){if(S.grind||S.air||S.rm){_prevG=null;return}const p=S.pos;
+ if(_prevG){const hNow=groundH(p.x,p.z),hWas=_prevG.h;
+  if(hNow>hWas+.09){const tryX=groundH(p.x,_prevG.z)>hWas+.09,tryZ=groundH(_prevG.x,p.z)>hWas+.09;
+   if(tryX){p.x=_prevG.x;S.vel.x*=-.25}if(tryZ){p.z=_prevG.z;S.vel.z*=-.25}if(!tryX&&!tryZ){p.x=_prevG.x;p.z=_prevG.z;S.vel.multiplyScalar(-.25)}}}
+ for(const r of RAILS){const A=new THREE.Vector3(r.a[0],0,r.a[2]),B=new THREE.Vector3(r.b[0],0,r.b[2]),d=B.clone().sub(A),L=d.length();d.normalize();
+  const rel=new THREE.Vector3(p.x-A.x,0,p.z-A.z),t=rel.dot(d);if(t<-.1||t>L+.1)continue;const barY=WL+r.a[1]+(r.b[1]-r.a[1])*clamp01(t/L);if(p.y-R_OFF>barY-.03)continue;
+  const n=new THREE.Vector3(-d.z,0,d.x),off=rel.dot(n);if(Math.abs(off)<.2){const s=Math.sign(off)||1;p.x+=n.x*(s*.2-off);p.z+=n.z*(s*.2-off);const vn=S.vel.dot(n)*s;if(vn<0)S.vel.addScaledVector(n,-vn*1.25*s)}}
+ _prevG={x:p.x,z:p.z,h:groundH(p.x,p.z)}}
 
 /* ---------------------------------------------------------------- grinds
    Same rule as manuals: the triggers are your feet, they pick which wheels carry you. LT + RT = 50-50, LT (back foot) = 5-0,
@@ -824,7 +866,7 @@ function tryLock(prevPos,inp){const tr=S.trick;
   const sideways=across>1.0,aligned=across<.6;if(!sideways&&!aligned)continue;
   const lt=inp.LT>.5,rt=inp.RT>.5;if(dark&&!aligned)continue;if(aligned&&!lt&&!rt&&!dark)continue;   // grinds take your feet (triggers); a dark-caught board just slides
   const contactY=dark?-.0146:sideways?GR.deck:GR.contact,yNow=S.pos.y+contactY,yPrev=prevPos.y+contactY;
-  if(!(yPrev>=l.a.y-.03&&yNow<=l.a.y+.06))continue;
+  const ly=l.a.y+l.dir.y*t;if(!(yPrev>=ly-.03&&yNow<=ly+.06))continue;
   // lock on
   const approach=Math.sign(off0)||Math.sign(off)||1,obs=l.obs?l.obs.clone():l.perp.clone().multiplyScalar(-approach);   // a rail: "over it" = the far side
   const fac=J.facing?J.facing.clone():new THREE.Vector3(0,0,-1),mod=sideways?null:(inp.X?'X':inp.B?'B':null);
@@ -849,11 +891,11 @@ function stepGrind(dt,inp){const g=S.grind,P=GPOSE[g.type];g.time+=dt;
  g.t+=g.v*dt;
  // balance: tips over on its own, the left stick leans back against it
  g.bv+=(g.bal*3.2+(Math.random()-.5)*.6*dt*60*.05-inp.lx*1.4)*dt;g.bv*=Math.exp(-dt*.6);g.bal+=g.bv*dt;
- const l=g.l;S.vel.copy(l.dir).multiplyScalar(g.v);
+ const l=g.l;g.v-=FEEL.grav*l.dir.y*dt;S.vel.copy(l.hd).multiplyScalar(g.v*Math.hypot(l.dir.x,l.dir.z));   // sloped rails pull you down them
  if(g.t<0||g.t>l.len||Math.abs(g.bal)>.32){   // off the end, or leaned too far
   const fell=Math.abs(g.bal)>.32;if(fell){S.vel.addScaledVector(l.perp,Math.sign(g.bal)*.8);showTrick(g.name,'leaned off')}
   if(P.dark)S.darkFall=true;   // still upside down: comes down a bail
-  endGrind(fell?'leaned off':'');S.air=true;S.vy=fell?0:.4;S.tt=0;S.trick=null;S.rot=null;return}
+  endGrind(fell?'leaned off':'');S.air=true;S.vy=(fell?0:.4)+l.dir.y*g.v;S.tt=0;S.trick=null;S.rot=null;return}
  // put the contact point on the line
  S.yaw=g.base+(P.yo*(g.toward||1)*(P.slide?0:1));
  const p=P.p,cy=P.dark?-.0146:P.slide?GR.deck:GR.contact,cx=P.cx,c2x=cx*Math.cos(p)-cy*Math.sin(p),c2y=cx*Math.sin(p)+cy*Math.cos(p);
@@ -866,7 +908,7 @@ function stepGrind(dt,inp){const g=S.grind,P=GPOSE[g.type];g.time+=dt;
    slope by its angle. The board is drawn on the real curve, tilted to it. Over the coping you leave the ramp for real
    (world) coordinates and fly; you come back onto the transition or the wall wherever you meet it, and your speed carries
    on along it. With no spin you come back down fakie, like a real straight air. */
-const RAMP={cx:-16,zc:0,W:5,flat:4,R:2.4,V:.3,deck:1.2};
+const RAMP={cx:-20,zc:-14,W:5,flat:4,R:2.4,V:.3,deck:1.2};
 RAMP.xr0=RAMP.cx+RAMP.flat/2;RAMP.xl0=RAMP.cx-RAMP.flat/2;RAMP.Lq=RAMP.R*Math.PI/2+RAMP.V;
 const R_OFF=.0814;   // board centre above the wheels' contact, along the surface normal
 const inRampZ=z=>Math.abs(z-RAMP.zc)<RAMP.W/2;
@@ -1074,9 +1116,10 @@ function step(dt,inp){
   if(!BIKE.on&&S.vy<=0&&tryLock(prevPos,inp))return;
   if(rampCatch()){land(now)}else{
   const gy=groundAt(S.pos.x,S.pos.z);if(S.pos.y<=gy&&S.vy<0){S.pos.y=gy;S.tilt=0;land(now)}}
- }else{const gy=groundAt(S.pos.x,S.pos.z);
-  if(!S.rm&&S.pos.y>gy+.08){S.air=true;S.vy=0;S.tt=0;S.trick=null;S.rot=null;S.manual=null}   // rolled off the ledge
-  else S.pos.y+=(gy-S.pos.y)*Math.min(1,dt*10);S.grab=null;S.pos.addScaledVector(S.vel,dt);rampGround(dt)}
+ }else{if(!S.rm){const G=groundGrad(S.pos.x,S.pos.z);S.vel.x-=FEEL.grav*G.x*dt;S.vel.z-=FEEL.grav*G.z*dt;S.vyG=S.vel.x*G.x+S.vel.z*G.z}else S.vyG=0;   // slopes pull you down them; how fast you're rising
+  const gy=groundAt(S.pos.x,S.pos.z);
+  if(!S.rm&&S.pos.y>gy+.08){S.air=true;S.vy=Math.max(0,S.vyG||0);S.tt=0;S.trick=null;S.rot=null;S.manual=null;S.vertLip=null}   // rolled off a ledge, a stair or the top of a kicker
+  else if(Math.abs(gy-S.pos.y)<.08)S.pos.y=gy;else S.pos.y+=(gy-S.pos.y)*Math.min(1,dt*10);S.grab=null;S.pos.addScaledVector(S.vel,dt);rampGround(dt)}
  collide();
  S.crouch=Math.max(0,S.crouch-dt*4);
  if(S.manual){if(S.air)S.manual=null;else updateManual(dt,inp)}
@@ -1115,7 +1158,7 @@ function land(now){
  if(buf.length&&!BIKE.on){S.seq=[];S.aHold=null;for(const e of buf){pressTok(e.b,inp0,now,false);if(e.b==='A'&&!inp0[e.src]&&S.aHold)releaseA(now)}}}
 
 /* ---------------------------------------------------------------- how the board looks this frame */
-const WPOS=new THREE.Vector3(),ZAX=new THREE.Vector3(0,0,1),YAX=new THREE.Vector3(0,1,0),_qy=new THREE.Quaternion();
+const _gn=new THREE.Vector3(),_qn=new THREE.Quaternion(),_qz=new THREE.Quaternion(),WPOS=new THREE.Vector3(),ZAX=new THREE.Vector3(0,0,1),YAX=new THREE.Vector3(0,1,0),_qy=new THREE.Quaternion();
 function pose(){
  let tiltA=S.air?(S.tilt||0):0;
  if(S.rm&&!S.air){const r=rampAt(S.pos.x,S.pos.z);pivot.position.copy(r.p);tiltA=r.a}else pivot.position.copy(S.pos);
@@ -1156,7 +1199,9 @@ function pose(){
  if(S.slap&&!S.air){const k=1-clamp01(S.slap.t/.09);pitch+=S.slap.pitch*k*k;lift+=.235*Math.sin(Math.abs(S.slap.pitch))*k*k}   // quick slap down
  pitch-=S.crouch*.06;lift-=S.crouch*.03;
  if(!S.air&&!S.grind){const sp=S.vel.length(),amp=clamp01((sp-FEEL.wobbleAt)/4)*(inp0.ly<-.3?.3:1);S.wobP=(S.wobP||0)+(7+sp*.6)*.016;if(amp>0)roll+=amp*.07*Math.sin(S.wobP)}   // speed wobble
- pivot.quaternion.setFromAxisAngle(ZAX,tiltA).multiply(_qy.setFromAxisAngle(YAX,S.yaw));   // tilted to the ramp (or the tilt you left it with), then your heading
+ {const tgt=_gn.set(0,1,0);if(!S.air&&!S.rm&&!S.grind){const G=groundGrad(S.pos.x,S.pos.z);tgt.set(-G.x,1,-G.z).normalize()}
+  S.gN=S.gN||new THREE.Vector3(0,1,0);S.gN.lerp(tgt,S.air?.05:.35).normalize();_qn.setFromUnitVectors(YAX,S.gN)}   // sloped ground (banks, kickers)
+ pivot.quaternion.copy(_qn).multiply(_qz.setFromAxisAngle(ZAX,tiltA)).multiply(_qy.setFromAxisAngle(YAX,S.yaw));   // tilted to the ramp (or the tilt you left it with), then your heading
  if(BIKE.on){const p=BIKE.pitch,P0=p>=0?BK.rear:BK.front,c=Math.cos(p),sn=Math.sin(p),in_=BIKE.inner;   // wheelie about the back axle, stoppie about the front
   in_.rotation.z=p;in_.position.set(P0.x-(P0.x*c-P0.y*sn),P0.y-(P0.x*sn+P0.y*c),0);BIKE.G.rotation.x=BIKE.lean*.45;
   const vF=S.air?0:S.vel.dot(fwdOf(S.yaw));BIKE.wheelA-=vF/.25*.016;BIKE.wR.rotation.z=BIKE.wheelA;if(!(p<0&&!S.air))BIKE.wF.rotation.z=BIKE.wheelA;BIKE.wF.rotation.y=-BIKE.steer*.5}
