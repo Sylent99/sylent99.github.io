@@ -790,14 +790,17 @@ function triggers(inp,now){
  if(eR&&!S.manual&&!S.slide){S.ffPend=now;S.ffLx=Math.abs(inp.lx)}   // remember where the stick was when the foot went down
  if(S.ffPend!=null){
   if(inp.A||inp.B||inp.X||inp.Y||S.seq.length||S.aHold)S.ffPend=null;   // a trick's being set up (nollie prep): no powerslide
-  else if(S.ffLx<.3&&Math.abs(inp.lx)>.8&&!S.swing&&inp.RT<=FEEL.trigFull){S.swing={t:now,dir:Math.sign(inp.lx)}}   // weight on the front foot + a shoulder turn (stick flicked from the middle): the tail swings
   else if(!S.swing&&now-S.ffPend>.15){S.ffPend=null;if(inp.RT>.3&&inp.RT<=FEEL.trigFull&&!manAY()&&!S.aHold&&!S.revert&&!S.manual)startManual('nose')}}
+ // weight on the front foot (RT, any depth) + a shoulder turn (the stick flicked out from the middle) starts a swing, any time
+ {const ax=Math.abs(inp.lx),was=S.lxWas||0;S.lxWas=ax;
+  if(!S.swing&&inp.RT>.3&&was<.3&&ax>.75&&!S.slide&&!S.revert&&!S.aHold&&!S.seq.length&&!(S.manual&&SIDE(S.manual.type))){S.swing={t:now,dir:Math.sign(inp.lx),full:inp.RT>FEEL.trigFull};S.ffPend=null}}
+ if(S.swing&&(inp.A||inp.B||inp.X||inp.Y||S.aHold||S.seq.length))S.swing=null;   // a trick's coming (a spin wound up for a nollie): no swing
  /* the swing: flick the stick and let go quickly = a revert (the tail goes all the way round, on flat too);
     keep it pushed = a powerslide (let go of RT to come back). RT pulled all the way is nollie prep and never swings. */
  if(S.swing){const w=S.swing,held=Math.abs(inp.lx)>.6&&Math.sign(inp.lx)===w.dir;
-  if(!held&&now-w.t<.22){S.swing=null;S.ffPend=null;if(!S.revert&&!S.slide){startRevert('RT · stick flick');S.revert.dir=-w.dir}}   // turns the way the tail swings
-  else if(held&&now-w.t>=.22){S.swing=null;S.ffPend=null;if(S.vel.length()>.8&&!S.slide)startSlide(-w.dir)}
-  else if(!held||inp.RT<.3)S.swing=null}
+  if(!held&&now-w.t<.25){S.swing=null;S.ffPend=null;if(!S.revert&&!S.slide){if(S.manual)S.manual=null;startRevert('RT · stick flick');S.revert.dir=-w.dir}}   // turns the way the tail swings
+  else if(held&&now-w.t>=.25){S.swing=null;S.ffPend=null;if(!w.full&&S.vel.length()>.8&&!S.slide){if(S.manual)S.manual=null;startSlide(-w.dir)}}   // RT all the way + stick held is a spin being wound up, not a slide
+  else if(inp.RT<.2)S.swing=null}
  if(S.slide&&(inp.RT<.3||S.vel.length()<.5))endSlide()}
 /* powerslide: front foot (RT) then the stick: the board kicks sideways and scrubs speed; let go to come back straight */
 function startSlide(dir){S.slide={dir,t:0,off:0,on:true};showTrick('Powerslide',dir>0?'RT · stick right':'RT · stick left');addHist('Powerslide','RT')}
