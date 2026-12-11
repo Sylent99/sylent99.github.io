@@ -257,7 +257,7 @@ function riderPose0(dt){
  const ex=new THREE.Vector3(Math.cos(ry),0,-Math.sin(ry)),ez=new THREE.Vector3(Math.sin(ry),0,Math.cos(ry));
  const rf=(x,y,z)=>new THREE.Vector3().addScaledVector(ex,x).addScaledVector(ez,z).add(new THREE.Vector3(0,y,0));   // rider-frame offset in pivot frame
  const tr=S.trick,tt=S.tt;let kt=0,trEnd=0;
- if(tr){trEnd=Math.max(tr.flip?tr.ft0+tr.fd:0,tr.spin?tr.st0+tr.sd:0,tr.imp?tr.imp.t0+tr.imp.d:0)||tr.t0+FEEL.flipT;   // when the whole trick (every extra flip included) is done
+ if(tr){trEnd=Math.max(tr.under?tr.under.t0+tr.under.d:0,tr.flip?tr.ft0+tr.fd:0,tr.spin?tr.st0+tr.sd:0,tr.imp?tr.imp.t0+tr.imp.d:0)||tr.t0+FEEL.flipT;   // when the whole trick (every extra flip included) is done
   kt=clamp01((tt-tr.t0)/Math.max(.05,trEnd-tr.t0))}   // so the feet stay off through doubles, rolls and re-timing
  // which way the board is turned under the rider right now (spins included): the feet always go to whichever end is
  // under them (front foot to the end that's in front), so they never cross when catching a shove-it
@@ -519,8 +519,21 @@ const keyLabel=k=>(physKey(k).match(/[ABXY]h?/g)||[]).map(t=>t.length>1?t[0]+' h
 function showTrick(name,sub){$('trick').innerHTML=name+(sub?`<small>${sub}</small>`:'');$('trick').style.opacity=1;clearTimeout(showTrick.t);showTrick.t=setTimeout(()=>$('trick').style.opacity=0,1600)}
 function addHist(name,key){const d=document.createElement('div');d.textContent=`${physKey(key).replace(/h/g,'*')}  ${name}`;$('hist').prepend(d);while($('hist').children.length>12)$('hist').lastChild.remove()}
 
+/* underflips: during a kickflip (or a double), A puts the front foot under the board and the opposite flick (X) kicks it
+   back the other way for a full turn: A B A X = Kickflip underflip, A B Y A X = Double kickflip underflip. Heelflips mirror
+   it (A X A B). Single or double only. */
+const underBase=tr=>{const b=(tr.base||tr.name).replace(/^((No-comply|Fastplant|Late) )?/,'');return b==='Kickflip'?'B':b==='Heelflip'?'X':null};
+function underTry(b,now){const tr=S.trick;if(!S.air||!tr||tr.nollie||tr.under||!tr.flip||tr.caught||Math.abs(tr.flip)>2)return false;const fk=underBase(tr);if(!fk)return false;
+ if(b==='A'&&S.tt<tr.ft0+tr.fd){tr.underArm=now;if(S.vy<0)S.buf.push({b:'A',t:now,src:'A'});return true}   // the front foot goes under while it's still flipping (kept for the landing too, in case no flick follows)
+ if(tr.underArm!=null&&now-tr.underArm<.4&&b===(fk==='B'?'X':'B')){const st=Math.max(S.tt,tr.ft0+tr.fd*.8);
+  S.buf=S.buf.filter(e=>!(e.b==='A'&&e.t===tr.underArm));
+  tr.under={t0:st,d:Math.max(.22,FEEL.flipT*.8),sign:Math.sign(tr.flip)};tr.rollNext=null;S.vy=Math.max(S.vy,FEEL.pop*.3);
+  const n=Math.round(Math.abs(tr.flip));tr.name=(n===2?'Double ':'')+(fk==='B'?(n===2?'kickflip':'Kickflip'):(n===2?'heelflip':'Heelflip'))+' underflip';
+  if(tr.added)tr.added+='A'+b;else tr.key+='A'+b;rollLabel(tr);return true}
+ return false}
 function pressTok(b,inp,now,fromY){
  if(b==='A')S.aDownT=now;
+ if(underTry(b,now))return;
  if(S.air&&S.trick&&S.trick.rollNext&&rollPress(S.trick.nollie&&b==='A'?'Y':b))return;
  if(S.air&&S.trick&&S.trick.caught&&S.trick.land&&(b==='B'||b==='X')){flickOut(b);return}
  if(S.manual&&S.manual.type==='primo'&&b==='X'&&!S.manual.toe){   // primo: X X = toe spin (the back foot comes off, like a fastplant)
@@ -694,7 +707,8 @@ function fitToAir(){const tr=S.trick;if(!FEEL.fit||!S.air||!tr||tr.caught)return
  const end=S.airT-.03,now=S.tt;
  if(tr.flip&&now<tr.ft0+tr.fd&&tr.ft0+tr.fd>end){const k=clamp01((now-tr.ft0)/tr.fd);tr.fFrom=spinCurve(k,tr.fFrom||0);tr.ft0=now;tr.fd=Math.max(.06,end-now)}
  if(tr.spin&&now<tr.st0+tr.sd&&tr.st0+tr.sd>end){const k=clamp01((now-tr.st0)/tr.sd),f=tr.flip||tr.sFrom;tr.sFrom=f?spinCurve(k,tr.sFrom||0):ease(k);tr.st0=now;tr.sd=Math.max(.06,end-now)}
- if(tr.imp&&now<tr.imp.t0+tr.imp.d&&tr.imp.t0+tr.imp.d>end){tr.imp.d=Math.max(.06,end-tr.imp.t0)}}
+ if(tr.imp&&now<tr.imp.t0+tr.imp.d&&tr.imp.t0+tr.imp.d>end){tr.imp.d=Math.max(.06,end-tr.imp.t0)}
+ if(tr.under&&tr.under.t0+tr.under.d>end){const U=tr.under;if(now<U.t0){U.t0=Math.max(now,end-U.d);if(U.t0+U.d>end)U.d=Math.max(.08,end-U.t0)}else{const u=clamp01((now-U.t0)/U.d),left=1-ease(u);if(left>0){U.d=Math.max(.06,(end-U.t0))}}}}
 /* how many flips a trick can realistically take: plain kick / heelflips go to five, varials and inwards to three,
    hardflips and the 360 family to two. Off a no-comply, fastplant, darkslide or primo, three at most. */
 const FLIP_CAP={'Kickflip':5,'Heelflip':5,'Big kickflip':3,'Big heelflip':3,'Varial kickflip':3,'Varial heelflip':3,'Inward heelflip':3,'Hardflip':2,'Tre flip':2,'360 inward heelflip':2,'Laser flip':2,'360 hardflip':2};
@@ -1190,7 +1204,7 @@ function step(dt,inp){
  if(S.air){
   if(S.vy>0&&S.vy-FEEL.grav*dt<=0){S.apexT=now;S.landA=predictLand(S.vy).a}
   if(S.vy<0&&S.landA!=null)S.tilt+=(S.landA-S.tilt)*Math.min(1,dt*3.5);   // line the board up with the landing
-  const tr0=S.trick,busy=tr0&&((tr0.style&&!tr0.added&&(S.seq.length>0||S.aHold))||(tr0.imp&&S.tt<tr0.imp.t0+tr0.imp.d)||(tr0.flip&&S.tt<tr0.ft0+tr0.fd)||(tr0.spin&&S.tt<tr0.st0+tr0.sd));
+  const tr0=S.trick,busy=tr0&&((tr0.under&&S.tt<tr0.under.t0+tr0.under.d)||(tr0.style&&!tr0.added&&(S.seq.length>0||S.aHold))||(tr0.imp&&S.tt<tr0.imp.t0+tr0.imp.d)||(tr0.flip&&S.tt<tr0.ft0+tr0.fd)||(tr0.spin&&S.tt<tr0.st0+tr0.sd));
   if(!BIKE.on)fitToAir();
   const g=FEEL.grav*(Math.abs(S.vy)<1.1?1-FEEL.hang*.6:1)*(busy&&S.vy<0&&!FEEL.fit?.3:1);S.vy-=g*dt;S.pos.y+=S.vy*dt;S.tt+=dt;
   if(!BIKE.on){if(inp.LB)S.grab=inp.ry<-.5||inp.rx<-.5?'Tail grab':'Indy';else if(inp.RB)S.grab=inp.ry<-.5?'Tuck knee':inp.ry>.5||inp.rx>.5?'Nose grab':'Melon';else S.grab=null;
@@ -1215,7 +1229,7 @@ function land(now){
  if(BIKE.on)bikeLand();
  const buf=S.buf.filter(e=>now-e.t<=FEEL.buffer);S.buf=[];
  S.air=false;S.vy=0;S.landT=now;S.grabShown=false;S.landA=null;S.airT=null;S.vertLip=null;
- const tr=S.trick;if(tr){const done=tr.caught||((!tr.imp||S.tt>=tr.imp.t0+tr.imp.d)&&(!(tr.flip||tr.from)||S.tt>=tr.ft0+tr.fd)&&(!tr.spin||S.tt>=tr.st0+tr.sd));
+ const tr=S.trick;if(tr){const done=tr.caught||((!tr.under||S.tt>=tr.under.t0+tr.under.d)&&(!tr.imp||S.tt>=tr.imp.t0+tr.imp.d)&&(!(tr.flip||tr.from)||S.tt>=tr.ft0+tr.fd)&&(!tr.spin||S.tt>=tr.st0+tr.sd));
   // a shove-it leaves the board's physical nose at the back. That's not fakie: nothing in the sim changes. Only the
   // model keeps the half turn, so the kicks, stripe and logo end up where the spin left them
   if(tr.spin&&Math.round(Math.abs(tr.spin)/180)%2===1)board.rotation.y+=Math.PI
@@ -1251,7 +1265,8 @@ function pose(){
  const tr=S.trick;
  if(tr&&S.air){
   if(tr.caught){const k=ease(clamp01((S.tt-tr.caught.t)/(tr.caught.dur||.08)));roll=tr.caught.roll0+(tr.caught.roll-tr.caught.roll0)*k;yaw=tr.caught.yaw0+(tr.caught.yaw-tr.caught.yaw0)*k}
-  else{const k=clamp01((S.tt-tr.ft0)/tr.fd);roll=boardRoll(tr,spinCurve(k,tr.fFrom||0))}   // fast off the flick, slow into the catch
+  else{const k=clamp01((S.tt-tr.ft0)/tr.fd);roll=boardRoll(tr,spinCurve(k,tr.fFrom||0));
+   if(tr.under){const u=clamp01((S.tt-tr.under.t0)/tr.under.d);roll-=tr.under.sign*Math.PI*2*ease(u)}}   // underflip: kicked back the other way   // fast off the flick, slow into the catch
  if(tr.imp){const I=tr.imp,k=clamp01((S.tt-I.t0)/I.d),e=ease(k);   // even turn: no hang at the end
    const lead=Math.cos(RIDER.yawOff)*(tr.nollie?-1:1),dir=I.front?-lead:lead;
    // the popping foot is at the back (front for a nollie); a front foot impossible wraps around the other one
