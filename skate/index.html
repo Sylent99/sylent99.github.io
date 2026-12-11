@@ -65,7 +65,7 @@ a.back{position:fixed;left:14px;top:12px;color:var(--ink);opacity:.6;text-decora
  <h3>Camera</h3>
  <label>View <select id="camSel" style="flex:1;font:inherit;background:#222;color:var(--ink);border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:3px"><option value="first">First person (your shoes)</option><option value="side">Side (just off the board)</option><option value="over">Over the board</option><option value="chase">Chase</option></select></label>
  <h3>Manuals</h3>
- <label>Start with <select id="manSel" style="flex:1;font:inherit;background:#222;color:var(--ink);border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:3px"><option value="trig">Triggers (LT manual, RT nose manual)</option><option value="ay">Hold A + Y / hold Y + A (harder)</option></select></label>
+ <label>Start with <select id="manSel" style="flex:1;font:inherit;background:#222;color:var(--ink);border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:3px"><option value="trig">Both triggers (the harder one picks the end, balance between them)</option><option value="ay">Hold A + Y / hold Y + A (harder)</option></select></label>
  <h3>Feel</h3>
  <div id="sliders"></div>
  <h3>Trick directions</h3>
@@ -822,6 +822,7 @@ $('regular').onchange=()=>store.set('regular',$('regular').checked);$('mirrorAll
 $('reset').onclick=()=>{FEEL=Object.assign({},FEEL_DEF);MIR={};store.set('feel',FEEL);store.set('mirror',MIR);buildPanel()};
 $('panelBtn').onclick=()=>{const o=$('panel').classList.toggle('open');$('panelBtn').setAttribute('aria-expanded',o)};
 buildPanel();
+if(store.get('manStartV',0)<2){store.set('manStart','trig');store.set('manStartV',2)}   // manuals moved to both triggers: an old A + Y choice would switch them off
 $('manSel').value=store.get('manStart','trig');$('manSel').onchange=e=>store.set('manStart',e.target.value);
 $('michelle').checked=MICH.on;$('michelle').onchange=e=>{MICH.on=e.target.checked;store.set('michelle',MICH.on)};
 $('camSel').value=camMode;$('camSel').onchange=e=>setCam(e.target.value);
