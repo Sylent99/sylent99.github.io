@@ -84,10 +84,10 @@ const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('skate.'+k);return v===null?d:JSON.parse(v)}catch(_){return d}},set(k,v){try{localStorage.setItem('skate.'+k,JSON.stringify(v))}catch(_){}}};
 
 /* ---------------------------------------------------------------- tuning */
-const FEEL_DEF={push:6.5,accel:3.2,coast:.18,grip:2.4,turn:2.1,pop:3.4,grav:8.5,hang:.3,hover:.45,flipT:.36,seq:.18,hold:.17,addWin:.3,nollieWin:.5,pump:.9,wobbleAt:7.5,grindFric:.6,slideFric:1.5,airSpin:7,popSpin:1.3,primoDrag:2.2,toeSpin:9,pivotSpin:9,slideDecel:5,manTip:1.6,manPush:1.4,manLimit:.2,popWin:.6,upWin:.9,apexGrace:.08,pace:1.1,rocket:.95,rocketT:.08,levelT:.22};
+const FEEL_DEF={push:6.5,accel:3.2,coast:.18,grip:2.4,turn:2.1,pop:3.4,grav:8.5,hang:.3,hover:.45,flipT:.36,seq:.18,hold:.17,addWin:.3,nollieWin:.5,bikePower:9,bikeTop:14,bikeHop:3.4,pump:.9,wobbleAt:7.5,grindFric:.6,slideFric:1.5,airSpin:7,popSpin:1.3,primoDrag:2.2,toeSpin:9,pivotSpin:9,slideDecel:5,manTip:1.6,manPush:1.4,manLimit:.2,popWin:.6,upWin:.9,apexGrace:.08,pace:1.1,rocket:.95,rocketT:.08,levelT:.22};
 const FEEL_UI=[['push','Push speed (m/s)',2,14,.5],['accel','Push strength',1,8,.1],['coast','Rolling loss',0,1,.01],['grip','Carve grip (low = slidey)',.4,8,.1],
  ['turn','Turn rate',.5,4,.1],['pop','Pop height',1.5,6,.1],['grav','Gravity (low = airy)',2,12,.1],['hang','Float at the top',0,1,.05],
- ['hover','Hover height (m)',.1,1.5,.05],['flipT','Flip time (s)',.2,.9,.01],['seq','Button chain window (s)',.08,.4,.01],['rocket','Rocket angle at the pop (rad)',.2,1.4,.05],['rocketT','Pop snap time (s)',.03,.2,.01],['levelT','Level-out time (s)',.08,.5,.01],['slideDecel','Powerslide: how fast it scrubs speed',1,12,.5],['pump','Pumping: speed gained standing up through a transition',0,2,.05],['wobbleAt','Speed wobble starts at (m/s)',4,14,.5],['grindFric','Grinds: how fast they slow you (m/s²)',0,3,.1],['slideFric','Slides: how fast they slow you (m/s²)',0,4,.1],['primoDrag','Primo slide: how fast it scrubs speed',0,8,.2],['toeSpin','Toe spin: start speed (rad/s)',3,18,.5],['pivotSpin','Pivot: how fast it turns (rad/s)',3,18,.5],['manTip','Manual: how tippy',.2,4,.1],['manPush','Manual: trigger strength',.3,4,.1],['manLimit','Manual: how far it can tip (rad)',.08,.4,.01],['popWin','Let go of A within (s) to pop',.2,1.5,.05],['apexGrace','Flick grace after the top of the jump (s)',0,.4,.01],['pace','How much your pace sets the trick speed',0,2.5,.05],['addWin','Add a flip after a no-comply / fastplant (s)',.1,.6,.01],['nollieWin','Nollie window after letting go of Y (s)',.2,1.2,.05],['hold','Hold for 360 (s)',.08,.4,.01]];
+ ['hover','Hover height (m)',.1,1.5,.05],['flipT','Flip time (s)',.2,.9,.01],['seq','Button chain window (s)',.08,.4,.01],['rocket','Rocket angle at the pop (rad)',.2,1.4,.05],['rocketT','Pop snap time (s)',.03,.2,.01],['levelT','Level-out time (s)',.08,.5,.01],['slideDecel','Powerslide: how fast it scrubs speed',1,12,.5],['bikePower','e-BMX: power at the top of the powerband',3,18,.5],['bikeTop','e-BMX: top speed (m/s)',6,25,.5],['bikeHop','e-BMX: bunny hop',1.5,6,.1],['pump','Pumping: speed gained standing up through a transition',0,2,.05],['wobbleAt','Speed wobble starts at (m/s)',4,14,.5],['grindFric','Grinds: how fast they slow you (m/s²)',0,3,.1],['slideFric','Slides: how fast they slow you (m/s²)',0,4,.1],['primoDrag','Primo slide: how fast it scrubs speed',0,8,.2],['toeSpin','Toe spin: start speed (rad/s)',3,18,.5],['pivotSpin','Pivot: how fast it turns (rad/s)',3,18,.5],['manTip','Manual: how tippy',.2,4,.1],['manPush','Manual: trigger strength',.3,4,.1],['manLimit','Manual: how far it can tip (rad)',.08,.4,.01],['popWin','Let go of A within (s) to pop',.2,1.5,.05],['apexGrace','Flick grace after the top of the jump (s)',0,.4,.01],['pace','How much your pace sets the trick speed',0,2.5,.05],['addWin','Add a flip after a no-comply / fastplant (s)',.1,.6,.01],['nollieWin','Nollie window after letting go of Y (s)',.2,1.2,.05],['hold','Hold for 360 (s)',.08,.4,.01]];
 let FEEL=Object.assign({},FEEL_DEF,(()=>{const o=store.get('feel',{});if(!store.get('feelV',0)){delete o.grav;delete o.hang;delete o.pop;delete o.flipT;store.set('feelV',2)}return o})());   // v2: faster landing replaces old saved air settings
 
 /* ---------------------------------------------------------------- the trick book (Beatrice's design)
@@ -238,6 +238,7 @@ const ease=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,clamp01=v=>Math.max(0,Math.min(1
 function deckY(x){const half=.4,KICK=.15,KH=.052,k=Math.max(0,Math.abs(x)-(half-KICK))/KICK;return .0146+KH*k*k*(3-2*k)}
 const J={};   // this frame's joints (world), for the skinned skater
 function riderPose(dt){
+ if(BIKE.on&&MICH.ready){const MM=RIDER.meshes;for(const n in MM)if(MM[n]&&MM[n].isObject3D)MM[n].visible=false;if(MICH.root)MICH.root.visible=camMode!=='first';bikeRiderPose(dt);return}
  const M=RIDER.meshes,toe=$('regular').checked?1:-1;   // goofy faces -z (its toe side), regular +z
  trickRot.updateMatrix();pivot.updateMatrixWorld(true);
  const W=v=>v.clone().applyMatrix4(pivot.matrixWorld);                       // pivot frame → world
@@ -421,7 +422,7 @@ function readInput(){const K=c=>!!(KEYS[c]||LATCH[c]);
  const b=i=>g&&g.buttons[i]&&g.buttons[i].pressed,bv=i=>g&&g.buttons[i]?g.buttons[i].value:0;
  return{lx:g?dz(g.axes[0])||kx:kx,ly:g?(-dz(g.axes[1])||ky):ky,rx:g?dz(g.axes[2])||rx:rx,ry:g?(-dz(g.axes[3])||ry):ry,
   A:!!(b(0)||K('KeyK')||K('Space')),B:!!(b(1)||K('KeyL')),X:!!(b(2)||K('KeyJ')),Y:!!(b(3)||K('KeyI')),
-  LT:Math.max(bv(6),K('KeyG')?1:0),RT:Math.max(bv(7),K('KeyH')?1:0),LB:!!(b(4)||K('KeyQ')),RB:!!(b(5)||K('KeyE')),pad:!!g}}
+  LT:Math.max(bv(6),K('KeyG')?1:0),RT:Math.max(bv(7),K('KeyH')?1:0),LB:!!(b(4)||K('KeyQ')),RB:!!(b(5)||K('KeyE')),V:!!(b(8)||K('KeyV')),pad:!!g}}
 
 /* ---------------------------------------------------------------- the board's state */
 const S={pos:new THREE.Vector3(0,FEEL.hover,0),vel:new THREE.Vector3(),yaw:0,vy:0,air:false,crouch:0,
@@ -897,18 +898,111 @@ function rampGround(dt){
  // over the coping: fly
  const top=RAMP.Lq;if((X>RAMP.xr0+top&&S.vel.x>0)||(X<RAMP.xl0-top&&S.vel.x<0)){S.pos.x=X>RAMP.cx?RAMP.xr0+top:RAMP.xl0-top;rampToWorld(0);S.air=true;S.tt=0;S.trick=null;S.rot=null;S.manual=null}}
 
+/* ---------------------------------------------------------------- the 2-stroke e-BMX ("a bastardized 2 stroke bmx")
+   V / View button: get on or off. RT = gas (an analog throttle with a two-stroke powerband: soft at low revs, then it hits),
+   LT = brake, and held at a stop = reverse (it's electric). Left stick steers the bars. Right stick moves your body: pull back
+   = wheelie (loop it and you're off), push forward with the brake = stoppie, sideways = throw your weight to carve tighter;
+   on the gas with your weight thrown the back end steps out (the snowmobile feel). In the air the right stick tips the bike
+   nose up / down; land it close to the ground's angle or you bail. A = bunny hop. Face-button tricks come next. */
+const BIKE={on:false,revs:0,pitch:0,pv:0,steer:0,lean:0,crash:0,wheelA:0,G:null,inner:null,P:{}};
+const BK={rear:new THREE.Vector3(-.46,.17,0),front:new THREE.Vector3(.5,.17,0),bb:new THREE.Vector3(-.02,.22,0),head:new THREE.Vector3(.36,.62,0),headLo:new THREE.Vector3(.4,.46,0),seat:new THREE.Vector3(-.14,.55,0),bar:new THREE.Vector3(.33,.86,0)};
+(function buildBike(){const G=new THREE.Group(),inner=new THREE.Group();G.add(inner);pivot.add(G);G.visible=false;BIKE.G=G;BIKE.inner=inner;
+ const frameM=new THREE.MeshStandardMaterial({color:0x1d6b5a,roughness:.35,metalness:.6}),blk=new THREE.MeshStandardMaterial({color:0x151515,roughness:.7}),
+  chrome=new THREE.MeshStandardMaterial({color:0xc9ccd1,roughness:.2,metalness:1}),tank=new THREE.MeshStandardMaterial({color:0xd6492e,roughness:.3,metalness:.3});
+ const tube=(a,b,r,m)=>{const d=b.clone().sub(a),L=d.length(),o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,L,10),m);o.position.copy(a).add(b).multiplyScalar(.5);
+  o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());o.castShadow=true;inner.add(o);return o};
+ const wheel=at=>{const w=new THREE.Group();w.position.copy(at);inner.add(w);
+  const tire=new THREE.Mesh(new THREE.TorusGeometry(.215,.035,10,32),blk);w.add(tire);
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.1,10),chrome);hub.rotation.x=Math.PI/2;w.add(hub);
+  for(let i=0;i<6;i++){const sp=new THREE.Mesh(new THREE.BoxGeometry(.39,.008,.008),chrome);sp.rotation.z=i*Math.PI/6;w.add(sp)}
+  w.traverse(o=>{if(o.isMesh)o.castShadow=true});return w};
+ BIKE.wR=wheel(BK.rear);BIKE.wF=wheel(BK.front);
+ for(const z of [-.04,.04]){const zz=new THREE.Vector3(0,0,z);tube(BK.bb.clone().add(zz),BK.rear.clone().add(zz),.012,frameM);tube(BK.seat.clone().add(zz),BK.rear.clone().add(zz),.011,frameM)}   // chainstays, seatstays
+ tube(BK.bb,BK.seat,.017,frameM);tube(BK.seat,BK.head,.019,frameM);tube(BK.bb,BK.headLo,.021,frameM);tube(BK.headLo,BK.head,.022,frameM);
+ for(const z of [-.05,.05])tube(BK.headLo.clone().setZ(z),BK.front.clone().setZ(z),.012,chrome);   // fork
+ tube(BK.head,BK.bar.clone().add(new THREE.Vector3(-.02,0,0)),.014,chrome);   // stem / riser
+ tube(new THREE.Vector3(BK.bar.x,BK.bar.y,-.34),new THREE.Vector3(BK.bar.x,BK.bar.y,.34),.012,chrome);
+ for(const z of [-.3,.3]){const gr=tube(new THREE.Vector3(BK.bar.x,BK.bar.y,z),new THREE.Vector3(BK.bar.x,BK.bar.y,z+Math.sign(z)*.08),.017,blk)}
+ const seat=new THREE.Mesh(new THREE.BoxGeometry(.24,.05,.11),blk);seat.position.copy(BK.seat).add(new THREE.Vector3(-.02,.04,0));inner.add(seat);
+ // the "two-stroke": a tank on the top tube, the motor at the cranks, and an expansion chamber snaking back under the seat
+ const tk=new THREE.Mesh(new THREE.SphereGeometry(.1,14,10),tank);tk.scale.set(1.5,.7,.8);tk.position.set(.13,.62,0);inner.add(tk);
+ const mot=new THREE.Mesh(new THREE.BoxGeometry(.2,.16,.13),blk);mot.position.set(.06,.25,0);inner.add(mot);
+ const fin=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.12,10),chrome);fin.position.set(.08,.37,0);inner.add(fin);
+ const pipe=new THREE.CatmullRomCurve3([new THREE.Vector3(.12,.36,.06),new THREE.Vector3(.24,.24,.1),new THREE.Vector3(.08,.12,.12),new THREE.Vector3(-.2,.2,.12),new THREE.Vector3(-.4,.38,.11)]);
+ const pg=new THREE.Mesh(new THREE.TubeGeometry(pipe,24,.032,8,false),chrome);inner.add(pg);
+ for(const z of [-.13,.13]){tube(BK.bb,BK.bb.clone().add(new THREE.Vector3(z>0?.17:-.17,0,z*.8)),.01,chrome);   // cranks
+  const pd=new THREE.Mesh(new THREE.BoxGeometry(.1,.02,.08),blk);pd.position.copy(BK.bb).add(new THREE.Vector3(z>0?.17:-.17,0,z));inner.add(pd)}
+ for(const z of [-.1,.1]){const peg=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.09,8),chrome);peg.rotation.x=Math.PI/2;peg.position.copy(BK.rear).setZ(z);inner.add(peg)}
+ inner.traverse(o=>{if(o.isMesh)o.castShadow=true})})();
+const smooth=(a,b,x)=>{const t=clamp01((x-a)/(b-a));return t*t*(3-2*t)};
+const power=r=>.22+.78*smooth(.5,.78,r)-.15*smooth(.93,1,r);   // two-stroke: soft, then it hits in the band
+function toggleBike(){BIKE.on=!BIKE.on;S.trick=null;S.manual=null;S.slide=null;S.grind=null;S.rot=null;S.seq=[];BIKE.pitch=0;BIKE.pv=0;BIKE.revs=0;BIKE.crash=0;
+ board.visible=!BIKE.on;BIKE.G.visible=BIKE.on;showTrick(BIKE.on?'e-BMX':'Board','V / View to switch')}
+function bikeCrash(why){BIKE.crash=.9;BIKE.pitch=0;BIKE.pv=0;S.vel.multiplyScalar(.15);showTrick(why,'')}
+// ground: gas, brake / reverse, steering, weight, wheelies and stoppies
+function bikeDrive(dt,inp){
+ const fwd=fwdOf(S.yaw),vF=S.vel.dot(fwd),thr=BIKE.crash>0?0:inp.RT,brk=BIKE.crash>0?0:inp.LT;
+ BIKE.revs+=(thr-BIKE.revs)*Math.min(1,dt*(thr>BIKE.revs?5:2.5));
+ const P=power(BIKE.revs),slope=S.rm?rampAt(S.pos.x,S.pos.z).a:0;
+ let v=vF;
+ v+=FEEL.bikePower*P*thr*Math.max(0,1-Math.max(0,v)/FEEL.bikeTop)*dt;
+ if(brk>.05){if(v>.2)v=Math.max(0,v-9*brk*dt);else if(v>-2.4&&brk>.5)v-=2.4*dt}   // brake, then reverse from a stop
+ const roll=.25+.004*v*v;v-=Math.sign(v)*Math.min(Math.abs(v),roll*dt);
+ // steering: the bars (left stick) and your weight (right stick sideways)
+ const spd=Math.abs(v),bars=inp.lx*Math.min(2.6,1+spd*.3)*(v<0?-1:1),weight=inp.rx*.9*Math.min(1,spd/3);
+ S.yaw-=(bars+weight)*dt*(spd>.2?1:spd/.2);
+ BIKE.steer+=(inp.lx-BIKE.steer)*Math.min(1,dt*10);BIKE.lean+=((inp.lx*.5+inp.rx*.6)*Math.min(1,spd/4)-BIKE.lean)*Math.min(1,dt*6);
+ // grip: tyres hold the line, unless the power's on with your weight thrown, or the back wheel's locked
+ let grip=10;if(thr>.6&&BIKE.revs>.62&&Math.abs(inp.rx)>.4)grip=1.3;if(brk>.85&&v>3)grip=2;
+ const nf=fwdOf(S.yaw);let dir=S.vel.length()>.05?S.vel.clone().normalize():nf.clone().multiplyScalar(Math.sign(v)||1);
+ const want=nf.clone().multiplyScalar(v>=0?1:-1),k=Math.min(1,grip*dt);dir.lerp(want,k).normalize();
+ S.vel.copy(dir).multiplyScalar(Math.abs(v));
+ // wheelie / stoppie: the power hit and a pull back lift the front; gravity holds it until you're past the balance point
+ const pull=Math.max(0,-inp.ry),push=Math.max(0,inp.ry);
+ let acc=0;
+ acc+=8*thr*Math.max(0,P-.35)+5*pull;
+ if(brk>.4&&v>1.5)acc-=7*push*brk;
+ const bal=1.05;acc-=(BIKE.pitch>=0?7*Math.sin(bal-BIKE.pitch):-7*Math.sin(-.85-BIKE.pitch));
+ BIKE.pv+=acc*dt;BIKE.pv*=Math.exp(-dt*2.2);BIKE.pitch+=BIKE.pv*dt;
+ if(BIKE.pitch<0&&!(brk>.4&&v>1)){BIKE.pitch=Math.min(0,BIKE.pitch+dt*2);if(BIKE.pv<0)BIKE.pv=0}   // the front only comes down onto its wheel
+ if(BIKE.pitch>=0&&BIKE.pitch<.002&&BIKE.pv<0){BIKE.pitch=0;BIKE.pv=0}
+ if(BIKE.pitch>1.45)bikeCrash('Looped out');else if(BIKE.pitch<-1.05)bikeCrash('Endo');
+ return v}
+function bikeAir(dt,inp){BIKE.pv+=-inp.ry*5.5*dt;BIKE.pv*=Math.exp(-dt*1.2);BIKE.pitch+=BIKE.pv*dt;BIKE.revs+=((inp.RT||0)-BIKE.revs)*Math.min(1,dt*6)}   // nose up / down in the air
+function bikeButtons(inp,now){if(BIKE.crash>0)return;
+ if(inp.A&&!prev.A&&!S.air){   // bunny hop
+  S.air=true;S.tt=0;S.vy=FEEL.bikeHop;BIKE.pv+=inp.ry<-.3?2.2:.9;if(S.rm)rampToWorld(S.vy),S.vel.y=0;showTrick('Bunny hop','A')}}
+function bikeLand(){   // called on every landing: too far off the ground's angle and you go down
+ if(BIKE.pitch>.75)bikeCrash('Looped out');else if(BIKE.pitch<-.5)bikeCrash('Bailed over the bars');
+ else if(BIKE.pitch<0){BIKE.pitch=0;BIKE.pv=0}}
+// where the rider goes: hips over the cranks standing up, feet on the pedals, hands on the grips
+function bikeRiderPose(dt){const inner=BIKE.inner;pivot.updateMatrixWorld(true);const L=v=>inner.localToWorld(v.clone());
+ const W0=L(new THREE.Vector3()),fwdW=L(new THREE.Vector3(1,0,0)).sub(W0).normalize(),upW=L(new THREE.Vector3(0,1,0)).sub(W0).normalize(),rightW=L(new THREE.Vector3(0,0,1)).sub(W0).normalize();
+ const lean=-BIKE.lean*.18,back=Math.max(0,BIKE.pitch)*.25;
+ J.hips=L(new THREE.Vector3(-.12-back,.98,lean));J.chest=L(new THREE.Vector3(.1-back*.5,1.38,lean*1.3));J.neck=L(new THREE.Vector3(.16-back*.4,1.55,lean*1.4));J.head=L(new THREE.Vector3(.2,1.68,lean*1.4));
+ J.facing=fwdW;J.wex=rightW;J.nc=0;J.pole=fwdW.clone().add(upW.clone().multiplyScalar(.3));
+ for(const [k,z] of [['F',1],['B',-1]]){   // F = right side, B = left
+  J['foot'+k]=L(BK.bb.clone().add(new THREE.Vector3(z>0?.17:-.17,.11,.13*z)));J['toe'+k]=fwdW.clone();
+  const sh=L(new THREE.Vector3(.1-back*.5,1.33,.17*z+lean*1.3)),wr=L(new THREE.Vector3(BK.bar.x,BK.bar.y+.02,.3*z));
+  const pole=rightW.clone().multiplyScalar(z).add(upW.clone().multiplyScalar(-.3)).add(fwdW.clone().multiplyScalar(-.3)),[el]=ik2(sh,wr,.28,.27,pole);
+  J['sh'+k]=sh;J['el'+k]=el;J['wr'+k]=wr}
+ michellePose()}
+
 function step(dt,inp){
  const now=S.t+=dt;inp0=inp;
- buttons(inp,now);
+ if(inp.V&&!prev.V)toggleBike();
+ if(BIKE.on){BIKE.crash=Math.max(0,BIKE.crash-dt);bikeButtons(inp,now)}else buttons(inp,now);
  if(S.grind){grindSwitch(inp);stepGrind(dt,inp);if(S.grind){S.crouch=Math.max(0,S.crouch-dt*4);return}}
  const prevPos=S.pos.clone();
  const fwd=new THREE.Vector3(Math.cos(S.yaw),0,-Math.sin(S.yaw));
  let speed=S.vel.length();
  // steering: carve the heading; in the air the stick turns the board slowly
  const turn=(S.slide&&S.slide.on||S.manual&&(S.manual.spin||S.manual.toe)?0:inp.lx)*FEEL.turn*(S.air?.6:(.55+.45*Math.min(1,speed/3)));
- if(S.air&&S.rot){const da=S.rot.v*dt;S.yaw+=da;S.rot.a+=da}
+ if(BIKE.on){if(S.air)bikeAir(dt,inp)}
+ else if(S.air&&S.rot){const da=S.rot.v*dt;S.yaw+=da;S.rot.a+=da}
  else S.yaw-=turn*dt;
- if(!S.air){
+ if(!S.air&&BIKE.on){bikeDrive(dt,inp)}
+ else if(!S.air){
   // push up to push speed, slow with the stick back, then coast
   /* pushing adds speed the way you're already rolling, along the board (nose or tail first, whichever leads);
      from a stop it goes toward the rider's front foot. So a 180 never makes a push throw you backwards. */
@@ -932,10 +1026,10 @@ function step(dt,inp){
   if(S.vy<0&&S.landA!=null)S.tilt+=(S.landA-S.tilt)*Math.min(1,dt*3.5);   // line the board up with the landing
   const tr0=S.trick,busy=tr0&&((tr0.style&&!tr0.added&&(S.seq.length>0||S.aHold))||(tr0.imp&&S.tt<tr0.imp.t0+tr0.imp.d)||(tr0.flip&&S.tt<tr0.ft0+tr0.fd)||(tr0.spin&&S.tt<tr0.st0+tr0.sd));
   const g=FEEL.grav*(Math.abs(S.vy)<1.1?1-FEEL.hang*.6:1)*(busy&&S.vy<0?.3:1);S.vy-=g*dt;S.pos.y+=S.vy*dt;S.tt+=dt;
-  if(inp.LB)S.grab=inp.ry<-.5||inp.rx<-.5?'Tail grab':'Indy';else if(inp.RB)S.grab=inp.ry<-.5?'Tuck knee':inp.ry>.5||inp.rx>.5?'Nose grab':'Melon';else S.grab=null;
-  if(S.grab&&!S.grabShown){S.grabShown=true;addHist(S.grab,inp.LB?'LB':'RB');showTrick(S.trick?S.trick.name+' + '+S.grab:S.grab,'')}
+  if(!BIKE.on){if(inp.LB)S.grab=inp.ry<-.5||inp.rx<-.5?'Tail grab':'Indy';else if(inp.RB)S.grab=inp.ry<-.5?'Tuck knee':inp.ry>.5||inp.rx>.5?'Nose grab':'Melon';else S.grab=null;
+  if(S.grab&&!S.grabShown){S.grabShown=true;addHist(S.grab,inp.LB?'LB':'RB');showTrick(S.trick?S.trick.name+' + '+S.grab:S.grab,'')}}
   S.pos.addScaledVector(S.vel,dt);
-  if(S.vy<=0&&tryLock(prevPos,inp))return;
+  if(!BIKE.on&&S.vy<=0&&tryLock(prevPos,inp))return;
   if(rampCatch()){land(now)}else{
   const gy=groundAt(S.pos.x,S.pos.z);if(S.pos.y<=gy&&S.vy<0){S.pos.y=gy;S.tilt=0;land(now)}}
  }else{const gy=groundAt(S.pos.x,S.pos.z);
@@ -949,6 +1043,7 @@ function step(dt,inp){
 }
 let inp0={LT:0,RT:0};
 function land(now){
+ if(BIKE.on)bikeLand();
  S.air=false;S.vy=0;S.landT=now;S.grabShown=false;S.landA=null;
  const tr=S.trick;if(tr){const done=tr.caught||((!tr.imp||S.tt>=tr.imp.t0+tr.imp.d)&&(!(tr.flip||tr.from)||S.tt>=tr.ft0+tr.fd)&&(!tr.spin||S.tt>=tr.st0+tr.sd));
   // a shove-it leaves the board's physical nose at the back. That's not fakie: nothing in the sim changes. Only the
@@ -1006,6 +1101,9 @@ function pose(){
  pitch-=S.crouch*.06;lift-=S.crouch*.03;
  if(!S.air&&!S.grind){const sp=S.vel.length(),amp=clamp01((sp-FEEL.wobbleAt)/4)*(inp0.ly<-.3?.3:1);S.wobP=(S.wobP||0)+(7+sp*.6)*.016;if(amp>0)roll+=amp*.07*Math.sin(S.wobP)}   // speed wobble
  pivot.quaternion.setFromAxisAngle(ZAX,tiltA).multiply(_qy.setFromAxisAngle(YAX,S.yaw));   // tilted to the ramp (or the tilt you left it with), then your heading
+ if(BIKE.on){const p=BIKE.pitch,P0=p>=0?BK.rear:BK.front,c=Math.cos(p),sn=Math.sin(p),in_=BIKE.inner;   // wheelie about the back axle, stoppie about the front
+  in_.rotation.z=p;in_.position.set(P0.x-(P0.x*c-P0.y*sn),P0.y-(P0.x*sn+P0.y*c),0);BIKE.G.rotation.x=BIKE.lean*.45;
+  const vF=S.air?0:S.vel.dot(fwdOf(S.yaw));BIKE.wheelA-=vF/.25*.016;BIKE.wR.rotation.z=BIKE.wheelA;if(!(p<0&&!S.air))BIKE.wF.rotation.z=BIKE.wheelA;BIKE.wF.rotation.y=-BIKE.steer*.5}
  let wx=0;if(tr&&S.air&&tr.imp&&tr.imp.a!=null){const a=tr.imp.a,px=tr.imp.px;pitch+=a;wx=px-px*Math.cos(a);lift+=-px*Math.sin(a)}   // turn about the foot, not the middle
  trickRot.rotation.set(RIG.lean+roll,yaw,pitch,'YZX');trickRot.position.set(wx,lift,0)}
 
@@ -1024,8 +1122,8 @@ function placeCam(dt,inp){
  if(camMode==='first'&&RIDER.eye){
   /* your eyes: looking over the front shoulder toward the nose, tipped down so the shoes and board are in view;
      the view dips with the pop and lifts a little to spot the landing. Drag / right stick look around. */
-  if(inp.ry&&!inp.RT)C.pitch=Math.max(-.9,Math.min(1.1,C.pitch+inp.ry*dt*1.2));
-  if(inp.rx&&!inp.RT)C.yaw-=inp.rx*dt*1.5;
+  if(inp.ry&&!inp.RT&&!BIKE.on)C.pitch=Math.max(-.9,Math.min(1.1,C.pitch+inp.ry*dt*1.2));
+  if(inp.rx&&!inp.RT&&!BIKE.on)C.yaw-=inp.rx*dt*1.5;
   const tr=S.trick,dip=tr&&S.air?-.25*Math.sin(Math.PI*clamp01(S.tt/.35))+(S.vy<0?.12:0):0;
   // aim at a spot just past the front foot, so the shoes and the nose are always in view; then the look offsets
   const aim=WPOS.clone().addScaledVector(RIDER.wex,.62).addScaledVector(RIDER.facing,.12).add(new THREE.Vector3(0,.02+dip*1.2,0));
@@ -1037,7 +1135,7 @@ function placeCam(dt,inp){
   if(cam.fov!==72){cam.fov=72;cam.updateProjectionMatrix()}
   sun.position.set(WPOS.x+1,WPOS.y+10,WPOS.z+.6);sun.target.position.copy(WPOS);return}
  if(cam.fov!==55){cam.fov=55;cam.updateProjectionMatrix()}
- if(inp.ry&&!S.air&&!inp.RT){C.pitch=Math.max(-.2,Math.min(1.35,C.pitch+inp.ry*dt*1.2))}
+ if(inp.ry&&!S.air&&!inp.RT&&!BIKE.on){C.pitch=Math.max(-.2,Math.min(1.35,C.pitch+inp.ry*dt*1.2))}
  const sp=Math.hypot(S.vel.x,S.vel.z),head=sp>1?Math.atan2(-S.vel.z,S.vel.x):S.yaw+RIDER.yawOff+(RIDER.fakie?Math.PI:0);
  let d=head-camYaw;d=Math.atan2(Math.sin(d),Math.cos(d));camYaw+=d*Math.min(1,dt*2.5);
  const toe=$('regular').checked?1:-1,a=camYaw+Math.PI+C.yaw*(camMode==='side'?-toe:1);   // side: off the heel side, a little behind
