@@ -455,12 +455,17 @@ let prev={};
 
 function dirMul(key,kind){let m=1;if($('regular').checked)m=-m;if($('mirrorAll').checked)m=-m;if(MIR[key]&&MIR[key][kind])m=-m;return m}
 
+// is there something to bump up onto just ahead (a step up of 5–70 cm within about a board's length)?
+function lipAhead(){if(S.air||S.rm)return null;const v=S.vel.clone();v.y=0;if(v.length()<.5)return null;v.normalize();const h0=groundH(S.pos.x,S.pos.z);
+ for(let d=.25;d<=1.1;d+=.05){const h=groundH(S.pos.x+v.x*d,S.pos.z+v.z*d)-h0;if(h>.05&&h<=.7)return{h,what:h<.2?'kerb':h<.35?'step':'ledge'};if(h>.7)return null}return null}
 function resolveSeq(){
  const key=tokStr(S.seq);S.seq=[];S.firstDown=null;
  const t=activeBook()[key];
  if(S.air){if(t&&(t.flip||t.spin))addFlip(key,t);return}
  if(!t){showTrick('',keyLabel(key)+' → nothing');return}
- if(t.needs){showTrick(t.name,'needs '+t.needs);return}   // on its own it does nothing
+ if(t.needs){const lip=lipAhead();if(!lip){showTrick(t.name,'needs '+t.needs);return}   // on flat it does nothing
+  // a ledge, step or kerb just ahead: the nose hits it and the board bumps up onto it, like a wallie
+  pop(key,t);S.vy=Math.max(S.vy,Math.sqrt(2*FEEL.grav*(1-FEEL.hang*.5)*(lip.h+.12))+.3);S.trick.name='Chinese nollie onto the '+lip.what;showTrick(S.trick.name,'Y into a '+lip.what);return}
  pop(key,t)}
 /* any pop (ollie, nollie, no-comply, fastplant) can take a flip or shove chain right after it:
    B B, then X held · A · B = No-comply tre flip. A in the air is the flick, not another pop. */
@@ -985,6 +990,7 @@ function tryLock(prevPos,inp){const tr=S.trick;
   if(Math.abs(off)>.2&&Math.sign(off)===Math.sign(off0))continue;   // not over it (and didn't cross it this step)
   const lineYaw=Math.atan2(-l.dir.z,l.dir.x);let d=S.yaw-lineYaw;d=Math.atan2(Math.sin(d),Math.cos(d));const ad=Math.abs(d),across=Math.min(ad,Math.PI-ad);
   const sideways=across>1.0,aligned=across<.6;if(!sideways&&!aligned)continue;
+  {const hv=Math.hypot(S.vel.x,S.vel.z);if(hv>.3&&Math.abs(S.vel.x*l.hd.x+S.vel.z*l.hd.z)/hv<.45)continue}   // you have to be travelling along it: straight at a ledge you just land on top
   const lt=inp.LT>.5,rt=inp.RT>.5;if(dark&&!aligned)continue;if(aligned&&!lt&&!rt&&!dark)continue;   // grinds take your feet (triggers); a dark-caught board just slides
   const contactY=dark?-.0146:sideways?GR.deck:GR.contact,yNow=S.pos.y+contactY,yPrev=prevPos.y+contactY;
   const ly=l.a.y+l.dir.y*t;if(!(yPrev>=ly-.03&&yNow<=ly+.06))continue;
