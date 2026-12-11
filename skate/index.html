@@ -376,7 +376,7 @@ function addFlip(key,t){
 function pop(key,t){
  if(S.air)return;
  const nol=!!t.nollie||!!S.chainNollie;S.nollieUntil=-9;S.chainNollie=false;S.chainInWin=false;
- const name=!nol||t.nollie?t.name:key==='A'?'Nollie':'Nollie '+t.name[0].toLowerCase()+t.name.slice(1);
+ const name=!nol||t.nollie?t.name:key==='A'?'Nollie':nollieName(t.name);
  S.air=true;S.vy=FEEL.pop*(t.pop||1)*(nol&&!t.nollie?.92:1);S.tt=0;
  const gap=S.firstTokT!=null?S.t-S.firstTokT:0,sd=t.spin&&gap>0?paceDur(gap):FEEL.flipT;S.firstTokT=null;
  S.trick={key,t0:t.flip?FEEL.rocketT*.75:0,ft0:FEEL.rocketT*.75,st0:0,fd:FEEL.flipT,sd,lastT:0,added:null,name,flip:(t.flip||0)*dirMul(key,'flip'),spin:(t.spin||0)*dirMul(key,'spin')*(nol?-1:1),style:t.style||null,nollie:nol};   // a nollie scoop comes from the nose: the board turns the other way
@@ -406,6 +406,8 @@ function pressTok(b,inp,now,fromY){
    give slow, floaty tricks and quick presses snap */
 function paceDur(gap){return Math.min(1.1,Math.max(.24,FEEL.flipT*.6+gap*FEEL.pace))}
 const TIMES=['','','Double ','Triple '];
+/* nollie names: a nollie kickflip is usually just a "nollie flip" */
+function nollieName(n){return n==='Kickflip'?'Nollie flip':'Nollie '+n[0].toLowerCase()+n.slice(1)}
 const curveOut=k=>1-Math.pow(1-k,2.2);
 function spinCurve(k,from){return from+(1-from)*curveOut(k)}   // progress 0..1, continuing from an earlier part
 const DOUBLE={'Kickflip':'Double flip','Heelflip':'Double heelflip','Varial kickflip':'Nightmare flip','Varial heelflip':'Varial double heelflip',
@@ -432,7 +434,7 @@ function tryUpgrade(b,inp,now){const tr=S.trick;if(!tr||tr.added||!canFlick())re
  const p0=(BOOK[tr.key]&&BOOK[tr.key].pop)||1;if(t.pop&&t.pop>p0&&S.vy>0)S.vy+=FEEL.pop*(t.pop-p0)*Math.max(0,1-S.tt/FEEL.upWin);   // a second A: bigger pop
  if(S.tt>.15)S.vy=Math.max(S.vy,FEEL.pop*.3);   // a late addition gets a little float so it can finish
  tr.t0=tr.flip?tr.ft0:tr.st0;tr.key=nk;
- tr.base=nol&&!t.nollie?'Nollie '+t.name[0].toLowerCase()+t.name.slice(1):t.name;tr.name=tr.flip?flipName(tr,tr.base):tr.base;
+ tr.base=nol&&!t.nollie?nollieName(t.name):t.name;tr.name=tr.flip?flipName(tr,tr.base):tr.base;
  const lbl=nol?'Y held, then '+keyLabel(nk).replace(/A/g,'Y'):keyLabel(nk);showTrick(tr.name,lbl);
  const top=$('hist').firstChild;if(top)top.textContent=`${physKey(nol?'Y~'+nk.replace(/A/g,'Y'):nk).replace(/h/g,'*')}  ${tr.name}`;
  S.crouch=Math.max(S.crouch,.4);return true}
