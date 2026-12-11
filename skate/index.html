@@ -356,7 +356,7 @@ function readInput(){const K=c=>!!(KEYS[c]||LATCH[c]);
 
 /* ---------------------------------------------------------------- the board's state */
 const S={pos:new THREE.Vector3(0,FEEL.hover,0),vel:new THREE.Vector3(),yaw:0,vy:0,air:false,crouch:0,
- trick:null,tt:0,landT:-9,grab:null,revert:null,revertBuf:-9,t:0,apexT:-9,manual:null,slide:null,flipOut:null,trigPend:null,ffPend:null,aHold:null,forceDouble:false,yDown:null,nollieUntil:-9,chainNollie:false,chainInWin:false,seq:[],seqT:0,firstDown:null,pending:null,lean:0,
+ trick:null,tt:0,landT:-9,grab:null,revert:null,revertBuf:-9,t:0,apexT:-9,manual:null,slide:null,flipOut:null,slap:null,trigPend:null,ffPend:null,aHold:null,forceDouble:false,yDown:null,nollieUntil:-9,chainNollie:false,chainInWin:false,seq:[],seqT:0,firstDown:null,pending:null,lean:0,
  roll:0,spin:0,pitch:0,bob:0};
 let prev={};
 
@@ -422,11 +422,15 @@ function startManual(type,side){S.manual={type,side:side||1,bal:(Math.random()-.
 function updateManual(dt,inp){const m=S.manual;m.t+=dt;
  const instab=FEEL.manTip*(1+m.t*.18);
  const push=(inp.LT-inp.RT)*(m.type==='nose'?-1:1)*(m.t<.2?0:1);   // + = more tilt for that manual (the press that started it doesn't count yet)
+ if(m.t>.2&&(m.type==='manual'||m.type==='nose')){const opp=m.type==='nose'?inp.LT:inp.RT,own=m.type==='nose'?inp.RT:inp.LT;
+  if(opp>.95&&own<.1){endBalance('Stomp out');return}}   // the other foot all the way down on its own slaps the board flat
  m.bv+=(m.bal*instab+(Math.random()-.5)*.6*FEEL.manTip+push*FEEL.manPush)*dt;m.bv*=Math.exp(-dt*1.2);m.bal+=m.bv*dt;
  if(Math.abs(m.bal)>FEEL.manLimit){const nm=BAL_NAME[m.type];
   showTrick(nm+' '+m.t.toFixed(1)+' s',m.type==='casper'||m.type==='primo'?'fell off':m.bal>0?'tipped too far':'set it down');S.manual=null;S.crouch=.8}}
 function endBalance(how){const m=S.manual;if(!m)return;const nm=BAL_NAME[m.type]+' '+m.t.toFixed(1)+' s';
- showTrick(nm,how);addHist(nm+' · '+how.toLowerCase(),'');S.manual=null;S.flipOut={t:0,from:m.type,side:m.side};S.crouch=.7}
+ showTrick(nm,how);addHist(nm+' · '+how.toLowerCase(),'');S.manual=null;S.crouch=.7;
+ if(m.type==='casper'||m.type==='primo')S.flipOut={t:0,from:m.type,side:m.side};
+ else S.slap={t:0,pitch:(m.type==='nose'?-1:1)*Math.max(0,.24+m.bal)}}
 function releaseA(now){const h=S.aHold;S.aHold=null;if(!h)return;
  if(S.manual){const nm=BAL_NAME[S.manual.type];addHist(nm+' '+S.manual.t.toFixed(1)+' s','');S.manual=null}   // popping out of a manual (or a casper / primo)
  if(now-h.t>FEEL.popWin){S.seq=[];S.chainNollie=false;S.firstTokT=null;showTrick('','held too long: no pop');return}
@@ -581,7 +585,7 @@ function step(dt,inp){
  S.pos.addScaledVector(S.vel,dt);
  S.crouch=Math.max(0,S.crouch-dt*4);
  if(S.manual){if(S.air)S.manual=null;else updateManual(dt,inp)}
- stepSlide(dt);if(S.flipOut){S.flipOut.t+=dt;if(S.flipOut.t>.3)S.flipOut=null}
+ stepSlide(dt);if(S.slap){S.slap.t+=dt;if(S.slap.t>.09)S.slap=null}if(S.flipOut){S.flipOut.t+=dt;if(S.flipOut.t>.3)S.flipOut=null}
  if(S.revert){S.revert.t+=dt;if(S.revert.t>=.35){S.yaw+=Math.PI*S.revert.dir;S.revert=null}}
 }
 function land(now){
@@ -623,6 +627,7 @@ function pose(){
   else{const a=Math.max(0,.24+m.bal),sg=m.type==='nose'?-1:1;pitch+=sg*a*Math.min(1,m.t/.12);lift+=.235*Math.sin(Math.abs(pitch))}}   // pivot on the wheels that stay down
  if(S.flipOut){const k=1-ease(clamp01(S.flipOut.t/.3));roll+=(S.flipOut.from==='casper'?Math.PI:S.flipOut.side*Math.PI/2)*k;lift+=.1*Math.sin(Math.PI*k)}   // flipping back over
  if(S.slide)yaw+=S.slide.off;
+ if(S.slap&&!S.air){const k=1-clamp01(S.slap.t/.09);pitch+=S.slap.pitch*k*k;lift+=.235*Math.sin(Math.abs(S.slap.pitch))*k*k}   // quick slap down
  pitch-=S.crouch*.06;lift-=S.crouch*.03;
  pivot.rotation.set(0,S.yaw,0);
  trickRot.rotation.set(RIG.lean+roll,yaw,pitch,'YZX');trickRot.position.y=lift}
