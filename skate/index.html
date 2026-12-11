@@ -81,10 +81,10 @@ const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('skate.'+k);return v===null?d:JSON.parse(v)}catch(_){return d}},set(k,v){try{localStorage.setItem('skate.'+k,JSON.stringify(v))}catch(_){}}};
 
 /* ---------------------------------------------------------------- tuning */
-const FEEL_DEF={push:6.5,accel:3.2,coast:.18,grip:2.4,turn:2.1,pop:3.4,grav:8.5,hang:.3,hover:.45,flipT:.36,seq:.18,hold:.17,addWin:.3,nollieWin:.5,upWin:.9,apexGrace:.08,pace:1.1,rocket:.95,rocketT:.08,levelT:.22};
+const FEEL_DEF={push:6.5,accel:3.2,coast:.18,grip:2.4,turn:2.1,pop:3.4,grav:8.5,hang:.3,hover:.45,flipT:.36,seq:.18,hold:.17,addWin:.3,nollieWin:.5,popWin:.6,upWin:.9,apexGrace:.08,pace:1.1,rocket:.95,rocketT:.08,levelT:.22};
 const FEEL_UI=[['push','Push speed (m/s)',2,14,.5],['accel','Push strength',1,8,.1],['coast','Rolling loss',0,1,.01],['grip','Carve grip (low = slidey)',.4,8,.1],
  ['turn','Turn rate',.5,4,.1],['pop','Pop height',1.5,6,.1],['grav','Gravity (low = airy)',2,12,.1],['hang','Float at the top',0,1,.05],
- ['hover','Hover height (m)',.1,1.5,.05],['flipT','Flip time (s)',.2,.9,.01],['seq','Button chain window (s)',.08,.4,.01],['rocket','Rocket angle at the pop (rad)',.2,1.4,.05],['rocketT','Pop snap time (s)',.03,.2,.01],['levelT','Level-out time (s)',.08,.5,.01],['apexGrace','Flick grace after the top of the jump (s)',0,.4,.01],['pace','How much your pace sets the trick speed',0,2.5,.05],['addWin','Add a flip after a no-comply / fastplant (s)',.1,.6,.01],['nollieWin','Nollie window after letting go of Y (s)',.2,1.2,.05],['hold','Hold for 360 (s)',.08,.4,.01]];
+ ['hover','Hover height (m)',.1,1.5,.05],['flipT','Flip time (s)',.2,.9,.01],['seq','Button chain window (s)',.08,.4,.01],['rocket','Rocket angle at the pop (rad)',.2,1.4,.05],['rocketT','Pop snap time (s)',.03,.2,.01],['levelT','Level-out time (s)',.08,.5,.01],['popWin','Let go of A within (s) to pop',.2,1.5,.05],['apexGrace','Flick grace after the top of the jump (s)',0,.4,.01],['pace','How much your pace sets the trick speed',0,2.5,.05],['addWin','Add a flip after a no-comply / fastplant (s)',.1,.6,.01],['nollieWin','Nollie window after letting go of Y (s)',.2,1.2,.05],['hold','Hold for 360 (s)',.08,.4,.01]];
 let FEEL=Object.assign({},FEEL_DEF,(()=>{const o=store.get('feel',{});if(!store.get('feelV',0)){delete o.grav;delete o.hang;delete o.pop;delete o.flipT;store.set('feelV',2)}return o})());   // v2: faster landing replaces old saved air settings
 
 /* ---------------------------------------------------------------- the trick book (Beatrice's design)
@@ -349,7 +349,7 @@ function readInput(){const K=c=>!!(KEYS[c]||LATCH[c]);
 
 /* ---------------------------------------------------------------- the board's state */
 const S={pos:new THREE.Vector3(0,FEEL.hover,0),vel:new THREE.Vector3(),yaw:0,vy:0,air:false,crouch:0,
- trick:null,tt:0,landT:-9,grab:null,revert:null,revertBuf:-9,t:0,apexT:-9,yDown:null,nollieUntil:-9,chainNollie:false,chainInWin:false,seq:[],seqT:0,firstDown:null,pending:null,lean:0,
+ trick:null,tt:0,landT:-9,grab:null,revert:null,revertBuf:-9,t:0,apexT:-9,aHold:null,forceDouble:false,yDown:null,nollieUntil:-9,chainNollie:false,chainInWin:false,seq:[],seqT:0,firstDown:null,pending:null,lean:0,
  roll:0,spin:0,pitch:0,bob:0};
 let prev={};
 
@@ -378,7 +378,7 @@ function pop(key,t){
  const nol=!!t.nollie||!!S.chainNollie;S.nollieUntil=-9;S.chainNollie=false;S.chainInWin=false;
  const name=!nol||t.nollie?t.name:key==='A'?'Nollie':nollieName(t.name);
  S.air=true;S.vy=FEEL.pop*(t.pop||1)*(nol&&!t.nollie?.92:1);S.tt=0;
- const gap=S.firstTokT!=null?S.t-S.firstTokT:0,sd=t.spin&&gap>0?paceDur(gap):FEEL.flipT;S.firstTokT=null;
+ const gap=S.firstTokT!=null?(S.popPressT!=null?S.popPressT:S.t)-S.firstTokT:0;S.popPressT=null;const _g=0,sd=t.spin&&gap>0?paceDur(gap):FEEL.flipT;S.firstTokT=null;
  S.trick={key,t0:t.flip?FEEL.rocketT*.75:0,ft0:FEEL.rocketT*.75,st0:0,fd:FEEL.flipT,sd,lastT:0,added:null,name,flip:(t.flip||0)*dirMul(key,'flip'),spin:(t.spin||0)*dirMul(key,'spin')*(nol?-1:1),style:t.style||null,nollie:nol};   // a nollie scoop comes from the nose: the board turns the other way
  showTrick(name,(nol&&!t.nollie?'Y held, then ':'')+keyLabel(key).replace(/A/g,nol&&!t.nollie?'Y':'A'));
  addHist(name,nol&&!t.nollie?'Y~'+key.replace(/A/g,'Y'):key)}
@@ -391,6 +391,7 @@ function addHist(name,key){const d=document.createElement('div');d.textContent=`
 
 function pressTok(b,inp,now,fromY){
  if(b==='A')S.aDownT=now;
+ if(S.aHold&&!S.air){if(b!=='A')S.aHold.q.push(b);return}   // flicks while A is still held: they come out on the release, as a double
  if(S.air&&!S.seq.length&&tryUpgrade(b,inp,now))return;   // continuing the chain in order always counts
  if(S.air&&!canAdd()&&!S.seq.length)return;
  if(!S.seq.length){S.chainInWin=!S.air&&now<=S.nollieUntil;S.chainNollie=false;if(!S.air)S.firstTokT=now}
@@ -399,7 +400,12 @@ function pressTok(b,inp,now,fromY){
  if(b==='A'&&S.seq.length===1&&(first==='X'||first==='B')&&S.firstDown&&inp[first]&&now-S.firstDown>=FEEL.hold)S.seq[0]+='h';
  if(S.seq.length===0&&(b==='X'||b==='B'))S.firstDown=now;
  S.seq.push(b);S.seqT=now;S.crouch=1;
- if((!S.air&&b==='A')||!prefixTokens(S.seq))resolveSeq()}   // A is the pop: it goes at once, the rest can follow it
+ if(!S.air&&b==='A'){S.aHold={t:now,src:fromY?'Y':'A',q:[]};return}   // A crouches; the pop comes when you let go
+ if(!prefixTokens(S.seq))resolveSeq()}
+function releaseA(now){const h=S.aHold;S.aHold=null;if(!h)return;
+ if(now-h.t>FEEL.popWin){S.seq=[];S.chainNollie=false;S.firstTokT=null;showTrick('','held too long: no pop');return}
+ S.popPressT=h.t;resolveSeq();   // the pop (the spin's pace is from your presses, not how long you crouched)
+ if(S.air){S.forceDouble=h.q.length>0;for(const b of h.q){tryUpgrade(b,null,now);S.forceDouble=false}S.forceDouble=false}}
 /* after the pop, buttons that continue the chain in order upgrade the trick (A → A B kickflip, X A → X A B varial,
    X held A → X held A B tre, A → A A big ollie → A A B big kickflip), however they're spaced, inside the add window */
 /* how long a flip or spin takes = how long you took to press it (since the pop or the last button), so slow presses
@@ -407,7 +413,7 @@ function pressTok(b,inp,now,fromY){
 function paceDur(gap){return Math.min(1.1,Math.max(.24,FEEL.flipT*.6+gap*FEEL.pace))}
 const TIMES=['','','Double ','Triple '];
 /* nollie names: a nollie kickflip is usually just a "nollie flip" */
-function nollieName(n){return n==='Kickflip'?'Nollie flip':'Nollie '+n[0].toLowerCase()+n.slice(1)}
+function nollieName(n){return 'Nollie '+n[0].toLowerCase()+n.slice(1)}
 const curveOut=k=>1-Math.pow(1-k,2.2);
 function spinCurve(k,from){return from+(1-from)*curveOut(k)}   // progress 0..1, continuing from an earlier part
 /* doubles spell out what's flipping, no nicknames: Double kickflip, Varial double kickflip, Hard double kickflip,
@@ -426,7 +432,7 @@ function tryUpgrade(b,inp,now){const tr=S.trick;if(!tr||tr.added||!canFlick())re
  const d=paceDur(S.tt-(tr.lastT||0));tr.lastT=S.tt;
  if(t.flip&&!tr.flip){tr.flipWasLater=!!tr.spin;tr.flip=t.flip*mul('flip');tr.ft0=Math.max(S.tt,FEEL.rocketT*.75);tr.fd=d;tr.flipKey=b;
   // A still held from the pop when the flick comes: a double
-  if(inp&&inp.A&&S.aDownT!=null&&now-S.aDownT>=.2){tr.flip*=2;tr.fd=FEEL.flipT*1.45}}   // a double: the hold isn't pace, so it gets a set time
+  if(S.forceDouble){tr.flip*=2;tr.fd=FEEL.flipT*1.45}}   // a double: the hold isn't pace, so it gets a set time
  if(t.spin&&!tr.spin){tr.spin=t.spin*mul('spin')*(nol?-1:1);tr.st0=S.tt;tr.sd=d}
  // a flip added to a board that's already spinning (or the other way round) finishes together with it, like one trick
  if(tr.flip&&tr.spin){const endF=tr.ft0+tr.fd,endS=tr.st0+tr.sd,end=Math.max(endF,endS,S.tt+.2);
@@ -448,10 +454,14 @@ function buttons(inp,now){
  if(!inp.Y&&prev.Y&&S.yDown!==null){const held=now-S.yDown;S.yDown=null;
   if(held>=FEEL.hold){S.nollieUntil=now+FEEL.nollieWin}else{S.seq=['Y'];S.seqT=now;resolveSeq()}}
  for(const b of ['A','B','X'])if(inp[b]&&!prev[b])pressTok(b,inp,now,false);
+ if(S.aHold){const src=S.aHold.src;
+  if(!inp[src]&&prev[src])releaseA(now);
+  else if(now-S.aHold.t>FEEL.popWin){S.aHold=null;S.seq=[];S.chainNollie=false;S.firstTokT=null;showTrick('','held too long: no pop')}
+  else S.crouch=1}
  // the window runs out: take what's there (but wait while a first X/B is still held, it may become a 360)
  if(S.seq.length===1&&(S.seq[0]==='X'||S.seq[0]==='B')&&!inp[S.seq[0]]&&prev[S.seq[0]]&&S.firstDown){
   if(now-S.firstDown>=FEEL.hold)S.seq[0]+='h';S.seqT=now}
- if(S.seq.length){const first=S.seq[0],key=tokStr(S.seq);const holding=S.seq.length===1&&(first==='X'||first==='B')&&inp[first];
+ if(S.seq.length&&!S.aHold){const first=S.seq[0],key=tokStr(S.seq);const holding=S.seq.length===1&&(first==='X'||first==='B')&&inp[first];
   const win=activeBook()[key]?FEEL.seq:3;   // set-up (a lone X or B): no rush, it waits for the A
   if(!holding&&now-S.seqT>win)resolveSeq()}
  // revert: LT pressed near the landing
