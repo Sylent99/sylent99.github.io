@@ -271,3 +271,12 @@ Headless tests: casper A → "Casper pop out", landed upright; casper A B → "C
 | "In primo, you maybe can double tap b / or something like that? let's discuss" | Not built yet. Under discussion: what exactly the toe spin is (which wheel, which foot, board stays in primo?) and its controls (B B in primo proposed by her). |
 | "Also make it so if you flip out of primo, that in order to casper or primo you must manual catch it" | Already how it works; verified headless: primo kickflip with no catch → lands on its wheels; caught (LT) a quarter in → "Primo kickflip to casper"; caught half way → "Primo kickflip to primo"; same from the other rail. Only a shove-it with no flip (rail whip) stays in primo on its own. |
 | "Then we'll add air rotations and fakie" | Queued for after the toe spin discussion. |
+
+## Toe spin (X X in primo)
+
+| Beatrice's words | What was done |
+|---|---|
+| "Should it actually be double tap X (fastplant lets off the back foot like that too)" | Agreed, X X (second X within 0.35 s) while in primo starts the toe spin instead of chaining (so it never fastplant-pops from primo). Regular stance swaps X/B like everything else. |
+| "And yeah you spin on the axis of the axle" | In primo the axles stand vertical, so the board spins around the **front axle** (the front axle point stays put in the world, `stepToe`). Front foot stands on the **top front wheel** (checked: the wheel on the up side, ~0.2 m higher than the other), back foot comes off and is held up behind. Spin direction: the way the left stick leans at the start, otherwise your natural way for that rail side. Holding the left stick keeps feeding the spin (capped at 1.6× start speed); otherwise it winds down (start speed `toeSpin` slider, 9 rad/s, ~4 s / ~1080° with no input) and drops back into a plain primo. Balance is much steadier while on the wheel. Shows "Toe spin 180/360/…" live and logs the total. A still pops out, LT+RT still stomps out. The old manual spin now has its own slider (`pivotSpin`). |
+
+Headless: primo → X X → "Toe spin", turning; wound down after ~4 s back into primo, logged "Toe spin 1080"; screenshot checked.
