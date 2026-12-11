@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2026 Punk City contributors
+Copyright (c) 2026 Sylent99
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -19,3 +19,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+-------------------------------------------------------------------------------
+This MIT license covers this repository EXCEPT the parts listed in LICENSING.md:
+skate/controls.js (all rights reserved), the docs (CC BY 4.0), the names
+"Forbidden Fields", "Manca", "Sylent99" and "Sylent Interactive" and the logos, and third-party
+assets (fonts, the placeholder character model, textures, sounds), which keep
+their own licenses.

@@ -1,49 +1,63 @@
-# Sylent99 — website
+# Sylent Interactive
 
-The site root (`index.html`) is the landing page; the game lives in `forbidden-fields/`.
+Games and toys by **Sylent99**, made in the browser with three.js. Everything here runs straight from
+the website, with no install: **https://sylent99.github.io**
 
-# Forbidden Fields
+![Manca](media/manca-hero.jpg)
 
-A quiet first-person walk through a soft, furry world: wind, grass, trees, birds. It started as
-"The Field", a prototype page. The game is Forbidden Fields; the world inside it is Manca.
+## What's here
 
-- **Live page:** https://claude.ai/artifact/NtDSmTWZbJfeHxrg2iurUD (this repo is what that page serves)
-- **As a website:** this folder is a self-contained static site (index.html at the root, all paths
-  relative). Host it anywhere static files are served — GitHub Pages, itch.io, or a Netlify Drop —
-  and it just works; visitors need internet only for the three.js CDN and fonts.
-- **Play in a browser:** double-click `PLAY.bat`. It serves this folder with Python at http://localhost:8018,
-  because the textures and sounds can't load from a plain `file://` page.
-- **Built with:** three.js r128 (loaded from cdnjs), WebGL shaders and WebAudio, all in `index.html`.
+| | Folder | What it is |
+|---|---|---|
+| **Forbidden Fields** | `forbidden-fields/` | A quiet first-person walk through Manca: a soft, furry world of wind, grass, trees and birds. Plays from the home page. |
+| **Skate practice** | `skate/` | A skate game built around its own control scheme: tricks spelled with the face buttons, triggers as your feet. Includes a park editor, a vert ramp and an electric BMX. |
+| **House Maker** | `architect/` | Draw and build houses for the world. |
+| **Anarchy: Drive** | `drive/` | The cars out for a spin. Coming soon. |
+| **Anarchy** | `engine/` | The engine behind the demos: sky and day/night, terrain, sea, foliage, film looks, camera, sound and UI. |
 
-## Controls
+## Forbidden Fields (Manca)
 
-WASD walk · Shift run · mouse look (click to capture) · C camera look (Film / DV / VHS / Clean) ·
-H hair panel (length, sway, stiffness, drag, brownian, density, clumping).
-
-## What's in it
-
-- **Ground:** fur grass. Real strands within ~7 m, shell fur beyond, combed by the wind.
-- **Trees:**
-  - leafy trees with furrowed bark that has real relief and self-shadowing, roots, branches, and
-    blotchy leaf clumps that flutter;
-  - spruce pines made of layered needle sprays.
-- **Sky:** deep blue summer sky with cumulus clouds that shade themselves, and dark-silhouette
-  distance.
+- **Ground:** fur grass. Real strands up close, shell fur beyond, combed by the wind.
+- **Trees:** leafy trees with furrowed bark, roots and fluttering leaf clumps, plus spruce pines.
+- **Sky:** a deep blue summer sky with cumulus clouds that shade themselves.
 - **Sound:** wind, grass rustle and birds following one gust signal, plus footsteps.
-- **Camera:** Film camera look (halation, grain, gate weave) and DV / VHS options.
+- **Camera looks:** Film (halation, grain, gate weave), DV, VHS and Clean.
 
-## Files
+**Controls:** WASD walk · Shift run · mouse look (click to capture) · C camera look · H hair panel.
 
-| Path | What |
+## Skate practice
+
+Best with a controller.
+
+| Input | Does |
 |---|---|
-| `index.html` | the whole game (shaders inline: the live artifact page is a single self-contained file) |
-| `map/` | `manca.json` + `manca_h.png`, `manca_cover.png`, `manca_colour.jpg` (the disc, downsampled from Ironclad's `maps/MancaDisc`) |
-| `textures/` | ground textures (ambientCG / Poly Haven, CC0): grass, dirt, litter, leafy, bark, rough + normal maps |
-| `houses/` | `magnolia` + `house_*` plan `.json` + render `.png` pairs (Ironclad's `house_plan` cache) |
-| `audio/` | `cues.json`, `footstep_grass_00*.ogg`, `kenney/` sound pack + `CREDITS.md` |
-| `docs/` | handovers: every request in her words, next to what was done |
+| RT / LT | gas (push) and feet: part-way = manual / nose manual, all the way = nollie / big prep |
+| A / Y | pop off the tail / nose |
+| B, X, Y, A after the pop | the flick: the order spells the trick (A B = Kickflip, X A = Pop shove-it, X A Y = Impossible…) |
+| Left stick at the pop | spin (part-way 180, all the way 360) |
+| LT + stick flick | revert (quick) or powerslide (held) |
+| LT / RT / both near a ledge or rail | 5-0, nosegrind, 50-50; X / B at the lock change it |
+| V / View | switch to the e-BMX |
+| Build button | the park editor: place, move and turn ledges, rails, banks, kickers and stairs |
 
-## Working on it
+The full trick list is in [`docs/skate-trick-names.md`](docs/skate-trick-names.md).
 
-Changes are made to `index.html`, checked (syntax plus every shader compiled in WebGL2), published to
-the live page, and copied here. Every change gets a line in the newest `docs/` handover.
+## Running it yourself
+
+Everything is static files with relative paths. Serve the folder with any web server (for example
+`python -m http.server`) and open it; GitHub Pages serves it as-is. On Windows, `forbidden-fields/PLAY.bat`
+does this for the walk. Pages need the internet only for three.js and the web fonts.
+
+## How it's made
+
+Each page is one HTML file with its script inline (three.js r128 from a CDN, WebGL shaders, WebAudio),
+except the skate controls, which live in their own file, `skate/controls.js`. Every change gets a line in
+the newest handover in [`docs/`](docs/), with the request in Beatrice's own words next to what was done.
+
+## License
+
+The world, the tools and the physics are **MIT**: free for anyone to use. The skate control scheme
+(`skate/controls.js`) is **all rights reserved**: you can read it and play it, not reuse it. Docs are
+**CC BY 4.0**. The names and logos are reserved, and third-party assets keep their own licenses.
+
+Details: **[LICENSING.md](LICENSING.md)**.

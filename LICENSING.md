@@ -1,0 +1,44 @@
+# Licensing
+
+This repository is open, but not all of it is open the same way. In short: **the world, the tools and
+the physics are free for anyone; the skate control scheme is mine.**
+
+| Part | Files | License | What that means |
+|---|---|---|---|
+| Everything not listed below | `index.html`, `forbidden-fields/` (Manca), `architect/`, `drive/`, `engine/`, `skate/index.html` (the park, park editor, board and e-BMX physics, ramps, grinds, slopes, collisions, camera, rendering) | **MIT** ([LICENSE](LICENSE)) | Use it, change it, ship it, sell it. Keep the copyright notice. |
+| The skate controls | `skate/controls.js` | **All rights reserved, source visible** | You can read it and play it here. You may not copy, modify, reuse or redistribute it, in whole or in part, without written permission. |
+| Docs | `docs/`, `README.md`, `LICENSING.md` | **CC BY 4.0** ([summary](https://creativecommons.org/licenses/by/4.0/)) | Share and adapt them, with credit to Sylent99. |
+| Name and logos | "Forbidden Fields", "Manca", "Sylent99", "Sylent Interactive", "Anarchy", `logo.svg`, `logo-phone.svg`, `media/` | **Reserved** | The code licenses don't include them. Don't use them to name or brand your own project. |
+| Third-party assets | `fonts/`, `skate/michelle.glb`, `forbidden-fields/textures/`, `forbidden-fields/audio/` | **Their own licenses** | Not mine to license. See below. |
+
+## What `skate/controls.js` holds
+
+The parts of the skate game that are its own design rather than generic skateboard physics:
+
+- **The trick grammar.** The order of the face buttons spells the trick (A is the tail pop, Y the nose
+  pop, the buttons after it are the flick), the same grammar for flips, shove-its, impossibles,
+  underflips, late tricks, flip rolls, no-complies, nollies and big variants.
+- **Triggers as feet.** How far each trigger is pulled is how much weight is on that foot: part-way is a
+  manual, all the way is pop prep (nollie / big), the back-foot swing for reverts and powerslides,
+  grinds chosen by which feet are down.
+- **Timing.** Pace-timed tricks, the commit at the pop, the rapid-combo landing buffer, fitting a trick to
+  the air you have.
+- **The rider animation** driven by all of the above (feet, body, catches).
+
+The physics those controls drive (rolling, popping height, gravity, ramps, grinding along an edge,
+slopes, collisions, the vert ramp) live in `skate/index.html` and are MIT, so anyone can build their own
+skate game on them with their own controls.
+
+## Third-party assets
+
+- **Fonts** (`fonts/`): Eskargot and Unitblock belong to their authors, under their own licenses.
+- **Michelle** (`skate/michelle.glb`): a placeholder character from Adobe Mixamo, used under Adobe's
+  terms. Not covered by any license here; she will be replaced.
+- **Textures** (`forbidden-fields/textures/`): ambientCG and Poly Haven, CC0.
+- **Sounds** (`forbidden-fields/audio/`): CC0 / CC-BY sounds only; each file's source and license is
+  in `forbidden-fields/audio/CREDITS.md`.
+- **three.js** is loaded from a CDN under its own MIT license.
+
+## Asking
+
+Want to use the controls, or the names? Ask Sylent99 on GitHub.
