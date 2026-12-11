@@ -283,7 +283,7 @@ function pressTok(b,inp,now,fromY){
  if(S.aHold&&!S.air){if(b!=='A')S.aHold.q.push(b);return}   // flicks while A is still held: they come out on the release, as a double
  if(S.air&&!S.seq.length&&tryUpgrade(b,inp,now)){const tr=S.trick;if((b==='B'||b==='X')&&tr&&tr.name&&(S.lateSeq||[]).some(e=>e.b==='A'&&now-e.t<.3)&&!/^Late /.test(tr.name)){tr.name='Late '+tr.name[0].toLowerCase()+tr.name.slice(1);tr.upUndo=null;rollLabel(tr)}return}   // continuing the chain in order always counts (an A just before it makes it a late flip)
  if(S.air&&!canAdd()&&!S.seq.length){if(S.vy<0&&(b==='A'||b==='B'||b==='X'))S.buf.push({b,t:now,src:fromY?'Y':'A'});lateTry(b,now);return}   // on the way down: saved for the landing (rapid combos)
- if(!S.seq.length){S.chainInWin=!S.air&&(now<=S.nollieUntil||inp.RT>FEEL.trigFull||!!(S.manual&&S.manual.type==='nose'));S.chainNollie=false;S.chainBig=!S.air&&inp.LT>FEEL.trigFull;S.chainRT=!S.air&&(inp.RT>FEEL.trigFull||!!(S.manual&&S.manual.type==='nose'));if(!S.air)S.firstTokT=now}
+ if(!S.seq.length){S.chainInWin=!S.air&&(now<=S.nollieUntil||(!S.manual&&inp.RT>FEEL.trigFull)||!!(S.manual&&S.manual.type==='nose'));S.chainNollie=false;S.chainBig=!S.air&&!S.manual&&inp.LT>FEEL.trigFull;S.chainRT=!S.air&&((!S.manual&&inp.RT>FEEL.trigFull)||!!(S.manual&&S.manual.type==='nose'));if(!S.air)S.firstTokT=now}
  if(fromY||S.yHeldNollie)S.chainNollie=true;
  if(S.yHeldNollie&&!S.seq.length)S.chainYHeld=true;else if(!S.seq.length)S.chainYHeld=false;   // the A came from Y, or Y is being held down: it's a nollie
  if(S.yHeldNollie)S.yUsed=true;
@@ -300,12 +300,13 @@ const BAL_NAME={manual:'Manual',nose:'Nose manual',casper:'Casper',primo:'Primo'
 const SIDE=t=>t==='casper'||t==='primo'||t==='coco';
 function startManual(type,side){S.manual={type,side:side||1,bal:(Math.random()-.5)*.02,bv:(Math.random()<.5?-1:1)*.04,t:0};S.crouch=.6;
  if(SIDE(type)){addHist(BAL_NAME[type],'');return}
- const nm=type==='nose'?'Nose manual':'Manual';const k=manAY()?(type==='nose'?'Y held · A':'A held · Y'):(type==='nose'?'RT':'LT');showTrick(nm,k);addHist(nm,manAY()?(type==='nose'?'Y+A':'A+Y'):(type==='nose'?'RT':'LT'))}
+ const nm=type==='nose'?'Nose manual':'Manual';const k=manAY()?(type==='nose'?'Y held · A':'A held · Y'):(type==='nose'?'LT + RT, RT heavier':'LT + RT, LT heavier');showTrick(nm,k);addHist(nm,manAY()?(type==='nose'?'Y+A':'A+Y'):(type==='nose'?'RT':'LT'))}
 function updateManual(dt,inp){const m=S.manual;m.t+=dt;
  const side=m.type==='primo'||m.type==='coco',instab=FEEL.manTip*(m.type==='coco'?.55:1)*(1+m.t*(m.type==='coco'?.08:.18));
- const push=side?-inp.lx*(m.side||1)*.9:(inp.LT-inp.RT)*(m.type==='nose'?-1:1)*(m.t<.2?0:1);   // on its side: left stick leans against the tip   // + = more tilt for that manual (the press that started it doesn't count yet)
+ if(!side&&m.t<.2)m.d0=inp.LT-inp.RT;   // the first moment sets your balance point
+ const push=side?-inp.lx*(m.side||1)*.9:(inp.LT-inp.RT-(m.d0||0))*(m.type==='nose'?-1:1)*(m.t<.2?0:1);   // on its side: left stick leans against the tip   // + = more tilt for that manual (the press that started it doesn't count yet)
  if(m.t>.2&&(m.type==='manual'||m.type==='nose')){const opp=m.type==='nose'?inp.LT:inp.RT,own=m.type==='nose'?inp.RT:inp.LT;
-  if(opp>.95&&own<.1){endBalance('Stomp out');return}}   // the other foot all the way down on its own slaps the board flat
+  if(opp<.15||own<.15){endBalance('Set down');return}}   // a foot off the board: it sets down
  if(m.type==='primo'&&!m.toe){const sp=S.vel.length();if(sp>0)S.vel.multiplyScalar(Math.max(0,sp-FEEL.primoDrag*dt)/sp)}   // primo slide: sliding on the rail scrubs speed
  if(m.type==='coco'&&!(inp.LT>.3||inp.RT>.3)){S.manual={...m,type:'primo',toe:null};showTrick('Primo','let go: down onto the rail');return}
  if(m.type==='primo'&&!m.toe&&m.t>.1&&(inp.LT>.5||inp.RT>.5)&&S.vel.length()>.4){   // one trigger (or both) held in primo: rock up onto the wheels
@@ -388,7 +389,7 @@ function tryUpgrade(b,inp,now){const tr=S.trick;if(!tr||tr.added||!canFlick())re
 function buttons(inp,now){
  // the chain: each face press adds a token; X or B held long enough before A makes the 360 versions
  // Y: after a Y hold (the nollie set-up), Y does A's job for nollieWin; otherwise a quick tap is a Crack nollie
- const noseDown=!S.air&&(inp.RT>FEEL.trigFull||(S.manual&&S.manual.type==='nose'));   // RT all the way / a nose manual: the nose is your pop
+ const noseDown=!S.air&&((!S.manual&&inp.RT>FEEL.trigFull)||(S.manual&&S.manual.type==='nose'));   // RT all the way / a nose manual: the nose is your pop
  const win=!S.air&&(now<=S.nollieUntil||noseDown||(S.seq.length>0&&S.chainInWin));
  /* Y held down = nollie stance: while you keep holding it, the normal book works with A popping, all as nollies
     (Y held, X held, A, X = nollie 360 inward heelflip). Letting go of Y afterwards does nothing extra. */
@@ -497,25 +498,22 @@ function triggers(inp,now){
  const bal=S.manual&&SIDE(S.manual.type);
  if(bal&&inp.LT>.5&&inp.RT>.5&&(eL||eR)){endBalance('Stomp out');return}
  /* the triggers are your feet, and how far you pull says what that foot's doing:
-    part-way (resting there ~0.15 s) = a manual on that end (LT tail, RT nose), balanced with the pull;
-    all the way = that end's pop prep: LT full = big pop prep (A pops big), RT full = nollie prep (Y pops off the nose). */
- if(eL&&!S.manual&&now-S.landT<.3)startRevert();
- if(eL3&&!S.manual&&now-S.landT>=.3&&!manAY()&&!S.aHold&&!S.revert&&!S.slide)S.lPend=now;
- if(S.lPend!=null&&!S.swing&&now-S.lPend>.15){S.lPend=null;if(inp.LT>.3&&inp.LT<=FEEL.trigFull&&!S.aHold&&!S.manual)startManual('manual')}
- if(S.lPend!=null&&inp.LT<=.3)S.lPend=null;
+    BOTH feet down (both triggers) = a manual: whichever is pulled harder picks the end (LT tail = Manual, RT nose = Nose manual),
+    and from then on the difference between them is the balance. Let go of either and the board sets down.
+    One trigger alone all the way = that end's pop prep: LT full = big pop prep (A pops big), RT full = nollie prep (Y pops off the nose).
+    LT alone + the stick = the tail swing (revert / powerslide). */
+ if(eL&&!S.manual&&now-S.landT<.3&&!(inp.RT>.3))startRevert();
+ if(!S.manual&&inp.LT>.3&&inp.RT>.3&&(eL3||eR3)&&!manAY()&&!S.aHold&&!S.seq.length&&!S.revert){
+  S.swing=null;if(S.slide)S.slide=null;startManual(inp.LT>=inp.RT?'manual':'nose')}
  // pop prep you can see: a trigger all the way down on the ground says so and the rider crouches onto that foot
  {const prep=S.air||S.manual||S.grind||S.seq.length||BIKE.on?null:inp.RT>FEEL.trigFull&&inp.LT>FEEL.trigFull?null:inp.RT>FEEL.trigFull?'nollie':inp.LT>FEEL.trigFull?'big':null;
   if(prep&&prep!==S.prepShown)showTrick(prep==='nollie'?'Nollie prep':'Big prep',prep==='nollie'?'RT all the way · Y pops':'LT all the way · A pops big');
   S.prepShown=prep;if(prep)S.crouch=Math.max(S.crouch,.45)}
- if(eR3&&!S.manual&&!S.slide){S.ffPend=now;S.ffLx=Math.abs(inp.lx)}   // remember where the stick was when the foot went down
- if(S.ffPend!=null){
-  if(inp.A||inp.B||inp.X||inp.Y||S.seq.length||S.aHold)S.ffPend=null;   // a trick's being set up (nollie prep): no powerslide
-  else if(!S.swing&&now-S.ffPend>.15){S.ffPend=null;if(inp.RT>.3&&inp.RT<=FEEL.trigFull&&!manAY()&&!S.aHold&&!S.revert&&!S.manual)startManual('nose')}}
  // the back foot (LT, any depth) + a shoulder turn (the stick pushed out from the middle) swings the tail, any time. It lives on LT
  // because plain tricks don't use it, so it never gets in the way of nollies on RT.
  {const ax=Math.abs(inp.lx),was=S.lxWas||0;S.lxWas=ax;
   const flick=inp.LT>.3&&was<.4&&ax>.65,already=eL3&&ax>.65;   // stick flicked out with LT down, or LT pulled with the stick already pushed (that one can only be a powerslide)
-  if(!S.swing&&(flick||already)&&!S.slide&&!S.revert&&!S.aHold&&!S.seq.length&&!(S.manual&&SIDE(S.manual.type))){S.swing={t:already?now-.15:now,dir:Math.sign(inp.lx)};S.lPend=null}}
+  if(!S.swing&&(flick||already)&&!(inp.RT>.3)&&!S.slide&&!S.revert&&!S.aHold&&!S.seq.length&&!(S.manual&&SIDE(S.manual.type))){S.swing={t:already?now-.15:now,dir:Math.sign(inp.lx)};S.lPend=null}}
  if(S.swing&&(inp.A||inp.B||inp.X||inp.Y||S.aHold||S.seq.length))S.swing=null;   // a trick's coming (a spin wound up for a nollie): no swing
  /* the swing: flick the stick and let go quickly = a revert (the tail goes all the way round, on flat too);
     keep it pushed = a powerslide (let go of RT to come back). RT pulled all the way is nollie prep and never swings. */

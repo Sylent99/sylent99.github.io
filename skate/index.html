@@ -56,7 +56,7 @@ a.back{position:fixed;left:14px;top:12px;color:var(--ink);opacity:.6;text-decora
  <div class="stk" id="ls"><i></i></div><div class="stk" id="rs"><i></i></div>
  <div class="btn" id="bA">A</div><div class="btn" id="bB">B</div><div class="btn" id="bX">X</div><div class="btn" id="bY">Y</div>
 </div>
-<div id="keys">Controller, or keys: W push · S slow · A/D carve · K = A · L = B · J = X · I = Y · G / H = LT / RT part-way (back / front foot: manuals, slides, reverts) · T / U = LT / RT all the way (big / nollie prep) · Q / E = grabs (LB / RB, with the arrows)  C camera · drag to look · scroll to zoom</div>
+<div id="keys">Controller, or keys: W push · S slow · A/D carve · K = A · L = B · J = X · I = Y · G / H = LT / RT part-way (G + H = manual, G + A/D = slide / revert) · T / U = LT / RT all the way (big / nollie prep) · Q / E = grabs (LB / RB, with the arrows)  C camera · drag to look · scroll to zoom</div>
 <aside id="panel" aria-label="Tuning">
  <h3>Stance</h3>
  <label><input type="checkbox" id="michelle"> Michelle (placeholder skater). Off = the built-in skater.</label>
@@ -700,9 +700,8 @@ function land(now){
  if(S.darkFall){S.darkFall=false;sketchy('came off upside down: flick it back over first for a clean one')}
  else if(land==='casper')sketchy('landed it upside down: flick it back over (B / X) for a clean one')   // no caspers: a dark catch has to be flicked back over before you land
  else if(land){const held=inp0.LT>.5||inp0.RT>.5;startManual(land==='primo'&&held?'coco':land,side)}
- // landing on the wheels with one foot's trigger already held from the air: straight into a manual (LT, back foot) or a
- // nose manual (RT, front foot). Pressing it fresh just after landing is still a revert.
- else if(!BIKE.on&&!S.grind&&!S.rm&&((inp0.LT>.5)!==(inp0.RT>.5))&&Math.max(inp0.LT,inp0.RT)<=FEEL.trigFull&&!manAY()){startManual(inp0.LT>.5?'manual':'nose');showTrick((tr?tr.name+' to ':'')+(inp0.LT>.5?'manual':'nose manual'),inp0.LT>.5?'LT held':'RT held')}
+ // landing on the wheels with both triggers held from the air: straight into a manual (LT harder) or a nose manual (RT harder). Pressing it fresh just after landing is still a revert.
+ else if(!BIKE.on&&!S.grind&&!S.rm&&inp0.LT>.3&&inp0.RT>.3&&!manAY()){const t=inp0.LT>=inp0.RT?'manual':'nose';startManual(t);showTrick((tr?tr.name+' to ':'')+(t==='manual'?'manual':'nose manual'),'both triggers held')}
  if(now-S.revertBuf<.3)startRevert()
  // replay what was pressed just before touching down: the next trick starts the moment you land
  if(buf.length&&!BIKE.on){S.seq=[];S.aHold=null;for(const e of buf){pressTok(e.b,inp0,now,false);if(e.b==='A'&&!inp0[e.src]&&S.aHold)releaseA(now)}}}
