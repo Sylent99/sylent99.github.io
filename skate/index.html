@@ -59,7 +59,7 @@ a.back{position:fixed;left:14px;top:12px;color:var(--ink);opacity:.6;text-decora
 <div id="keys">Controller, or keys: W push · S slow · A/D carve · K = A · L = B · J = X · I = Y · H = RT grab (with ←/→) · G = LT revert · drag to look · scroll to zoom</div>
 <aside id="panel" aria-label="Tuning">
  <h3>Stance</h3>
- <label><input type="checkbox" id="goofy"> Goofy (mirrors every trick)</label>
+ <label><input type="checkbox" id="regular"> Regular (swaps X and B, mirrors every trick). Off = goofy, the book as designed.</label>
  <label><input type="checkbox" id="mirrorAll"> Mirror all tricks</label>
  <h3>Feel</h3>
  <div id="sliders"></div>
@@ -96,7 +96,7 @@ const BOOK={
  'XhA':{name:'360 shove-it',spin:360},'BhA':{name:'Frontside 360 shove-it',spin:-360},
  'XhAB':{name:'Tre flip',spin:360,flip:1},'XhAX':{name:'360 inward heelflip',spin:360,flip:-1},
  'BhAX':{name:'Laser flip',spin:-360,flip:-1},'BhAB':{name:'360 hardflip',spin:-360,flip:1},
- 'Y':{name:'Chinese nollie',pop:.6,nollie:true},'YY':{name:'Nollie',nollie:true}};
+ 'Y':{name:'Chinese nollie',pop:.6,nollie:true,needs:'a crack or a lip'},'YY':{name:'Nollie',nollie:true}};
 const ORDER=Object.keys(BOOK);
 let MIR=store.get('mirror',{});   // per trick: {flip:bool, spin:bool}
 const tokStr=a=>a.join('');
@@ -191,13 +191,14 @@ const S={pos:new THREE.Vector3(0,FEEL.hover,0),vel:new THREE.Vector3(),yaw:0,vy:
  roll:0,spin:0,pitch:0,bob:0};
 let prev={};
 
-function dirMul(key,kind){let m=1;if($('goofy').checked)m=-m;if($('mirrorAll').checked)m=-m;if(MIR[key]&&MIR[key][kind])m=-m;return m}
+function dirMul(key,kind){let m=1;if($('regular').checked)m=-m;if($('mirrorAll').checked)m=-m;if(MIR[key]&&MIR[key][kind])m=-m;return m}
 
 function resolveSeq(){
  const key=tokStr(S.seq);S.seq=[];S.firstDown=null;
  const t=activeBook()[key];
  if(S.air){if(t&&(t.flip||t.spin))addFlip(key,t);return}
  if(!t){showTrick('',keyLabel(key)+' → nothing');return}
+ if(t.needs){showTrick(t.name,'needs '+t.needs);return}   // on its own it does nothing
  pop(key,t)}
 /* any pop (ollie, nollie, no-comply, fastplant) can take a flip or shove chain right after it:
    B B, then X held · A · B = No-comply tre flip. A in the air is the flick, not another pop. */
@@ -217,9 +218,10 @@ function pop(key,t){
  showTrick(t.name,keyLabel(key));
  addHist(t.name,key)}
 
-const keyLabel=k=>(k.match(/[ABXY]h?/g)||[]).map(t=>t.length>1?t[0]+' held':t).join(' · ');
+const physKey=k=>$('regular').checked?k.replace(/[XB]/g,c=>c==='X'?'B':'X'):k;   // show the buttons actually pressed
+const keyLabel=k=>(physKey(k).match(/[ABXY]h?/g)||[]).map(t=>t.length>1?t[0]+' held':t).join(' · ');
 function showTrick(name,sub){$('trick').innerHTML=name+(sub?`<small>${sub}</small>`:'');$('trick').style.opacity=1;clearTimeout(showTrick.t);showTrick.t=setTimeout(()=>$('trick').style.opacity=0,1600)}
-function addHist(name,key){const d=document.createElement('div');d.textContent=`${key.replace(/h/g,'*')}  ${name}`;$('hist').prepend(d);while($('hist').children.length>12)$('hist').lastChild.remove()}
+function addHist(name,key){const d=document.createElement('div');d.textContent=`${physKey(key).replace(/h/g,'*')}  ${name}`;$('hist').prepend(d);while($('hist').children.length>12)$('hist').lastChild.remove()}
 
 function buttons(inp,now){
  // the chain: each face press adds a token; X or B held long enough before A makes the 360 versions
@@ -324,7 +326,7 @@ function drawPad(inp){
  for(const b of ['A','B','X','Y'])$('b'+b).classList.toggle('on',inp[b]);
  $('lt').firstChild.style.width=inp.LT*100+'%';$('rt').firstChild.style.width=inp.RT*100+'%';
  $('ls').firstChild.style.transform=`translate(${inp.lx*22}px,${-inp.ly*22}px)`;$('rs').firstChild.style.transform=`translate(${inp.rx*22}px,${-inp.ry*22}px)`;
- $('hud').textContent=`${(S.vel.length()*3.6).toFixed(0)} km/h${S.air?'   air '+S.tt.toFixed(2)+' s':''}\n${inp.pad?'controller':'keyboard'} · ${$('goofy').checked?'goofy':'regular'}${S.seq.length?'\nchain: '+S.seq.join(' · '):''}`}
+ $('hud').textContent=`${(S.vel.length()*3.6).toFixed(0)} km/h${S.air?'   air '+S.tt.toFixed(2)+' s':''}\n${inp.pad?'controller':'keyboard'} · ${$('regular').checked?'regular':'goofy'}${S.seq.length?'\nchain: '+S.seq.join(' · '):''}`}
 
 /* ---------------------------------------------------------------- tuning panel */
 function buildPanel(){
@@ -339,8 +341,8 @@ function buildPanel(){
    if(!has){b.style.visibility='hidden'}b.textContent=(m[kind]?'⇄ ':'')+kind;b.className=m[kind]?'flip':'';b.setAttribute('aria-pressed',!!m[kind]);
    b.onclick=()=>{MIR[k]=MIR[k]||{};MIR[k][kind]=!MIR[k][kind];store.set('mirror',MIR);buildPanel()};d.appendChild(b)}
   tl.appendChild(d)}}
-$('goofy').checked=store.get('goofy',false);$('mirrorAll').checked=store.get('mirrorAll',false);
-$('goofy').onchange=()=>store.set('goofy',$('goofy').checked);$('mirrorAll').onchange=()=>store.set('mirrorAll',$('mirrorAll').checked);
+$('regular').checked=store.get('regular',false);$('mirrorAll').checked=store.get('mirrorAll',false);
+$('regular').onchange=()=>store.set('regular',$('regular').checked);$('mirrorAll').onchange=()=>store.set('mirrorAll',$('mirrorAll').checked);
 $('reset').onclick=()=>{FEEL=Object.assign({},FEEL_DEF);MIR={};store.set('feel',FEEL);store.set('mirror',MIR);buildPanel()};
 $('panelBtn').onclick=()=>{const o=$('panel').classList.toggle('open');$('panelBtn').setAttribute('aria-expanded',o)};
 buildPanel();
@@ -349,7 +351,8 @@ buildPanel();
 let last=performance.now(),acc=0;
 (function loop(now){requestAnimationFrame(loop);
  let dt=Math.min(.1,(now-last)/1000);last=now;acc+=dt;const inp=readInput();
- let ran=false;while(acc>=1/120){step(1/120,inp);prev={...inp};acc-=1/120;ran=true}
+ const li=$('regular').checked?{...inp,X:inp.B,B:inp.X}:inp;   // regular = the goofy book with X and B swapped
+ let ran=false;while(acc>=1/120){step(1/120,li);prev={...li};acc-=1/120;ran=true}
  if(ran)for(const k in LATCH)delete LATCH[k];   // only once a step has seen the tap
  pose();placeCam(dt,inp);drawPad(inp);R.render(scene,cam)})(last);
 </script>
