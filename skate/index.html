@@ -84,10 +84,10 @@ const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('skate.'+k);return v===null?d:JSON.parse(v)}catch(_){return d}},set(k,v){try{localStorage.setItem('skate.'+k,JSON.stringify(v))}catch(_){}}};
 
 /* ---------------------------------------------------------------- tuning */
-const FEEL_DEF={push:14,accel:8,coast:1.01,grip:8,turn:3,pop:1.5,grav:11.1,hang:1,hover:.0814,flipT:0.45,seq:0.1,hold:0.14,addWin:.3,nollieWin:.5,bikePower:18,bikeTop:25,bikeHop:6,pump:1.3,wobbleAt:12,grindFric:.6,slideFric:1.5,airSpin:7,popSpin:1.3,primoDrag:2.2,toeSpin:18,pivotSpin:9.5,slideDecel:1.5,manTip:1.6,manPush:1.4,manLimit:.2,popWin:.6,upWin:.9,apexGrace:0.12,pace:1.1,rocket:0.65,rocketT:0.15,levelT:0.3};
+const FEEL_DEF={push:14,accel:8,coast:1.01,grip:8,turn:3,pop:1.5,grav:11.1,hang:1,hover:.0814,flipT:0.45,seq:0.1,hold:0.14,addWin:.3,nollieWin:.5,buffer:.22,fit:1,bikePower:18,bikeTop:25,bikeHop:6,pump:1.3,wobbleAt:12,grindFric:.6,slideFric:1.5,airSpin:7,popSpin:1.3,primoDrag:2.2,toeSpin:18,pivotSpin:9.5,slideDecel:1.5,manTip:1.6,manPush:1.4,manLimit:.2,popWin:.6,upWin:.9,apexGrace:0.12,pace:1.1,rocket:0.65,rocketT:0.15,levelT:0.3};
 const FEEL_UI=[['push','Push speed (m/s)',2,24,.5],['accel','Push strength',1,16,.1],['coast','Rolling loss',0,2.5,.01],['grip','Carve grip (low = slidey)',.4,16,.1],
  ['turn','Turn rate',.5,4,.1],['pop','Pop height',.6,10,.1],['grav','Gravity (low = airy)',2,24,.1],['hang','Float at the top',0,1.5,.05],
- ['flipT','Flip time (s)',.2,.9,.01],['seq','Button chain window (s)',.08,.4,.01],['rocket','Rocket angle at the pop (rad)',.2,1.4,.05],['rocketT','Pop snap time (s)',.03,.2,.01],['levelT','Level-out time (s)',.08,1,.01],['slideDecel','Powerslide: how fast it scrubs speed',.2,12,.1],['bikePower','e-BMX: power at the top of the powerband',3,40,.5],['bikeTop','e-BMX: top speed (m/s)',6,45,.5],['bikeHop','e-BMX: bunny hop',1.5,10,.1],['pump','Pumping: speed gained standing up through a transition',0,2,.05],['wobbleAt','Speed wobble starts at (m/s)',4,14,.5],['grindFric','Grinds: how fast they slow you (m/s²)',0,3,.1],['slideFric','Slides: how fast they slow you (m/s²)',0,4,.1],['primoDrag','Primo slide: how fast it scrubs speed',0,8,.2],['toeSpin','Toe spin: start speed (rad/s)',3,36,.5],['pivotSpin','Pivot: how fast it turns (rad/s)',3,18,.5],['manTip','Manual: how tippy',.2,4,.1],['manPush','Manual: trigger strength',.3,4,.1],['manLimit','Manual: how far it can tip (rad)',.08,.4,.01],['popWin','Let go of A within (s) to pop',.2,1.5,.05],['apexGrace','Flick grace after the top of the jump (s)',0,.4,.01],['pace','How much your pace sets the trick speed',0,2.5,.05],['addWin','Add a flip after a no-comply / fastplant (s)',.1,.6,.01],['nollieWin','Nollie window after letting go of Y (s)',.2,1.2,.05],['hold','Hold for 360 (s)',.08,.4,.01]];
+ ['flipT','Flip time (s)',.2,.9,.01],['seq','Button chain window (s)',.08,.4,.01],['rocket','Rocket angle at the pop (rad)',.2,1.4,.05],['rocketT','Pop snap time (s)',.03,.2,.01],['levelT','Level-out time (s)',.08,1,.01],['slideDecel','Powerslide: how fast it scrubs speed',.2,12,.1],['bikePower','e-BMX: power at the top of the powerband',3,40,.5],['bikeTop','e-BMX: top speed (m/s)',6,45,.5],['bikeHop','e-BMX: bunny hop',1.5,10,.1],['pump','Pumping: speed gained standing up through a transition',0,2,.05],['wobbleAt','Speed wobble starts at (m/s)',4,14,.5],['grindFric','Grinds: how fast they slow you (m/s²)',0,3,.1],['slideFric','Slides: how fast they slow you (m/s²)',0,4,.1],['primoDrag','Primo slide: how fast it scrubs speed',0,8,.2],['toeSpin','Toe spin: start speed (rad/s)',3,36,.5],['pivotSpin','Pivot: how fast it turns (rad/s)',3,18,.5],['manTip','Manual: how tippy',.2,4,.1],['manPush','Manual: trigger strength',.3,4,.1],['manLimit','Manual: how far it can tip (rad)',.08,.4,.01],['buffer','Rapid combos: presses this long before landing carry into the next trick (s)',0,.5,.01],['fit','Rapid combos: tricks always finish before you land (1 = on)',0,1,1],['popWin','Let go of A within (s) to pop',.2,1.5,.05],['apexGrace','Flick grace after the top of the jump (s)',0,.4,.01],['pace','How much your pace sets the trick speed',0,2.5,.05],['addWin','Add a flip after a no-comply / fastplant (s)',.1,.6,.01],['nollieWin','Nollie window after letting go of Y (s)',.2,1.2,.05],['hold','Hold for 360 (s)',.08,.4,.01]];
 let FEEL=Object.assign({},FEEL_DEF,(()=>{const o=store.get('feel',{});if(!store.get('feelV',0)){delete o.grav;delete o.hang;delete o.pop;delete o.flipT;store.set('feelV',2)}return o})());   // v2: faster landing replaces old saved air settings
 FEEL.hover=.0814;   // the wheels sit on the ground (the old hover slider is gone)
 
@@ -430,7 +430,7 @@ function readInput(){const K=c=>!!(KEYS[c]||LATCH[c]);
 
 /* ---------------------------------------------------------------- the board's state */
 const S={pos:new THREE.Vector3(0,FEEL.hover,0),vel:new THREE.Vector3(),yaw:0,vy:0,air:false,crouch:0,
- trick:null,rot:null,grind:null,rm:false,tilt:0,tt:0,landT:-9,grab:null,revert:null,revertBuf:-9,t:0,apexT:-9,manual:null,slide:null,flipOut:null,slap:null,trigPend:null,ffPend:null,aHold:null,forceDouble:false,yDown:null,nollieUntil:-9,chainNollie:false,chainInWin:false,seq:[],seqT:0,firstDown:null,pending:null,lean:0,
+ trick:null,rot:null,grind:null,buf:[],rm:false,tilt:0,tt:0,landT:-9,grab:null,revert:null,revertBuf:-9,t:0,apexT:-9,manual:null,slide:null,flipOut:null,slap:null,trigPend:null,ffPend:null,aHold:null,forceDouble:false,yDown:null,nollieUntil:-9,chainNollie:false,chainInWin:false,seq:[],seqT:0,firstDown:null,pending:null,lean:0,
  roll:0,spin:0,pitch:0,bob:0};
 let prev={};
 
@@ -509,7 +509,7 @@ function pressTok(b,inp,now,fromY){
  if(S.air&&b==='A'&&S.trick&&S.trick.nollie){if(!impossible())doubleIt();return}   // nollies swap A and Y, so A doubles them (or wraps a shove-it)
  if(S.aHold&&!S.air){if(b!=='A')S.aHold.q.push(b);return}   // flicks while A is still held: they come out on the release, as a double
  if(S.air&&!S.seq.length&&tryUpgrade(b,inp,now))return;   // continuing the chain in order always counts
- if(S.air&&!canAdd()&&!S.seq.length)return;
+ if(S.air&&!canAdd()&&!S.seq.length){if(S.vy<0&&(b==='A'||b==='B'||b==='X'))S.buf.push({b,t:now,src:fromY?'Y':'A'});return}   // on the way down: saved for the landing (rapid combos)
  if(!S.seq.length){S.chainInWin=!S.air&&now<=S.nollieUntil;S.chainNollie=false;if(!S.air)S.firstTokT=now}
  if(fromY)S.chainNollie=true;   // the A in this chain came from Y: it's a nollie
  const first=S.seq[0];
@@ -589,6 +589,7 @@ function flipName(tr,base){const n=Math.round(Math.abs(tr.flip));if(n<2)return b
 /* the flick / scoop window is the way up: from the pop until the board tops out (plus a small grace) */
 const canFlick=()=>S.air&&(S.vy>0||S.t-S.apexT<=FEEL.apexGrace);
 function tryUpgrade(b,inp,now){const tr=S.trick;if(!tr||tr.added||!canFlick())return false;
+ if(b==='A'&&S.vy<=0)return false;   // an A on the way down is the next trick's pop (rapid combos), not a big ollie
  const nk=tr.key+b,t=BOOK[nk];if(!t||t.needs||t.style)return false;
  const nol=tr.nollie,mul=k=>dirMul(nk,k);
  const d=paceDur(S.tt-(tr.lastT||0));tr.lastT=S.tt;
@@ -668,6 +669,12 @@ const pre=tr.added?(POP_NAME[tr.key]||'Late')+' ':'';
 const ROLL={B:['B','Y','X','A'],X:['X','Y','B','A']};
 function rollAfter(tr,b){const ks=(tr.added||tr.key).replace(/h/g,'');let fk=null;for(const c of ks)if(c==='B'||c==='X')fk=c;
  const flick=tr.flipKey||fk||'B',cyc=ROLL[flick]||ROLL.B;return cyc[(cyc.indexOf(b)+1)%4]}
+function fitToAir(){const tr=S.trick;if(!FEEL.fit||!S.air||!tr||tr.caught)return;
+ S.fitN=(S.fitN||0)+1;if(S.fitN%3===0||S.airT==null)S.airT=S.tt+predictLand(S.vy).t;   // when it'll land (refreshed every few steps)
+ const end=S.airT-.03,now=S.tt;
+ if(tr.flip&&now<tr.ft0+tr.fd&&tr.ft0+tr.fd>end){const k=clamp01((now-tr.ft0)/tr.fd);tr.fFrom=spinCurve(k,tr.fFrom||0);tr.ft0=now;tr.fd=Math.max(.06,end-now)}
+ if(tr.spin&&now<tr.st0+tr.sd&&tr.st0+tr.sd>end){const k=clamp01((now-tr.st0)/tr.sd),f=tr.flip||tr.sFrom;tr.sFrom=f?spinCurve(k,tr.sFrom||0):ease(k);tr.st0=now;tr.sd=Math.max(.06,end-now)}
+ if(tr.imp&&now<tr.imp.t0+tr.imp.d&&tr.imp.t0+tr.imp.d>end){tr.imp.d=Math.max(.06,end-tr.imp.t0)}}
 function rollPress(lb){const tr=S.trick;if(!S.air||!tr||!tr.flip||!tr.rollNext||lb!==tr.rollNext)return false;
  const n=Math.round(Math.abs(tr.flip));if(n>=5)return false;
  const k=clamp01((S.tt-tr.ft0)/tr.fd);if(!(canFlick()||k<1))return false;
@@ -1032,7 +1039,8 @@ function step(dt,inp){
   if(S.vy>0&&S.vy-FEEL.grav*dt<=0){S.apexT=now;S.landA=predictLand(S.vy).a}
   if(S.vy<0&&S.landA!=null)S.tilt+=(S.landA-S.tilt)*Math.min(1,dt*3.5);   // line the board up with the landing
   const tr0=S.trick,busy=tr0&&((tr0.style&&!tr0.added&&(S.seq.length>0||S.aHold))||(tr0.imp&&S.tt<tr0.imp.t0+tr0.imp.d)||(tr0.flip&&S.tt<tr0.ft0+tr0.fd)||(tr0.spin&&S.tt<tr0.st0+tr0.sd));
-  const g=FEEL.grav*(Math.abs(S.vy)<1.1?1-FEEL.hang*.6:1)*(busy&&S.vy<0?.3:1);S.vy-=g*dt;S.pos.y+=S.vy*dt;S.tt+=dt;
+  if(!BIKE.on)fitToAir();
+  const g=FEEL.grav*(Math.abs(S.vy)<1.1?1-FEEL.hang*.6:1)*(busy&&S.vy<0&&!FEEL.fit?.3:1);S.vy-=g*dt;S.pos.y+=S.vy*dt;S.tt+=dt;
   if(!BIKE.on){if(inp.LB)S.grab=inp.ry<-.5||inp.rx<-.5?'Tail grab':'Indy';else if(inp.RB)S.grab=inp.ry<-.5?'Tuck knee':inp.ry>.5||inp.rx>.5?'Nose grab':'Melon';else S.grab=null;
   if(S.grab&&!S.grabShown){S.grabShown=true;addHist(S.grab,inp.LB?'LB':'RB');showTrick(S.trick?S.trick.name+' + '+S.grab:S.grab,'')}}
   S.pos.addScaledVector(S.vel,dt);
@@ -1051,7 +1059,8 @@ function step(dt,inp){
 let inp0={LT:0,RT:0};
 function land(now){
  if(BIKE.on)bikeLand();
- S.air=false;S.vy=0;S.landT=now;S.grabShown=false;S.landA=null;
+ const buf=S.buf.filter(e=>now-e.t<=FEEL.buffer);S.buf=[];
+ S.air=false;S.vy=0;S.landT=now;S.grabShown=false;S.landA=null;S.airT=null;
  const tr=S.trick;if(tr){const done=tr.caught||((!tr.imp||S.tt>=tr.imp.t0+tr.imp.d)&&(!(tr.flip||tr.from)||S.tt>=tr.ft0+tr.fd)&&(!tr.spin||S.tt>=tr.st0+tr.sd));
   // a shove-it leaves the board's physical nose at the back. That's not fakie: nothing in the sim changes. Only the
   // model keeps the half turn, so the kicks, stripe and logo end up where the spin left them
@@ -1067,7 +1076,9 @@ function land(now){
  if(S.darkFall){S.darkFall=false;S.vel.multiplyScalar(.2);S.crouch=1;showTrick('Bailed','came off the darkslide upside down')}
  else if(land==='casper'){S.vel.multiplyScalar(.2);S.crouch=1;showTrick('Bailed','landed it upside down: flick it back over first')}   // no caspers: a dark catch has to be flicked back over before you land
  else if(land){const held=inp0.LT>.5||inp0.RT>.5;startManual(land==='primo'&&held?'coco':land,side)}
- if(now-S.revertBuf<.3)startRevert()}
+ if(now-S.revertBuf<.3)startRevert()
+ // replay what was pressed just before touching down: the next trick starts the moment you land
+ if(buf.length&&!BIKE.on){S.seq=[];S.aHold=null;for(const e of buf){pressTok(e.b,inp0,now,false);if(e.b==='A'&&!inp0[e.src]&&S.aHold)releaseA(now)}}}
 
 /* ---------------------------------------------------------------- how the board looks this frame */
 const WPOS=new THREE.Vector3(),ZAX=new THREE.Vector3(0,0,1),YAX=new THREE.Vector3(0,1,0),_qy=new THREE.Quaternion();

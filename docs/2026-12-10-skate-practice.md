@@ -401,3 +401,9 @@ Screenshots checked: riding (two angles), casper (two angles + numbers), primo, 
 | Beatrice's words | What was done |
 |---|---|
 | (screenshot of her Feel sliders, no text) | Made these the new defaults: push speed 14, push strength 8, rolling loss 1.01, carve grip 8, turn 3, pop 1.5, gravity 11.1, float 1, flip time 0.45, chain window 0.1, rocket 0.65, pop snap 0.15, level-out 0.3, powerslide 1.5. Widened the ones she pinned: carve grip → 16, float → 1.5, pop down to 0.6, powerslide down to 0.2. Asked what's still off. |
+
+## Rapid combos
+
+| Beatrice's words | What was done |
+|---|---|
+| (asked what still feels off) "rapid combos" / (asked whether she meant chaining back to back or a combo score) "the reason why i tweaked it" | Read as: she shrank the pop and sped up flips only so she could chain tricks quickly, and the game should allow that without having to wreck the feel. Three changes: **1. Landing buffer:** A / B / X pressed on the way down that the air can't use are kept, and anything pressed within `buffer` (0.22 s, new slider) before touching down is replayed the moment you land: A still held = you're crouched ready, let go to pop; A already let go = it pops right on the landing; X / B become the next trick's set-up. **2. Tricks always finish before landing** (`fitToAir`, toggle slider "fit"): the landing time is predicted (same flight as the spin timing) and a flip / shove / impossible that would still be turning gets re-timed from where it is to finish just before touchdown, so small pops never land "sketchy". **3. An A on the way down is no longer a Big ollie upgrade** (only while rising), so it's free to be the next pop. Headless with her tune (pop 1.5, gravity 11.1): five kickflips in a row with the next A pressed in the last few cm of each fall: back in the air 25 ms after every landing, all clean; a tre flip off a 0.52 s jump finished clean. |
