@@ -83,10 +83,10 @@ const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('skate.'+k);return v===null?d:JSON.parse(v)}catch(_){return d}},set(k,v){try{localStorage.setItem('skate.'+k,JSON.stringify(v))}catch(_){}}};
 
 /* ---------------------------------------------------------------- tuning */
-const FEEL_DEF={push:6.5,accel:3.2,coast:.18,grip:2.4,turn:2.1,pop:3.4,grav:8.5,hang:.3,hover:.45,flipT:.36,seq:.18,hold:.17,addWin:.3,nollieWin:.5,slideDecel:5,manTip:1.6,manPush:1.4,manLimit:.2,popWin:.6,upWin:.9,apexGrace:.08,pace:1.1,rocket:.95,rocketT:.08,levelT:.22};
+const FEEL_DEF={push:6.5,accel:3.2,coast:.18,grip:2.4,turn:2.1,pop:3.4,grav:8.5,hang:.3,hover:.45,flipT:.36,seq:.18,hold:.17,addWin:.3,nollieWin:.5,toeSpin:9,slideDecel:5,manTip:1.6,manPush:1.4,manLimit:.2,popWin:.6,upWin:.9,apexGrace:.08,pace:1.1,rocket:.95,rocketT:.08,levelT:.22};
 const FEEL_UI=[['push','Push speed (m/s)',2,14,.5],['accel','Push strength',1,8,.1],['coast','Rolling loss',0,1,.01],['grip','Carve grip (low = slidey)',.4,8,.1],
  ['turn','Turn rate',.5,4,.1],['pop','Pop height',1.5,6,.1],['grav','Gravity (low = airy)',2,12,.1],['hang','Float at the top',0,1,.05],
- ['hover','Hover height (m)',.1,1.5,.05],['flipT','Flip time (s)',.2,.9,.01],['seq','Button chain window (s)',.08,.4,.01],['rocket','Rocket angle at the pop (rad)',.2,1.4,.05],['rocketT','Pop snap time (s)',.03,.2,.01],['levelT','Level-out time (s)',.08,.5,.01],['slideDecel','Powerslide: how fast it scrubs speed',1,12,.5],['manTip','Manual: how tippy',.2,4,.1],['manPush','Manual: trigger strength',.3,4,.1],['manLimit','Manual: how far it can tip (rad)',.08,.4,.01],['popWin','Let go of A within (s) to pop',.2,1.5,.05],['apexGrace','Flick grace after the top of the jump (s)',0,.4,.01],['pace','How much your pace sets the trick speed',0,2.5,.05],['addWin','Add a flip after a no-comply / fastplant (s)',.1,.6,.01],['nollieWin','Nollie window after letting go of Y (s)',.2,1.2,.05],['hold','Hold for 360 (s)',.08,.4,.01]];
+ ['hover','Hover height (m)',.1,1.5,.05],['flipT','Flip time (s)',.2,.9,.01],['seq','Button chain window (s)',.08,.4,.01],['rocket','Rocket angle at the pop (rad)',.2,1.4,.05],['rocketT','Pop snap time (s)',.03,.2,.01],['levelT','Level-out time (s)',.08,.5,.01],['slideDecel','Powerslide: how fast it scrubs speed',1,12,.5],['toeSpin','Toe spin: how fast it turns (rad/s)',3,18,.5],['manTip','Manual: how tippy',.2,4,.1],['manPush','Manual: trigger strength',.3,4,.1],['manLimit','Manual: how far it can tip (rad)',.08,.4,.01],['popWin','Let go of A within (s) to pop',.2,1.5,.05],['apexGrace','Flick grace after the top of the jump (s)',0,.4,.01],['pace','How much your pace sets the trick speed',0,2.5,.05],['addWin','Add a flip after a no-comply / fastplant (s)',.1,.6,.01],['nollieWin','Nollie window after letting go of Y (s)',.2,1.2,.05],['hold','Hold for 360 (s)',.08,.4,.01]];
 let FEEL=Object.assign({},FEEL_DEF,(()=>{const o=store.get('feel',{});if(!store.get('feelV',0)){delete o.grav;delete o.hang;delete o.pop;delete o.flipT;store.set('feelV',2)}return o})());   // v2: faster landing replaces old saved air settings
 
 /* ---------------------------------------------------------------- the trick book (Beatrice's design)
@@ -388,7 +388,8 @@ function pop(key,t){
  const gap=S.firstTokT!=null?(S.popPressT!=null?S.popPressT:S.t)-S.firstTokT:0;S.popPressT=null;const _g=0,sd=t.spin&&gap>0?paceDur(gap):FEEL.flipT;S.firstTokT=null;
  S.trick={key,t0:t.flip?FEEL.rocketT*.75:0,ft0:FEEL.rocketT*.75,st0:0,fd:FEEL.flipT,sd,lastT:0,added:null,name,flip:(t.flip||0)*dirMul(key,'flip'),spin:(t.spin||0)*dirMul(key,'spin')*(nol?-1:1),style:t.style||null,nollie:nol};   // a nollie scoop comes from the nose: the board turns the other way
  showTrick(name,(nol&&!t.nollie?'Y held, then ':'')+keyLabel(key).replace(/A/g,nol&&!t.nollie?'Y':'A'));
- addHist(name,nol&&!t.nollie?'Y~'+key.replace(/A/g,'Y'):key)}
+ addHist(name,nol&&!t.nollie?'Y~'+key.replace(/A/g,'Y'):key);
+ if(S.popFrom){S.trick.from=S.popFrom;S.popFrom=null;fromFix()}}
 const nollieReady=now=>now<=S.nollieUntil;
 
 const physKey=k=>$('regular').checked?k.replace(/[XB]/g,c=>c==='X'?'B':'X'):k;   // show the buttons actually pressed
@@ -398,7 +399,6 @@ function addHist(name,key){const d=document.createElement('div');d.textContent=`
 
 function pressTok(b,inp,now,fromY){
  if(b==='A')S.aDownT=now;
- if(S.manual&&(S.manual.type==='casper'||S.manual.type==='primo')&&(b==='B'||b==='X')){endBalance(BAL_NAME[S.manual.type]+' flip out');return}
  if(manAY()&&b==='A'&&!fromY&&!S.air&&!S.manual&&inp.Y&&S.yDown!==null){S.yDown=null;startManual('nose');return}   // Y held, then A: nose manual
  if(S.air&&b==='A'&&S.trick&&S.trick.nollie&&S.trick.flip){doubleIt();return}   // nollies swap A and Y, so A doubles them
  if(S.aHold&&!S.air){if(b!=='A')S.aHold.q.push(b);return}   // flicks while A is still held: they come out on the release, as a double
@@ -424,6 +424,12 @@ function updateManual(dt,inp){const m=S.manual;m.t+=dt;
  const push=(inp.LT-inp.RT)*(m.type==='nose'?-1:1)*(m.t<.2?0:1);   // + = more tilt for that manual (the press that started it doesn't count yet)
  if(m.t>.2&&(m.type==='manual'||m.type==='nose')){const opp=m.type==='nose'?inp.LT:inp.RT,own=m.type==='nose'?inp.RT:inp.LT;
   if(opp>.95&&own<.1){endBalance('Stomp out');return}}   // the other foot all the way down on its own slaps the board flat
+ if(m.type==='manual'||m.type==='nose'){const on=Math.abs(inp.rx)>.6;
+  if(on){if(!m.spin)m.spin={a:0};const w=-Math.sign(inp.rx)*FEEL.toeSpin*Math.min(1,(Math.abs(inp.rx)-.6)/.3+.4)*dt,L=(m.type==='nose'?1:-1)*.33;
+   const P=new THREE.Vector3(Math.cos(S.yaw)*L,0,-Math.sin(S.yaw)*L).add(S.pos);S.yaw+=w;m.spin.a+=w;
+   S.pos.set(P.x-Math.cos(S.yaw)*L,S.pos.y,P.z+Math.sin(S.yaw)*L);S.vel.applyAxisAngle(new THREE.Vector3(0,1,0),w).multiplyScalar(Math.exp(-dt*2.5));
+   const deg=Math.floor(Math.abs(m.spin.a)*180/Math.PI/180)*180;if(deg>=180&&deg!==m.spin.shown){m.spin.shown=deg;showTrick((m.type==='nose'?'Toe spin ':'Tail spin ')+deg,'right stick')}}
+  else if(m.spin){const deg=Math.round(Math.abs(m.spin.a)*180/Math.PI/180)*180;if(deg>=180)addHist((m.type==='nose'?'Toe spin ':'Tail spin ')+deg,'RS');m.spin=null}}
  m.bv+=(m.bal*instab+(Math.random()-.5)*.6*FEEL.manTip+push*FEEL.manPush)*dt;m.bv*=Math.exp(-dt*1.2);m.bal+=m.bv*dt;
  if(Math.abs(m.bal)>FEEL.manLimit){const nm=BAL_NAME[m.type];
   showTrick(nm+' '+m.t.toFixed(1)+' s',m.type==='casper'||m.type==='primo'?'fell off':m.bal>0?'tipped too far':'set it down');S.manual=null;S.crouch=.8}}
@@ -432,7 +438,8 @@ function endBalance(how){const m=S.manual;if(!m)return;const nm=BAL_NAME[m.type]
  if(m.type==='casper'||m.type==='primo')S.flipOut={t:0,from:m.type,side:m.side};
  else S.slap={t:0,pitch:(m.type==='nose'?-1:1)*Math.max(0,.24+m.bal)}}
 function releaseA(now){const h=S.aHold;S.aHold=null;if(!h)return;
- if(S.manual){const nm=BAL_NAME[S.manual.type];addHist(nm+' '+S.manual.t.toFixed(1)+' s','');S.manual=null}   // popping out of a manual (or a casper / primo)
+ S.popFrom=null;
+ if(S.manual){const m=S.manual,nm=BAL_NAME[m.type];addHist(nm+' '+m.t.toFixed(1)+' s','');if(m.type==='casper'||m.type==='primo')S.popFrom={type:m.type,side:m.side};S.manual=null}   // popping out of a manual (or a casper / primo)
  if(now-h.t>FEEL.popWin){S.seq=[];S.chainNollie=false;S.firstTokT=null;showTrick('','held too long: no pop');return}
  S.popPressT=h.t;resolveSeq();   // the pop (the spin's pace is from your presses, not how long you crouched)
  if(S.air)for(const b of h.q)tryUpgrade(b,null,now)}   // flicks pressed during the crouch just come out with the pop
@@ -475,7 +482,7 @@ function tryUpgrade(b,inp,now){const tr=S.trick;if(!tr||tr.added||!canFlick())re
  tr.base=nol&&!t.nollie?nollieName(t.name):t.name;tr.name=tr.flip?flipName(tr,tr.base):tr.base;
  const lbl=nol?'Y held, then '+keyLabel(nk).replace(/A/g,'Y'):keyLabel(nk);showTrick(tr.name,lbl);
  const top=$('hist').firstChild;if(top)top.textContent=`${physKey(nol?'Y~'+nk.replace(/A/g,'Y'):nk).replace(/h/g,'*')}  ${tr.name}`;
- S.crouch=Math.max(S.crouch,.4);return true}
+ S.crouch=Math.max(S.crouch,.4);fromFix();return true}
 function buttons(inp,now){
  // the chain: each face press adds a token; X or B held long enough before A makes the 360 versions
  // Y: after a Y hold (the nollie set-up), Y does A's job for nollieWin; otherwise a quick tap is a Chinese nollie
@@ -499,10 +506,26 @@ function buttons(inp,now){
  triggers(inp,now);
 }
 /* doubling: Y after the flick, while the board is still on the way up or still flipping. One extra turn, once. */
+/* tricks out of a casper / primo: same controls. The board starts upside down (casper) or on its rail (primo), so every flip
+   picks up the extra half / quarter turn it needs to come back onto its wheels. A pop on its own just rolls it back over.
+   A shove-it on its own keeps it where it is: in primo that's a rail whip, in casper a casper shove-it. */
+const fromRoll=tr=>!tr.from?0:tr.from.type==='casper'?Math.PI:tr.from.side*Math.PI/2;
+function fromTurns(tr){const f=tr.flip;if(!tr.from)return f;
+ if(!f)return tr.spin?0:tr.from.type==='casper'?.5:-tr.from.side/4;   // pure shove-it: stays put · pop: rolls back over the short way
+ if(tr.from.type==='casper')return f+.5*Math.sign(f);
+ const b=tr.from.side/4;return Math.round(b+f)-b}   // primo: the flip's own direction decides whether it's ¾ or 1¼ turns
+const boardRoll=(tr,k)=>fromRoll(tr)+fromTurns(tr)*Math.PI*2*k;
+function fromFix(){const tr=S.trick;if(!tr||!tr.from)return;const F=tr.from.type==='casper'?'Casper':'Primo';
+ const plain=tr.name.replace(/^Nollie /,''),low=plain[0].toLowerCase()+plain.slice(1);
+ let nm;if(!tr.flip&&!tr.spin)nm=F+' pop out';
+ else if(!tr.flip){const deg=Math.abs(tr.spin);nm=F==='Primo'?(deg>=360?deg+' rail whip':'Rail whip'):F+' '+low;tr.land=tr.from.type;tr.landSide=tr.from.side}
+ else nm=F+' '+low;
+ tr.name=(tr.nollie?'Nollie ':'')+nm;showTrick(tr.name,$('trick').querySelector('small')?$('trick').querySelector('small').textContent:'');
+ const top=$('hist').firstChild;if(top)top.textContent=top.textContent.replace(/  .*$/,'  '+tr.name)}
 function doubleIt(){const tr=S.trick;if(!tr||!tr.flip||tr.doubled||Math.abs(tr.flip)>=2)return;
  const k=clamp01((S.tt-tr.ft0)/tr.fd),done=spinCurve(k,tr.fFrom||0);   // fraction of the single turn so far
  if(!(canFlick()||k<1))return;
- tr.doubled=true;tr.flip*=2;tr.fFrom=done/2;tr.ft0=S.tt;tr.fd=Math.max(.26,(1-tr.fFrom)*FEEL.flipT*1.8);
+ tr.doubled=true;tr.flip*=2;setTimeout(fromFix,0);tr.fFrom=done/2;tr.ft0=S.tt;tr.fd=Math.max(.26,(1-tr.fFrom)*FEEL.flipT*1.8);
  if(tr.spin){const ks=clamp01((S.tt-tr.st0)/tr.sd),ds=tr.flip||tr.sFrom?spinCurve(ks,tr.sFrom||0):ease(ks);tr.sFrom=ds;tr.st0=S.tt;tr.sd=tr.fd}   // the spin finishes with it
  S.vy=Math.max(S.vy,FEEL.pop*.3);tr.key+='Y';tr.name=flipName(tr,tr.base||tr.name);
  showTrick(tr.name,keyLabel(tr.key));const top=$('hist').firstChild;if(top)top.textContent=`${physKey(tr.key)}  ${tr.name}`}
@@ -535,7 +558,7 @@ function stepSlide(dt){const sl=S.slide;if(!sl)return;sl.t+=dt;
  else if(Math.abs(sl.off)<.01)S.slide=null}
 /* catching: freeze the flip where it is, snapped to the nearest quarter turn, and the spin to the nearest half */
 function catchBoard(stomp,at){const tr=S.trick;if(!tr||tr.caught)return;const T=at!=null?at:S.tt;
- const kf=clamp01((T-tr.ft0)/tr.fd),roll=tr.flip?tr.flip*Math.PI*2*spinCurve(kf,tr.fFrom||0):0;
+ const kf=clamp01((T-tr.ft0)/tr.fd),roll=boardRoll(tr,spinCurve(kf,tr.fFrom||0));
  const ks=clamp01((T-tr.st0)/tr.sd),yaw=tr.spin?tr.spin*Math.PI/180*(tr.flip||tr.sFrom?spinCurve(ks,tr.sFrom||0):ease(ks)):0;
  let q=Math.round(roll/(Math.PI/2));if(stomp)q=Math.round(q/4)*4;   // a stomp always lands it upright
  const h=Math.round(yaw/Math.PI);
@@ -554,7 +577,7 @@ function step(dt,inp){
  const fwd=new THREE.Vector3(Math.cos(S.yaw),0,-Math.sin(S.yaw));
  let speed=S.vel.length();
  // steering: carve the heading; in the air the stick turns the board slowly
- const turn=(S.slide&&S.slide.on?0:inp.lx)*FEEL.turn*(S.air?.6:(.55+.45*Math.min(1,speed/3)));
+ const turn=(S.slide&&S.slide.on||S.manual&&S.manual.spin?0:inp.lx)*FEEL.turn*(S.air?.6:(.55+.45*Math.min(1,speed/3)));
  S.yaw-=turn*dt;
  if(!S.air){
   // push up to push speed, slow with the stick back, then coast
@@ -590,7 +613,7 @@ function step(dt,inp){
 }
 function land(now){
  S.air=false;S.pos.y=FEEL.hover;S.vy=0;S.landT=now;S.grabShown=false;
- const tr=S.trick;if(tr){const done=tr.caught||((!tr.flip||S.tt>=tr.ft0+tr.fd)&&(!tr.spin||S.tt>=tr.st0+tr.sd));
+ const tr=S.trick;if(tr){const done=tr.caught||((!(tr.flip||tr.from)||S.tt>=tr.ft0+tr.fd)&&(!tr.spin||S.tt>=tr.st0+tr.sd));
   // a shove-it leaves the board's physical nose at the back. That's not fakie: nothing in the sim changes. Only the
   // model keeps the half turn, so the kicks, stripe and logo end up where the spin left them
   if(tr.spin&&Math.round(Math.abs(tr.spin)/180)%2===1)board.rotation.y+=Math.PI
@@ -607,7 +630,7 @@ function pose(){
  const tr=S.trick;
  if(tr&&S.air){
   if(tr.caught){const k=ease(clamp01((S.tt-tr.caught.t)/.08));roll=tr.caught.roll0+(tr.caught.roll-tr.caught.roll0)*k;yaw=tr.caught.yaw0+(tr.caught.yaw-tr.caught.yaw0)*k}
-  else{const k=clamp01((S.tt-tr.ft0)/tr.fd);roll=tr.flip*Math.PI*2*spinCurve(k,tr.fFrom||0)}   // fast off the flick, slow into the catch
+  else{const k=clamp01((S.tt-tr.ft0)/tr.fd);roll=boardRoll(tr,spinCurve(k,tr.fFrom||0))}   // fast off the flick, slow into the catch
  if(!tr.caught){const k=clamp01((S.tt-tr.st0)/tr.sd);yaw=tr.spin*Math.PI/180*(tr.flip||tr.sFrom?spinCurve(k,tr.sFrom||0):ease(k))}   // with a flip, the spin follows the same curve so they read as one motion
   /* every trick: pop → the board rockets up off the popping end → the sliding / flicking foot levels it out. The flip itself starts
      as the level-out starts, which is what makes kickflips possible. lead = +1 when the end under the front foot rises */
