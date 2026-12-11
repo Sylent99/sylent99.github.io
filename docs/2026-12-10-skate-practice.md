@@ -433,3 +433,9 @@ Screenshots checked: riding (two angles), casper (two angles + numbers), primo, 
 | Beatrice's words | What was done |
 |---|---|
 | "I don't want to bail because of accidental caspers either, though I do want a skill curve" | Landing a board that's still upside down (a dark catch not flicked back, or coming off a darkslide upside down) is no longer a bail. It's a **sketchy** landing: the trick is logged as "… (sketchy)", the board kicks back over under you (0.3 s roll), you crouch and wobble for ~0.6 s, and you keep only `sketchyKeep` of your speed (60%, new slider). The skill curve: flicking it back over yourself in the air (B / X) is the clean version with full speed. Headless: kickflip caught upside down, landed → "Kickflip dark catch (sketchy)", speed 4 → 2.2, wobble fades out within 0.6 s, rolling normally after. |
+
+## Landing into manuals
+
+| Beatrice's words | What was done |
+|---|---|
+| "And how do we make it so we can land in a manual not just coconut wheelie / It's like I want to land in a manual but I can only engage coco wheelies above ground" | Cause: in the air a trigger is a catch, and on the ground a manual only started on a fresh press (and a fresh LT right after landing is a revert), so a trigger held from the air into the landing did nothing unless the board was on its side (→ coconut wheelie). Now: landing on the wheels with **one** trigger already held from the air goes straight into a **manual (LT, back foot)** or **nose manual (RT, front foot)**, shown as e.g. "Kickflip to manual"; regular stance swaps the triggers as always. Both held (stomp) = no manual. Pressing LT fresh just after landing is still a revert. Not on the ramp or out of a grind. Headless: ollie + LT held → manual; kickflip + RT held → nose manual; kickflip + LT → manual; LT pressed after landing → revert. |

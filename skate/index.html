@@ -1103,6 +1103,9 @@ function land(now){
  if(S.darkFall){S.darkFall=false;sketchy('came off upside down: flick it back over first for a clean one')}
  else if(land==='casper')sketchy('landed it upside down: flick it back over (B / X) for a clean one')   // no caspers: a dark catch has to be flicked back over before you land
  else if(land){const held=inp0.LT>.5||inp0.RT>.5;startManual(land==='primo'&&held?'coco':land,side)}
+ // landing on the wheels with one foot's trigger already held from the air: straight into a manual (LT, back foot) or a
+ // nose manual (RT, front foot). Pressing it fresh just after landing is still a revert.
+ else if(!BIKE.on&&!S.grind&&!S.rm&&((inp0.LT>.5)!==(inp0.RT>.5))&&!manAY()){startManual(inp0.LT>.5?'manual':'nose');showTrick((tr?tr.name+' to ':'')+(inp0.LT>.5?'manual':'nose manual'),inp0.LT>.5?'LT held':'RT held')}
  if(now-S.revertBuf<.3)startRevert()
  // replay what was pressed just before touching down: the next trick starts the moment you land
  if(buf.length&&!BIKE.on){S.seq=[];S.aHold=null;for(const e of buf){pressTok(e.b,inp0,now,false);if(e.b==='A'&&!inp0[e.src]&&S.aHold)releaseA(now)}}}
