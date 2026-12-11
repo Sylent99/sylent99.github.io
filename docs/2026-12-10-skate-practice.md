@@ -131,3 +131,9 @@ Nollie book (goofy; regular swaps X and B):
 | Beatrice's words | What was done |
 |---|---|
 | "Okay so we need to figure how we want the skatboard to be / It seems to be propulsed, as when you spin it 180 and try to move forward it, goes the other way until you do another 180" | Bug: pushing always added speed along the board's physical nose (`fwd`). After a 180 the nose trails, so a push fought the roll and sent you backwards. Now a push adds speed **the way you're already rolling**, along the board, nose or tail first, whichever leads. From a stop (< 0.3 m/s) it pushes toward the rider's front foot (board nose, or tail when `RIDER.yawOff` is π). Tested headless: rolling +x at 3.0 m/s, shove-it (board yaw now π), push → +x at 5.3 m/s. The broader "how we want the skateboard to be" is still open for her to describe. |
+
+## Feet: scoop goes back, no crossing
+
+| Beatrice's words | What was done |
+|---|---|
+| "okay so another thing is the feet / When doing an inward heelflip for example, the feet criss cross / But really it should be / XA (the back foot moves back, and scoops it) then the X (is the front foot moving the front foot of the left side of the board for the heelflip / make sense?" | The scoop foot used to swing 0.24 m sideways toward the spin side while the flick foot went out the other side (inward heel: back foot toward +z, front foot toward −z), so the legs crossed. Now **the scoop is mostly backwards**: the back foot slides 0.17 m back off the tail, a little down, and drifts only 0.05 m toward the spin side. For nollies the front foot slides forward off the nose instead. **The flick is unchanged:** the front foot goes out to the side the board flips toward. For goofy that's the toe side (−z, the board's left when rolling nose-first) on heelflips, and the heel side on kickflips. So in X A X the back foot scoops back, then the front foot kicks out the left side. Not checked by screenshot. |

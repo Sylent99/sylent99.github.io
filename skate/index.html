@@ -260,8 +260,10 @@ function riderPose(dt){
   if(tr.flip){const side=fromBoardZ(Math.sign(tr.flip)),f=Math.sin(Math.PI*clamp01(k/.4));
    if(nol)offB.copy(rf(-.1,.08,side*.3)).multiplyScalar(f);else offF.copy(rf(.1,.08,side*.3)).multiplyScalar(f)}
   if(tr.spin){const sc=Math.sin(Math.PI*clamp01(k/.35));
-   if(nol){const side=fromBoardZ(-Math.sign(tr.spin));offF.copy(rf(.04,.02,side*.24)).multiplyScalar(sc)}   // the nose swings the other way
-   else{const side=fromBoardZ(Math.sign(tr.spin));offB.copy(rf(-.04,.02,side*.24)).multiplyScalar(sc)}}}
+   // the scoop: the foot slides off its end of the board (back foot back off the tail, front foot forward off the nose)
+   // and only drifts a little toward the side the board turns, so the feet never cross
+   if(nol){const side=fromBoardZ(-Math.sign(tr.spin));offF.copy(rf(.17,-.02,side*.05)).multiplyScalar(sc)}
+   else{const side=fromBoardZ(Math.sign(tr.spin));offB.copy(rf(-.17,-.02,side*.05)).multiplyScalar(sc)}}}
  if(tr&&S.air&&tr.style==='nocomply'&&!(tr.added&&kt>.2)){const k=clamp01(tt/.12)*(tr.added?1-clamp01((tt-tr.t0)/.12):(tt>FEEL.addWin?1-clamp01((tt-FEEL.addWin)/.2):1));
   wF=Math.max(wF,k);const p=W(rf(.12,0,toe*-.32));p.y=floorY;plantF=p}   // front foot steps off on the heel side
  if(tr&&S.air&&tr.style==='fastplant'){const k=bump(tt,0,.1,.35,.5);wB=Math.max(wB,k);const p=W(rf(-.38,0,toe*-.25));p.y=floorY;plantB=p;handF=onDeck(toBoardX(.33),0,.01)}
