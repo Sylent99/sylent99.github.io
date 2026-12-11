@@ -722,7 +722,7 @@ function catchBoard(stomp,at){const tr=S.trick;if(!tr||tr.caught)return;const T=
  if(stomp&&turning){S.vy=Math.min(S.vy,-4.5);tr.name+=' + stomp'}
  tr.land=m===2?'casper':m%2?'primo':null;tr.landSide=m===1?1:-1;
  tr.caughtName=tr.name+(m===2?' dark catch':m%2?' rail catch':'');tr.name=tr.caughtName;
- showTrick(tr.name,stomp?'LT + RT':m===2?'land it for a casper, or flick it back over':m%2?'land it for a primo, or flick it back over':'catch');
+ showTrick(tr.name,stomp?'LT + RT':m===2?'flick it back over (B / X) before you land':m%2?'land it for a primo, or flick it back over':'catch');
  const top=$('hist').firstChild;if(top)top.textContent=`${physKey(tr.key)}  ${tr.name}`}
 /* flicking a dark / rail catch back over in the air: B = kickflip way, X = heelflip way (the board turns the short way for primo) */
 function flickOut(b){const tr=S.trick,c=tr.caught,k=ease(clamp01((S.tt-c.t)/(c.dur||.08))),cur=c.roll0+(c.roll-c.roll0)*k;
@@ -1057,7 +1057,8 @@ function land(now){
   else if(tr&&Math.abs(off)>.5)showTrick(tr.name,'sketchy: under-rotated')}
  const land=tr&&tr.land,side=tr&&tr.landSide;
  S.trick=null;S.crouch=Math.max(S.crouch,.9);
- if(land){const held=inp0.LT>.5||inp0.RT>.5;startManual(land==='primo'&&held&&!(inp0.LT>.5&&inp0.RT>.5)?'coco':land,side)}
+ if(land==='casper'){S.vel.multiplyScalar(.2);S.crouch=1;showTrick('Bailed','landed it upside down: flick it back over first')}   // no caspers: a dark catch has to be flicked back over before you land
+ else if(land){const held=inp0.LT>.5||inp0.RT>.5;startManual(land==='primo'&&held&&!(inp0.LT>.5&&inp0.RT>.5)?'coco':land,side)}
  if(now-S.revertBuf<.3)startRevert()}
 
 /* ---------------------------------------------------------------- how the board looks this frame */
