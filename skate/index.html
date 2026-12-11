@@ -352,7 +352,10 @@ const MICH={on:store.get('michelle',true),ready:false,root:null,b:{},rest:{}};
   scene.add(root);MICH.root=root;MICH.ready=true},undefined,()=>{})})();
 const _mq=new THREE.Quaternion(),_m=new THREE.Matrix4();
 function setWorldQ(bone,qw){bone.parent.getWorldQuaternion(_mq);bone.quaternion.copy(_mq.invert().multiply(qw));bone.updateMatrixWorld(true)}
-function aimBone(n,dir){const r=MICH.rest[n];setWorldQ(MICH.b[n],new THREE.Quaternion().setFromUnitVectors(r.dir,dir.clone().normalize()).multiply(r.q))}
+/* aim a limb bone: first turn its rest pose with the body (qb), then swing it onto the target direction. Without the body
+   turn, the limb kept its rest twist (facing +z) and the skin around the hips collapsed when she faced other ways */
+function aimBone(n,dir,qb){const r=MICH.rest[n],rd=r.dir.clone().applyQuaternion(qb);
+ setWorldQ(MICH.b[n],new THREE.Quaternion().setFromUnitVectors(rd,dir.clone().normalize()).multiply(qb).multiply(r.q))}
 function bodyQ(up,fwd){up=up.clone().normalize();const f=fwd.clone().addScaledVector(up,-fwd.dot(up)).normalize(),l=new THREE.Vector3().crossVectors(up,f);
  return new THREE.Quaternion().setFromRotationMatrix(_m.makeBasis(l,up,f))}   // her rest pose faces +z with +y up, so this turns her to face fwd
 function michellePose(){if(!MICH.ready||!MICH.on||!J.hips)return;const b=MICH.b,R0=MICH.rest,root=MICH.root;
@@ -366,11 +369,11 @@ function michellePose(){if(!MICH.ready||!MICH.on||!J.hips)return;const b=MICH.b,
  const right=new THREE.Vector3().crossVectors(J.facing,new THREE.Vector3(0,1,0)),fr=right.dot(J.wex)>0?'Right':'Left',bk=fr==='Right'?'Left':'Right';
  for(const [s2,k] of [[fr,'F'],[bk,'B']]){
   if(b[s2+'Shoulder'])setWorldQ(b[s2+'Shoulder'],qc.clone().multiply(R0[s2+'Shoulder'].q));
-  aimBone(s2+'Arm',J['el'+k].clone().sub(J['sh'+k]));aimBone(s2+'ForeArm',J['wr'+k].clone().sub(J['el'+k]));
+  aimBone(s2+'Arm',J['el'+k].clone().sub(J['sh'+k]),qc);aimBone(s2+'ForeArm',J['wr'+k].clone().sub(J['el'+k]),qc);
   const fa=b[s2+'ForeArm'].getWorldQuaternion(new THREE.Quaternion());
   if(b[s2+'Hand'])setWorldQ(b[s2+'Hand'],fa.multiply(R0[s2+'ForeArm'].q.clone().invert()).multiply(R0[s2+'Hand'].q));
-  aimBone(s2+'UpLeg',J['knee'+k].clone().sub(J['hip'+k]));aimBone(s2+'Leg',J['ank'+k].clone().sub(J['knee'+k]));
-  aimBone(s2+'Foot',J['toe'+k].clone().addScaledVector(new THREE.Vector3(0,-1,0),.35))}}
+  aimBone(s2+'UpLeg',J['knee'+k].clone().sub(J['hip'+k]),qh);aimBone(s2+'Leg',J['ank'+k].clone().sub(J['knee'+k]),qh);
+  aimBone(s2+'Foot',J['toe'+k].clone().addScaledVector(new THREE.Vector3(0,-1,0),.35),qh)}}
 
 /* a real sneaker, if one is dropped in as skate/shoe.glb (one shoe; the other foot gets a mirrored copy). It's sized to
    28 cm long, its longest flat side is turned to point at the toes, and its sole sits where the box shoe's did.
