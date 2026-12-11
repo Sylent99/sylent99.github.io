@@ -159,16 +159,46 @@ function makeBoard(){
  // a stripe on the bottom so flips read
  const stripe=new THREE.Mesh(new THREE.PlaneGeometry(.5,.06),new THREE.MeshStandardMaterial({color:0xe8b86a,roughness:.6}));stripe.rotation.x=Math.PI/2;stripe.position.y=-.0025;grp.add(stripe);
  const metal=new THREE.MeshStandardMaterial({color:0xb9bcc2,metalness:.85,roughness:.35}),ure=new THREE.MeshStandardMaterial({color:0xf1ead8,roughness:.55});
+ // trucks: the baseplate, kingpin and bushings stay with the deck; the hanger (with its axle and wheels) is its own part,
+ // so it can turn about the pivot while the deck leans. Wheels are their own parts so they can spin.
+ const bush=new THREE.MeshStandardMaterial({color:0xd8a24a,roughness:.8}),core=new THREE.MeshStandardMaterial({color:0x2b2b30,roughness:.6,metalness:.4});
+ const hangers=[],wheels=[];
  for(const sx of [-1,1]){const x=sx*.235;
-  const base=new THREE.Mesh(new THREE.BoxGeometry(.07,.012,.055),metal);base.position.set(x,-.009,0);
-  const hanger=new THREE.Mesh(new THREE.CylinderGeometry(.011,.011,.15,10),metal);hanger.rotation.x=Math.PI/2;hanger.position.set(x+sx*.01,-.042,0);
-  const neck=new THREE.Mesh(new THREE.BoxGeometry(.03,.035,.035),metal);neck.position.set(x+sx*.006,-.028,0);
-  const axle=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.205,8),metal);axle.rotation.x=Math.PI/2;axle.position.set(x+sx*.01,-.042,0);
-  grp.add(base,hanger,neck,axle);
-  for(const sz of [-1,1]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.027,.027,.033,20),ure);w.rotation.x=Math.PI/2;w.position.set(x+sx*.01,-.042,sz*.088);w.castShadow=true;grp.add(w)}}
+  const base=new THREE.Mesh(new THREE.BoxGeometry(.07,.01,.056),metal);base.position.set(x,-.007,0);
+  const king=new THREE.Mesh(new THREE.CylinderGeometry(.005,.005,.04,8),metal);king.position.set(x-sx*.012,-.026,0);king.rotation.z=sx*.55;
+  const b1=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.009,12),bush);b1.position.set(x-sx*.009,-.02,0);b1.rotation.z=sx*.55;
+  const b2=b1.clone();b2.position.set(x-sx*.015,-.036,0);
+  grp.add(base,king,b1,b2);
+  const h=new THREE.Group();h.position.set(x+sx*.006,-.03,0);grp.add(h);   // the hanger: origin near the pivot
+  const neck=new THREE.Mesh(new THREE.BoxGeometry(.03,.026,.032),metal);neck.position.set(0,-.004,0);
+  const bar=new THREE.Mesh(new THREE.CylinderGeometry(.011,.013,.15,12),metal);bar.rotation.x=Math.PI/2;bar.position.set(sx*.004,-.013,0);
+  const axle=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.205,8),metal);axle.rotation.x=Math.PI/2;axle.position.set(sx*.004,-.013,0);
+  h.add(neck,bar,axle);hangers.push({g:h,front:sx});
+  for(const sz of [-1,1]){const w=new THREE.Group();w.position.set(sx*.004,-.013,sz*.088);h.add(w);
+   const tire=new THREE.Mesh(new THREE.CylinderGeometry(.027,.027,.033,24),ure);tire.rotation.x=Math.PI/2;w.add(tire);
+   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.011,.011,.0345,14),core);hub.rotation.x=Math.PI/2;w.add(hub);
+   const mark=new THREE.Mesh(new THREE.BoxGeometry(.014,.005,.0348),core);mark.position.set(.017,0,0);w.add(mark);   // so you can see it spin
+   wheels.push(w)}}
  grp.traverse(o=>{if(o.isMesh)o.castShadow=true});
+ grp.userData={hangers,wheels};
  return grp}
 const board=makeBoard();
+/* working trucks (Ironclad's truck rule, written fresh here): a carve asks each truck to steer by atan(wheelbase·yawRate/(2·speed));
+   that needs a deck lean of atan(tan(steer)/tan(pivot)); the deck rolls by it, each hanger stays level on the ground and its axle steers,
+   front one way, back the other. In the air the bushings push everything back to centre. */
+const TRUCK={WB:.47,PIVOT:33*Math.PI/180,MAX_LEAN:16*Math.PI/180,WHEEL_R:.027};
+const RIG={lean:0,steer:0,spin:0,spinV:0,lastYaw:0};
+function rigTrucks(dt){
+ const yawRate=dt>0?Math.atan2(Math.sin(S.yaw-RIG.lastYaw),Math.cos(S.yaw-RIG.lastYaw))/dt:0;RIG.lastYaw=S.yaw;
+ const speed=S.vel.length();let steer=0,lean=0;
+ if(!S.air&&!S.revert){steer=Math.atan(TRUCK.WB*-yawRate/(2*Math.max(speed,.6)));   // + = turning right
+  lean=Math.atan(Math.tan(steer)/Math.tan(TRUCK.PIVOT));lean=Math.max(-TRUCK.MAX_LEAN,Math.min(TRUCK.MAX_LEAN,lean));
+  steer=Math.atan(Math.tan(lean)*Math.tan(TRUCK.PIVOT))}   // what the bushings allow
+ const k=Math.min(1,dt*(S.air?6:12));RIG.lean+=(lean-RIG.lean)*k;RIG.steer+=(steer-RIG.steer)*k;
+ for(const h of board.userData.hangers){h.g.rotation.set(-RIG.lean,-h.front*RIG.steer,0,'XYZ')}   // level on the ground, axle turned
+ // wheels: roll at the board's speed on the ground; spin down slowly in the air
+ if(!S.air){const fwd=Math.cos(S.yaw)*S.vel.x-Math.sin(S.yaw)*S.vel.z;RIG.spinV=-fwd/TRUCK.WHEEL_R}else RIG.spinV*=Math.exp(-dt*.6);
+ RIG.spin+=RIG.spinV*dt;for(const w of board.userData.wheels)w.rotation.z=RIG.spin}
 const pivot=new THREE.Group();   // heading + position; the board turns inside it for tricks
 const trickRot=new THREE.Group();pivot.add(trickRot);trickRot.add(board);scene.add(pivot);
 
@@ -252,7 +282,7 @@ function step(dt,inp){
  let speed=S.vel.length();
  // steering: carve the heading; in the air the stick turns the board slowly
  const turn=inp.lx*FEEL.turn*(S.air?.6:(.55+.45*Math.min(1,speed/3)));
- S.yaw-=turn*dt;S.lean+=((S.air?0:-inp.lx*Math.min(1,speed/2))*.35-S.lean)*Math.min(1,dt*8);
+ S.yaw-=turn*dt;
  if(!S.air){
   // push up to push speed, slow with the stick back, then coast
   if(inp.ly>.3&&speed<FEEL.push)S.vel.addScaledVector(fwd,FEEL.accel*inp.ly*dt);
@@ -302,7 +332,7 @@ function pose(){
  if(S.revert){const k=S.revert.t/.35;yaw+=Math.PI*S.revert.dir*(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2)}
  pitch-=S.crouch*.06;lift-=S.crouch*.03;
  pivot.rotation.set(0,S.yaw,0);
- trickRot.rotation.set(S.lean+roll,yaw,pitch,'YZX');trickRot.position.y=lift}
+ trickRot.rotation.set(RIG.lean+roll,yaw,pitch,'YZX');trickRot.position.y=lift}
 
 /* ---------------------------------------------------------------- camera: chase, drag to orbit (grab-style), scroll to zoom */
 const C={yaw:.25,pitch:.3,dist:2.4,drag:null};
@@ -354,7 +384,7 @@ let last=performance.now(),acc=0;
  const li=$('regular').checked?{...inp,X:inp.B,B:inp.X}:inp;   // regular = the goofy book with X and B swapped
  let ran=false;while(acc>=1/120){step(1/120,li);prev={...li};acc-=1/120;ran=true}
  if(ran)for(const k in LATCH)delete LATCH[k];   // only once a step has seen the tap
- pose();placeCam(dt,inp);drawPad(inp);R.render(scene,cam)})(last);
+ rigTrucks(dt);pose();placeCam(dt,inp);drawPad(inp);R.render(scene,cam)})(last);
 </script>
 </body>
 </html>
