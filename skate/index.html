@@ -425,7 +425,7 @@ function readInput(){const K=c=>!!(KEYS[c]||LATCH[c]);
 
 /* ---------------------------------------------------------------- the board's state */
 const S={pos:new THREE.Vector3(0,FEEL.hover,0),vel:new THREE.Vector3(),yaw:0,vy:0,air:false,crouch:0,
- trick:null,rot:null,grind:null,tt:0,landT:-9,grab:null,revert:null,revertBuf:-9,t:0,apexT:-9,manual:null,slide:null,flipOut:null,slap:null,trigPend:null,ffPend:null,aHold:null,forceDouble:false,yDown:null,nollieUntil:-9,chainNollie:false,chainInWin:false,seq:[],seqT:0,firstDown:null,pending:null,lean:0,
+ trick:null,rot:null,grind:null,rm:false,tilt:0,tt:0,landT:-9,grab:null,revert:null,revertBuf:-9,t:0,apexT:-9,manual:null,slide:null,flipOut:null,slap:null,trigPend:null,ffPend:null,aHold:null,forceDouble:false,yDown:null,nollieUntil:-9,chainNollie:false,chainInWin:false,seq:[],seqT:0,firstDown:null,pending:null,lean:0,
  roll:0,spin:0,pitch:0,bob:0};
 let prev={};
 
@@ -455,13 +455,16 @@ function addFlip(key,t){
    the way it was going). Names come at the landing: Frontside / Backside 180, Frontside flip, Half-cab, Full cab… */
 const fwdOf=y=>new THREE.Vector3(Math.cos(y),0,-Math.sin(y));
 const isFakie=()=>S.vel.length()>.3&&S.vel.dot(fwdOf(S.yaw))<0;
-function startRot(){const fak=isFakie(),f=J.facing||new THREE.Vector3(0,0,-1);
+function startRot(fk){const fak=fk!=null?fk:isFakie(),f=J.facing||new THREE.Vector3(0,0,-1);
  const nose=fwdOf(S.yaw);   // frontside / backside is the turning direction for your stance: the same riding fakie or nollie (goofy: clockwise = frontside)
  /* the spin comes only from the pop: the left stick as you pop picks it (pushed part way = 180, all the way = 360), and it
     leaves at one steady speed timed to the jump, carrying its own momentum. The stick does nothing to it in the air. */
  const lx=inp0.lx||0,dir=Math.abs(lx)>.3?Math.sign(lx):0,turns=Math.abs(lx)>.85?2:1,T=airTime(S.vy)*.94;
  S.rot={a:0,v:dir?-dir*turns*Math.PI/T:0,fakie:fak,fsDot:new THREE.Vector3(f.z,0,-f.x).dot(nose)}}
-function airTime(vy){let y=0,t=0;const dt=1/240;do{const g=FEEL.grav*(Math.abs(vy)<1.1?1-FEEL.hang*.6:1);vy-=g*dt;y+=vy*dt;t+=dt}while(y>0&&t<4);return Math.max(.2,t)}   // +yaw opens the chest toward the nose when fsDot > 0
+function airTime(vy){const P=S.pos.clone(),vx=S.vel.x,vz=S.vel.z;let t=0;const dt=1/240;
+ for(;t<5;t+=dt){const g=FEEL.grav*(Math.abs(vy)<1.1?1-FEEL.hang*.6:1);vy-=g*dt;P.x+=vx*dt;P.z+=vz*dt;P.y+=vy*dt;
+  if(vy<0&&(P.y<=groundAt(P.x,P.z)||rampHit(P)))break}
+ return Math.max(.2,t)}   // flies the jump ahead to where it really comes down   // +yaw opens the chest toward the nose when fsDot > 0
 const low=s=>s[0].toLowerCase()+s.slice(1);
 function rotName(base,deg,fs,fakie){
  if(!deg)return fakie&&!/^Nollie/.test(base)?'Fakie '+low(base):base;
@@ -477,7 +480,7 @@ function pop(key,t){
  if(S.grind){endGrind('popped out');S.pos.y+=.02}
  const nol=!!t.nollie||!!S.chainNollie;S.nollieUntil=-9;S.chainNollie=false;S.chainInWin=false;
  const name=!nol||t.nollie?t.name:key==='A'?'Nollie':nollieName(t.name);
- S.air=true;S.vy=FEEL.pop*(t.pop||1)*(nol&&!t.nollie?.92:1);S.tt=0;startRot();
+ S.air=true;S.vy=FEEL.pop*(t.pop||1)*(nol&&!t.nollie?.92:1);S.tt=0;const fk0=isFakie();if(S.rm)rampToWorld(S.vy),S.vel.y=0;startRot(fk0);
  const gap=S.firstTokT!=null?(S.popPressT!=null?S.popPressT:S.t)-S.firstTokT:0;S.popPressT=null;const _g=0,sd=t.spin&&gap>0?paceDur(gap):FEEL.flipT;S.firstTokT=null;
  S.trick={key,t0:t.flip?FEEL.rocketT*.75:0,ft0:FEEL.rocketT*.75,st0:0,fd:FEEL.flipT,sd,lastT:0,added:null,name,flip:(t.flip||0)*dirMul(key,'flip'),spin:(t.spin||0)*dirMul(key,'spin')*(nol?-1:1),style:t.style||null,nollie:nol};   // a nollie scoop comes from the nose: the board turns the other way
  showTrick(name,(nol&&!t.nollie?'Y held, then ':'')+keyLabel(key).replace(/A/g,nol&&!t.nollie?'Y':'A'));
@@ -735,7 +738,7 @@ const WL=FEEL.hover-.0814;   // where the wheels touch
 const LEDGE={x0:4,x1:9,z0:-2.9,z1:-2.4,h:.42},RAIL={x0:4,x1:10,z:2.6,h:.36};
 (function buildSpot(){
  const conc=new THREE.MeshStandardMaterial({color:0x8a8780,roughness:.92}),edge=new THREE.MeshStandardMaterial({color:0x6d7178,roughness:.35,metalness:.85});
- const slab=new THREE.Mesh(new THREE.BoxGeometry(22,.06,12),new THREE.MeshStandardMaterial({color:0x5d5b57,roughness:.95}));slab.position.set(4,WL-.03,0);slab.receiveShadow=true;scene.add(slab);
+ const slab=new THREE.Mesh(new THREE.BoxGeometry(42,.06,12),new THREE.MeshStandardMaterial({color:0x5d5b57,roughness:.95}));slab.position.set(-4,WL-.03,0);slab.receiveShadow=true;scene.add(slab);
  const L=LEDGE,lw=L.x1-L.x0,ld=L.z1-L.z0,led=new THREE.Mesh(new THREE.BoxGeometry(lw,L.h,ld),conc);led.position.set((L.x0+L.x1)/2,WL+L.h/2,(L.z0+L.z1)/2);led.castShadow=led.receiveShadow=true;scene.add(led);
  for(const z of [L.z0,L.z1]){const a=new THREE.Mesh(new THREE.BoxGeometry(lw,.02,.02),edge);a.position.set((L.x0+L.x1)/2,WL+L.h-.01,z);scene.add(a)}   // angle iron on both top edges
  const R=RAIL,rl=R.x1-R.x0,bar=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,rl,12),edge);bar.rotation.z=Math.PI/2;bar.position.set((R.x0+R.x1)/2,WL+R.h,R.z);bar.castShadow=true;scene.add(bar);
@@ -748,7 +751,7 @@ const LINES=[
  {name:'rail',a:new THREE.Vector3(RAIL.x0,WL+RAIL.h,RAIL.z),b:new THREE.Vector3(RAIL.x1,WL+RAIL.h,RAIL.z),obs:null}];
 for(const l of LINES){l.dir=l.b.clone().sub(l.a);l.len=l.dir.length();l.dir.normalize();l.perp=new THREE.Vector3(-l.dir.z,0,l.dir.x)}
 // what the wheels ride on: the slab, or the ledge's top
-function groundAt(x,z){const L=LEDGE;return(x>L.x0&&x<L.x1&&z>L.z0&&z<L.z1)?FEEL.hover+L.h:FEEL.hover}
+function groundAt(x,z){if(S.rm)return FEEL.hover;const dk=rampDeckAt(x,z);if(dk!=null)return dk;const L=LEDGE;return(x>L.x0&&x<L.x1&&z>L.z0&&z<L.z1)?FEEL.hover+L.h:FEEL.hover}
 // bumping into the ledge's sides or the rail while rolling below their tops
 function collide(){if(S.grind||S.air)return;const p=S.pos,L=LEDGE,m=.22;
  if(p.y<FEEL.hover+L.h-.05&&p.x>L.x0-m&&p.x<L.x1+m&&p.z>L.z0-m&&p.z<L.z1+m){
@@ -818,6 +821,74 @@ function stepGrind(dt,inp){const g=S.grind,P=GPOSE[g.type];g.time+=dt;
  const pt=l.a.clone().addScaledVector(l.dir,g.t);
  S.pos.set(pt.x-c2x*Math.cos(S.yaw),pt.y-c2y,pt.z+c2x*Math.sin(S.yaw))}
 
+/* ---------------------------------------------------------------- vert: a mini-vert ramp (two quarter pipes facing each other)
+   How it works: while you're on the ramp, the sim runs as if the ramp were rolled out flat (S.pos.x = distance along the
+   surface, "unrolled"), so every ground thing (pushing, carving, manuals, tricks) works unchanged; gravity pulls along the
+   slope by its angle. The board is drawn on the real curve, tilted to it. Over the coping you leave the ramp for real
+   (world) coordinates and fly; you come back onto the transition or the wall wherever you meet it, and your speed carries
+   on along it. With no spin you come back down fakie, like a real straight air. */
+const RAMP={cx:-16,zc:0,W:5,flat:4,R:2.4,V:.3,deck:1.2};
+RAMP.xr0=RAMP.cx+RAMP.flat/2;RAMP.xl0=RAMP.cx-RAMP.flat/2;RAMP.Lq=RAMP.R*Math.PI/2+RAMP.V;
+const R_OFF=.0814;   // board centre above the wheels' contact, along the surface normal
+const inRampZ=z=>Math.abs(z-RAMP.zc)<RAMP.W/2;
+// unrolled X -> surface angle a (positive: +X goes uphill) and the board centre in the world
+function rampAt(X,z){const Rr=RAMP.R;let x,y,a;
+ if(X>RAMP.xr0){const s=Math.min(X-RAMP.xr0,RAMP.Lq);if(s<=Rr*Math.PI/2){a=s/Rr;x=RAMP.xr0+Rr*Math.sin(a);y=WL+Rr*(1-Math.cos(a))}else{a=Math.PI/2;x=RAMP.xr0+Rr;y=WL+Rr+(s-Rr*Math.PI/2)}}
+ else if(X<RAMP.xl0){const s=Math.min(RAMP.xl0-X,RAMP.Lq);let p;if(s<=Rr*Math.PI/2){p=s/Rr;x=RAMP.xl0-Rr*Math.sin(p);y=WL+Rr*(1-Math.cos(p))}else{p=Math.PI/2;x=RAMP.xl0-Rr;y=WL+Rr+(s-Rr*Math.PI/2)}a=-p}
+ else{x=X;y=WL;a=0}
+ return{a,p:new THREE.Vector3(x-Math.sin(a)*R_OFF,y+Math.cos(a)*R_OFF,z)}}
+(function buildRamp(){
+ const ply=new THREE.MeshStandardMaterial({color:0xb69a72,roughness:.8}),side=new THREE.MeshStandardMaterial({color:0x7a6650,roughness:.9}),steel=new THREE.MeshStandardMaterial({color:0x9aa0a8,roughness:.3,metalness:.9});
+ for(const dir of [1,-1]){const sh=new THREE.Shape(),R=RAMP.R,top=R+RAMP.V;
+  sh.moveTo(0,0);for(let i=1;i<=24;i++){const p=i/24*Math.PI/2;sh.lineTo(R*Math.sin(p),R*(1-Math.cos(p)))}
+  sh.lineTo(R,top);sh.lineTo(R+RAMP.deck,top);sh.lineTo(R+RAMP.deck,-.05);sh.lineTo(0,-.05);
+  const g=new THREE.ExtrudeGeometry(sh,{depth:RAMP.W,bevelEnabled:false,curveSegments:24});g.translate(0,0,-RAMP.W/2);
+  const m=new THREE.Mesh(g,[side,ply]);m.position.set(dir>0?RAMP.xr0:RAMP.xl0,WL,RAMP.zc);if(dir<0)m.scale.x=-1;m.castShadow=m.receiveShadow=true;scene.add(m);
+  const cop=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,RAMP.W,12),steel);cop.rotation.x=Math.PI/2;cop.position.set((dir>0?RAMP.xr0:RAMP.xl0)+dir*(R-.02),WL+top,RAMP.zc);scene.add(cop)}})();
+// the decks are ground too
+function rampDeckAt(x,z){if(!inRampZ(z))return null;const wr=RAMP.xr0+RAMP.R,wl=RAMP.xl0-RAMP.R,h=RAMP.R+RAMP.V;
+ if((x>=wr&&x<=wr+RAMP.deck)||(x<=wl&&x>=wl-RAMP.deck))return FEEL.hover+h;return null}
+// to the world (leaving the ramp: launch, pop): velocity along the surface becomes real velocity; extra = pop along the normal
+/* leaving a steep part of the ramp going up (over the coping, or popping near the top): the launch is aimed up instead of
+   along the surface, so a straight air comes back into the ramp. Left stick forward leans you out (over the deck), back
+   leans you in; with the stick at rest you lean in a little. Your speed is kept, the pop adds to it.
+   Low on the ramp or on the flat, a pop goes mostly straight up with a little push off the surface. */
+function rampToWorld(popV){const r=rampAt(S.pos.x,S.pos.z),a=r.a,vx=S.vel.x,sa=Math.sin(a),ca=Math.cos(a);
+ S.pos.copy(r.p);S.rm=false;S.tilt=a;
+ if(Math.abs(a)>.9&&vx*Math.sign(a)>0){const lean=Math.max(-1,Math.min(1,(inp0.ly||0)-.25)),k=.35;
+  let dx=-(-sa)*lean*k,dy=1-ca*lean*k;const L=Math.hypot(dx,dy),sp=Math.abs(vx)+popV*.45;S.vel.x=dx/L*sp;S.vy=dy/L*sp}   // up − normal × lean
+ else{S.vel.x=vx*ca-sa*popV*.15;S.vy=vx*sa+popV*(.15*ca+.85)}}
+// back onto the ramp from the air: is the board centre at / inside the surface? then unroll it there
+function rampHit(P){if(!inRampZ(P.z))return null;const R=RAMP.R,cy=WL+R;
+ for(const dir of [1,-1]){const x0=dir>0?RAMP.xr0:RAMP.xl0,dx=(P.x-x0)*dir;if(dx<=0)continue;
+  let U=null,a;
+  if(P.y>=cy){if(dx>=R-R_OFF-.001&&dx<=R+.05&&P.y<=cy+RAMP.V+R_OFF){U=R*Math.PI/2+Math.max(0,P.y-cy);a=Math.PI/2}}   // the vertical bit
+  else{const d=Math.hypot(dx,cy-P.y);if(d>=R-R_OFF&&dx<=R){a=Math.atan2(dx,cy-P.y);U=R*a}}   // the transition
+  if(U==null)continue;return{X:x0+dir*U,sa:dir*a}}
+ return null}
+function rampCatch(){if(S.vy>0)return false;const h=rampHit(S.pos);if(!h)return false;
+ const vAlong=S.vel.x*Math.cos(h.sa)+S.vy*Math.sin(h.sa);   // keep the speed that runs along the surface
+ S.pos.x=h.X;S.pos.y=FEEL.hover;S.vel.x=vAlong;S.vy=0;S.rm=true;S.tilt=0;return true}
+// rolling: entering / leaving the ramp from its open sides, the walls at its sides, going over the coping, dropping in off a deck
+function rampGround(dt){
+ if(!S.rm){const P=S.pos;
+  if(inRampZ(P.z)&&P.x>RAMP.xl0&&P.x<RAMP.xr0&&Math.abs(P.y-FEEL.hover)<.05){S.rm=true;return}
+  // the transitions' sides are solid: bump off them from outside
+  const wr=RAMP.xr0+RAMP.R+RAMP.deck,wl=RAMP.xl0-RAMP.R-RAMP.deck;
+  if(Math.abs(P.z-RAMP.zc)<RAMP.W/2+.25&&!inRampZ(P.z)&&((P.x>=RAMP.xr0&&P.x<=wr)||(P.x<=RAMP.xl0&&P.x>=wl))&&P.y<FEEL.hover+.1){const s=Math.sign(P.z-RAMP.zc);P.z=RAMP.zc+s*(RAMP.W/2+.25);if(S.vel.z*s<0)S.vel.z*=-.2}
+  // drop in: rolling off a deck over the coping
+  const deck=rampDeckAt(P.x,P.z);
+  if(deck!=null&&Math.abs(P.y-deck)<.1){const wr0=RAMP.xr0+RAMP.R,wl0=RAMP.xl0-RAMP.R;
+   if(P.x<wr0+.05&&S.vel.x<0){S.pos.x=RAMP.xr0+RAMP.Lq-.02;S.pos.y=FEEL.hover;S.vel.x=-Math.max(1,Math.abs(S.vel.x));S.rm=true;showTrick('Drop in','')}
+   else if(P.x>wl0-.05&&S.vel.x>0){S.pos.x=RAMP.xl0-RAMP.Lq+.02;S.pos.y=FEEL.hover;S.vel.x=Math.max(1,Math.abs(S.vel.x));S.rm=true;showTrick('Drop in','')}}
+  return}
+ const X=S.pos.x,a=rampAt(X,S.pos.z).a;
+ S.vel.x-=FEEL.grav*Math.sin(a)*dt;   // gravity along the slope
+ if(Math.abs(X-RAMP.cx)>RAMP.flat/2){const lim=RAMP.W/2-.15;if(Math.abs(S.pos.z-RAMP.zc)>lim){S.pos.z=RAMP.zc+Math.sign(S.pos.z-RAMP.zc)*lim;S.vel.z=0}}   // walls at the sides of the transitions
+ else if(!inRampZ(S.pos.z)){S.rm=false;return}   // rolled out the open side of the flat bottom
+ // over the coping: fly
+ const top=RAMP.Lq;if((X>RAMP.xr0+top&&S.vel.x>0)||(X<RAMP.xl0-top&&S.vel.x<0)){S.pos.x=X>RAMP.cx?RAMP.xr0+top:RAMP.xl0-top;rampToWorld(0);S.air=true;S.tt=0;S.trick=null;S.rot=null;S.manual=null}}
+
 function step(dt,inp){
  const now=S.t+=dt;inp0=inp;
  buttons(inp,now);
@@ -855,10 +926,11 @@ function step(dt,inp){
   if(S.grab&&!S.grabShown){S.grabShown=true;addHist(S.grab,inp.LB?'LB':'RB');showTrick(S.trick?S.trick.name+' + '+S.grab:S.grab,'')}
   S.pos.addScaledVector(S.vel,dt);
   if(S.vy<=0&&tryLock(prevPos,inp))return;
-  const gy=groundAt(S.pos.x,S.pos.z);if(S.pos.y<=gy&&S.vy<0){S.pos.y=gy;land(now)}
+  if(rampCatch()){land(now)}else{
+  const gy=groundAt(S.pos.x,S.pos.z);if(S.pos.y<=gy&&S.vy<0){S.pos.y=gy;S.tilt=0;land(now)}}
  }else{const gy=groundAt(S.pos.x,S.pos.z);
-  if(S.pos.y>gy+.08){S.air=true;S.vy=0;S.tt=0;S.trick=null;S.rot=null;S.manual=null}   // rolled off the ledge
-  else S.pos.y+=(gy-S.pos.y)*Math.min(1,dt*10);S.grab=null;S.pos.addScaledVector(S.vel,dt)}
+  if(!S.rm&&S.pos.y>gy+.08){S.air=true;S.vy=0;S.tt=0;S.trick=null;S.rot=null;S.manual=null}   // rolled off the ledge
+  else S.pos.y+=(gy-S.pos.y)*Math.min(1,dt*10);S.grab=null;S.pos.addScaledVector(S.vel,dt);rampGround(dt)}
  collide();
  S.crouch=Math.max(0,S.crouch-dt*4);
  if(S.manual){if(S.air)S.manual=null;else updateManual(dt,inp)}
@@ -884,8 +956,11 @@ function land(now){
  if(now-S.revertBuf<.3)startRevert()}
 
 /* ---------------------------------------------------------------- how the board looks this frame */
+const WPOS=new THREE.Vector3(),ZAX=new THREE.Vector3(0,0,1),YAX=new THREE.Vector3(0,1,0),_qy=new THREE.Quaternion();
 function pose(){
- pivot.position.copy(S.pos);pivot.position.y+=Math.sin(S.t*2.1)*.012*(S.air?0:1);
+ let tiltA=S.air?(S.tilt||0):0;
+ if(S.rm&&!S.air){const r=rampAt(S.pos.x,S.pos.z);pivot.position.copy(r.p);tiltA=r.a}else pivot.position.copy(S.pos);
+ WPOS.copy(pivot.position);pivot.position.y+=Math.sin(S.t*2.1)*.012*(S.air||S.rm?0:1);
  let roll=0,yaw=0,pitch=0,lift=0;
  const tr=S.trick;
  if(tr&&S.air){
@@ -919,7 +994,7 @@ function pose(){
  if(S.grind){const P=GPOSE[S.grind.type];pitch+=P.p;roll+=S.grind.bal*.6}   // grinding: tipped onto the truck, leaning with the balance
  if(S.slap&&!S.air){const k=1-clamp01(S.slap.t/.09);pitch+=S.slap.pitch*k*k;lift+=.235*Math.sin(Math.abs(S.slap.pitch))*k*k}   // quick slap down
  pitch-=S.crouch*.06;lift-=S.crouch*.03;
- pivot.rotation.set(0,S.yaw,0);
+ pivot.quaternion.setFromAxisAngle(ZAX,tiltA).multiply(_qy.setFromAxisAngle(YAX,S.yaw));   // tilted to the ramp (or the tilt you left it with), then your heading
  let wx=0;if(tr&&S.air&&tr.imp&&tr.imp.a!=null){const a=tr.imp.a,px=tr.imp.px;pitch+=a;wx=px-px*Math.cos(a);lift+=-px*Math.sin(a)}   // turn about the foot, not the middle
  trickRot.rotation.set(RIG.lean+roll,yaw,pitch,'YZX');trickRot.position.set(wx,lift,0)}
 
@@ -942,24 +1017,24 @@ function placeCam(dt,inp){
   if(inp.rx&&!inp.RT)C.yaw-=inp.rx*dt*1.5;
   const tr=S.trick,dip=tr&&S.air?-.25*Math.sin(Math.PI*clamp01(S.tt/.35))+(S.vy<0?.12:0):0;
   // aim at a spot just past the front foot, so the shoes and the nose are always in view; then the look offsets
-  const aim=S.pos.clone().addScaledVector(RIDER.wex,.62).addScaledVector(RIDER.facing,.12).add(new THREE.Vector3(0,.02+dip*1.2,0));
+  const aim=WPOS.clone().addScaledVector(RIDER.wex,.62).addScaledVector(RIDER.facing,.12).add(new THREE.Vector3(0,.02+dip*1.2,0));
   let dir=aim.sub(RIDER.eye).normalize();
   dir.applyAxisAngle(new THREE.Vector3(0,1,0),C.yaw);
   const side=new THREE.Vector3().crossVectors(dir,new THREE.Vector3(0,1,0)).normalize();
   dir.applyAxisAngle(side,C.pitch-S.crouch*.05);
   camPos.lerp(RIDER.eye,Math.min(1,dt*20));cam.position.copy(camPos);cam.lookAt(camPos.clone().add(dir));
   if(cam.fov!==72){cam.fov=72;cam.updateProjectionMatrix()}
-  sun.position.set(S.pos.x+1,10,S.pos.z+.6);sun.target.position.copy(S.pos);return}
+  sun.position.set(WPOS.x+1,WPOS.y+10,WPOS.z+.6);sun.target.position.copy(WPOS);return}
  if(cam.fov!==55){cam.fov=55;cam.updateProjectionMatrix()}
  if(inp.ry&&!S.air&&!inp.RT){C.pitch=Math.max(-.2,Math.min(1.35,C.pitch+inp.ry*dt*1.2))}
  const sp=Math.hypot(S.vel.x,S.vel.z),head=sp>1?Math.atan2(-S.vel.z,S.vel.x):S.yaw+RIDER.yawOff+(RIDER.fakie?Math.PI:0);
  let d=head-camYaw;d=Math.atan2(Math.sin(d),Math.cos(d));camYaw+=d*Math.min(1,dt*2.5);
  const toe=$('regular').checked?1:-1,a=camYaw+Math.PI+C.yaw*(camMode==='side'?-toe:1);   // side: off the heel side, a little behind
- const tgt=S.pos.clone().add(new THREE.Vector3(0,CAMS[camMode].h,0));
+ const tgt=WPOS.clone().add(new THREE.Vector3(0,CAMS[camMode].h,0));
  const want=new THREE.Vector3(tgt.x+Math.cos(a)*Math.cos(C.pitch)*C.dist,tgt.y+Math.sin(C.pitch)*C.dist,tgt.z-Math.sin(a)*Math.cos(C.pitch)*C.dist);
  want.y=Math.max(.15,want.y);
  camPos.lerp(want,Math.min(1,dt*(camMode==='chase'?7:12)));look.lerp(tgt,Math.min(1,dt*10));cam.position.copy(camPos);cam.lookAt(look);
- sun.position.set(S.pos.x+1,10,S.pos.z+.6);sun.target.position.copy(S.pos)}
+ sun.position.set(WPOS.x+1,WPOS.y+10,WPOS.z+.6);sun.target.position.copy(WPOS)}
 
 /* ---------------------------------------------------------------- HUD */
 function bar(v){const n=15,i=Math.round((Math.max(-1,Math.min(1,v))+1)/2*(n-1));return '['+'-'.repeat(i)+'|'+'-'.repeat(n-1-i)+']'}
