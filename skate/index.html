@@ -56,13 +56,15 @@ a.back{position:fixed;left:14px;top:12px;color:var(--ink);opacity:.6;text-decora
  <div class="stk" id="ls"><i></i></div><div class="stk" id="rs"><i></i></div>
  <div class="btn" id="bA">A</div><div class="btn" id="bB">B</div><div class="btn" id="bX">X</div><div class="btn" id="bY">Y</div>
 </div>
-<div id="keys">Controller, or keys: W push · S slow · A/D carve · K = A · L = B · J = X · I = Y · H = RT grab (with ←/→) · G = LT revert · manuals: hold A then Y (nose: hold Y then A), balance with G / H · C camera · drag to look · scroll to zoom</div>
+<div id="keys">Controller, or keys: W push · S slow · A/D carve · K = A · L = B · J = X · I = Y · H = RT grab (with ←/→) · G = LT revert · manuals: G / H (LT / RT) start and balance them · C camera · drag to look · scroll to zoom</div>
 <aside id="panel" aria-label="Tuning">
  <h3>Stance</h3>
  <label><input type="checkbox" id="regular"> Regular (swaps X and B, mirrors every trick). Off = goofy, the book as designed.</label>
  <label><input type="checkbox" id="mirrorAll"> Mirror all tricks</label>
  <h3>Camera</h3>
  <label>View <select id="camSel" style="flex:1;font:inherit;background:#222;color:var(--ink);border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:3px"><option value="first">First person (your shoes)</option><option value="side">Side (just off the board)</option><option value="over">Over the board</option><option value="chase">Chase</option></select></label>
+ <h3>Manuals</h3>
+ <label>Start with <select id="manSel" style="flex:1;font:inherit;background:#222;color:var(--ink);border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:3px"><option value="trig">Triggers (LT manual, RT nose manual)</option><option value="ay">Hold A + Y / hold Y + A (harder)</option></select></label>
  <h3>Feel</h3>
  <div id="sliders"></div>
  <h3>Trick directions</h3>
@@ -392,7 +394,7 @@ function addHist(name,key){const d=document.createElement('div');d.textContent=`
 
 function pressTok(b,inp,now,fromY){
  if(b==='A')S.aDownT=now;
- if(b==='A'&&!fromY&&!S.air&&!S.manual&&inp.Y&&S.yDown!==null){S.yDown=null;startManual('nose');return}   // Y held, then A: nose manual
+ if(manAY()&&b==='A'&&!fromY&&!S.air&&!S.manual&&inp.Y&&S.yDown!==null){S.yDown=null;startManual('nose');return}   // Y held, then A: nose manual
  if(S.air&&b==='A'&&S.trick&&S.trick.nollie&&S.trick.flip){doubleIt();return}   // nollies swap A and Y, so A doubles them
  if(S.aHold&&!S.air){if(b!=='A')S.aHold.q.push(b);return}   // flicks while A is still held: they come out on the release, as a double
  if(S.air&&!S.seq.length&&tryUpgrade(b,inp,now))return;   // continuing the chain in order always counts
@@ -407,11 +409,12 @@ function pressTok(b,inp,now,fromY){
  if(!prefixTokens(S.seq))resolveSeq()}
 /* manuals: balance with the triggers (LT pushes the tail down, RT the nose). The board wants to fall one way or the
    other and gets twitchier the longer you hold it; push back before it tips past the limit. A pops out (an ollie). */
+const manAY=()=>{const e=document.getElementById('manSel');return e?e.value==='ay':false};
 function startManual(type){S.manual={type,bal:(Math.random()-.5)*.02,bv:(Math.random()<.5?-1:1)*.04,t:0};S.crouch=.6;
- const nm=type==='nose'?'Nose manual':'Manual';showTrick(nm,type==='nose'?'Y held · A':'A held · Y');addHist(nm,type==='nose'?'Y+A':'A+Y')}
+ const nm=type==='nose'?'Nose manual':'Manual';const k=manAY()?(type==='nose'?'Y held · A':'A held · Y'):(type==='nose'?'RT':'LT');showTrick(nm,k);addHist(nm,manAY()?(type==='nose'?'Y+A':'A+Y'):(type==='nose'?'RT':'LT'))}
 function updateManual(dt,inp){const m=S.manual;m.t+=dt;
  const instab=FEEL.manTip*(1+m.t*.18);
- const push=(inp.LT-inp.RT)*(m.type==='nose'?-1:1);   // + = more tilt for that manual
+ const push=(inp.LT-inp.RT)*(m.type==='nose'?-1:1)*(m.t<.2?0:1);   // + = more tilt for that manual (the press that started it doesn't count yet)
  m.bv+=(m.bal*instab+(Math.random()-.5)*.6*FEEL.manTip+push*FEEL.manPush)*dt;m.bv*=Math.exp(-dt*1.2);m.bal+=m.bv*dt;
  if(Math.abs(m.bal)>FEEL.manLimit){const nm=m.type==='nose'?'Nose manual':'Manual';
   showTrick(nm+' '+m.t.toFixed(1)+' s',m.bal>0?'tipped too far':'set it down');S.manual=null;S.crouch=.8}}
@@ -464,7 +467,7 @@ function buttons(inp,now){
  // the chain: each face press adds a token; X or B held long enough before A makes the 360 versions
  // Y: after a Y hold (the nollie set-up), Y does A's job for nollieWin; otherwise a quick tap is a Chinese nollie
  const win=!S.air&&(now<=S.nollieUntil||(S.seq.length>0&&S.chainInWin));
- if(inp.Y&&!prev.Y&&!S.air&&S.aHold&&S.aHold.src==='A'&&!S.manual){S.aHold=null;S.seq=[];startManual('manual')}   // A held, then Y: manual
+ if(manAY()&&inp.Y&&!prev.Y&&!S.air&&S.aHold&&S.aHold.src==='A'&&!S.manual){S.aHold=null;S.seq=[];startManual('manual')}   // A held, then Y: manual
  else if(inp.Y&&!prev.Y){if(S.air){if(!(S.trick&&S.trick.nollie))doubleIt()}else if(win)pressTok('A',inp,now,true);else S.yDown=now}
  if(!inp.Y&&prev.Y&&S.yDown!==null){const held=now-S.yDown;S.yDown=null;
   if(held>=FEEL.hold){S.nollieUntil=now+FEEL.nollieWin}else{S.seq=['Y'];S.seqT=now;resolveSeq()}}
@@ -480,7 +483,8 @@ function buttons(inp,now){
   const win=activeBook()[key]?FEEL.seq:3;   // set-up (a lone X or B): no rush, it waits for the A
   if(!holding&&now-S.seqT>win)resolveSeq()}
  // revert: LT pressed near the landing
- if(!S.manual&&inp.LT>.5&&!(prev.LT>.5)){if(!S.air&&now-S.landT<.3)startRevert();else S.revertBuf=now}
+ if(!S.manual&&inp.LT>.5&&!(prev.LT>.5)){if(!S.air&&now-S.landT<.3)startRevert();else if(S.air)S.revertBuf=now;else if(!manAY()&&!S.aHold&&!S.revert)startManual('manual')}
+ else if(!manAY()&&!S.manual&&!S.air&&!S.aHold&&!S.revert&&inp.RT>.5&&!(prev.RT>.5))startManual('nose')   // triggers mode: RT = nose manual
 }
 /* doubling: Y after the flick, while the board is still on the way up or still flipping. One extra turn, once. */
 function doubleIt(){const tr=S.trick;if(!tr||!tr.flip||tr.doubled||Math.abs(tr.flip)>=2)return;
@@ -632,6 +636,7 @@ $('regular').onchange=()=>store.set('regular',$('regular').checked);$('mirrorAll
 $('reset').onclick=()=>{FEEL=Object.assign({},FEEL_DEF);MIR={};store.set('feel',FEEL);store.set('mirror',MIR);buildPanel()};
 $('panelBtn').onclick=()=>{const o=$('panel').classList.toggle('open');$('panelBtn').setAttribute('aria-expanded',o)};
 buildPanel();
+$('manSel').value=store.get('manStart','trig');$('manSel').onchange=e=>store.set('manStart',e.target.value);
 $('camSel').value=camMode;$('camSel').onchange=e=>setCam(e.target.value);
 
 /* ---------------------------------------------------------------- loop (fixed 120 Hz steps, drawn at the screen's rate) */
