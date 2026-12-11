@@ -44,7 +44,7 @@ Every name the practice page can show, with what the board does and where the na
 | Inputs | Name in game | Source / note |
 |---|---|---|
 | Y hold, let go, then the trick with Y as A | Nollie …; a nollie kickflip is a **Nollie flip** | "a nollie can be combined with a kickflip to create a nollie flip" (Wikipedia, Nollie). EA Skate also lists nollie varial heelflip, nollie 360 flip, nollie laserflip, nollie hardflip and nollie BS 360 pop-shuvit. |
-| Y tap | Chinese nollie (needs a crack or lip) | her design |
+| Y tap | Crack nollie (needs a crack or lip) | her design |
 | B B | No-comply | Wikipedia, No comply. Its most common variation is the frontside 180 ("No Comply 180", Red Bull; skatedeluxe). Not in the game yet. |
 | B B + a flip chain | No-comply + trick name (e.g. No-comply tre flip) | descriptive |
 | X X | Fastplant | real fastplant = footplant + board grab + jump (Red Bull); usually a ramp/lip trick |

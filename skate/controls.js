@@ -25,13 +25,13 @@ const BOOK={
  'XhA':{name:'360 pop shove-it',spin:360},'BhA':{name:'Frontside 360 pop shove-it',spin:-360},
  'XhAB':{name:'Tre flip',spin:360,flip:1},'XhAX':{name:'360 inward heelflip',spin:360,flip:-1},
  'BhAX':{name:'Laser flip',spin:-360,flip:-1},'BhAB':{name:'360 hardflip',spin:-360,flip:1},
- 'Y':{name:'Chinese nollie',pop:.6,nollie:true,needs:'a crack or a lip'}};
+ 'Y':{name:'Crack nollie',pop:.6,nollie:true,needs:'a crack or a lip'}};
 const ORDER=Object.keys(BOOK);
 let MIR=store.get('mirror',{});   // per trick: {flip:bool, spin:bool}
 const tokStr=a=>a.join('');
 /* nollies: hold Y to set up (your thumb is on Y), let go, then you have nollieWin (0.5 s) to do any trick from the
    normal book; it comes out as its nollie version (A = nollie, A B = nollie kickflip, X A = nollie shove-it…).
-   A quick tap of Y is a Chinese nollie, which needs a crack or a lip. */
+   A quick tap of Y is a Crack nollie, which needs a crack or a lip. */
 const activeBook=()=>BOOK;
 const prefixTokens=t=>{const s=tokStr(t);return Object.keys(activeBook()).some(k=>k!==s&&k.startsWith(s))};   // this frame's joints (world), for the skinned skater
 /* while the board is flipping (or wrapping), the feet's "on the board" spots are worked out on a level board: otherwise a
@@ -180,7 +180,7 @@ function resolveSeq(){
  if(!t){showTrick('',keyLabel(key)+' → nothing');return}
  if(t.needs){const lip=lipAhead();if(!lip){showTrick(t.name,'needs '+t.needs);return}   // on flat it does nothing
   // a ledge, step or kerb just ahead: the nose hits it and the board bumps up onto it, like a wallie
-  pop(key,t);S.vy=Math.max(S.vy,Math.sqrt(2*FEEL.grav*(1-FEEL.hang*.5)*(lip.h+.12))+.3);S.trick.name='Chinese nollie onto the '+lip.what;showTrick(S.trick.name,'Y into a '+lip.what);return}
+  pop(key,t);S.vy=Math.max(S.vy,Math.sqrt(2*FEEL.grav*(1-FEEL.hang*.5)*(lip.h+.12))+.3);S.trick.name='Crack nollie onto the '+lip.what;showTrick(S.trick.name,'Y into a '+lip.what);return}
  pop(key,t)}
 /* any pop (ollie, nollie, no-comply, fastplant) can take a flip or shove chain right after it:
    B B, then X held · A · B = No-comply tre flip. A in the air is the flick, not another pop. */
@@ -387,7 +387,7 @@ function tryUpgrade(b,inp,now){const tr=S.trick;if(!tr||tr.added||!canFlick())re
  S.crouch=Math.max(S.crouch,.4);fromFix();return true}
 function buttons(inp,now){
  // the chain: each face press adds a token; X or B held long enough before A makes the 360 versions
- // Y: after a Y hold (the nollie set-up), Y does A's job for nollieWin; otherwise a quick tap is a Chinese nollie
+ // Y: after a Y hold (the nollie set-up), Y does A's job for nollieWin; otherwise a quick tap is a Crack nollie
  const noseDown=!S.air&&(inp.RT>FEEL.trigFull||(S.manual&&S.manual.type==='nose'));   // RT all the way / a nose manual: the nose is your pop
  const win=!S.air&&(now<=S.nollieUntil||noseDown||(S.seq.length>0&&S.chainInWin));
  /* Y held down = nollie stance: while you keep holding it, the normal book works with A popping, all as nollies
