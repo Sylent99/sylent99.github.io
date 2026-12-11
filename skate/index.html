@@ -279,14 +279,16 @@ function riderPose0(dt){
  let hipH=.84-.2*crouch-.16*airT;
  const flipping=tr&&(tr.flip||tr.spin||tr.imp)&&(tr.added||!['BB','XX'].includes(tr.key))&&S.air;
  let wF=0,wB=0;const offF=new THREE.Vector3(),offB=new THREE.Vector3();
- const floorY=W(new THREE.Vector3(0,-.32,0)).y;   // the board floats, so a planted foot steps to a virtual ground a leg's reach below the deck
+ const footUp=MICH.on&&MICH.ready&&camMode!=='first'?MICH.ankH:.032,floorY=S.rm?W(new THREE.Vector3(0,-R_OFF+footUp,0)).y:groundAt(S.pos.x,S.pos.z)-R_OFF+footUp;   // a planted foot stands on the real ground (the board doesn't float any more)
  let plantF=null,plantB=null,handF=null,handB=null;
  if(flipping){const k=kt,nol=tr.nollie;   // in a nollie the feet swap jobs: front foot pops, back foot flicks, front foot scoops
   const many=Math.abs(tr.flip||0)>=2||tr.imp,o1=many?.86:.68,o2=many?.97:.95;   // more than one flip: the feet stay off until the last one is nearly round
   const wLead=bump(k,0,.18,o1,o2),wTrail=bump(k,.06,.24,o1+.02,Math.min(.99,o2+.02));wF=nol?wTrail:wLead;wB=nol?wLead:wTrail;hipH-=.12*bump(k,0,.25,.6,1);
   if(tr.flip){const side=fromBoardZ(Math.sign(tr.flip)),f=Math.sin(Math.PI*clamp01(k/.4));
    if(nol||tr.style==='nocomply')offB.copy(rf(-.1,.08,side*.3)).multiplyScalar(f);else offF.copy(rf(.1,.08,side*.3)).multiplyScalar(f)}
-  if(tr.spin){const sc=Math.sin(Math.PI*clamp01(k/.35));
+  if(tr.imp){const wrapF=tr.imp.front?!tr.nollie:!!tr.nollie,up=bump(k,0,.12,.85,.97);   // impossible: the wrapping foot rides the board round, the other lifts clear
+   if(wrapF){wF=0;wB=up;offB.copy(rf(-.08,.12,0)).multiplyScalar(up)}else{wB=0;wF=up;offF.copy(rf(.08,.12,0)).multiplyScalar(up)}}
+  if(tr.spin&&!tr.imp){const sc=Math.sin(Math.PI*clamp01(k/.35));
    // the scoop: the foot slides off its end of the board (back foot back off the tail, front foot forward off the nose)
    // and only drifts a little toward the side the board turns, so the feet never cross
    if(nol){const side=fromBoardZ(-Math.sign(tr.spin));offF.copy(rf(.13,-.02,side*.17)).multiplyScalar(sc)}
@@ -296,6 +298,12 @@ function riderPose0(dt){
   // the front (right, goofy) foot stays planted on the ground until the catch: with a trick, as it finishes; without, as you come down
   const drop=S.pos.y-FEEL.hover,turning=tt<trEnd-.03,hold=turning&&!tr.caught?1:tr.added?1-clamp01((kt-.72)/.2):(S.vy<0&&drop<.25?clamp01(drop/.25):1);
   const k=clamp01(tt/.12)*hold;ncHold=k;const p=W(rf(.12,0,toe*-.32));p.y=floorY;plantF=p;wF=k;offF.set(0,0,0)}   // steps off on the heel side
+ // no-comply blending: the plant and the body turn ease out over the catch and landing instead of snapping back
+ {const tgt=ncHold;RIDER.nc=(RIDER.nc||0)+(tgt-(RIDER.nc||0))*Math.min(1,dt*(tgt>(RIDER.nc||0)?25:6));
+  if(tgt>.001&&plantF){pivot.updateMatrixWorld();RIDER.ncPL=pivot.worldToLocal(plantF.clone())}   // remembered on the board's frame, so it travels with you
+  ncHold=RIDER.nc;
+  if(tr&&S.air&&tr.style==='nocomply')wF=ncHold;
+  else if(ncHold>.01&&RIDER.ncPL){plantF=W(RIDER.ncPL);plantF.y=Math.min(plantF.y,floorY+.15);wF=Math.max(wF,ncHold);offF.set(0,0,0)}}
  if(tr&&S.air&&tr.style==='fastplant'){const k=bump(tt,0,.1,.35,.5);wB=Math.max(wB,k);const p=W(rf(-.38,0,toe*-.25));p.y=floorY;plantB=p;handF=onDeck(toBoardX(.33),0,.01)}
  if(S.grab){const g=S.grab;hipH-=.12;
   if(g==='Indy')handB=onDeck(toBoardX(-.04),toBoardZ(toe*.11),-.01);
@@ -1106,10 +1114,10 @@ function pose(){
  if(tr&&S.air){
   if(tr.caught){const k=ease(clamp01((S.tt-tr.caught.t)/(tr.caught.dur||.08)));roll=tr.caught.roll0+(tr.caught.roll-tr.caught.roll0)*k;yaw=tr.caught.yaw0+(tr.caught.yaw-tr.caught.yaw0)*k}
   else{const k=clamp01((S.tt-tr.ft0)/tr.fd);roll=boardRoll(tr,spinCurve(k,tr.fFrom||0))}   // fast off the flick, slow into the catch
- if(tr.imp){const I=tr.imp,k=clamp01((S.tt-I.t0)/I.d),e=spinCurve(k,0);
+ if(tr.imp){const I=tr.imp,k=clamp01((S.tt-I.t0)/I.d),e=ease(k);   // even turn: no hang at the end
    const lead=Math.cos(RIDER.yawOff)*(tr.nollie?-1:1),dir=I.front?-lead:lead;
    // the popping foot is at the back (front for a nollie); a front foot impossible wraps around the other one
-   const popX=tr.nollie?.3:-.3,px=I.front?-popX:popX,a=dir*Math.PI*2*e;
+   const popX=tr.nollie?.17:-.3,px=I.front?(tr.nollie?-.3:.17):popX,a=dir*Math.PI*2*e;   // exactly under the wrapping foot
    I.a=a;I.px=px;yaw+=I.y0*(1-ease(clamp01(k/.4)))}
  if(!tr.caught&&!tr.imp){const k=clamp01((S.tt-tr.st0)/tr.sd);yaw=tr.spin*Math.PI/180*(tr.flip||tr.sFrom?spinCurve(k,tr.sFrom||0):ease(k))}   // with a flip, the spin follows the same curve so they read as one motion
   /* every trick: pop → the board rockets up off the popping end → the sliding / flicking foot levels it out. The flip itself starts
@@ -1140,7 +1148,7 @@ function pose(){
  if(BIKE.on){const p=BIKE.pitch,P0=p>=0?BK.rear:BK.front,c=Math.cos(p),sn=Math.sin(p),in_=BIKE.inner;   // wheelie about the back axle, stoppie about the front
   in_.rotation.z=p;in_.position.set(P0.x-(P0.x*c-P0.y*sn),P0.y-(P0.x*sn+P0.y*c),0);BIKE.G.rotation.x=BIKE.lean*.45;
   const vF=S.air?0:S.vel.dot(fwdOf(S.yaw));BIKE.wheelA-=vF/.25*.016;BIKE.wR.rotation.z=BIKE.wheelA;if(!(p<0&&!S.air))BIKE.wF.rotation.z=BIKE.wheelA;BIKE.wF.rotation.y=-BIKE.steer*.5}
- let wx=0;if(tr&&S.air&&tr.imp&&tr.imp.a!=null){const a=tr.imp.a,px=tr.imp.px;pitch+=a;wx=px-px*Math.cos(a);lift+=-px*Math.sin(a)}   // turn about the foot, not the middle
+ let wx=0;if(tr&&S.air&&tr.imp&&tr.imp.a!=null){const a=tr.imp.a,px=tr.imp.px,py=deckY(px)+.032,c=Math.cos(a),sn=Math.sin(a);pitch+=a;wx=px-(px*c-py*sn);lift+=py-(px*sn+py*c)}   // turn about the foot on the deck: the foot is the axle
  trickRot.rotation.set(RIG.lean+roll,yaw,pitch,'YZX');trickRot.position.set(wx,lift,0)}
 
 /* ---------------------------------------------------------------- camera: chase, drag to orbit (grab-style), scroll to zoom */
