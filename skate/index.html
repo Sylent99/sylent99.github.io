@@ -253,9 +253,13 @@ function riderPose(dt){
  let wF=0,wB=0;const offF=new THREE.Vector3(),offB=new THREE.Vector3();
  const floorY=W(new THREE.Vector3(0,-.32,0)).y;   // the board floats, so a planted foot steps to a virtual ground a leg's reach below the deck
  let plantF=null,plantB=null,handF=null,handB=null;
- if(flipping){const k=kt;wF=bump(k,0,.18,.68,.95);wB=bump(k,.06,.24,.7,.97);hipH-=.12*bump(k,0,.25,.6,1);
-  if(tr.flip){const side=fromBoardZ(Math.sign(tr.flip));offF.copy(rf(.1,.08,side*.3)).multiplyScalar(Math.sin(Math.PI*clamp01(k/.4)))}
-  if(tr.spin){const side=fromBoardZ(Math.sign(tr.spin));offB.copy(rf(-.04,.02,side*.24)).multiplyScalar(Math.sin(Math.PI*clamp01(k/.35)))}}
+ if(flipping){const k=kt,nol=tr.nollie;   // in a nollie the feet swap jobs: front foot pops, back foot flicks, front foot scoops
+  const wLead=bump(k,0,.18,.68,.95),wTrail=bump(k,.06,.24,.7,.97);wF=nol?wTrail:wLead;wB=nol?wLead:wTrail;hipH-=.12*bump(k,0,.25,.6,1);
+  if(tr.flip){const side=fromBoardZ(Math.sign(tr.flip)),f=Math.sin(Math.PI*clamp01(k/.4));
+   if(nol)offB.copy(rf(-.1,.08,side*.3)).multiplyScalar(f);else offF.copy(rf(.1,.08,side*.3)).multiplyScalar(f)}
+  if(tr.spin){const sc=Math.sin(Math.PI*clamp01(k/.35));
+   if(nol){const side=fromBoardZ(-Math.sign(tr.spin));offF.copy(rf(.04,.02,side*.24)).multiplyScalar(sc)}   // the nose swings the other way
+   else{const side=fromBoardZ(Math.sign(tr.spin));offB.copy(rf(-.04,.02,side*.24)).multiplyScalar(sc)}}}
  if(tr&&S.air&&tr.style==='nocomply'&&!(tr.added&&kt>.2)){const k=clamp01(tt/.12)*(tr.added?1-clamp01((tt-tr.t0)/.12):(tt>FEEL.addWin?1-clamp01((tt-FEEL.addWin)/.2):1));
   wF=Math.max(wF,k);const p=W(rf(.12,0,toe*-.32));p.y=floorY;plantF=p}   // front foot steps off on the heel side
  if(tr&&S.air&&tr.style==='fastplant'){const k=bump(tt,0,.1,.35,.5);wB=Math.max(wB,k);const p=W(rf(-.38,0,toe*-.25));p.y=floorY;plantB=p;handF=onDeck(toBoardX(.33),0,.01)}
@@ -330,7 +334,7 @@ const POP_NAME={A:'Late',AA:'Late',BB:'No-comply',XX:'Fastplant'};
 function canAdd(){const tr=S.trick;return S.air&&tr&&!tr.added&&!tr.flip&&!tr.spin&&S.tt<=FEEL.addWin}
 function addFlip(key,t){
  const tr=S.trick;if(!tr||tr.added)return;
- tr.added=key;tr.t0=S.tt;tr.flip=(t.flip||0)*dirMul(key,'flip');tr.spin=(t.spin||0)*dirMul(key,'spin');
+ tr.added=key;tr.t0=S.tt;tr.flip=(t.flip||0)*dirMul(key,'flip');tr.spin=(t.spin||0)*dirMul(key,'spin')*(tr.nollie?-1:1);
  const base=tr.nollie?'Nollie':(POP_NAME[tr.key]||'Late'),nm=t.name[0].toLowerCase()+t.name.slice(1);
  tr.name=base+' '+nm;S.vy=Math.max(S.vy,FEEL.pop*.35);   // a little lift so the flip has time
  showTrick(tr.name,keyLabel(tr.key)+'  +  '+keyLabel(key));addHist(tr.name,tr.key+'+'+key)}
@@ -340,7 +344,7 @@ function pop(key,t){
  const nol=!!t.nollie||!!S.chainNollie;S.nollieUntil=-9;S.chainNollie=false;S.chainInWin=false;
  const name=!nol||t.nollie?t.name:key==='A'?'Nollie':'Nollie '+t.name[0].toLowerCase()+t.name.slice(1);
  S.air=true;S.vy=FEEL.pop*(t.pop||1)*(nol&&!t.nollie?.92:1);S.tt=0;
- S.trick={key,t0:0,added:null,name,flip:(t.flip||0)*dirMul(key,'flip'),spin:(t.spin||0)*dirMul(key,'spin'),style:t.style||null,nollie:nol};
+ S.trick={key,t0:0,added:null,name,flip:(t.flip||0)*dirMul(key,'flip'),spin:(t.spin||0)*dirMul(key,'spin')*(nol?-1:1),style:t.style||null,nollie:nol};   // a nollie scoop comes from the nose: the board turns the other way
  showTrick(name,(nol&&!t.nollie?'Y held, then ':'')+keyLabel(key).replace(/A/g,nol&&!t.nollie?'Y':'A'));
  addHist(name,nol&&!t.nollie?'Y~'+key.replace(/A/g,'Y'):key)}
 const nollieReady=now=>now<=S.nollieUntil;
