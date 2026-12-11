@@ -406,7 +406,7 @@ function pressTok(b,inp,now,fromY){
 function releaseA(now){const h=S.aHold;S.aHold=null;if(!h)return;
  if(now-h.t>FEEL.popWin){S.seq=[];S.chainNollie=false;S.firstTokT=null;showTrick('','held too long: no pop');return}
  S.popPressT=h.t;resolveSeq();   // the pop (the spin's pace is from your presses, not how long you crouched)
- if(S.air){S.forceDouble=h.q.length>0;for(const b of h.q){tryUpgrade(b,null,now);S.forceDouble=false}S.forceDouble=false}}
+ if(S.air)for(const b of h.q)tryUpgrade(b,null,now)}   // flicks pressed during the crouch just come out with the pop
 /* after the pop, buttons that continue the chain in order upgrade the trick (A → A B kickflip, X A → X A B varial,
    X held A → X held A B tre, A → A A big ollie → A A B big kickflip), however they're spaced, inside the add window */
 /* how long a flip or spin takes = how long you took to press it (since the pop or the last button), so slow presses
@@ -451,7 +451,7 @@ function buttons(inp,now){
  // the chain: each face press adds a token; X or B held long enough before A makes the 360 versions
  // Y: after a Y hold (the nollie set-up), Y does A's job for nollieWin; otherwise a quick tap is a Chinese nollie
  const win=!S.air&&(now<=S.nollieUntil||(S.seq.length>0&&S.chainInWin));
- if(inp.Y&&!prev.Y){if(win)pressTok('A',inp,now,true);else if(!S.air)S.yDown=now}
+ if(inp.Y&&!prev.Y){if(S.air)doubleIt();else if(win)pressTok('A',inp,now,true);else S.yDown=now}
  if(!inp.Y&&prev.Y&&S.yDown!==null){const held=now-S.yDown;S.yDown=null;
   if(held>=FEEL.hold){S.nollieUntil=now+FEEL.nollieWin}else{S.seq=['Y'];S.seqT=now;resolveSeq()}}
  for(const b of ['A','B','X'])if(inp[b]&&!prev[b])pressTok(b,inp,now,false);
@@ -468,6 +468,14 @@ function buttons(inp,now){
  // revert: LT pressed near the landing
  if(inp.LT>.5&&!(prev.LT>.5)){if(!S.air&&now-S.landT<.3)startRevert();else S.revertBuf=now}
 }
+/* doubling: Y after the flick, while the board is still on the way up or still flipping. One extra turn, once. */
+function doubleIt(){const tr=S.trick;if(!tr||!tr.flip||tr.doubled||Math.abs(tr.flip)>=2)return;
+ const k=clamp01((S.tt-tr.ft0)/tr.fd),done=spinCurve(k,tr.fFrom||0);   // fraction of the single turn so far
+ if(!(canFlick()||k<1))return;
+ tr.doubled=true;tr.flip*=2;tr.fFrom=done/2;tr.ft0=S.tt;tr.fd=Math.max(.26,(1-tr.fFrom)*FEEL.flipT*1.8);
+ if(tr.spin){const ks=clamp01((S.tt-tr.st0)/tr.sd),ds=tr.flip||tr.sFrom?spinCurve(ks,tr.sFrom||0):ease(ks);tr.sFrom=ds;tr.st0=S.tt;tr.sd=tr.fd}   // the spin finishes with it
+ S.vy=Math.max(S.vy,FEEL.pop*.3);tr.key+='Y';tr.name=flipName(tr,tr.base||tr.name);
+ showTrick(tr.name,keyLabel(tr.key));const top=$('hist').firstChild;if(top)top.textContent=`${physKey(tr.key)}  ${tr.name}`}
 function startRevert(){if(S.revert)return;S.revert={t:0,dir:dirMul('revert','spin')};addHist('Revert','LT');showTrick('Revert','')}
 
 /* ---------------------------------------------------------------- physics: airy momentum, carving, no car grip */
