@@ -257,6 +257,8 @@ function riderPose(dt){
  let fx=.17,bx=-.3;
  if(tr&&S.air){const sl=ease(clamp01((tt-FEEL.rocketT*.5)/FEEL.levelT));if(tr.nollie){bx-=.1*sl;fx=.3}else{fx+=.12*sl}}
  let aF=onDeck(toBoardX(fx),toBoardZ(0)),aB=onDeck(toBoardX(bx),toBoardZ(0));
+ const darkS=S.grind&&GPOSE[S.grind.type].dark;
+ if(darkS){aF=W(new THREE.Vector3(toBoardX(.2),-.085,0).applyMatrix4(trickRot.matrix));aB=W(new THREE.Vector3(toBoardX(-.2),-.085,0).applyMatrix4(trickRot.matrix))}   // darkslide: on the trucks of the upturned board
  if(S.manual&&S.manual.type==='casper'){aB=W(new THREE.Vector3(toBoardX(-.32),-.06,0).applyMatrix4(trickRot.matrix))}   // back foot on the tail's underside (facing up); front foot stays under the nose
  if(S.manual&&(S.manual.type==='primo'||S.manual.type==='coco')){const sd=S.manual.side;
   if(S.manual.toe){aF=W(new THREE.Vector3(toBoardX(TRUCK.WB/2),-.07,sd*-.1).applyMatrix4(trickRot.matrix));   // on the top front wheel
@@ -311,6 +313,7 @@ function riderPose(dt){
   if(m==='casper'){aF=place(B(toBoardX(.22),deckY(.22),0),upB,1,.045);aB=place(B(toBoardX(-.33),deckY(-.33)-.026,0),upB.clone().negate(),-1,MICH.ankH)}
   else if(m==='primo'||m==='coco'){const sd=S.manual.side,n=dirW(new THREE.Vector3(0,0,-sd));
    aF=place(B(toBoardX(TRUCK.WB/2),.006,-sd*.105),n,1,MICH.ankH);aB=place(B(toBoardX(-TRUCK.WB/2),.006,-sd*.105),n,-1,MICH.ankH)}
+  else if(darkS){const n=upB.clone().negate();aF=place(B(toBoardX(.2),-.06,0),n,1,MICH.ankH);aB=place(B(toBoardX(-.2),-.06,0),n,-1,MICH.ankH)}
   else{const lift=v=>v.addScaledVector(upB,-.032);aF=place(lift(aF),upB,1,MICH.ankH);aB=place(lift(aB),upB,-1,MICH.ankH)}}
  // feet: attached ↔ free
  const freeF=hips.clone().add(W(rf(.2,-.5,toe*.02)).sub(W(new THREE.Vector3()))).add(W(offF).sub(W(new THREE.Vector3())));
@@ -529,7 +532,8 @@ function updateManual(dt,inp){const m=S.manual;m.t+=dt;
   if(opp>.95&&own<.1){endBalance('Stomp out');return}}   // the other foot all the way down on its own slaps the board flat
  if(m.type==='primo'&&!m.toe){const sp=S.vel.length();if(sp>0)S.vel.multiplyScalar(Math.max(0,sp-FEEL.primoDrag*dt)/sp)}   // primo slide: sliding on the rail scrubs speed
  if(m.type==='coco'&&!((m.side>0?inp.LT:inp.RT)>.3||(m.side>0?inp.RT:inp.LT)>.3)){S.manual={...m,type:'primo',toe:null};showTrick('Primo','let go: down onto the rail');return}
- if(m.type==='primo'&&!m.toe&&m.t>.15&&(inp.LT>.5)!==(inp.RT>.5)&&S.vel.length()>1){m.type='coco';showTrick('Coconut wheelie','hold the trigger');addHist('Coconut wheelie','')}   // one trigger held in primo: rock up onto the wheels
+ if(false&&m.type==='primo'&&!m.toe&&m.t>.15&&(inp.LT>.5)!==(inp.RT>.5)&&S.vel.length()>1){   // coconut wheelie: replaced by darkslides
+m.type='coco';showTrick('Coconut wheelie','hold the trigger');addHist('Coconut wheelie','')}   // one trigger held in primo: rock up onto the wheels
  if(m.toe){stepToe(dt,inp);if(!S.manual||!m.toe)return;m.bal*=Math.exp(-dt*3)}   // balanced on the wheel: much steadier
  if(m.type==='manual'||m.type==='nose'){const on=Math.abs(inp.rx)>.6;
   if(on){if(!m.spin)m.spin={a:0};const w=-Math.sign(inp.rx)*FEEL.pivotSpin*Math.min(1,(Math.abs(inp.rx)-.6)/.3+.4)*dt,L=(m.type==='nose'?1:-1)*.33;
@@ -557,6 +561,7 @@ function endBalance(how){const m=S.manual;if(!m)return;const nm=BAL_NAME[m.type]
 function releaseA(now){const h=S.aHold;S.aHold=null;if(!h)return;
  S.popFrom=null;
  if(S.manual){const m=S.manual,nm=BAL_NAME[m.type];addHist(nm+' '+m.t.toFixed(1)+' s','');if(SIDE(m.type))S.popFrom={type:m.type==='coco'?'primo':m.type,side:m.side};S.manual=null}   // popping out of a manual (or a casper / primo)
+ if(S.grind&&GPOSE[S.grind.type].dark)S.popFrom={type:'casper',side:1,dark:1};
  if(now-h.t>FEEL.popWin){S.seq=[];S.chainNollie=false;S.firstTokT=null;showTrick('','held too long: no pop');return}
  S.popPressT=h.t;resolveSeq();   // the pop (the spin's pace is from your presses, not how long you crouched)
  if(S.air)for(const b of h.q)tryUpgrade(b,null,now)}   // flicks pressed during the crouch just come out with the pop
@@ -635,7 +640,7 @@ function fromTurns(tr){const f=tr.flip;if(!tr.from)return f;
  if(tr.from.type==='casper')return f+.5*Math.sign(f);
  const b=tr.from.side/4;return Math.round(b+f)-b}   // primo: the flip's own direction decides whether it's ¾ or 1¼ turns
 const boardRoll=(tr,k)=>fromRoll(tr)+fromTurns(tr)*Math.PI*2*k;
-function fromFix(){const tr=S.trick;if(!tr||!tr.from)return;const F=tr.from.type==='casper'?'Casper':'Primo';
+function fromFix(){const tr=S.trick;if(!tr||!tr.from)return;const F=tr.from.dark?'Darkslide':tr.from.type==='casper'?'Casper':'Primo';
  const plain=tr.name.replace(/^Nollie /,''),low=plain[0].toLowerCase()+plain.slice(1);
  let nm;if(!tr.flip&&!tr.spin)nm=F+' pop out';
  else if(!tr.flip){const deg=Math.abs(tr.spin);nm=F==='Primo'?(deg>=360?deg+' rail whip':'Rail whip'):F+' '+low;tr.land=tr.from.type;tr.landSide=tr.from.side}
@@ -776,18 +781,18 @@ function grindType(kind,lt,rt,mod,toward){   // toward: +1 = the tip goes over t
  return!mod?'Nosegrind':toward>0?'Overcrook':'Crooked'}
 const GPOSE={ '50-50':{cx:0,p:0,yo:0},'5-0':{cx:-TRUCK.WB/2,p:.2,yo:0},'Nosegrind':{cx:TRUCK.WB/2,p:-.2,yo:0},
  'Smith':{cx:-TRUCK.WB/2,p:-.28,yo:.28},'Feeble':{cx:-TRUCK.WB/2,p:-.14,yo:.32},'Crooked':{cx:TRUCK.WB/2,p:-.1,yo:.3},'Overcrook':{cx:TRUCK.WB/2,p:-.08,yo:.34},
- 'Boardslide':{cx:0,p:0,yo:0,slide:1},'Lipslide':{cx:0,p:0,yo:0,slide:1},'Noseslide':{cx:.3,p:-.05,yo:0,slide:1},'Tailslide':{cx:-.3,p:.05,yo:0,slide:1}};
+ 'Boardslide':{cx:0,p:0,yo:0,slide:1},'Lipslide':{cx:0,p:0,yo:0,slide:1},'Noseslide':{cx:.3,p:-.05,yo:0,slide:1},'Darkslide':{cx:0,p:0,yo:0,slide:1,dark:1},'Tailslide':{cx:-.3,p:.05,yo:0,slide:1}};
 function tryLock(prevPos,inp){const tr=S.trick;
  if(tr&&!tr.caught&&((tr.flip&&S.tt<tr.ft0+tr.fd)||(tr.spin&&S.tt<tr.st0+tr.sd)||(tr.imp&&S.tt<tr.imp.t0+tr.imp.d)))return false;   // still turning: not on its wheels yet
- if(tr&&tr.caught&&tr.land)return false;   // caught upside down / on its side
+ const dark=tr&&tr.caught&&tr.land==='casper';if(tr&&tr.caught&&tr.land&&!dark)return false;   // on its side: no; upside down: only a darkslide
  for(const l of LINES){
   const rel=S.pos.clone().sub(l.a),t=rel.dot(l.dir);if(t<.1||t>l.len-.1)continue;
   const off=rel.dot(l.perp),off0=prevPos.clone().sub(l.a).dot(l.perp);
   if(Math.abs(off)>.2&&Math.sign(off)===Math.sign(off0))continue;   // not over it (and didn't cross it this step)
   const lineYaw=Math.atan2(-l.dir.z,l.dir.x);let d=S.yaw-lineYaw;d=Math.atan2(Math.sin(d),Math.cos(d));const ad=Math.abs(d),across=Math.min(ad,Math.PI-ad);
   const sideways=across>1.0,aligned=across<.6;if(!sideways&&!aligned)continue;
-  const lt=inp.LT>.5,rt=inp.RT>.5;if(aligned&&!lt&&!rt)continue;   // grinds take your feet (triggers)
-  const contactY=sideways?GR.deck:GR.contact,yNow=S.pos.y+contactY,yPrev=prevPos.y+contactY;
+  const lt=inp.LT>.5,rt=inp.RT>.5;if(dark&&!aligned)continue;if(aligned&&!lt&&!rt&&!dark)continue;   // grinds take your feet (triggers); a dark-caught board just slides
+  const contactY=dark?-.0146:sideways?GR.deck:GR.contact,yNow=S.pos.y+contactY,yPrev=prevPos.y+contactY;
   if(!(yPrev>=l.a.y-.03&&yNow<=l.a.y+.06))continue;
   // lock on
   const approach=Math.sign(off0)||Math.sign(off)||1,obs=l.obs?l.obs.clone():l.perp.clone().multiplyScalar(-approach);   // a rail: "over it" = the far side
@@ -795,7 +800,7 @@ function tryLock(prevPos,inp){const tr=S.trick;
   let toward=0,base;
   if(sideways){base=lineYaw+Math.sign(d)*Math.PI/2;const nose=fwdOf(base);toward=Math.sign(nose.dot(obs))||1}
   else{base=ad<Math.PI/2?lineYaw:lineYaw+Math.PI;if(mod){const drop=mod==='X'?fac.clone().negate():fac;toward=Math.sign(drop.dot(obs))||1}}
-  const type=grindType(sideways?'slide':'grind',lt,rt,mod,toward);
+  const type=dark?'Darkslide':grindType(sideways?'slide':'grind',lt,rt,mod,toward);
   const v=S.vel.dot(l.dir);
   S.grind={l,t,v,base,type,mod,toward,bal:(Math.random()-.5)*.03,bv:(Math.random()<.5?-1:1)*.05,time:0,
    fs:fac.dot(obs)>0,drop:mod?(mod==='X'?fac.clone().negate():fac.clone()):null,lt,rt};
@@ -803,8 +808,8 @@ function tryLock(prevPos,inp){const tr=S.trick;
   if(tr){if(tr.name!=='Ollie')addHist(tr.name,'');S.trick=null}
   grindName();return true}
  return false}
-function grindName(){const g=S.grind,nm=(g.fs?'Frontside ':'Backside ')+g.type;g.name=nm;
- showTrick(nm,g.type==='50-50'?'LT + RT':g.lt&&!g.rt?'LT'+(g.mod?' + '+g.mod:''):g.rt&&!g.lt?'RT'+(g.mod?' + '+g.mod:''):'board sideways')}
+function grindName(){const g=S.grind,nm=g.type==='Darkslide'?'Darkslide':(g.fs?'Frontside ':'Backside ')+g.type;g.name=nm;
+ showTrick(nm,g.type==='Darkslide'?'A pops it back over, A B / A X flips it out':g.type==='50-50'?'LT + RT':g.lt&&!g.rt?'LT'+(g.mod?' + '+g.mod:''):g.rt&&!g.lt?'RT'+(g.mod?' + '+g.mod:''):'board sideways')}
 function grindSwitch(inp){const g=S.grind;if(GPOSE[g.type].slide)return;const lt=inp.LT>.5,rt=inp.RT>.5;if(!lt&&!rt)return;   // let go of both: keep the grind you're in
  if(lt===g.lt&&rt===g.rt)return;g.lt=lt;g.rt=rt;g.mod=null;g.type=grindType('grind',lt,rt,null,0);addHist(g.name+' '+g.time.toFixed(1)+' s','');g.time=0;grindName()}
 function endGrind(how){const g=S.grind;if(!g)return;addHist(g.name+' '+g.time.toFixed(1)+' s',how||'');S.grind=null}
@@ -816,10 +821,11 @@ function stepGrind(dt,inp){const g=S.grind,P=GPOSE[g.type];g.time+=dt;
  const l=g.l;S.vel.copy(l.dir).multiplyScalar(g.v);
  if(g.t<0||g.t>l.len||Math.abs(g.bal)>.32){   // off the end, or leaned too far
   const fell=Math.abs(g.bal)>.32;if(fell){S.vel.addScaledVector(l.perp,Math.sign(g.bal)*.8);showTrick(g.name,'leaned off')}
+  if(P.dark)S.darkFall=true;   // still upside down: comes down a bail
   endGrind(fell?'leaned off':'');S.air=true;S.vy=fell?0:.4;S.tt=0;S.trick=null;S.rot=null;return}
  // put the contact point on the line
  S.yaw=g.base+(P.yo*(g.toward||1)*(P.slide?0:1));
- const p=P.p,cy=P.slide?GR.deck:GR.contact,cx=P.cx,c2x=cx*Math.cos(p)-cy*Math.sin(p),c2y=cx*Math.sin(p)+cy*Math.cos(p);
+ const p=P.p,cy=P.dark?-.0146:P.slide?GR.deck:GR.contact,cx=P.cx,c2x=cx*Math.cos(p)-cy*Math.sin(p),c2y=cx*Math.sin(p)+cy*Math.cos(p);
  const pt=l.a.clone().addScaledVector(l.dir,g.t);
  S.pos.set(pt.x-c2x*Math.cos(S.yaw),pt.y-c2y,pt.z+c2x*Math.sin(S.yaw))}
 
@@ -1057,8 +1063,9 @@ function land(now){
   else if(tr&&Math.abs(off)>.5)showTrick(tr.name,'sketchy: under-rotated')}
  const land=tr&&tr.land,side=tr&&tr.landSide;
  S.trick=null;S.crouch=Math.max(S.crouch,.9);
- if(land==='casper'){S.vel.multiplyScalar(.2);S.crouch=1;showTrick('Bailed','landed it upside down: flick it back over first')}   // no caspers: a dark catch has to be flicked back over before you land
- else if(land){const held=inp0.LT>.5||inp0.RT>.5;startManual(land==='primo'&&held&&!(inp0.LT>.5&&inp0.RT>.5)?'coco':land,side)}
+ if(S.darkFall){S.darkFall=false;S.vel.multiplyScalar(.2);S.crouch=1;showTrick('Bailed','came off the darkslide upside down')}
+ else if(land==='casper'){S.vel.multiplyScalar(.2);S.crouch=1;showTrick('Bailed','landed it upside down: flick it back over first')}   // no caspers: a dark catch has to be flicked back over before you land
+ else if(land)startManual(land,side)
  if(now-S.revertBuf<.3)startRevert()}
 
 /* ---------------------------------------------------------------- how the board looks this frame */
@@ -1097,7 +1104,8 @@ function pose(){
   else{const a=Math.max(0,.24+m.bal),sg=m.type==='nose'?-1:1;pitch+=sg*a*Math.min(1,m.t/.12);lift+=.235*Math.sin(Math.abs(pitch))}}   // pivot on the wheels that stay down
  if(S.flipOut){const k=1-ease(clamp01(S.flipOut.t/.3));roll+=(S.flipOut.from==='casper'?Math.PI:S.flipOut.side*Math.PI/2*(S.flipOut.amt||1))*k;lift+=.1*Math.sin(Math.PI*k)}   // flipping back over
  if(S.slide)yaw+=S.slide.off;
- if(S.grind){const P=GPOSE[S.grind.type];pitch+=P.p;roll+=S.grind.bal*.6}   // grinding: tipped onto the truck, leaning with the balance
+ if(S.darkFall&&S.air)roll+=Math.PI;
+ if(S.grind){const P=GPOSE[S.grind.type];pitch+=P.p;roll+=S.grind.bal*.6+(P.dark?Math.PI:0)}   // grinding: tipped onto the truck, leaning with the balance
  if(S.slap&&!S.air){const k=1-clamp01(S.slap.t/.09);pitch+=S.slap.pitch*k*k;lift+=.235*Math.sin(Math.abs(S.slap.pitch))*k*k}   // quick slap down
  pitch-=S.crouch*.06;lift-=S.crouch*.03;
  if(!S.air&&!S.grind){const sp=S.vel.length(),amp=clamp01((sp-FEEL.wobbleAt)/4)*(inp0.ly<-.3?.3:1);S.wobP=(S.wobP||0)+(7+sp*.6)*.016;if(amp>0)roll+=amp*.07*Math.sin(S.wobP)}   // speed wobble
