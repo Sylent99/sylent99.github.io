@@ -488,7 +488,7 @@ function rampToWorld(popV){const r=rampAt(S.pos.x,S.pos.z),a=r.a,vx=S.vel.x,sa=M
  S.pos.copy(r.p);S.rm=false;S.tilt=a;S.vertLip=null;
  /* Beatrice's "free vert" (from her Ironclad spec): any face steeper than 50° counts as vert when you leave it going up, and
     the air keeps you on the ramp's side of the coping so you fall back in (unless you lean out on purpose). */
- if(Math.abs(a)>FEEL.vertDeg*Math.PI/180&&vx*Math.sign(a)>0){const lean=-.25,k=.35;   // always launched leaning in a little
+ if(Math.abs(a)>FEEL.vertDeg*Math.PI/180&&vx*Math.sign(a)>0){const lean=-.03,k=.35;   // launched straight up the face with only a hair of lean in: you come back down onto the wall, not onto the curve below it
   {const dir=Math.sign(a),wallX=(dir>0?RAMP.xr0+RAMP.R:RAMP.xl0-RAMP.R);S.vertLip={dir,wallX,top:WL+RAMP.R+RAMP.V,armed:(inp0.ly||0)<.3}}
   let dx=-(-sa)*lean*k,dy=1-ca*lean*k;const L=Math.hypot(dx,dy),sp=Math.abs(vx)+popV*.45;S.vel.x=dx/L*sp;S.vy=dy/L*sp}   // up − normal × lean
  else{S.vel.x=vx*ca-sa*popV*.15;S.vy=vx*sa+popV*(.15*ca+.85)}}
@@ -496,7 +496,7 @@ function rampToWorld(popV){const r=rampAt(S.pos.x,S.pos.z),a=r.a,vx=S.vel.x,sa=M
 function rampHit(P){if(!inRampZ(P.z))return null;const R=RAMP.R,cy=WL+R;
  for(const dir of [1,-1]){const x0=dir>0?RAMP.xr0:RAMP.xl0,dx=(P.x-x0)*dir;if(dx<=0)continue;
   let U=null,a;
-  if(P.y>=cy){if(dx>=R-R_OFF-.001&&dx<=R+.05&&P.y<=cy+RAMP.V+R_OFF){U=R*Math.PI/2+Math.max(0,P.y-cy);a=Math.PI/2}}   // the vertical bit
+  if(P.y>=cy){if(dx>=R-R_OFF-.04&&dx<=R+.05&&P.y<=cy+RAMP.V+R_OFF){U=R*Math.PI/2+Math.max(0,P.y-cy);a=Math.PI/2}}   // the vertical bit
   else{const d=Math.hypot(dx,cy-P.y);if(d>=R-R_OFF&&dx<=R){a=Math.atan2(dx,cy-P.y);U=R*a}}   // the transition
   if(U==null)continue;return{X:x0+dir*U,sa:dir*a}}
  return null}
@@ -671,7 +671,8 @@ function step(dt,inp){
   S.pos.addScaledVector(S.vel,dt);
   // leaning out over the deck is a fresh push of the stick forward in the air (holding it from pushing up the face doesn't count)
   if(S.vertLip){const L=S.vertLip;if(inp.ly<.3)L.armed=true;else if(L.armed&&inp.ly>.6){S.vertLip=null;S.vel.x+=L.dir*1.6;showTrick((S.trick?S.trick.name+' · ':'')+'leaned out','stick forward in the air')}}
-  if(S.vertLip){const L=S.vertLip,clear=.15+R_OFF;if(S.pos.y>L.top){const out=(S.pos.x-(L.wallX-L.dir*clear))*L.dir;if(out>0){S.pos.x-=L.dir*out;if(S.vel.x*L.dir>0)S.vel.x=0}}}   // falls back into the ramp
+  // held just inside the vertical face, so you come down onto it and roll on (not 15 cm in, onto the curve)
+  if(S.vertLip){const L=S.vertLip,clear=R_OFF+.01;if(S.pos.y>L.top){const out=(S.pos.x-(L.wallX-L.dir*clear))*L.dir;if(out>0){S.pos.x-=L.dir*out;if(S.vel.x*L.dir>0)S.vel.x=0}}}   // falls back into the ramp
   if(!BIKE.on&&S.vy<=0&&tryLock(prevPos,inp))return;
   if(rampCatch()){land(now)}else{
   const gy=groundAt(S.pos.x,S.pos.z);if(S.pos.y<=gy&&S.vy<0){S.pos.y=gy;S.tilt=0;land(now)}}
