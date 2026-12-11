@@ -84,10 +84,10 @@ const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('skate.'+k);return v===null?d:JSON.parse(v)}catch(_){return d}},set(k,v){try{localStorage.setItem('skate.'+k,JSON.stringify(v))}catch(_){}}};
 
 /* ---------------------------------------------------------------- tuning */
-const FEEL_DEF={push:6.5,accel:3.2,coast:.18,grip:2.4,turn:2.1,pop:3.4,grav:8.5,hang:.3,hover:.45,flipT:.36,seq:.18,hold:.17,addWin:.3,nollieWin:.5,grindFric:.6,slideFric:1.5,airSpin:7,popSpin:1.3,primoDrag:2.2,toeSpin:9,pivotSpin:9,slideDecel:5,manTip:1.6,manPush:1.4,manLimit:.2,popWin:.6,upWin:.9,apexGrace:.08,pace:1.1,rocket:.95,rocketT:.08,levelT:.22};
+const FEEL_DEF={push:6.5,accel:3.2,coast:.18,grip:2.4,turn:2.1,pop:3.4,grav:8.5,hang:.3,hover:.45,flipT:.36,seq:.18,hold:.17,addWin:.3,nollieWin:.5,pump:.9,wobbleAt:7.5,grindFric:.6,slideFric:1.5,airSpin:7,popSpin:1.3,primoDrag:2.2,toeSpin:9,pivotSpin:9,slideDecel:5,manTip:1.6,manPush:1.4,manLimit:.2,popWin:.6,upWin:.9,apexGrace:.08,pace:1.1,rocket:.95,rocketT:.08,levelT:.22};
 const FEEL_UI=[['push','Push speed (m/s)',2,14,.5],['accel','Push strength',1,8,.1],['coast','Rolling loss',0,1,.01],['grip','Carve grip (low = slidey)',.4,8,.1],
  ['turn','Turn rate',.5,4,.1],['pop','Pop height',1.5,6,.1],['grav','Gravity (low = airy)',2,12,.1],['hang','Float at the top',0,1,.05],
- ['hover','Hover height (m)',.1,1.5,.05],['flipT','Flip time (s)',.2,.9,.01],['seq','Button chain window (s)',.08,.4,.01],['rocket','Rocket angle at the pop (rad)',.2,1.4,.05],['rocketT','Pop snap time (s)',.03,.2,.01],['levelT','Level-out time (s)',.08,.5,.01],['slideDecel','Powerslide: how fast it scrubs speed',1,12,.5],['grindFric','Grinds: how fast they slow you (m/s²)',0,3,.1],['slideFric','Slides: how fast they slow you (m/s²)',0,4,.1],['primoDrag','Primo slide: how fast it scrubs speed',0,8,.2],['toeSpin','Toe spin: start speed (rad/s)',3,18,.5],['pivotSpin','Pivot: how fast it turns (rad/s)',3,18,.5],['manTip','Manual: how tippy',.2,4,.1],['manPush','Manual: trigger strength',.3,4,.1],['manLimit','Manual: how far it can tip (rad)',.08,.4,.01],['popWin','Let go of A within (s) to pop',.2,1.5,.05],['apexGrace','Flick grace after the top of the jump (s)',0,.4,.01],['pace','How much your pace sets the trick speed',0,2.5,.05],['addWin','Add a flip after a no-comply / fastplant (s)',.1,.6,.01],['nollieWin','Nollie window after letting go of Y (s)',.2,1.2,.05],['hold','Hold for 360 (s)',.08,.4,.01]];
+ ['hover','Hover height (m)',.1,1.5,.05],['flipT','Flip time (s)',.2,.9,.01],['seq','Button chain window (s)',.08,.4,.01],['rocket','Rocket angle at the pop (rad)',.2,1.4,.05],['rocketT','Pop snap time (s)',.03,.2,.01],['levelT','Level-out time (s)',.08,.5,.01],['slideDecel','Powerslide: how fast it scrubs speed',1,12,.5],['pump','Pumping: speed gained standing up through a transition',0,2,.05],['wobbleAt','Speed wobble starts at (m/s)',4,14,.5],['grindFric','Grinds: how fast they slow you (m/s²)',0,3,.1],['slideFric','Slides: how fast they slow you (m/s²)',0,4,.1],['primoDrag','Primo slide: how fast it scrubs speed',0,8,.2],['toeSpin','Toe spin: start speed (rad/s)',3,18,.5],['pivotSpin','Pivot: how fast it turns (rad/s)',3,18,.5],['manTip','Manual: how tippy',.2,4,.1],['manPush','Manual: trigger strength',.3,4,.1],['manLimit','Manual: how far it can tip (rad)',.08,.4,.01],['popWin','Let go of A within (s) to pop',.2,1.5,.05],['apexGrace','Flick grace after the top of the jump (s)',0,.4,.01],['pace','How much your pace sets the trick speed',0,2.5,.05],['addWin','Add a flip after a no-comply / fastplant (s)',.1,.6,.01],['nollieWin','Nollie window after letting go of Y (s)',.2,1.2,.05],['hold','Hold for 360 (s)',.08,.4,.01]];
 let FEEL=Object.assign({},FEEL_DEF,(()=>{const o=store.get('feel',{});if(!store.get('feelV',0)){delete o.grav;delete o.hang;delete o.pop;delete o.flipT;store.set('feelV',2)}return o})());   // v2: faster landing replaces old saved air settings
 
 /* ---------------------------------------------------------------- the trick book (Beatrice's design)
@@ -461,10 +461,11 @@ function startRot(fk){const fak=fk!=null?fk:isFakie(),f=J.facing||new THREE.Vect
     leaves at one steady speed timed to the jump, carrying its own momentum. The stick does nothing to it in the air. */
  const lx=inp0.lx||0,dir=Math.abs(lx)>.3?Math.sign(lx):0,turns=Math.abs(lx)>.85?2:1,T=airTime(S.vy)*.94;
  S.rot={a:0,v:dir?-dir*turns*Math.PI/T:0,fakie:fak,fsDot:new THREE.Vector3(f.z,0,-f.x).dot(nose)}}
-function airTime(vy){const P=S.pos.clone(),vx=S.vel.x,vz=S.vel.z;let t=0;const dt=1/240;
+function predictLand(vy){const P=S.pos.clone(),vx=S.vel.x,vz=S.vel.z;let t=0,a=0;const dt=1/240;
  for(;t<5;t+=dt){const g=FEEL.grav*(Math.abs(vy)<1.1?1-FEEL.hang*.6:1);vy-=g*dt;P.x+=vx*dt;P.z+=vz*dt;P.y+=vy*dt;
-  if(vy<0&&(P.y<=groundAt(P.x,P.z)||rampHit(P)))break}
- return Math.max(.2,t)}   // flies the jump ahead to where it really comes down   // +yaw opens the chest toward the nose when fsDot > 0
+  if(vy<0){if(P.y<=groundAt(P.x,P.z)){a=0;break}const h=rampHit(P);if(h){a=h.sa;break}}}
+ return{t:Math.max(.2,t),a}}
+const airTime=vy=>predictLand(vy).t;   // flies the jump ahead to where it really comes down   // flies the jump ahead to where it really comes down   // +yaw opens the chest toward the nose when fsDot > 0
 const low=s=>s[0].toLowerCase()+s.slice(1);
 function rotName(base,deg,fs,fakie){
  if(!deg)return fakie&&!/^Nollie/.test(base)?'Fakie '+low(base):base;
@@ -870,6 +871,12 @@ function rampCatch(){if(S.vy>0)return false;const h=rampHit(S.pos);if(!h)return 
  const vAlong=S.vel.x*Math.cos(h.sa)+S.vy*Math.sin(h.sa);   // keep the speed that runs along the surface
  S.pos.x=h.X;S.pos.y=FEEL.hover;S.vel.x=vAlong;S.vy=0;S.rm=true;S.tilt=0;return true}
 // rolling: entering / leaving the ramp from its open sides, the walls at its sides, going over the coping, dropping in off a deck
+/* pumping (idea from the Skate 3 notes: the push comes from your body against the curve): on the curved part of a transition,
+   left stick forward = stand up against the curve, which adds speed in the direction you're rolling; how much grows with how
+   fast the curve turns under you (speed / radius). Stick back = crouch, no gain (you set up the next pump at the top). */
+function pump(dt,inp,a){if(!S.rm)return;const onCurve=Math.abs(a)>.03&&Math.abs(a)<Math.PI/2-.02;if(!onCurve){S.pumpT=0;return}
+ const v=S.vel.x,ext=Math.max(0,inp.ly);if(ext<.2)return;
+ const gain=FEEL.pump*ext*Math.abs(v)/RAMP.R*dt;S.vel.x+=Math.sign(v||1)*gain;S.crouch=Math.max(0,S.crouch-dt*3)}
 function rampGround(dt){
  if(!S.rm){const P=S.pos;
   if(inRampZ(P.z)&&P.x>RAMP.xl0&&P.x<RAMP.xr0&&Math.abs(P.y-FEEL.hover)<.05){S.rm=true;return}
@@ -884,6 +891,7 @@ function rampGround(dt){
   return}
  const X=S.pos.x,a=rampAt(X,S.pos.z).a;
  S.vel.x-=FEEL.grav*Math.sin(a)*dt;   // gravity along the slope
+ pump(dt,inp0,a);
  if(Math.abs(X-RAMP.cx)>RAMP.flat/2){const lim=RAMP.W/2-.15;if(Math.abs(S.pos.z-RAMP.zc)>lim){S.pos.z=RAMP.zc+Math.sign(S.pos.z-RAMP.zc)*lim;S.vel.z=0}}   // walls at the sides of the transitions
  else if(!inRampZ(S.pos.z)){S.rm=false;return}   // rolled out the open side of the flat bottom
  // over the coping: fly
@@ -904,7 +912,8 @@ function step(dt,inp){
   // push up to push speed, slow with the stick back, then coast
   /* pushing adds speed the way you're already rolling, along the board (nose or tail first, whichever leads);
      from a stop it goes toward the rider's front foot. So a 180 never makes a push throw you backwards. */
-  if(inp.ly>.3&&speed<FEEL.push){let dir=fwd.clone();
+  const slopeA=S.rm?rampAt(S.pos.x,S.pos.z).a:0;
+  if(Math.abs(slopeA)<.08&&inp.ly>.3&&speed<FEEL.push){let dir=fwd.clone();
    if(speed>.3){if(S.vel.dot(fwd)<0)dir.negate()}else if(Math.cos(RIDER.yawOff)<0)dir.negate();
    S.vel.addScaledVector(dir,FEEL.accel*inp.ly*dt)}
   if(inp.ly<-.3)S.vel.multiplyScalar(Math.max(0,1-2.2*-inp.ly*dt));
@@ -919,7 +928,8 @@ function step(dt,inp){
  }
  // vertical: airy gravity, extra float near the top
  if(S.air){
-  if(S.vy>0&&S.vy-FEEL.grav*dt<=0)S.apexT=now;
+  if(S.vy>0&&S.vy-FEEL.grav*dt<=0){S.apexT=now;S.landA=predictLand(S.vy).a}
+  if(S.vy<0&&S.landA!=null)S.tilt+=(S.landA-S.tilt)*Math.min(1,dt*3.5);   // line the board up with the landing
   const tr0=S.trick,busy=tr0&&((tr0.style&&!tr0.added&&(S.seq.length>0||S.aHold))||(tr0.imp&&S.tt<tr0.imp.t0+tr0.imp.d)||(tr0.flip&&S.tt<tr0.ft0+tr0.fd)||(tr0.spin&&S.tt<tr0.st0+tr0.sd));
   const g=FEEL.grav*(Math.abs(S.vy)<1.1?1-FEEL.hang*.6:1)*(busy&&S.vy<0?.3:1);S.vy-=g*dt;S.pos.y+=S.vy*dt;S.tt+=dt;
   if(inp.LB)S.grab=inp.ry<-.5||inp.rx<-.5?'Tail grab':'Indy';else if(inp.RB)S.grab=inp.ry<-.5?'Tuck knee':inp.ry>.5||inp.rx>.5?'Nose grab':'Melon';else S.grab=null;
@@ -939,7 +949,7 @@ function step(dt,inp){
 }
 let inp0={LT:0,RT:0};
 function land(now){
- S.air=false;S.vy=0;S.landT=now;S.grabShown=false;
+ S.air=false;S.vy=0;S.landT=now;S.grabShown=false;S.landA=null;
  const tr=S.trick;if(tr){const done=tr.caught||((!tr.imp||S.tt>=tr.imp.t0+tr.imp.d)&&(!(tr.flip||tr.from)||S.tt>=tr.ft0+tr.fd)&&(!tr.spin||S.tt>=tr.st0+tr.sd));
   // a shove-it leaves the board's physical nose at the back. That's not fakie: nothing in the sim changes. Only the
   // model keeps the half turn, so the kicks, stripe and logo end up where the spin left them
@@ -994,6 +1004,7 @@ function pose(){
  if(S.grind){const P=GPOSE[S.grind.type];pitch+=P.p;roll+=S.grind.bal*.6}   // grinding: tipped onto the truck, leaning with the balance
  if(S.slap&&!S.air){const k=1-clamp01(S.slap.t/.09);pitch+=S.slap.pitch*k*k;lift+=.235*Math.sin(Math.abs(S.slap.pitch))*k*k}   // quick slap down
  pitch-=S.crouch*.06;lift-=S.crouch*.03;
+ if(!S.air&&!S.grind){const sp=S.vel.length(),amp=clamp01((sp-FEEL.wobbleAt)/4)*(inp0.ly<-.3?.3:1);S.wobP=(S.wobP||0)+(7+sp*.6)*.016;if(amp>0)roll+=amp*.07*Math.sin(S.wobP)}   // speed wobble
  pivot.quaternion.setFromAxisAngle(ZAX,tiltA).multiply(_qy.setFromAxisAngle(YAX,S.yaw));   // tilted to the ramp (or the tilt you left it with), then your heading
  let wx=0;if(tr&&S.air&&tr.imp&&tr.imp.a!=null){const a=tr.imp.a,px=tr.imp.px;pitch+=a;wx=px-px*Math.cos(a);lift+=-px*Math.sin(a)}   // turn about the foot, not the middle
  trickRot.rotation.set(RIG.lean+roll,yaw,pitch,'YZX');trickRot.position.set(wx,lift,0)}
