@@ -408,11 +408,6 @@ function paceDur(gap){return Math.min(1.1,Math.max(.24,FEEL.flipT*.6+gap*FEEL.pa
 const TIMES=['','','Double ','Triple '];
 function flipName(tr,base){const n=Math.round(Math.abs(tr.flip));const nm=TIMES[n]?TIMES[n]+base[0].toLowerCase()+base.slice(1):base;return nm}
 function tryUpgrade(b,inp,now){const tr=S.trick;if(!tr||tr.added||S.tt>FEEL.upWin)return false;
- // the same flick again adds another turn: A B B double kickflip, X A B B double varial kickflip (three at most)
- if(tr.flip&&tr.flipKey===b&&Math.abs(tr.flip)<3&&!BOOK[tr.key+b]){
-  const n=Math.round(Math.abs(tr.flip));tr.flip+=Math.sign(tr.flip);tr.fd*=(n+1)/n;tr.lastT=S.tt;S.vy=Math.max(S.vy,FEEL.pop*.3);
-  tr.name=flipName(tr,tr.base);showTrick(tr.name,keyLabel(tr.key)+' · '+keyLabel(b));
-  const top=$('hist').firstChild;if(top)top.textContent=`${physKey(tr.key+b).replace(/h/g,'*')}  ${tr.name}`;return true}
  const nk=tr.key+b,t=BOOK[nk];if(!t||t.needs||t.style)return false;
  const nol=tr.nollie,mul=k=>dirMul(nk,k);
  const d=paceDur(S.tt-(tr.lastT||0));tr.lastT=S.tt;
