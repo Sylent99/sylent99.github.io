@@ -198,10 +198,11 @@ function rigTrucks(dt){
   lean=Math.atan(Math.tan(steer)/Math.tan(TRUCK.PIVOT));lean=Math.max(-TRUCK.MAX_LEAN,Math.min(TRUCK.MAX_LEAN,lean));
   steer=Math.atan(Math.tan(lean)*Math.tan(TRUCK.PIVOT))}   // what the bushings allow
  const k=Math.min(1,dt*(S.air?6:12));RIG.lean+=(lean-RIG.lean)*k;RIG.steer+=(steer-RIG.steer)*k;
- for(const h of board.userData.hangers){h.g.rotation.set(-RIG.lean,-h.front*RIG.steer,0,'XYZ')}   // level on the ground, axle turned
+ const bc=Math.cos(board.rotation.y)>=0?1:-1;   // the model may be turned round after a shove-it
+ for(const h of board.userData.hangers){h.g.rotation.set(-RIG.lean*bc,-h.front*bc*RIG.steer,0,'XYZ')}   // level on the ground, axle turned
  // wheels: roll at the board's speed on the ground; spin down slowly in the air
  if(!S.air){const fwd=Math.cos(S.yaw)*S.vel.x-Math.sin(S.yaw)*S.vel.z;RIG.spinV=-fwd/TRUCK.WHEEL_R}else RIG.spinV*=Math.exp(-dt*.6);
- RIG.spin+=RIG.spinV*dt;for(const w of board.userData.wheels)w.rotation.z=RIG.spin}
+ RIG.spin+=RIG.spinV*dt*bc;for(const w of board.userData.wheels)w.rotation.z=RIG.spin}
 const pivot=new THREE.Group();   // heading + position; the board turns inside it for tricks
 const trickRot=new THREE.Group();pivot.add(trickRot);trickRot.add(board);scene.add(pivot);
 
@@ -511,7 +512,9 @@ function step(dt,inp){
 function land(now){
  S.air=false;S.pos.y=FEEL.hover;S.vy=0;S.landT=now;S.grabShown=false;
  const tr=S.trick;if(tr){const done=(!tr.flip||S.tt>=tr.ft0+tr.fd)&&(!tr.spin||S.tt>=tr.st0+tr.sd);
-  if(tr.spin){S.yaw+=tr.spin*Math.PI/180;RIDER.yawOff-=tr.spin*Math.PI/180}   // the board stays where its spin left it; the rider doesn't turn with it
+  // a shove-it leaves the board's physical nose at the back. That's not fakie: nothing in the sim changes. Only the
+  // model keeps the half turn, so the kicks, stripe and logo end up where the spin left them
+  if(tr.spin&&Math.round(Math.abs(tr.spin)/180)%2===1)board.rotation.y+=Math.PI
   if(!done)showTrick(tr.name,'sketchy: landed before it finished')}
  S.trick=null;S.crouch=Math.max(S.crouch,.9);
  if(now-S.revertBuf<.3)startRevert()}
