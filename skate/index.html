@@ -787,9 +787,10 @@ function triggers(inp,now){
  if(eL&&!S.manual){if(now-S.landT<.3)startRevert();else if(!manAY()&&!S.aHold&&!S.revert&&!S.slide)S.lPend=now}
  if(S.lPend!=null&&now-S.lPend>.15){S.lPend=null;if(inp.LT>.3&&inp.LT<=FEEL.trigFull&&!S.aHold&&!S.manual)startManual('manual')}
  if(S.lPend!=null&&inp.LT<=.3)S.lPend=null;
- if(eR&&!S.manual&&!S.slide)S.ffPend=now;
+ if(eR&&!S.manual&&!S.slide){S.ffPend=now;S.ffLx=Math.abs(inp.lx)}   // remember where the stick was when the foot went down
  if(S.ffPend!=null){
-  if(Math.abs(inp.lx)>.5&&S.vel.length()>.8){startSlide(-Math.sign(inp.lx));S.ffPend=null}
+  if(inp.A||inp.B||inp.X||inp.Y||S.seq.length||S.aHold)S.ffPend=null;   // a trick's being set up (nollie prep): no powerslide
+  else if(S.ffLx<.3&&Math.abs(inp.lx)>.8&&S.vel.length()>.8&&inp.RT<=FEEL.trigFull){startSlide(-Math.sign(inp.lx));S.ffPend=null}   // a powerslide needs a deliberate flick of the stick after the foot goes down, not steering you were already doing, and RT not pulled all the way (that's nollie prep)
   else if(now-S.ffPend>.15){S.ffPend=null;if(inp.RT>.3&&inp.RT<=FEEL.trigFull&&!manAY()&&!S.aHold&&!S.revert&&!S.manual)startManual('nose')}}
  if(S.slide&&(inp.RT<.3||S.vel.length()<.5))endSlide()}
 /* powerslide: front foot (RT) then the stick: the board kicks sideways and scrubs speed; let go to come back straight */
