@@ -259,14 +259,16 @@ function riderPose(dt){
  if(flipping){const k=kt,nol=tr.nollie;   // in a nollie the feet swap jobs: front foot pops, back foot flicks, front foot scoops
   const wLead=bump(k,0,.18,.68,.95),wTrail=bump(k,.06,.24,.7,.97);wF=nol?wTrail:wLead;wB=nol?wLead:wTrail;hipH-=.12*bump(k,0,.25,.6,1);
   if(tr.flip){const side=fromBoardZ(Math.sign(tr.flip)),f=Math.sin(Math.PI*clamp01(k/.4));
-   if(nol)offB.copy(rf(-.1,.08,side*.3)).multiplyScalar(f);else offF.copy(rf(.1,.08,side*.3)).multiplyScalar(f)}
+   if(nol||tr.style==='nocomply')offB.copy(rf(-.1,.08,side*.3)).multiplyScalar(f);else offF.copy(rf(.1,.08,side*.3)).multiplyScalar(f)}
   if(tr.spin){const sc=Math.sin(Math.PI*clamp01(k/.35));
    // the scoop: the foot slides off its end of the board (back foot back off the tail, front foot forward off the nose)
    // and only drifts a little toward the side the board turns, so the feet never cross
    if(nol){const side=fromBoardZ(-Math.sign(tr.spin));offF.copy(rf(.13,-.02,side*.17)).multiplyScalar(sc)}
    else{const side=fromBoardZ(Math.sign(tr.spin));offB.copy(rf(-.13,-.02,side*.17)).multiplyScalar(sc)}}}   // back and to the side it turns (right on a backside scoop)
- if(tr&&S.air&&tr.style==='nocomply'&&!(tr.added&&kt>.2)){const k=clamp01(tt/.12)*(tr.added?1-clamp01((tt-tr.t0)/.12):(tt>FEEL.addWin?1-clamp01((tt-FEEL.addWin)/.2):1));
-  wF=Math.max(wF,k);const p=W(rf(.12,0,toe*-.32));p.y=floorY;plantF=p}   // front foot steps off on the heel side
+ if(tr&&S.air&&tr.style==='nocomply'){
+  // the front (right, goofy) foot stays planted on the ground until the catch: with a trick, as it finishes; without, as you come down
+  const drop=S.pos.y-FEEL.hover,hold=tr.added?1-clamp01((kt-.72)/.2):(S.vy<0&&drop<.25?clamp01(drop/.25):1);
+  const k=clamp01(tt/.12)*hold;const p=W(rf(.12,0,toe*-.32));p.y=floorY;plantF=p;wF=k;offF.set(0,0,0)}   // steps off on the heel side
  if(tr&&S.air&&tr.style==='fastplant'){const k=bump(tt,0,.1,.35,.5);wB=Math.max(wB,k);const p=W(rf(-.38,0,toe*-.25));p.y=floorY;plantB=p;handF=onDeck(toBoardX(.33),0,.01)}
  if(S.grab){const g=S.grab;hipH-=.12;
   if(g==='Indy')handB=onDeck(toBoardX(-.04),toBoardZ(toe*.11),-.01);
