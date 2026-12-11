@@ -240,10 +240,11 @@ function riderPose(dt){
  const rv=S.revert?Math.PI*S.revert.dir*ease(S.revert.t/.35):0,ry=RIDER.yawOff+rv;
  const ex=new THREE.Vector3(Math.cos(ry),0,-Math.sin(ry)),ez=new THREE.Vector3(Math.sin(ry),0,Math.cos(ry));
  const rf=(x,y,z)=>new THREE.Vector3().addScaledVector(ex,x).addScaledVector(ez,z).add(new THREE.Vector3(0,y,0));   // rider-frame offset in pivot frame
- const toBoardX=x=>x*Math.cos(RIDER.yawOff);   // where the rider's x lands along the board (yawOff is 0 or π)
- const toBoardZ=z=>z*Math.cos(RIDER.yawOff);
- const fromBoardZ=z=>z*Math.cos(RIDER.yawOff);  // a board-side sign seen from the rider
  const tr=S.trick,tt=S.tt;let kt=0;if(tr)kt=clamp01((tt-tr.t0)/FEEL.flipT);
+ // which way the board is turned under the rider right now (spins included): the feet always go to whichever end is
+ // under them (front foot to the end that's in front), so they never cross when catching a shove-it
+ const spinNow=tr&&S.air?tr.spin*Math.PI/180*ease(kt):0,sb=Math.cos(spinNow-RIDER.yawOff)>=0?1:-1;
+ const toBoardX=x=>x*sb,toBoardZ=z=>z*sb,fromBoardZ=z=>z*sb;
  // where each foot sits on the deck (rider x), with the pop's slide
  let fx=.17,bx=-.3;
  if(tr&&S.air){const sl=ease(clamp01((tt-FEEL.rocketT*.5)/FEEL.levelT));if(tr.nollie){bx-=.1*sl;fx=.3}else{fx+=.12*sl}}
@@ -262,8 +263,8 @@ function riderPose(dt){
   if(tr.spin){const sc=Math.sin(Math.PI*clamp01(k/.35));
    // the scoop: the foot slides off its end of the board (back foot back off the tail, front foot forward off the nose)
    // and only drifts a little toward the side the board turns, so the feet never cross
-   if(nol){const side=fromBoardZ(-Math.sign(tr.spin));offF.copy(rf(.17,-.02,side*.05)).multiplyScalar(sc)}
-   else{const side=fromBoardZ(Math.sign(tr.spin));offB.copy(rf(-.17,-.02,side*.05)).multiplyScalar(sc)}}}
+   if(nol){const side=fromBoardZ(-Math.sign(tr.spin));offF.copy(rf(.13,-.02,side*.17)).multiplyScalar(sc)}
+   else{const side=fromBoardZ(Math.sign(tr.spin));offB.copy(rf(-.13,-.02,side*.17)).multiplyScalar(sc)}}}   // back and to the side it turns (right on a backside scoop)
  if(tr&&S.air&&tr.style==='nocomply'&&!(tr.added&&kt>.2)){const k=clamp01(tt/.12)*(tr.added?1-clamp01((tt-tr.t0)/.12):(tt>FEEL.addWin?1-clamp01((tt-FEEL.addWin)/.2):1));
   wF=Math.max(wF,k);const p=W(rf(.12,0,toe*-.32));p.y=floorY;plantF=p}   // front foot steps off on the heel side
  if(tr&&S.air&&tr.style==='fastplant'){const k=bump(tt,0,.1,.35,.5);wB=Math.max(wB,k);const p=W(rf(-.38,0,toe*-.25));p.y=floorY;plantB=p;handF=onDeck(toBoardX(.33),0,.01)}
@@ -455,7 +456,7 @@ function pose(){
  trickRot.rotation.set(RIG.lean+roll,yaw,pitch,'YZX');trickRot.position.y=lift}
 
 /* ---------------------------------------------------------------- camera: chase, drag to orbit (grab-style), scroll to zoom */
-const CAMS={side:{name:'Side',yaw:Math.PI/2-.35,pitch:.12,dist:2.7,h:.75},over:{name:'Over the board',yaw:.15,pitch:.95,dist:2.2,h:.45},chase:{name:'Chase',yaw:.25,pitch:.22,dist:3.4,h:.8}};
+const CAMS={side:{name:'Side',yaw:Math.PI/2-.35,pitch:.12,dist:2.7,h:.75},over:{name:'Over the board',yaw:.15,pitch:1.2,dist:3.8,h:.3},chase:{name:'Chase',yaw:.25,pitch:.22,dist:3.4,h:.8}};
 let camMode=store.get('cam','side');if(!CAMS[camMode])camMode='side';
 const C={yaw:CAMS[camMode].yaw,pitch:CAMS[camMode].pitch,dist:CAMS[camMode].dist,drag:null};
 function setCam(m){camMode=m;Object.assign(C,{yaw:CAMS[m].yaw,pitch:CAMS[m].pitch,dist:CAMS[m].dist});store.set('cam',m);const el=$('camSel');if(el)el.value=m;showTrick('',CAMS[m].name+' camera')}
