@@ -75,3 +75,21 @@ Controller (standard mapping: A 0, B 1, X 2, Y 3, LT 6, RT 7, sticks 0–3) or k
 | Beatrice's words | What was done |
 |---|---|
 | "Can you port the skateboard model and its working trucks from Ironclad / and the spinning wheels" | **The model was not ported.** Ironclad's board (`assets/private/boards/punk_board.glb`, made by `tools/board/split_board.py`) is the Powell Peralta "Ray Barbee Vintage" from Sketchfab, under the Sketchfab Standard licence. Ironclad's own notes say it's "the player's own copy, written to assets/private only, never committed or shipped", and it carries a real brand. That conflicts with her rule of no licensed material, so it stays out of the site. **The truck rule was ported** (written fresh from the description in `board_rig.rs`, which is Ironclad's own design) onto the page's own built board. The board was split into parts: the deck keeps the baseplates, angled kingpins and bushings (new amber bushing material); each **hanger** is its own group (neck, hanger bar, axle) near the pivot, and each **wheel** is its own group (tire, dark hub, a small dark mark so the spin reads) inside its hanger. Each frame: `steer = atan(wheelbase·yawRate / (2·max(speed, 0.6)))`, `lean = atan(tan(steer)/tan(33°))` clamped to ±16°, then steer recomputed from the clamped lean (what the bushings allow). The deck rolls by the lean, each hanger counter-rolls to stay level on the ground and yaws its axle (front one way, back the other). In the air or during a revert, everything springs back to centre. Wheels roll at the board's forward speed (`ω = −v/r`, r = 0.027 m) and spin down slowly in the air (`exp(−0.6·dt)`). The old stick-based lean was removed; the lean now comes only from the trucks. Headless check: carving right at 21 km/h gave a deck lean of 7.3°, truck steer of 4.8° and wheel spin of 177 rad/s, and the screenshot shows the leaned deck with wheel marks. |
+
+## Nollie book: A and Y swapped, after the Y Y prep
+
+| Beatrice's words | What was done |
+|---|---|
+| "Nollie tricks swap A and Y except they're preceeded with YY / Fair?" | Answered yes: it's consistent. The nollie book is now generated from the normal book (`NOLLIE_AIR`): A and Y are swapped, and since the Y Y prep is the pop, a chain that started with A drops it. Only flip/spin tricks carry over. In a nollie, Y also does A's job for the held-360 rule (`popKey`). The A-led chains no longer apply after a nollie. This replaces the earlier hand-made nollie map (that one had X A / B A for shove-its and A-led varials). Regular stance still swaps X and B on top of this. Tested headless (goofy): YY+B Nollie kickflip, YY+XY Nollie shove-it, YY+XYB Nollie varial kickflip, YY+X(held)YB Nollie tre flip; A B is still a kickflip. |
+
+Nollie book (goofy; regular swaps X and B):
+
+| After Y Y | Trick |
+|---|---|
+| B / X | Nollie kickflip / Nollie heelflip |
+| X Y / B Y | Nollie shove-it / Nollie frontside shove-it |
+| X Y B / X Y X | Nollie varial kickflip / Nollie inward heelflip |
+| B Y X / B Y B | Nollie varial heelflip / Nollie hardflip |
+| X held, Y / B held, Y | Nollie 360 shove-it / Nollie frontside 360 shove-it |
+| X held, Y, B / X held, Y, X | Nollie tre flip / Nollie 360 inward heelflip |
+| B held, Y, X / B held, Y, B | Nollie laser flip / Nollie 360 hardflip |

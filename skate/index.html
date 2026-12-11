@@ -100,9 +100,11 @@ const BOOK={
 const ORDER=Object.keys(BOOK);
 let MIR=store.get('mirror',{});   // per trick: {flip:bool, spin:bool}
 const tokStr=a=>a.join('');
-/* after a nollie pop (Y or Y Y) the flick needs no A: X = heelflip, B = kickflip, X A = shove-it, B A = frontside shove-it;
-   the A-led chains (varials, tres…) keep working there too */
-const NOLLIE_AIR=Object.assign({},BOOK,{'X':{name:'Heelflip',flip:-1},'B':{name:'Kickflip',flip:1},'Xh':{name:'Heelflip',flip:-1},'Bh':{name:'Kickflip',flip:1}});
+/* nollie tricks: the normal book with A and Y swapped, after the Y Y prep. The prep is the pop, so a chain that starts
+   with A just drops it: kickflip A B → Y Y, B · shove-it X A → Y Y, X Y · varial kickflip X A B → Y Y, X Y B · tre X held A B → Y Y, X held Y B */
+const NOLLIE_AIR={};
+for(const [k,t] of Object.entries(BOOK)){if(!t.flip&&!t.spin)continue;
+ let n=k.replace(/A/g,'y').replace(/Y/g,'A').replace(/y/g,'Y');if(n.startsWith('Y'))n=n.slice(1);if(n)NOLLIE_AIR[n]=t}
 const activeBook=()=>S.air&&S.trick&&S.trick.nollie?NOLLIE_AIR:BOOK;
 const prefixTokens=t=>{const s=tokStr(t);return Object.keys(activeBook()).some(k=>k!==s&&k.startsWith(s))};
 
@@ -258,7 +260,8 @@ function buttons(inp,now){
  for(const b of ['A','B','X','Y']){
   if(inp[b]&&!prev[b]){
    if(S.air&&!canAdd()&&!S.seq.length)continue;
-   if(b==='A'&&S.seq.length===1&&(S.seq[0]==='X'||S.seq[0]==='B')&&S.firstDown&&inp[S.seq[0]]&&now-S.firstDown>=FEEL.hold)S.seq[0]+='h';
+   const popKey=S.air&&S.trick&&S.trick.nollie?'Y':'A';   // in a nollie, Y does A's job
+   if(b===popKey&&S.seq.length===1&&(S.seq[0]==='X'||S.seq[0]==='B')&&S.firstDown&&inp[S.seq[0]]&&now-S.firstDown>=FEEL.hold)S.seq[0]+='h';
    if(S.seq.length===0&&(b==='X'||b==='B'))S.firstDown=now;
    S.seq.push(b);S.seqT=now;S.crouch=1;
    if(!prefixTokens(S.seq))resolveSeq();
