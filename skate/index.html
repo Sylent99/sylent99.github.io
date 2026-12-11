@@ -92,7 +92,7 @@ let FEEL=Object.assign({},FEEL_DEF,(()=>{const o=store.get('feel',{});if(!store.
 const BOOK={
  'A':{name:'Ollie'},'AA':{name:'Big ollie',pop:1.35},'AAB':{name:'Big kickflip',pop:1.35,flip:1},'AAX':{name:'Big heelflip',pop:1.35,flip:-1},'AB':{name:'Kickflip',flip:1},'AX':{name:'Heelflip',flip:-1},
  'XA':{name:'Shove-it',spin:180},'BA':{name:'Frontside shove-it',spin:-180},
- 'BB':{name:'No-comply',pop:.75,style:'nocomply'},'XX':{name:'Fastplant',pop:.85,style:'fastplant'},
+ 'BB':{name:'No-comply',pop:.55,style:'nocomply'},'XX':{name:'Fastplant',pop:.85,style:'fastplant'},
  'XAB':{name:'Varial kickflip',spin:180,flip:1},'XAX':{name:'Inward heelflip',spin:180,flip:-1},
  'BAX':{name:'Varial heelflip',spin:-180,flip:-1},'BAB':{name:'Hardflip',spin:-180,flip:1},
  'XhA':{name:'360 shove-it',spin:360},'BhA':{name:'Frontside 360 shove-it',spin:-360},
@@ -265,10 +265,11 @@ function riderPose(dt){
    // and only drifts a little toward the side the board turns, so the feet never cross
    if(nol){const side=fromBoardZ(-Math.sign(tr.spin));offF.copy(rf(.13,-.02,side*.17)).multiplyScalar(sc)}
    else{const side=fromBoardZ(Math.sign(tr.spin));offB.copy(rf(-.13,-.02,side*.17)).multiplyScalar(sc)}}}   // back and to the side it turns (right on a backside scoop)
+ let ncHold=0;
  if(tr&&S.air&&tr.style==='nocomply'){
   // the front (right, goofy) foot stays planted on the ground until the catch: with a trick, as it finishes; without, as you come down
   const drop=S.pos.y-FEEL.hover,hold=tr.added?1-clamp01((kt-.72)/.2):(S.vy<0&&drop<.25?clamp01(drop/.25):1);
-  const k=clamp01(tt/.12)*hold;const p=W(rf(.12,0,toe*-.32));p.y=floorY;plantF=p;wF=k;offF.set(0,0,0)}   // steps off on the heel side
+  const k=clamp01(tt/.12)*hold;ncHold=k;const p=W(rf(.12,0,toe*-.32));p.y=floorY;plantF=p;wF=k;offF.set(0,0,0)}   // steps off on the heel side
  if(tr&&S.air&&tr.style==='fastplant'){const k=bump(tt,0,.1,.35,.5);wB=Math.max(wB,k);const p=W(rf(-.38,0,toe*-.25));p.y=floorY;plantB=p;handF=onDeck(toBoardX(.33),0,.01)}
  if(S.grab){const g=S.grab;hipH-=.12;
   if(g==='Indy')handB=onDeck(toBoardX(-.04),toBoardZ(toe*.11),-.01);
@@ -278,13 +279,19 @@ function riderPose(dt){
  const centre=W(new THREE.Vector3(0,0,0).applyMatrix4(trickRot.matrix));
  const lean=RIG.lean;
  const hips=centre.clone().add(W(rf(-.05,hipH,toe*.02)).sub(W(new THREE.Vector3())));
- hips.add(W(rf(0,0,-lean*.25*toe*0)).sub(W(new THREE.Vector3())));
+ /* no-comply: the skater stays down on the planted foot while the board pops up front; the body only rises to the board
+    (a hop if it's up high) as the trick comes in to be caught */
+ if(ncHold>0){const g=W(new THREE.Vector3(0,FEEL.hover-S.pos.y,0));const low=g.clone().add(W(rf(-.05,.7,toe*.02)).sub(W(new THREE.Vector3())));
+  hips.lerp(low,ncHold)}
  // feet: attached ↔ free
  const freeF=hips.clone().add(W(rf(.2,-.5,toe*.02)).sub(W(new THREE.Vector3()))).add(W(offF).sub(W(new THREE.Vector3())));
  const freeB=hips.clone().add(W(rf(-.22,-.5,toe*.02)).sub(W(new THREE.Vector3()))).add(W(offB).sub(W(new THREE.Vector3())));
  const footF=aF.clone().lerp(plantF||freeF,wF),footB=aB.clone().lerp(plantB||freeB,wB);
- const wex=W(ex).sub(W(new THREE.Vector3())),wez=W(ez).sub(W(new THREE.Vector3())),toeDir=wez.clone().multiplyScalar(-1*(-toe)).multiplyScalar(1);
- const facing=wez.clone().multiplyScalar(toe);   // world direction the rider faces (toe side)
+ let wex=W(ex).sub(W(new THREE.Vector3()));const wez=W(ez).sub(W(new THREE.Vector3()));
+ let facing=wez.clone().multiplyScalar(toe);   // world direction the rider faces (toe side)
+ const footEx=wex.clone(),footFacing=facing.clone();
+ if(ncHold>0){const a=.6*ncHold,c=Math.cos(a),sn=Math.sin(a);   // no-comply: the body turns to open toward the nose
+  const f2=facing.clone().multiplyScalar(c).addScaledVector(wex,sn),x2=wex.clone().multiplyScalar(c).addScaledVector(facing,-sn);facing=f2;wex=x2}
  const pole=facing.clone().add(new THREE.Vector3(0,.15,0)).normalize();
  for(const [side,foot,sx] of [['F',footF,1],['B',footB,-1]]){
   const hip=hips.clone().addScaledVector(wex,sx*.09);
@@ -292,7 +299,7 @@ function riderPose(dt){
   limb(M['thigh'+side],hip,knee);limb(M['shin'+side],knee,ank);M['knee'+side].position.copy(knee);
   const f=M['foot'+side];f.position.copy(ank);
   // shoes point toward the toes, the front one angled a little toward the nose
-  const fwd=facing.clone().addScaledVector(wex,sx>0?.45:.15).normalize();
+  const fwd=footFacing.clone().addScaledVector(footEx,sx>0?.45:.15).normalize();
   f.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(),fwd,new THREE.Vector3(0,1,0)));
   if(!S.air||(side==='F'?wF:wB)<.5){f.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(wex,0))}}
  M.pelvis.position.copy(hips);
