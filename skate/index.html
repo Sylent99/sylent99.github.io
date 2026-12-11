@@ -78,10 +78,10 @@ const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('skate.'+k);return v===null?d:JSON.parse(v)}catch(_){return d}},set(k,v){try{localStorage.setItem('skate.'+k,JSON.stringify(v))}catch(_){}}};
 
 /* ---------------------------------------------------------------- tuning */
-const FEEL_DEF={push:6.5,accel:3.2,coast:.18,grip:2.4,turn:2.1,pop:3.4,grav:8.5,hang:.3,hover:.45,flipT:.36,seq:.18,hold:.17,addWin:.3};
+const FEEL_DEF={push:6.5,accel:3.2,coast:.18,grip:2.4,turn:2.1,pop:3.4,grav:8.5,hang:.3,hover:.45,flipT:.36,seq:.18,hold:.17,addWin:.3,nollieWin:.5};
 const FEEL_UI=[['push','Push speed (m/s)',2,14,.5],['accel','Push strength',1,8,.1],['coast','Rolling loss',0,1,.01],['grip','Carve grip (low = slidey)',.4,8,.1],
  ['turn','Turn rate',.5,4,.1],['pop','Pop height',1.5,6,.1],['grav','Gravity (low = airy)',2,12,.1],['hang','Float at the top',0,1,.05],
- ['hover','Hover height (m)',.1,1.5,.05],['flipT','Flip time (s)',.2,.9,.01],['seq','Button chain window (s)',.08,.4,.01],['addWin','Add a flip after the pop (s)',.1,.6,.01],['hold','Hold for 360 (s)',.08,.4,.01]];
+ ['hover','Hover height (m)',.1,1.5,.05],['flipT','Flip time (s)',.2,.9,.01],['seq','Button chain window (s)',.08,.4,.01],['addWin','Add a flip after the pop (s)',.1,.6,.01],['nollieWin','Nollie window after letting go of Y (s)',.2,1.2,.05],['hold','Hold for 360 (s)',.08,.4,.01]];
 let FEEL=Object.assign({},FEEL_DEF,(()=>{const o=store.get('feel',{});if(!store.get('feelV',0)){delete o.grav;delete o.hang;delete o.pop;delete o.flipT;store.set('feelV',2)}return o})());   // v2: faster landing replaces old saved air settings
 
 /* ---------------------------------------------------------------- the trick book (Beatrice's design)
@@ -96,16 +96,14 @@ const BOOK={
  'XhA':{name:'360 shove-it',spin:360},'BhA':{name:'Frontside 360 shove-it',spin:-360},
  'XhAB':{name:'Tre flip',spin:360,flip:1},'XhAX':{name:'360 inward heelflip',spin:360,flip:-1},
  'BhAX':{name:'Laser flip',spin:-360,flip:-1},'BhAB':{name:'360 hardflip',spin:-360,flip:1},
- 'Y':{name:'Chinese nollie',pop:.6,nollie:true,needs:'a crack or a lip'},'YY':{name:'Nollie',nollie:true}};
+ 'Y':{name:'Chinese nollie',pop:.6,nollie:true,needs:'a crack or a lip'}};
 const ORDER=Object.keys(BOOK);
 let MIR=store.get('mirror',{});   // per trick: {flip:bool, spin:bool}
 const tokStr=a=>a.join('');
-/* nollie tricks: the normal book with A and Y swapped, after the Y Y prep. The prep is the pop, so a chain that starts
-   with A just drops it: kickflip A B → Y Y, B · shove-it X A → Y Y, X Y · varial kickflip X A B → Y Y, X Y B · tre X held A B → Y Y, X held Y B */
-const NOLLIE_AIR={};
-for(const [k,t] of Object.entries(BOOK)){if(!t.flip&&!t.spin)continue;
- let n=k.replace(/A/g,'y').replace(/Y/g,'A').replace(/y/g,'Y');if(n.startsWith('Y'))n=n.slice(1);if(n)NOLLIE_AIR[n]=t}
-const activeBook=()=>S.air&&S.trick&&S.trick.nollie?NOLLIE_AIR:BOOK;
+/* nollies: hold Y to set up (your thumb is on Y), let go, then you have nollieWin (0.5 s) to do any trick from the
+   normal book; it comes out as its nollie version (A = nollie, A B = nollie kickflip, X A = nollie shove-it…).
+   A quick tap of Y is a Chinese nollie, which needs a crack or a lip. */
+const activeBook=()=>BOOK;
 const prefixTokens=t=>{const s=tokStr(t);return Object.keys(activeBook()).some(k=>k!==s&&k.startsWith(s))};
 
 /* ---------------------------------------------------------------- scene */
@@ -219,7 +217,7 @@ function readInput(){const K=c=>!!(KEYS[c]||LATCH[c]);
 
 /* ---------------------------------------------------------------- the board's state */
 const S={pos:new THREE.Vector3(0,FEEL.hover,0),vel:new THREE.Vector3(),yaw:0,vy:0,air:false,crouch:0,
- trick:null,tt:0,landT:-9,grab:null,revert:null,revertBuf:-9,t:0,seq:[],seqT:0,firstDown:null,pending:null,lean:0,
+ trick:null,tt:0,landT:-9,grab:null,revert:null,revertBuf:-9,t:0,yDown:null,nollieUntil:-9,seq:[],seqT:0,firstDown:null,pending:null,lean:0,
  roll:0,spin:0,pitch:0,bob:0};
 let prev={};
 
@@ -234,21 +232,24 @@ function resolveSeq(){
  pop(key,t)}
 /* any pop (ollie, nollie, no-comply, fastplant) can take a flip or shove chain right after it:
    B B, then X held · A · B = No-comply tre flip. A in the air is the flick, not another pop. */
-const POP_NAME={A:'Late',AA:'Late',Y:'Nollie',YY:'Nollie',BB:'No-comply',XX:'Fastplant'};
+const POP_NAME={A:'Late',AA:'Late',BB:'No-comply',XX:'Fastplant'};
 function canAdd(){const tr=S.trick;return S.air&&tr&&!tr.added&&!tr.flip&&!tr.spin&&S.tt<=FEEL.addWin}
 function addFlip(key,t){
  const tr=S.trick;if(!tr||tr.added)return;
  tr.added=key;tr.t0=S.tt;tr.flip=(t.flip||0)*dirMul(key,'flip');tr.spin=(t.spin||0)*dirMul(key,'spin');
- const base=POP_NAME[tr.key]||'Late',nm=t.name[0].toLowerCase()+t.name.slice(1);
+ const base=tr.nollie?'Nollie':(POP_NAME[tr.key]||'Late'),nm=t.name[0].toLowerCase()+t.name.slice(1);
  tr.name=base+' '+nm;S.vy=Math.max(S.vy,FEEL.pop*.35);   // a little lift so the flip has time
  showTrick(tr.name,keyLabel(tr.key)+'  +  '+keyLabel(key));addHist(tr.name,tr.key+'+'+key)}
 
 function pop(key,t){
  if(S.air)return;
- S.air=true;S.vy=FEEL.pop*(t.pop||1);S.tt=0;
- S.trick={key,t0:0,added:null,name:t.name,flip:(t.flip||0)*dirMul(key,'flip'),spin:(t.spin||0)*dirMul(key,'spin'),style:t.style||null,nollie:!!t.nollie};
- showTrick(t.name,keyLabel(key));
- addHist(t.name,key)}
+ const nol=!!t.nollie||nollieReady(S.t);S.nollieUntil=-9;
+ const name=!nol||t.nollie?t.name:key==='A'?'Nollie':'Nollie '+t.name[0].toLowerCase()+t.name.slice(1);
+ S.air=true;S.vy=FEEL.pop*(t.pop||1)*(nol&&!t.nollie?.92:1);S.tt=0;
+ S.trick={key,t0:0,added:null,name,flip:(t.flip||0)*dirMul(key,'flip'),spin:(t.spin||0)*dirMul(key,'spin'),style:t.style||null,nollie:nol};
+ showTrick(name,(nol&&!t.nollie?'Y held · ':'')+keyLabel(key));
+ addHist(name,(nol&&!t.nollie?'Y~':'')+key)}
+const nollieReady=now=>S.yDown!==null&&now-S.yDown>=FEEL.hold||now<=S.nollieUntil;
 
 const physKey=k=>$('regular').checked?k.replace(/[XB]/g,c=>c==='X'?'B':'X'):k;   // show the buttons actually pressed
 const keyLabel=k=>(physKey(k).match(/[ABXY]h?/g)||[]).map(t=>t.length>1?t[0]+' held':t).join(' · ');
@@ -257,11 +258,13 @@ function addHist(name,key){const d=document.createElement('div');d.textContent=`
 
 function buttons(inp,now){
  // the chain: each face press adds a token; X or B held long enough before A makes the 360 versions
- for(const b of ['A','B','X','Y']){
+ if(inp.Y&&!prev.Y&&!S.air)S.yDown=now;
+ if(!inp.Y&&prev.Y&&S.yDown!==null){const held=now-S.yDown;S.yDown=null;
+  if(held>=FEEL.hold){S.nollieUntil=now+FEEL.nollieWin}else{S.seq=['Y'];S.seqT=now;resolveSeq()}}
+ for(const b of ['A','B','X']){
   if(inp[b]&&!prev[b]){
    if(S.air&&!canAdd()&&!S.seq.length)continue;
-   const popKey=S.air&&S.trick&&S.trick.nollie?'Y':'A';   // in a nollie, Y does A's job
-   if(b===popKey&&S.seq.length===1&&(S.seq[0]==='X'||S.seq[0]==='B')&&S.firstDown&&inp[S.seq[0]]&&now-S.firstDown>=FEEL.hold)S.seq[0]+='h';
+   if(b==='A'&&S.seq.length===1&&(S.seq[0]==='X'||S.seq[0]==='B')&&S.firstDown&&inp[S.seq[0]]&&now-S.firstDown>=FEEL.hold)S.seq[0]+='h';
    if(S.seq.length===0&&(b==='X'||b==='B'))S.firstDown=now;
    S.seq.push(b);S.seqT=now;S.crouch=1;
    if(!prefixTokens(S.seq))resolveSeq();
@@ -359,7 +362,7 @@ function drawPad(inp){
  for(const b of ['A','B','X','Y'])$('b'+b).classList.toggle('on',inp[b]);
  $('lt').firstChild.style.width=inp.LT*100+'%';$('rt').firstChild.style.width=inp.RT*100+'%';
  $('ls').firstChild.style.transform=`translate(${inp.lx*22}px,${-inp.ly*22}px)`;$('rs').firstChild.style.transform=`translate(${inp.rx*22}px,${-inp.ry*22}px)`;
- $('hud').textContent=`${(S.vel.length()*3.6).toFixed(0)} km/h${S.air?'   air '+S.tt.toFixed(2)+' s':''}\n${inp.pad?'controller':'keyboard'} · ${$('regular').checked?'regular':'goofy'}${S.seq.length?'\nchain: '+S.seq.join(' · '):''}`}
+ $('hud').textContent=`${(S.vel.length()*3.6).toFixed(0)} km/h${S.air?'   air '+S.tt.toFixed(2)+' s':''}\n${inp.pad?'controller':'keyboard'} · ${$('regular').checked?'regular':'goofy'}${S.seq.length?'\nchain: '+S.seq.join(' · '):''}${!S.air&&nollieReady(S.t)?'\nnollie ready'+(S.yDown===null?' '+Math.max(0,S.nollieUntil-S.t).toFixed(1)+' s':''):''}`}
 
 /* ---------------------------------------------------------------- tuning panel */
 function buildPanel(){

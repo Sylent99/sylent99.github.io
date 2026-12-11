@@ -93,3 +93,9 @@ Nollie book (goofy; regular swaps X and B):
 | X held, Y / B held, Y | Nollie 360 shove-it / Nollie frontside 360 shove-it |
 | X held, Y, B / X held, Y, X | Nollie tre flip / Nollie 360 inward heelflip |
 | B held, Y, X / B held, Y, B | Nollie laser flip / Nollie 360 hardflip |
+
+## Nollies redone: hold Y, let go, then 0.5 s for any trick
+
+| Beatrice's words | What was done |
+|---|---|
+| "Uh how do we map nollie shuvs? / Maybe it's just that every nollie trick is preceded by holding Y and then you have .5 sec to do the nollie variant trick?" | Replaced the Y Y nollie book (and its A/Y swap) with her rule. **Hold Y** for at least `hold` (0.17 s) to set up, **let go**, then for `nollieWin` (0.5 s, a new slider "Nollie window after letting go of Y") **any trick from the normal book comes out as its nollie version**: A = Nollie, A B = Nollie kickflip, X A = Nollie shove-it, X held A B = Nollie tre flip, and so on. The window starts on release because one thumb covers all four face buttons. While Y is still held long enough, a trick also counts as a nollie (in case she uses two fingers). The nollie pop is 0.92× height, the nose snaps down, and in-air adds after it are named "Nollie …". A quick Y tap (< 0.17 s) is a Chinese nollie: "needs a crack or a lip", no pop. Y Y is no longer a trick. The HUD shows "nollie ready" with the seconds left. History marks nollie tricks with `Y~`. Tested headless: Y~A Nollie, Y~AB Nollie kickflip, Y~XA Nollie shove-it, Y~X*AB Nollie tre flip, Y tap = Chinese nollie message, and waiting 0.7 s after the prep gave a plain Ollie. |
