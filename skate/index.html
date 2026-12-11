@@ -100,7 +100,11 @@ const BOOK={
 const ORDER=Object.keys(BOOK);
 let MIR=store.get('mirror',{});   // per trick: {flip:bool, spin:bool}
 const tokStr=a=>a.join('');
-const prefixTokens=t=>{const s=tokStr(t);return Object.keys(BOOK).some(k=>k!==s&&k.startsWith(s))};
+/* after a nollie pop (Y or Y Y) the flick needs no A: X = heelflip, B = kickflip, X A = shove-it, B A = frontside shove-it;
+   the A-led chains (varials, tres…) keep working there too */
+const NOLLIE_AIR=Object.assign({},BOOK,{'X':{name:'Heelflip',flip:-1},'B':{name:'Kickflip',flip:1},'Xh':{name:'Heelflip',flip:-1},'Bh':{name:'Kickflip',flip:1}});
+const activeBook=()=>S.air&&S.trick&&S.trick.nollie?NOLLIE_AIR:BOOK;
+const prefixTokens=t=>{const s=tokStr(t);return Object.keys(activeBook()).some(k=>k!==s&&k.startsWith(s))};
 
 /* ---------------------------------------------------------------- scene */
 const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.outputEncoding=THREE.sRGBEncoding;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -191,7 +195,7 @@ function dirMul(key,kind){let m=1;if($('goofy').checked)m=-m;if($('mirrorAll').c
 
 function resolveSeq(){
  const key=tokStr(S.seq);S.seq=[];S.firstDown=null;
- const t=BOOK[key];
+ const t=activeBook()[key];
  if(S.air){if(t&&(t.flip||t.spin))addFlip(key,t);return}
  if(!t){showTrick('',keyLabel(key)+' → nothing');return}
  pop(key,t)}
@@ -228,8 +232,11 @@ function buttons(inp,now){
    if(!prefixTokens(S.seq))resolveSeq();
   }}
  // the window runs out: take what's there (but wait while a first X/B is still held, it may become a 360)
- if(S.seq.length){const first=S.seq[0];const holding=S.seq.length===1&&(first==='X'||first==='B')&&inp[first];
-  if(!holding&&now-S.seqT>FEEL.seq)resolveSeq()}
+ if(S.seq.length===1&&(S.seq[0]==='X'||S.seq[0]==='B')&&!inp[S.seq[0]]&&prev[S.seq[0]]&&S.firstDown){
+  if(now-S.firstDown>=FEEL.hold)S.seq[0]+='h';S.seqT=now}
+ if(S.seq.length){const first=S.seq[0],key=tokStr(S.seq);const holding=S.seq.length===1&&(first==='X'||first==='B')&&inp[first];
+  const win=activeBook()[key]?FEEL.seq:Math.max(.45,FEEL.seq*2.5);   // not a trick yet: give the next button more time
+  if(!holding&&now-S.seqT>win)resolveSeq()}
  // revert: LT pressed near the landing
  if(inp.LT>.5&&!(prev.LT>.5)){if(!S.air&&now-S.landT<.3)startRevert();else S.revertBuf=now}
 }
@@ -285,10 +292,13 @@ function pose(){
   roll=tr.flip*Math.PI*2*e;yaw=tr.spin*Math.PI/180*e;
   const popK=Math.max(0,1-S.tt/.18);pitch=(tr.nollie?-1:1)*.42*popK;   // tail (or nose) snaps down at the pop
   if(tr.style==='fastplant')pitch+=.25*Math.sin(Math.min(1,S.tt/.5)*Math.PI);
-  if(tr.style==='nocomply')roll+=.35*Math.sin(Math.min(1,S.tt/.45)*Math.PI)}
+  if(tr.style==='nocomply'){const up=Math.min(1,S.tt/.1);let hold=1;
+   if(tr.added){hold=1-Math.max(0,Math.min(1,(S.tt-tr.t0)/FEEL.flipT))}   // levels out while the trick turns
+   else if(S.tt>FEEL.addWin){hold=1-Math.min(1,(S.tt-FEEL.addWin)/.22)}   // no trick: level out after the add window
+   const r=1.15*up*(hold*hold*(3-2*hold));pitch+=r;lift+=.4*Math.sin(r)}}
  if(S.grab)pitch+=S.grab==='Tuck knee'?.18:S.grab==='Melon'?-.1:.06;
  if(S.revert){const k=S.revert.t/.35;yaw+=Math.PI*S.revert.dir*(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2)}
- pitch-=S.crouch*.06;lift=-S.crouch*.03;
+ pitch-=S.crouch*.06;lift-=S.crouch*.03;
  pivot.rotation.set(0,S.yaw,0);
  trickRot.rotation.set(S.lean+roll,yaw,pitch,'YZX');trickRot.position.y=lift}
 
