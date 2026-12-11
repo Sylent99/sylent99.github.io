@@ -509,8 +509,9 @@ function pop(key,t){
 S.lateSeq=[];const fk0=isFakie();if(S.rm)rampToWorld(S.vy),S.vel.y=0;startRot(fk0);
  const gap=S.firstTokT!=null?(S.popPressT!=null?S.popPressT:S.t)-S.firstTokT:0;S.popPressT=null;const _g=0,sd=t.spin&&gap>0?paceDur(gap):FEEL.flipT;S.firstTokT=null;
  S.trick={key,t0:t.flip?FEEL.rocketT*.75:0,ft0:FEEL.rocketT*.75,st0:0,fd:FEEL.flipT,sd,lastT:0,added:null,name,flip:(t.flip||0)*dirMul(key,'flip'),spin:(t.spin||0)*dirMul(key,'spin')*(nol?-1:1),style:t.style||null,nollie:nol};   // a nollie scoop comes from the nose: the board turns the other way
- showTrick(name,(nol&&!t.nollie?'Y held, then ':'')+keyLabel(key).replace(/A/g,nol&&!t.nollie?'Y':'A'));
- addHist(name,nol&&!t.nollie?'Y~'+key.replace(/A/g,'Y'):key);
+ const yh=S.chainYHeld&&nol;S.trick.yHeld=yh;
+ showTrick(name,yh?'Y held + '+keyLabel(key):(nol&&!t.nollie?'Y held, then ':'')+keyLabel(key).replace(/A/g,nol&&!t.nollie?'Y':'A'));
+ addHist(name,yh?'Y+'+key:nol&&!t.nollie?'Y~'+key.replace(/A/g,'Y'):key);
  if(S.popFrom){S.trick.from=S.popFrom;S.popFrom=null;fromFix()}}
 const nollieReady=now=>now<=S.nollieUntil;
 
@@ -560,7 +561,9 @@ function pressTok(b,inp,now,fromY){
  if(S.air&&!S.seq.length&&tryUpgrade(b,inp,now)){const tr=S.trick;if((b==='B'||b==='X')&&tr&&tr.name&&(S.lateSeq||[]).some(e=>e.b==='A'&&now-e.t<.3)&&!/^Late /.test(tr.name)){tr.name='Late '+tr.name[0].toLowerCase()+tr.name.slice(1);tr.upUndo=null;rollLabel(tr)}return}   // continuing the chain in order always counts (an A just before it makes it a late flip)
  if(S.air&&!canAdd()&&!S.seq.length){if(S.vy<0&&(b==='A'||b==='B'||b==='X'))S.buf.push({b,t:now,src:fromY?'Y':'A'});lateTry(b,now);return}   // on the way down: saved for the landing (rapid combos)
  if(!S.seq.length){S.chainInWin=!S.air&&now<=S.nollieUntil;S.chainNollie=false;if(!S.air)S.firstTokT=now}
- if(fromY)S.chainNollie=true;   // the A in this chain came from Y: it's a nollie
+ if(fromY||S.yHeldNollie)S.chainNollie=true;
+ if(S.yHeldNollie&&!S.seq.length)S.chainYHeld=true;else if(!S.seq.length)S.chainYHeld=false;   // the A came from Y, or Y is being held down: it's a nollie
+ if(S.yHeldNollie)S.yUsed=true;
  const first=S.seq[0];
  if(b==='A'&&S.seq.length===1&&(first==='X'||first==='B')&&S.firstDown&&inp[first]&&now-S.firstDown>=FEEL.hold)S.seq[0]+='h';
  if(S.seq.length===0&&(b==='X'||b==='B'))S.firstDown=now;
@@ -656,18 +659,21 @@ function tryUpgrade(b,inp,now){const tr=S.trick;if(!tr||tr.added||!canFlick())re
  if(S.tt>.15)S.vy=Math.max(S.vy,FEEL.pop*.3);   // a late addition gets a little float so it can finish
  tr.t0=tr.flip?tr.ft0:tr.st0;tr.key=nk;
  tr.base=nol&&!t.nollie?nollieName(t.name):t.name;tr.name=tr.flip?flipName(tr,tr.base):tr.base;
- const lbl=nol?'Y held, then '+keyLabel(nk).replace(/A/g,'Y'):keyLabel(nk);showTrick(tr.name,lbl);
- const top=$('hist').firstChild;if(top)top.textContent=`${physKey(nol?'Y~'+nk.replace(/A/g,'Y'):nk).replace(/h/g,'*')}  ${tr.name}`;
+ const lbl=tr.yHeld?'Y held + '+keyLabel(nk):nol?'Y held, then '+keyLabel(nk).replace(/A/g,'Y'):keyLabel(nk);showTrick(tr.name,lbl);
+ const top=$('hist').firstChild;if(top)top.textContent=`${physKey(tr.yHeld?'Y+'+nk:nol?'Y~'+nk.replace(/A/g,'Y'):nk).replace(/h/g,'*')}  ${tr.name}`;
  S.crouch=Math.max(S.crouch,.4);fromFix();return true}
 function buttons(inp,now){
  // the chain: each face press adds a token; X or B held long enough before A makes the 360 versions
  // Y: after a Y hold (the nollie set-up), Y does A's job for nollieWin; otherwise a quick tap is a Chinese nollie
  const win=!S.air&&(now<=S.nollieUntil||(S.seq.length>0&&S.chainInWin));
+ /* Y held down = nollie stance: while you keep holding it, the normal book works with A popping, all as nollies
+    (Y held, X held, A, X = nollie 360 inward heelflip). Letting go of Y afterwards does nothing extra. */
+ S.yHeldNollie=!S.air&&inp.Y&&S.yDown!==null&&now-S.yDown>.06;
  if(manAY()&&inp.Y&&!prev.Y&&!S.air&&S.aHold&&S.aHold.src==='A'&&!S.manual){S.aHold=null;S.seq=[];startManual('manual')}   // A held, then Y: manual
  else if(inp.Y&&!prev.Y){if(S.air){if(S.trick&&S.trick.rollNext&&rollPress(S.trick.nollie?'A':'Y')){}else{if(S.seq.length&&S.trick&&S.trick.style&&!S.trick.added&&!S.aHold)resolveSeq();   // a no-comply add still waiting: take it now so Y can wrap it
   if(!(S.trick&&S.trick.nollie)&&!impossible())doubleIt()}}else if(win)pressTok('A',inp,now,true);else S.yDown=now}
  if(!inp.Y&&prev.Y&&S.yDown!==null){const held=now-S.yDown;S.yDown=null;
-  if(held>=FEEL.hold){S.nollieUntil=now+FEEL.nollieWin}else{S.seq=['Y'];S.seqT=now;resolveSeq()}}
+  if(S.yUsed){S.yUsed=false}else if(held>=FEEL.hold){S.nollieUntil=now+FEEL.nollieWin}else{S.seq=['Y'];S.seqT=now;resolveSeq()}}
  for(const b of ['A','B','X'])if(inp[b]&&!prev[b])pressTok(b,inp,now,false);
  if(S.aHold){const src=S.aHold.src;
   if(!inp[src]&&prev[src])releaseA(now);
