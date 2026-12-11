@@ -415,8 +415,12 @@ function tryUpgrade(b,inp,now){const tr=S.trick;if(!tr||tr.added||!canFlick())re
  const d=paceDur(S.tt-(tr.lastT||0));tr.lastT=S.tt;
  if(t.flip&&!tr.flip){tr.flip=t.flip*mul('flip');tr.ft0=Math.max(S.tt,FEEL.rocketT*.75);tr.fd=d;tr.flipKey=b;
   // A still held from the pop when the flick comes: a double
-  if(inp&&inp.A&&S.aDownT!=null&&now-S.aDownT>=.2){tr.flip*=2;tr.fd*=1.6}}
+  if(inp&&inp.A&&S.aDownT!=null&&now-S.aDownT>=.2){tr.flip*=2;tr.fd=FEEL.flipT*1.45}}   // a double: the hold isn't pace, so it gets a set time
  if(t.spin&&!tr.spin){tr.spin=t.spin*mul('spin')*(nol?-1:1);tr.st0=S.tt;tr.sd=d}
+ // a flip added to a board that's already spinning (or the other way round) finishes together with it, like one trick
+ if(tr.flip&&tr.spin){const endF=tr.ft0+tr.fd,endS=tr.st0+tr.sd,end=Math.max(endF,endS,S.tt+.2);
+  if(tr.ft0>=S.tt-1e-6)tr.fd=end-tr.ft0;if(tr.st0>=S.tt-1e-6)tr.sd=end-tr.st0;
+  if(endS>S.tt+.2&&tr.ft0>=S.tt-1e-6)tr.fd=Math.max(.2,endS-tr.ft0)}
  const p0=(BOOK[tr.key]&&BOOK[tr.key].pop)||1;if(t.pop&&t.pop>p0&&S.vy>0)S.vy+=FEEL.pop*(t.pop-p0)*Math.max(0,1-S.tt/FEEL.upWin);   // a second A: bigger pop
  if(S.tt>.15)S.vy=Math.max(S.vy,FEEL.pop*.3);   // a late addition gets a little float so it can finish
  tr.t0=tr.flip?tr.ft0:tr.st0;tr.key=nk;
@@ -496,7 +500,8 @@ function pose(){
  let roll=0,yaw=0,pitch=0,lift=0;
  const tr=S.trick;
  if(tr&&S.air){
-  roll=tr.flip*Math.PI*2*ease(clamp01((S.tt-tr.ft0)/tr.fd));yaw=tr.spin*Math.PI/180*ease(clamp01((S.tt-tr.st0)/tr.sd));
+  {const k=clamp01((S.tt-tr.ft0)/tr.fd);roll=tr.flip*Math.PI*2*(1-Math.pow(1-k,2.2))}   // fast off the flick, slow into the catch
+ yaw=tr.spin*Math.PI/180*ease(clamp01((S.tt-tr.st0)/tr.sd));
   /* every trick: pop → the board rockets up off the popping end → the sliding / flicking foot levels it out. The flip itself starts
      as the level-out starts, which is what makes kickflips possible. lead = +1 when the end under the front foot rises */
   const lead=Math.cos(RIDER.yawOff)*(tr.nollie?-1:1),R0=FEEL.rocketT,LV=FEEL.rocketT+FEEL.levelT;
