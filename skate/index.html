@@ -506,7 +506,7 @@ function pop(key,t){
  const nol=!!t.nollie||!!S.chainNollie;S.nollieUntil=-9;S.chainNollie=false;S.chainInWin=false;
  const name=!nol||t.nollie?t.name:key==='A'?'Nollie':nollieName(t.name);
  S.air=true;S.vy=FEEL.pop*(t.pop||1)*(nol&&!t.nollie?.92:1)+(S.rm?0:Math.max(0,S.vyG||0));S.tt=0;   // popping going up a bank adds its rise
-const fk0=isFakie();if(S.rm)rampToWorld(S.vy),S.vel.y=0;startRot(fk0);
+S.lateSeq=[];const fk0=isFakie();if(S.rm)rampToWorld(S.vy),S.vel.y=0;startRot(fk0);
  const gap=S.firstTokT!=null?(S.popPressT!=null?S.popPressT:S.t)-S.firstTokT:0;S.popPressT=null;const _g=0,sd=t.spin&&gap>0?paceDur(gap):FEEL.flipT;S.firstTokT=null;
  S.trick={key,t0:t.flip?FEEL.rocketT*.75:0,ft0:FEEL.rocketT*.75,st0:0,fd:FEEL.flipT,sd,lastT:0,added:null,name,flip:(t.flip||0)*dirMul(key,'flip'),spin:(t.spin||0)*dirMul(key,'spin')*(nol?-1:1),style:t.style||null,nollie:nol};   // a nollie scoop comes from the nose: the board turns the other way
  showTrick(name,(nol&&!t.nollie?'Y held, then ':'')+keyLabel(key).replace(/A/g,nol&&!t.nollie?'Y':'A'));
@@ -531,8 +531,24 @@ function underTry(b,now){const tr=S.trick;if(!S.air||!tr||tr.nollie||tr.under||!
   const n=Math.round(Math.abs(tr.flip));tr.name=(n===2?'Double ':'')+(fk==='B'?(n===2?'kickflip':'Kickflip'):(n===2?'heelflip':'Heelflip'))+' underflip';
   if(tr.added)tr.added+='A'+b;else tr.key+='A'+b;rollLabel(tr);return true}
  return false}
+/* late tricks: any time in the air, a back-foot scoop (B A = late frontside shove-it, X A = late shove-it) or a front-foot
+   flick (A B = late kickflip, A X = late heelflip) adds onto whatever you popped: A, then B A = Late frontside shove-it;
+   A B, then B A = Kickflip late frontside shove-it; A, then A B = Late kickflip. The two presses need to be within 0.3 s.
+   Presses that don't make one still count for the landing (rapid combos). */
+function lateTry(b,now){const tr=S.trick;if(!S.air||!tr||tr.caught||tr.imp||tr.under)return false;
+ S.lateSeq=(S.lateSeq||[]).filter(e=>now-e.t<.3);S.lateSeq.push({b,t:now});if(S.lateSeq.length<2)return false;
+ const k=S.lateSeq.slice(-2).map(e=>e.b).join(''),t=BOOK[k];if(!t||!['XA','BA','AB','AX'].includes(k))return false;
+ const L=FEEL.flipT*.85;
+ if(t.spin){if(tr.spin&&S.tt<tr.st0+tr.sd)return false;const add=t.spin*dirMul(k,'spin')*(tr.nollie?-1:1);if(tr.spin&&Math.sign(tr.spin)!==Math.sign(add))return false;
+  const was=tr.spin||0;tr.spin=was+add;tr.sFrom=was/tr.spin;tr.st0=S.tt;tr.sd=L;tr.name=(tr.name==='Ollie'?'Late ':tr.name+' late ')+(k==='BA'?'frontside shove-it':'shove-it')}
+ else{if(tr.flip&&S.tt<tr.ft0+tr.fd)return false;const add=t.flip*dirMul(k,'flip');if(tr.flip&&Math.sign(tr.flip)!==Math.sign(add))return false;
+  const was=tr.flip||0;tr.flip=was+add;tr.fFrom=was/tr.flip;tr.ft0=S.tt;tr.fd=L;tr.rollNext=null;tr.name=(tr.name==='Ollie'?'Late ':tr.name+' late ')+(k==='AB'?'kickflip':'heelflip')}
+ tr.t0=Math.min(tr.t0,S.tt);S.vy=Math.max(S.vy,FEEL.pop*.25);
+ const used=S.lateSeq.slice(-2).map(e=>e.t);S.buf=S.buf.filter(e=>!used.includes(e.t));S.lateSeq=[];
+ if(tr.added)tr.added+=k;else tr.key+=k;rollLabel(tr);return true}
 function pressTok(b,inp,now,fromY){
  if(b==='A')S.aDownT=now;
+ if(b==='A'&&S.air&&S.trick&&S.trick.upUndo&&now-S.trick.upUndo.t<.15&&!S.trick.under){const tr=S.trick,u=tr.upUndo;Object.assign(tr,JSON.parse(u.snap));tr.upUndo=null;tr.rollNext=null;S.lateSeq=[{b:u.b,t:u.t}];if(lateTry('A',now))return}   // B / X then A, quick: a shove-it, not a flip
  if(underTry(b,now))return;
  if(S.air&&S.trick&&S.trick.rollNext&&rollPress(S.trick.nollie&&b==='A'?'Y':b))return;
  if(S.air&&S.trick&&S.trick.caught&&S.trick.land&&(b==='B'||b==='X')){flickOut(b);return}
@@ -541,8 +557,8 @@ function pressTok(b,inp,now,fromY){
  if(manAY()&&b==='A'&&!fromY&&!S.air&&!S.manual&&inp.Y&&S.yDown!==null){S.yDown=null;startManual('nose');return}   // Y held, then A: nose manual
  if(S.air&&b==='A'&&S.trick&&S.trick.nollie){if(!impossible())doubleIt();return}   // nollies swap A and Y, so A doubles them (or wraps a shove-it)
  if(S.aHold&&!S.air){if(b!=='A')S.aHold.q.push(b);return}   // flicks while A is still held: they come out on the release, as a double
- if(S.air&&!S.seq.length&&tryUpgrade(b,inp,now))return;   // continuing the chain in order always counts
- if(S.air&&!canAdd()&&!S.seq.length){if(S.vy<0&&(b==='A'||b==='B'||b==='X'))S.buf.push({b,t:now,src:fromY?'Y':'A'});return}   // on the way down: saved for the landing (rapid combos)
+ if(S.air&&!S.seq.length&&tryUpgrade(b,inp,now)){const tr=S.trick;if((b==='B'||b==='X')&&tr&&tr.name&&(S.lateSeq||[]).some(e=>e.b==='A'&&now-e.t<.3)&&!/^Late /.test(tr.name)){tr.name='Late '+tr.name[0].toLowerCase()+tr.name.slice(1);tr.upUndo=null;rollLabel(tr)}return}   // continuing the chain in order always counts (an A just before it makes it a late flip)
+ if(S.air&&!canAdd()&&!S.seq.length){if(S.vy<0&&(b==='A'||b==='B'||b==='X'))S.buf.push({b,t:now,src:fromY?'Y':'A'});lateTry(b,now);return}   // on the way down: saved for the landing (rapid combos)
  if(!S.seq.length){S.chainInWin=!S.air&&now<=S.nollieUntil;S.chainNollie=false;if(!S.air)S.firstTokT=now}
  if(fromY)S.chainNollie=true;   // the A in this chain came from Y: it's a nollie
  const first=S.seq[0];
@@ -625,6 +641,7 @@ function tryUpgrade(b,inp,now){const tr=S.trick;if(!tr||tr.added||!canFlick())re
  if(b==='A'&&S.vy<=0)return false;   // an A on the way down is the next trick's pop (rapid combos), not a big ollie
  const nk=tr.key+b,t=BOOK[nk];if(!t||t.needs||t.style)return false;
  const nol=tr.nollie,mul=k=>dirMul(nk,k);
+ if(t.flip&&!tr.flip&&(b==='B'||b==='X'))tr.upUndo={t:now,b,snap:JSON.stringify({key:tr.key,name:tr.name,flip:tr.flip||0,ft0:tr.ft0,fd:tr.fd,fFrom:tr.fFrom,base:tr.base,flipKey:tr.flipKey,lastT:tr.lastT})};
  const d=paceDur(S.tt-(tr.lastT||0));tr.lastT=S.tt;
  if(t.flip&&!tr.flip){tr.flipWasLater=!!tr.spin;tr.flip=t.flip*mul('flip');tr.ft0=Math.max(S.tt,FEEL.rocketT*.75);tr.fd=d;tr.flipKey=b;
   // A still held from the pop when the flick comes: a double
