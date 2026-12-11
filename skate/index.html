@@ -59,6 +59,7 @@ a.back{position:fixed;left:14px;top:12px;color:var(--ink);opacity:.6;text-decora
 <div id="keys">Controller, or keys: W push · S slow · A/D carve · K = A · L = B · J = X · I = Y · G = LT (back foot) · H = RT (front foot) · Q / E = grabs (LB / RB, with the arrows)  C camera · drag to look · scroll to zoom</div>
 <aside id="panel" aria-label="Tuning">
  <h3>Stance</h3>
+ <label><input type="checkbox" id="michelle"> Michelle (placeholder skater). Off = the built-in skater.</label>
  <label><input type="checkbox" id="regular"> Regular (swaps X and B, mirrors every trick). Off = goofy, the book as designed.</label>
  <label><input type="checkbox" id="mirrorAll"> Mirror all tricks</label>
  <h3>Camera</h3>
@@ -235,6 +236,7 @@ function ik2(h,t,l1,l2,pole){const d=new THREE.Vector3().subVectors(t,h);let L=d
  const knee=h.clone().addScaledVector(d,a).addScaledVector(pp,hh);const end=h.clone().addScaledVector(d,L);return[knee,end]}
 const ease=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,clamp01=v=>Math.max(0,Math.min(1,v)),bump=(k,a,b,c,d)=>k<a?0:k<b?ease((k-a)/(b-a)):k<c?1:k<d?1-ease((k-c)/(d-c)):0;
 function deckY(x){const half=.4,KICK=.15,KH=.052,k=Math.max(0,Math.abs(x)-(half-KICK))/KICK;return .0146+KH*k*k*(3-2*k)}
+const J={};   // this frame's joints (world), for the skinned skater
 function riderPose(dt){
  const M=RIDER.meshes,toe=$('regular').checked?1:-1;   // goofy faces -z (its toe side), regular +z
  trickRot.updateMatrix();pivot.updateMatrixWorld(true);
@@ -309,25 +311,66 @@ function riderPose(dt){
  for(const [side,foot,sx] of [['F',footF,1],['B',footB,-1]]){
   const hip=hips.clone().addScaledVector(wex,sx*.09);
   const [knee,ank]=ik2(hip,foot,.44,.44,pole);
-  limb(M['thigh'+side],hip,knee);limb(M['shin'+side],knee,ank);M['knee'+side].position.copy(knee);
+  limb(M['thigh'+side],hip,knee);limb(M['shin'+side],knee,ank);M['knee'+side].position.copy(knee);J['hip'+side]=hip;J['knee'+side]=knee;J['ank'+side]=ank;
   const f=M['foot'+side];f.position.copy(ank);
   // shoes point toward the toes, the front one angled a little toward the nose
-  const fwd=footFacing.clone().addScaledVector(footEx,sx>0?.45:.15).normalize();
+  const fwd=footFacing.clone().addScaledVector(footEx,sx>0?.45:.15).normalize();J['toe'+side]=fwd;
   f.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(),fwd,new THREE.Vector3(0,1,0)));
   if(!S.air||(side==='F'?wF:wB)<.5){f.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(wex,0))}}
- M.pelvis.position.copy(hips);
+ M.pelvis.position.copy(hips);J.hips=hips;J.facing=facing;J.wex=wex;
  const chest=hips.clone().add(new THREE.Vector3(0,.5-.08*crouch,0)).addScaledVector(facing,.07+.1*crouch).addScaledVector(wex,-.02);
  limb(M.torso,hips,chest);const neckTop=chest.clone().add(new THREE.Vector3(0,.09,0));limb(M.neck,chest,neckTop);
  const head=neckTop.clone().add(new THREE.Vector3(0,.09,0)).addScaledVector(facing,.02);M.head.position.copy(head);RIDER.eye=head.clone().addScaledVector(facing,.06).add(new THREE.Vector3(0,.02,0));RIDER.wex=wex.clone();RIDER.facing=facing.clone();M.hair.position.copy(head).add(new THREE.Vector3(0,.035,0)).addScaledVector(facing,-.02);
  const fp=camMode==='first';
- for(const n of ['torso','neck','head','hair','pelvis','thighF','thighB','kneeF','kneeB','uarmF','uarmB','farmF','farmB','handF','handB'])M[n].visible=!fp;
+ const mich=MICH.on&&MICH.ready;
+ for(const n of ['torso','neck','head','hair','pelvis','thighF','thighB','kneeF','kneeB','uarmF','uarmB','farmF','farmB','handF','handB'])M[n].visible=!fp&&!mich;
+ for(const n of ['shinF','shinB','footF','footB'])if(M[n])M[n].visible=fp||!mich;
+ if(MICH.root)MICH.root.visible=mich&&!fp;
  // arms: out for balance, or to the grab
  for(const [side,sx,grab] of [['F',1,handF],['B',-1,handB]]){
   const sh=chest.clone().addScaledVector(wex,sx*.17).add(new THREE.Vector3(0,-.03,0));
   const idle=sh.clone().addScaledVector(wex,sx*(.26+.08*airT)).add(new THREE.Vector3(0,-.3+.12*airT,0)).addScaledVector(facing,.06);
   const tgt=grab||idle;
   const [el,wr]=ik2(sh,tgt,.28,.27,new THREE.Vector3(0,-1,0).addScaledVector(wex,sx).addScaledVector(facing,-.3).normalize());
-  limb(M['uarm'+side],sh,el);limb(M['farm'+side],el,wr);M['hand'+side].position.copy(wr)}}
+  limb(M['uarm'+side],sh,el);limb(M['farm'+side],el,wr);M['hand'+side].position.copy(wr);J['sh'+side]=sh;J['el'+side]=el;J['wr'+side]=wr}
+ J.chest=chest;J.neck=neckTop;J.head=head;michellePose()}
+
+/* ---------------------------------------------------------------- Michelle (placeholder skinned skater, skate/michelle.glb)
+   Adobe Mixamo character "Ch03", used as a stand-in only. Her bones are aimed at the same joints the IK skater uses each
+   frame (hips, knees, ankles, shoulders, elbows, wrists, chest, head), so every pose and trick drives her too. */
+const MICH={on:store.get('michelle',true),ready:false,root:null,b:{},rest:{}};
+(function loadMichelle(){if(!THREE.GLTFLoader)return;
+ new THREE.GLTFLoader().load('michelle.glb',g=>{const root=g.scene;root.updateMatrixWorld(true);
+  root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}if(o.isBone){const n=o.name.replace(/^mixamorig:?/,'');MICH.b[n]=o}});
+  const b=MICH.b;if(!b.Hips||!b.LeftUpLeg)return;
+  const P=n=>b[n].getWorldPosition(new THREE.Vector3());
+  // size her so her legs match the IK legs (0.88 m hip to ankle)
+  const leg=P('LeftUpLeg').distanceTo(P('LeftLeg'))+P('LeftLeg').distanceTo(P('LeftFoot'));root.scale.multiplyScalar(.88/leg);root.updateMatrixWorld(true);
+  for(const n in b)MICH.rest[n]={q:b[n].getWorldQuaternion(new THREE.Quaternion())};
+  const aim=(n,c)=>{MICH.rest[n].dir=P(c).sub(P(n)).normalize()};
+  for(const s2 of ['Left','Right']){aim(s2+'UpLeg',s2+'Leg');aim(s2+'Leg',s2+'Foot');aim(s2+'Foot',s2+'ToeBase');aim(s2+'Arm',s2+'ForeArm');aim(s2+'ForeArm',s2+'Hand')}
+  scene.add(root);MICH.root=root;MICH.ready=true},undefined,()=>{})})();
+const _mq=new THREE.Quaternion(),_m=new THREE.Matrix4();
+function setWorldQ(bone,qw){bone.parent.getWorldQuaternion(_mq);bone.quaternion.copy(_mq.invert().multiply(qw));bone.updateMatrixWorld(true)}
+function aimBone(n,dir){const r=MICH.rest[n];setWorldQ(MICH.b[n],new THREE.Quaternion().setFromUnitVectors(r.dir,dir.clone().normalize()).multiply(r.q))}
+function bodyQ(up,fwd){up=up.clone().normalize();const f=fwd.clone().addScaledVector(up,-fwd.dot(up)).normalize(),l=new THREE.Vector3().crossVectors(up,f);
+ return new THREE.Quaternion().setFromRotationMatrix(_m.makeBasis(l,up,f))}   // her rest pose faces +z with +y up, so this turns her to face fwd
+function michellePose(){if(!MICH.ready||!MICH.on||!J.hips)return;const b=MICH.b,R0=MICH.rest,root=MICH.root;
+ const qh=bodyQ(J.chest.clone().sub(J.hips),J.facing),qc=bodyQ(J.neck.clone().sub(J.chest),J.facing);
+ root.position.set(0,0,0);root.updateMatrixWorld(true);
+ setWorldQ(b.Hips,qh.clone().multiply(R0.Hips.q));
+ const hp=b.Hips.getWorldPosition(new THREE.Vector3());root.position.add(J.hips.clone().sub(hp));root.updateMatrixWorld(true);   // her pelvis on the IK hips
+ for(const [n,t] of [['Spine',.35],['Spine1',.7],['Spine2',1]])if(b[n])setWorldQ(b[n],qh.clone().slerp(qc,t).multiply(R0[n].q));
+ for(const n of ['Neck','Head'])if(b[n])setWorldQ(b[n],qc.clone().multiply(R0[n].q));
+ // which of her sides is toward the nose: goofy = right foot forward
+ const right=new THREE.Vector3().crossVectors(J.facing,new THREE.Vector3(0,1,0)),fr=right.dot(J.wex)>0?'Right':'Left',bk=fr==='Right'?'Left':'Right';
+ for(const [s2,k] of [[fr,'F'],[bk,'B']]){
+  if(b[s2+'Shoulder'])setWorldQ(b[s2+'Shoulder'],qc.clone().multiply(R0[s2+'Shoulder'].q));
+  aimBone(s2+'Arm',J['el'+k].clone().sub(J['sh'+k]));aimBone(s2+'ForeArm',J['wr'+k].clone().sub(J['el'+k]));
+  const fa=b[s2+'ForeArm'].getWorldQuaternion(new THREE.Quaternion());
+  if(b[s2+'Hand'])setWorldQ(b[s2+'Hand'],fa.multiply(R0[s2+'ForeArm'].q.clone().invert()).multiply(R0[s2+'Hand'].q));
+  aimBone(s2+'UpLeg',J['knee'+k].clone().sub(J['hip'+k]));aimBone(s2+'Leg',J['ank'+k].clone().sub(J['knee'+k]));
+  aimBone(s2+'Foot',J['toe'+k].clone().addScaledVector(new THREE.Vector3(0,-1,0),.35))}}
 
 /* a real sneaker, if one is dropped in as skate/shoe.glb (one shoe; the other foot gets a mirrored copy). It's sized to
    28 cm long, its longest flat side is turned to point at the toes, and its sole sits where the box shoe's did.
@@ -775,6 +818,7 @@ $('reset').onclick=()=>{FEEL=Object.assign({},FEEL_DEF);MIR={};store.set('feel',
 $('panelBtn').onclick=()=>{const o=$('panel').classList.toggle('open');$('panelBtn').setAttribute('aria-expanded',o)};
 buildPanel();
 $('manSel').value=store.get('manStart','trig');$('manSel').onchange=e=>store.set('manStart',e.target.value);
+$('michelle').checked=MICH.on;$('michelle').onchange=e=>{MICH.on=e.target.checked;store.set('michelle',MICH.on)};
 $('camSel').value=camMode;$('camSel').onchange=e=>setCam(e.target.value);
 
 /* ---------------------------------------------------------------- loop (fixed 120 Hz steps, drawn at the screen's rate) */
