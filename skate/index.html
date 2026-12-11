@@ -88,7 +88,7 @@ let FEEL=Object.assign({},FEEL_DEF,(()=>{const o=store.get('feel',{});if(!store.
    tokens: A B X Y, and Xh / Bh when X or B was held before A.
    flip: +1 kickflip roll, -1 heelflip roll. spin: board yaw in degrees, + = backside, - = frontside. */
 const BOOK={
- 'A':{name:'Ollie'},'AA':{name:'Big ollie',pop:1.35},'AB':{name:'Kickflip',flip:1},'AX':{name:'Heelflip',flip:-1},
+ 'A':{name:'Ollie'},'AA':{name:'Big ollie',pop:1.35},'AAB':{name:'Big kickflip',pop:1.35,flip:1},'AAX':{name:'Big heelflip',pop:1.35,flip:-1},'AB':{name:'Kickflip',flip:1},'AX':{name:'Heelflip',flip:-1},
  'XA':{name:'Shove-it',spin:180},'BA':{name:'Frontside shove-it',spin:-180},
  'BB':{name:'No-comply',pop:.75,style:'nocomply'},'XX':{name:'Fastplant',pop:.85,style:'fastplant'},
  'XAB':{name:'Varial kickflip',spin:180,flip:1},'XAX':{name:'Inward heelflip',spin:180,flip:-1},
@@ -201,6 +201,100 @@ function rigTrucks(dt){
  RIG.spin+=RIG.spinV*dt;for(const w of board.userData.wheels)w.rotation.z=RIG.spin}
 const pivot=new THREE.Group();   // heading + position; the board turns inside it for tricks
 const trickRot=new THREE.Group();pivot.add(trickRot);trickRot.add(board);scene.add(pivot);
+
+/* ---------------------------------------------------------------- the skater (a simple original figure; feet follow the trick book)
+   Every button is a foot: A = back foot pops the tail · B / X after A = front foot flicks (kick / heel side, the side the board turns to)
+   · X / B before A = back foot scoops the tail (backside / frontside) · B B = front foot steps off, back foot scoops (no-comply)
+   · X X = back foot plants (fastplant) · Y (nollie) = front foot pops the nose. Legs use two-bone IK onto the deck or their free targets. */
+const RIDER={yawOff:0,fakie:false,hipH:.84,meshes:{}};
+(function buildRider(){
+ const skin=new THREE.MeshStandardMaterial({color:0xe7c3a5,roughness:.8}),shirt=new THREE.MeshStandardMaterial({color:0xb7c9e8,roughness:.9}),
+  pants=new THREE.MeshStandardMaterial({color:0x3a3f52,roughness:.95}),shoe=new THREE.MeshStandardMaterial({color:0xf2ede4,roughness:.8}),
+  sole=new THREE.MeshStandardMaterial({color:0x2a2a2e,roughness:.9}),hair=new THREE.MeshStandardMaterial({color:0x3b2a22,roughness:.9});
+ const cyl=(r,m)=>{const g=new THREE.CylinderGeometry(r,r*.9,1,12);g.translate(0,.5,0);const o=new THREE.Mesh(g,m);o.castShadow=true;scene.add(o);return o};
+ const ball=(r,m)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),m);o.castShadow=true;scene.add(o);return o};
+ const M=RIDER.meshes;
+ for(const side of ['F','B']){M['thigh'+side]=cyl(.062,pants);M['shin'+side]=cyl(.05,pants);M['knee'+side]=ball(.058,pants);
+  const f=new THREE.Group();const up=new THREE.Mesh(new THREE.BoxGeometry(.105,.05,.27),shoe);up.position.y=.012;
+  const so=new THREE.Mesh(new THREE.BoxGeometry(.11,.018,.28),sole);so.position.y=-.02;f.add(up,so);f.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(f);M['foot'+side]=f;
+  M['uarm'+side]=cyl(.042,shirt);M['farm'+side]=cyl(.034,skin);M['hand'+side]=ball(.042,skin)}
+ M.pelvis=ball(.12,pants);M.torso=cyl(.13,shirt);M.neck=cyl(.04,skin);M.head=ball(.1,skin);M.hair=ball(.104,hair);
+ M.hair.scale.set(1,.75,1)})();
+const _q=new THREE.Quaternion(),_up=new THREE.Vector3(0,1,0);
+function limb(m,a,b){const d=new THREE.Vector3().subVectors(b,a);const L=d.length();m.position.copy(a);m.scale.set(1,Math.max(L,1e-4),1);m.quaternion.setFromUnitVectors(_up,d.normalize())}
+// two-bone IK: hip → knee → ankle, knee bends toward pole
+function ik2(h,t,l1,l2,pole){const d=new THREE.Vector3().subVectors(t,h);let L=d.length();L=Math.min(L,l1+l2-1e-3);d.normalize();
+ const a=(l1*l1-l2*l2+L*L)/(2*L),hh=Math.sqrt(Math.max(0,l1*l1-a*a));
+ const pp=pole.clone().sub(d.clone().multiplyScalar(pole.dot(d))).normalize();
+ const knee=h.clone().addScaledVector(d,a).addScaledVector(pp,hh);const end=h.clone().addScaledVector(d,L);return[knee,end]}
+const ease=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,clamp01=v=>Math.max(0,Math.min(1,v)),bump=(k,a,b,c,d)=>k<a?0:k<b?ease((k-a)/(b-a)):k<c?1:k<d?1-ease((k-c)/(d-c)):0;
+function deckY(x){const half=.4,KICK=.15,KH=.052,k=Math.max(0,Math.abs(x)-(half-KICK))/KICK;return .0146+KH*k*k*(3-2*k)}
+function riderPose(dt){
+ const M=RIDER.meshes,toe=$('regular').checked?1:-1;   // goofy faces -z (its toe side), regular +z
+ trickRot.updateMatrix();pivot.updateMatrixWorld(true);
+ const W=v=>v.clone().applyMatrix4(pivot.matrixWorld);                       // pivot frame → world
+ const onDeck=(x,z,lift=0)=>W(new THREE.Vector3(x,deckY(x)+.032+lift,z).applyMatrix4(trickRot.matrix));   // board frame → world
+ // rider frame (in pivot frame): ex = toward the front foot, ez = toward the heels; turns with reverts, not with shoves
+ const rv=S.revert?Math.PI*S.revert.dir*ease(S.revert.t/.35):0,ry=RIDER.yawOff+rv;
+ const ex=new THREE.Vector3(Math.cos(ry),0,-Math.sin(ry)),ez=new THREE.Vector3(Math.sin(ry),0,Math.cos(ry));
+ const rf=(x,y,z)=>new THREE.Vector3().addScaledVector(ex,x).addScaledVector(ez,z).add(new THREE.Vector3(0,y,0));   // rider-frame offset in pivot frame
+ const toBoardX=x=>x*Math.cos(RIDER.yawOff);   // where the rider's x lands along the board (yawOff is 0 or π)
+ const toBoardZ=z=>z*Math.cos(RIDER.yawOff);
+ const fromBoardZ=z=>z*Math.cos(RIDER.yawOff);  // a board-side sign seen from the rider
+ const tr=S.trick,tt=S.tt;let kt=0;if(tr)kt=clamp01((tt-tr.t0)/FEEL.flipT);
+ // where each foot sits on the deck (rider x), with the pop's slide
+ let fx=.17,bx=-.3;
+ if(tr&&S.air){const sl=clamp01(tt/.12);if(tr.nollie){bx-=.08*sl;fx=.3}else{fx+=.1*sl}}
+ const aF=onDeck(toBoardX(fx),toBoardZ(0)),aB=onDeck(toBoardX(bx),toBoardZ(0));
+ // free targets (world), relative to the hips; and how far each foot is off the board
+ const crouch=S.crouch,airT=S.air?Math.sin(Math.PI*clamp01(tt/.75)):0;
+ let hipH=.84-.2*crouch-.16*airT;
+ const flipping=tr&&(tr.flip||tr.spin)&&(tr.added||!['BB','XX'].includes(tr.key))&&S.air;
+ let wF=0,wB=0;const offF=new THREE.Vector3(),offB=new THREE.Vector3();
+ const floorY=W(new THREE.Vector3(0,-.32,0)).y;   // the board floats, so a planted foot steps to a virtual ground a leg's reach below the deck
+ let plantF=null,plantB=null,handF=null,handB=null;
+ if(flipping){const k=kt;wF=bump(k,0,.18,.68,.95);wB=bump(k,.06,.24,.7,.97);hipH-=.12*bump(k,0,.25,.6,1);
+  if(tr.flip){const side=fromBoardZ(Math.sign(tr.flip));offF.copy(rf(.1,.08,side*.3)).multiplyScalar(Math.sin(Math.PI*clamp01(k/.4)))}
+  if(tr.spin){const side=fromBoardZ(Math.sign(tr.spin));offB.copy(rf(-.04,.02,side*.24)).multiplyScalar(Math.sin(Math.PI*clamp01(k/.35)))}}
+ if(tr&&S.air&&tr.style==='nocomply'&&!(tr.added&&kt>.2)){const k=clamp01(tt/.12)*(tr.added?1-clamp01((tt-tr.t0)/.12):(tt>FEEL.addWin?1-clamp01((tt-FEEL.addWin)/.2):1));
+  wF=Math.max(wF,k);const p=W(rf(.12,0,toe*-.32));p.y=floorY;plantF=p}   // front foot steps off on the heel side
+ if(tr&&S.air&&tr.style==='fastplant'){const k=bump(tt,0,.1,.35,.5);wB=Math.max(wB,k);const p=W(rf(-.38,0,toe*-.25));p.y=floorY;plantB=p;handF=onDeck(toBoardX(.33),0,.01)}
+ if(S.grab){const g=S.grab;hipH-=.12;
+  if(g==='Indy')handB=onDeck(toBoardX(-.04),toBoardZ(toe*.11),-.01);
+  else if(g==='Melon')handF=onDeck(toBoardX(.02),toBoardZ(-toe*.11),-.01);
+  else{handF=onDeck(toBoardX(.12),toBoardZ(toe*.11),-.01);hipH-=.06}}
+ // hips over the middle of the board, a bit back; lean with the deck
+ const centre=W(new THREE.Vector3(0,0,0).applyMatrix4(trickRot.matrix));
+ const lean=RIG.lean;
+ const hips=centre.clone().add(W(rf(-.05,hipH,toe*.02)).sub(W(new THREE.Vector3())));
+ hips.add(W(rf(0,0,-lean*.25*toe*0)).sub(W(new THREE.Vector3())));
+ // feet: attached ↔ free
+ const freeF=hips.clone().add(W(rf(.2,-.5,toe*.02)).sub(W(new THREE.Vector3()))).add(W(offF).sub(W(new THREE.Vector3())));
+ const freeB=hips.clone().add(W(rf(-.22,-.5,toe*.02)).sub(W(new THREE.Vector3()))).add(W(offB).sub(W(new THREE.Vector3())));
+ const footF=aF.clone().lerp(plantF||freeF,wF),footB=aB.clone().lerp(plantB||freeB,wB);
+ const wex=W(ex).sub(W(new THREE.Vector3())),wez=W(ez).sub(W(new THREE.Vector3())),toeDir=wez.clone().multiplyScalar(-1*(-toe)).multiplyScalar(1);
+ const facing=wez.clone().multiplyScalar(toe);   // world direction the rider faces (toe side)
+ const pole=facing.clone().add(new THREE.Vector3(0,.15,0)).normalize();
+ for(const [side,foot,sx] of [['F',footF,1],['B',footB,-1]]){
+  const hip=hips.clone().addScaledVector(wex,sx*.09);
+  const [knee,ank]=ik2(hip,foot,.44,.44,pole);
+  limb(M['thigh'+side],hip,knee);limb(M['shin'+side],knee,ank);M['knee'+side].position.copy(knee);
+  const f=M['foot'+side];f.position.copy(ank);
+  // shoes point toward the toes, the front one angled a little toward the nose
+  const fwd=facing.clone().addScaledVector(wex,sx>0?.45:.15).normalize();
+  f.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(),fwd,new THREE.Vector3(0,1,0)));
+  if(!S.air||(side==='F'?wF:wB)<.5){f.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(wex,0))}}
+ M.pelvis.position.copy(hips);
+ const chest=hips.clone().add(new THREE.Vector3(0,.5-.08*crouch,0)).addScaledVector(facing,.07+.1*crouch).addScaledVector(wex,-.02);
+ limb(M.torso,hips,chest);const neckTop=chest.clone().add(new THREE.Vector3(0,.09,0));limb(M.neck,chest,neckTop);
+ const head=neckTop.clone().add(new THREE.Vector3(0,.09,0)).addScaledVector(facing,.02);M.head.position.copy(head);M.hair.position.copy(head).add(new THREE.Vector3(0,.035,0)).addScaledVector(facing,-.02);
+ // arms: out for balance, or to the grab
+ for(const [side,sx,grab] of [['F',1,handF],['B',-1,handB]]){
+  const sh=chest.clone().addScaledVector(wex,sx*.17).add(new THREE.Vector3(0,-.03,0));
+  const idle=sh.clone().addScaledVector(wex,sx*(.26+.08*airT)).add(new THREE.Vector3(0,-.3+.12*airT,0)).addScaledVector(facing,.06);
+  const tgt=grab||idle;
+  const [el,wr]=ik2(sh,tgt,.28,.27,new THREE.Vector3(0,-1,0).addScaledVector(wex,sx).addScaledVector(facing,-.3).normalize());
+  limb(M['uarm'+side],sh,el);limb(M['farm'+side],el,wr);M['hand'+side].position.copy(wr)}}
 
 /* ---------------------------------------------------------------- input: gamepad + keyboard */
 const KEYS={},LATCH={};   /* LATCH keeps a quick tap alive until the next frame reads it, so no press is ever missed */
@@ -320,9 +414,9 @@ function step(dt,inp){
 function land(now){
  S.air=false;S.pos.y=FEEL.hover;S.vy=0;S.landT=now;S.grabShown=false;
  const tr=S.trick;if(tr){const done=S.tt-tr.t0>=FEEL.flipT;
-  if(tr.spin)S.yaw+=tr.spin*Math.PI/180;   // the board stays where its spin left it (a 180 rolls on backwards)
+  if(tr.spin){S.yaw+=tr.spin*Math.PI/180;RIDER.yawOff-=tr.spin*Math.PI/180}   // the board stays where its spin left it; the rider doesn't turn with it
   if(!done)showTrick(tr.name,'sketchy: landed before it finished')}
- S.trick=null;
+ S.trick=null;S.crouch=Math.max(S.crouch,.9);
  if(now-S.revertBuf<.3)startRevert()}
 
 /* ---------------------------------------------------------------- how the board looks this frame */
@@ -345,7 +439,7 @@ function pose(){
  trickRot.rotation.set(RIG.lean+roll,yaw,pitch,'YZX');trickRot.position.y=lift}
 
 /* ---------------------------------------------------------------- camera: chase, drag to orbit (grab-style), scroll to zoom */
-const C={yaw:.25,pitch:.3,dist:2.4,drag:null};
+const C={yaw:.25,pitch:.22,dist:3.4,drag:null};
 R.domElement.addEventListener('pointerdown',e=>{C.drag={x:e.clientX,y:e.clientY};R.domElement.setPointerCapture(e.pointerId)});
 R.domElement.addEventListener('pointermove',e=>{if(!C.drag)return;const k=cam.fov*Math.PI/180/innerHeight;C.yaw-=(e.clientX-C.drag.x)*k*2;C.pitch=Math.max(-.2,Math.min(1.35,C.pitch+(e.clientY-C.drag.y)*k*2));C.drag={x:e.clientX,y:e.clientY}});
 addEventListener('pointerup',()=>C.drag=null);
@@ -353,9 +447,10 @@ R.domElement.addEventListener('wheel',e=>{e.preventDefault();C.dist=Math.max(.8,
 const camPos=new THREE.Vector3(),look=new THREE.Vector3();let camYaw=0;
 function placeCam(dt,inp){
  if(inp.ry&&!S.air&&!inp.RT){C.pitch=Math.max(-.2,Math.min(1.35,C.pitch+inp.ry*dt*1.2))}
- let d=S.yaw-camYaw;d=Math.atan2(Math.sin(d),Math.cos(d));camYaw+=d*Math.min(1,dt*2.5);
+ const sp=Math.hypot(S.vel.x,S.vel.z),head=sp>1?Math.atan2(-S.vel.z,S.vel.x):S.yaw+RIDER.yawOff+(RIDER.fakie?Math.PI:0);
+ let d=head-camYaw;d=Math.atan2(Math.sin(d),Math.cos(d));camYaw+=d*Math.min(1,dt*2.5);
  const a=camYaw+Math.PI+C.yaw;   // behind the board
- const tgt=S.pos.clone().add(new THREE.Vector3(0,.25,0));
+ const tgt=S.pos.clone().add(new THREE.Vector3(0,.8,0));
  const want=new THREE.Vector3(tgt.x+Math.cos(a)*Math.cos(C.pitch)*C.dist,tgt.y+Math.sin(C.pitch)*C.dist,tgt.z-Math.sin(a)*Math.cos(C.pitch)*C.dist);
  want.y=Math.max(.15,want.y);
  camPos.lerp(want,Math.min(1,dt*7));look.lerp(tgt,Math.min(1,dt*10));cam.position.copy(camPos);cam.lookAt(look);
@@ -394,7 +489,7 @@ let last=performance.now(),acc=0;
  const li=$('regular').checked?{...inp,X:inp.B,B:inp.X}:inp;   // regular = the goofy book with X and B swapped
  let ran=false;while(acc>=1/120){step(1/120,li);prev={...li};acc-=1/120;ran=true}
  if(ran)for(const k in LATCH)delete LATCH[k];   // only once a step has seen the tap
- rigTrucks(dt);pose();placeCam(dt,inp);drawPad(inp);R.render(scene,cam)})(last);
+ rigTrucks(dt);pose();riderPose(dt);placeCam(dt,inp);drawPad(inp);R.render(scene,cam)})(last);
 </script>
 </body>
 </html>
