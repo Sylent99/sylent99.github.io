@@ -92,11 +92,11 @@ let FEEL=Object.assign({},FEEL_DEF,(()=>{const o=store.get('feel',{});if(!store.
    flip: +1 kickflip roll, -1 heelflip roll. spin: board yaw in degrees, + = backside, - = frontside. */
 const BOOK={
  'A':{name:'Ollie'},'AA':{name:'Big ollie',pop:1.35},'AAB':{name:'Big kickflip',pop:1.35,flip:1},'AAX':{name:'Big heelflip',pop:1.35,flip:-1},'AB':{name:'Kickflip',flip:1},'AX':{name:'Heelflip',flip:-1},
- 'XA':{name:'Shove-it',spin:180},'BA':{name:'Frontside shove-it',spin:-180},
+ 'XA':{name:'Pop shove-it',spin:180},'BA':{name:'Frontside pop shove-it',spin:-180},
  'BB':{name:'No-comply',pop:.55,style:'nocomply'},'XX':{name:'Fastplant',pop:.85,style:'fastplant'},
  'XAB':{name:'Varial kickflip',spin:180,flip:1},'XAX':{name:'Inward heelflip',spin:180,flip:-1},
  'BAX':{name:'Varial heelflip',spin:-180,flip:-1},'BAB':{name:'Hardflip',spin:-180,flip:1},
- 'XhA':{name:'360 shove-it',spin:360},'BhA':{name:'Frontside 360 shove-it',spin:-360},
+ 'XhA':{name:'360 pop shove-it',spin:360},'BhA':{name:'Frontside 360 pop shove-it',spin:-360},
  'XhAB':{name:'Tre flip',spin:360,flip:1},'XhAX':{name:'360 inward heelflip',spin:360,flip:-1},
  'BhAX':{name:'Laser flip',spin:-360,flip:-1},'BhAB':{name:'360 hardflip',spin:-360,flip:1},
  'Y':{name:'Chinese nollie',pop:.6,nollie:true,needs:'a crack or a lip'}};
@@ -408,7 +408,7 @@ function paceDur(gap){return Math.min(1.1,Math.max(.24,FEEL.flipT*.6+gap*FEEL.pa
 const TIMES=['','','Double ','Triple '];
 const curveOut=k=>1-Math.pow(1-k,2.2);
 function spinCurve(k,from){return from+(1-from)*curveOut(k)}   // progress 0..1, continuing from an earlier part
-const DOUBLE={'Kickflip':'Double flip','Heelflip':'Double heelflip','Varial kickflip':'Varial double flip','Varial heelflip':'Varial double heelflip',
+const DOUBLE={'Kickflip':'Double flip','Heelflip':'Double heelflip','Varial kickflip':'Nightmare flip','Varial heelflip':'Varial double heelflip',
  'Tre flip':'360 double flip','Inward heelflip':'Inward double heelflip','360 inward heelflip':'360 inward double heelflip','Hardflip':'Double hardflip',
  'Laser flip':'Double laser flip','360 hardflip':'360 double hardflip','Big kickflip':'Big double flip','Big heelflip':'Big double heelflip'};
 function flipName(tr,base){const n=Math.round(Math.abs(tr.flip));if(n<2)return base;
