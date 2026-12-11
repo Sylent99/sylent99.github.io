@@ -395,7 +395,11 @@ function step(dt,inp){
  S.yaw-=turn*dt;
  if(!S.air){
   // push up to push speed, slow with the stick back, then coast
-  if(inp.ly>.3&&speed<FEEL.push)S.vel.addScaledVector(fwd,FEEL.accel*inp.ly*dt);
+  /* pushing adds speed the way you're already rolling, along the board (nose or tail first, whichever leads);
+     from a stop it goes toward the rider's front foot. So a 180 never makes a push throw you backwards. */
+  if(inp.ly>.3&&speed<FEEL.push){let dir=fwd.clone();
+   if(speed>.3){if(S.vel.dot(fwd)<0)dir.negate()}else if(Math.cos(RIDER.yawOff)<0)dir.negate();
+   S.vel.addScaledVector(dir,FEEL.accel*inp.ly*dt)}
   if(inp.ly<-.3)S.vel.multiplyScalar(Math.max(0,1-2.2*-inp.ly*dt));
   speed=S.vel.length();
   if(speed>0){const loss=FEEL.coast*dt+.0025*speed*speed*dt;S.vel.multiplyScalar(Math.max(0,speed-loss)/speed)}
