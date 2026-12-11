@@ -377,12 +377,13 @@ function resolveSeq(){
 /* any pop (ollie, nollie, no-comply, fastplant) can take a flip or shove chain right after it:
    B B, then X held · A · B = No-comply tre flip. A in the air is the flick, not another pop. */
 const POP_NAME={A:'Late',AA:'Late',BB:'No-comply',XX:'Fastplant'};
-function canAdd(){const tr=S.trick;return S.air&&tr&&!tr.added&&!tr.flip&&!tr.spin&&S.tt<=FEEL.addWin}
+function canAdd(){const tr=S.trick;return S.air&&tr&&!tr.added&&!tr.flip&&!tr.spin&&S.tt<=(tr.style?FEEL.addWin*2:FEEL.addWin)}   // no-comply / fastplant: room for a held X or B set-up
 function addFlip(key,t){
  const tr=S.trick;if(!tr||tr.added)return;
- tr.added=key;tr.t0=S.tt;tr.ft0=S.tt;tr.st0=S.tt;tr.fd=tr.sd=paceDur(S.tt);tr.flip=(t.flip||0)*dirMul(key,'flip');tr.spin=(t.spin||0)*dirMul(key,'spin')*(tr.nollie?-1:1);
- const base=tr.nollie?'Nollie':(POP_NAME[tr.key]||'Late'),nm=t.name[0].toLowerCase()+t.name.slice(1);
- tr.name=base+' '+nm;S.vy=Math.max(S.vy,FEEL.pop*.35);   // a little lift so the flip has time
+ tr.added=key;tr.t0=S.tt;tr.ft0=S.tt;tr.st0=S.tt;tr.fd=tr.sd=Math.min(.5,paceDur(S.tt));tr.flip=(t.flip||0)*dirMul(key,'flip');tr.spin=(t.spin||0)*dirMul(key,'spin')*(tr.nollie?-1:1);
+ const base=tr.nollie?'Nollie':(POP_NAME[tr.key]||'Late');let nm=t.name[0].toLowerCase()+t.name.slice(1);
+ if(tr.style)nm=nm.replace(/pop shove-it/,'shove-it');   // no-comply / fastplant variations drop the "pop": No-comply shove-it, No-comply 360 shove-it
+ tr.name=base+' '+nm;S.vy=Math.max(S.vy,FEEL.pop*(tr.style?.55:.35));   // a little lift so the flip has time
  showTrick(tr.name,keyLabel(tr.key)+'  +  '+keyLabel(key));addHist(tr.name,tr.key+'+'+key)}
 
 function pop(key,t){
@@ -482,8 +483,8 @@ const DOUBLE={'Kickflip':'Double kickflip','Heelflip':'Double heelflip','Varial 
  'Tre flip':'360 double flip','Inward heelflip':'Inward double heelflip','360 inward heelflip':'360 inward double heelflip','Hardflip':'Hard double kickflip',
  'Laser flip':'Laser double heelflip','360 hardflip':'360 hard double kickflip','Big kickflip':'Big double kickflip','Big heelflip':'Big double heelflip'};
 function flipName(tr,base){const n=Math.round(Math.abs(tr.flip));if(n<2)return base;
- const nol=base.startsWith('Nollie '),b=nol?base.slice(7):base,cap=b[0].toUpperCase()+b.slice(1);
- const d=DOUBLE[cap]||('Double '+b[0].toLowerCase()+b.slice(1));return nol?'Nollie '+d[0].toLowerCase()+d.slice(1):d}
+ const pm=base.match(/^((?:No-comply|Fastplant|Late|Big) )?(Nollie )?/),pre=(pm[1]||'')+(pm[2]||''),b=base.slice(pre.length),cap=b[0].toUpperCase()+b.slice(1);
+ const d=DOUBLE[cap]||('Double '+b[0].toLowerCase()+b.slice(1));return pre?pre+d[0].toLowerCase()+d.slice(1):d}   // keeps a No-comply / Nollie in front: No-comply varial double kickflip
 /* the flick / scoop window is the way up: from the pop until the board tops out (plus a small grace) */
 const canFlick=()=>S.air&&(S.vy>0||S.t-S.apexT<=FEEL.apexGrace);
 function tryUpgrade(b,inp,now){const tr=S.trick;if(!tr||tr.added||!canFlick())return false;
@@ -511,7 +512,8 @@ function buttons(inp,now){
  // Y: after a Y hold (the nollie set-up), Y does A's job for nollieWin; otherwise a quick tap is a Chinese nollie
  const win=!S.air&&(now<=S.nollieUntil||(S.seq.length>0&&S.chainInWin));
  if(manAY()&&inp.Y&&!prev.Y&&!S.air&&S.aHold&&S.aHold.src==='A'&&!S.manual){S.aHold=null;S.seq=[];startManual('manual')}   // A held, then Y: manual
- else if(inp.Y&&!prev.Y){if(S.air){if(!(S.trick&&S.trick.nollie)&&!impossible())doubleIt()}else if(win)pressTok('A',inp,now,true);else S.yDown=now}
+ else if(inp.Y&&!prev.Y){if(S.air){if(S.seq.length&&S.trick&&S.trick.style&&!S.trick.added&&!S.aHold)resolveSeq();   // a no-comply add still waiting: take it now so Y can wrap it
+  if(!(S.trick&&S.trick.nollie)&&!impossible())doubleIt()}else if(win)pressTok('A',inp,now,true);else S.yDown=now}
  if(!inp.Y&&prev.Y&&S.yDown!==null){const held=now-S.yDown;S.yDown=null;
   if(held>=FEEL.hold){S.nollieUntil=now+FEEL.nollieWin}else{S.seq=['Y'];S.seqT=now;resolveSeq()}}
  for(const b of ['A','B','X'])if(inp[b]&&!prev[b])pressTok(b,inp,now,false);
@@ -548,11 +550,14 @@ function fromFix(){const tr=S.trick;if(!tr||!tr.from)return;const F=tr.from.type
 /* impossibles: the shove-it's scoop keeps going and wraps the board end over end around a foot.
    X A Y: back foot impossible (wraps around the popping foot) · B A Y: front foot impossible (around the other foot).
    Nollies: Y held, then X Y A / B Y A (A and Y swapped as always). The shove it had started is taken back as it wraps. */
-function impossible(){const tr=S.trick;if(!tr||tr.imp||tr.flip||tr.added||!canFlick())return false;
- const base=tr.key.replace(/h/g,'');if(base!=='XA'&&base!=='BA')return false;
+function impossible(){const tr=S.trick;if(!tr||tr.imp||tr.flip||!S.air)return false;
+ const added=tr.added&&tr.added.replace(/h/g,''),base=added||tr.key.replace(/h/g,'');if(base!=='XA'&&base!=='BA')return false;
+ if(tr.added){if(!tr.style||S.tt>tr.st0+tr.sd)return false}else if(!canFlick())return false;
  const front=base==='BA',ks=clamp01((S.tt-tr.st0)/tr.sd),y0=tr.spin*Math.PI/180*ease(ks);
- const d=Math.max(.36,FEEL.flipT*1.2);tr.imp={t0:S.tt,d,front,y0};tr.spin=0;tr.t0=S.tt;tr.sd=d;tr.key=base+'Y';
- tr.name=(tr.nollie?'Nollie ':'')+(front?(tr.nollie?'front foot impossible':'Front foot impossible'):(tr.nollie?'impossible':'Impossible'));
+ const d=Math.max(.36,FEEL.flipT*1.2);tr.imp={t0:S.tt,d,front,y0};tr.spin=0;tr.t0=S.tt;tr.sd=d;if(tr.added)tr.added=base+'Y';else tr.key=base+'Y';
+const pre=tr.added?(POP_NAME[tr.key]||'Late')+' ':'';
+ let iname=(tr.nollie?'Nollie ':'')+(front?(tr.nollie?'front foot impossible':'Front foot impossible'):(tr.nollie?'impossible':'Impossible'));
+ tr.name=pre?pre+iname[0].toLowerCase()+iname.slice(1):iname;
  S.vy=Math.max(S.vy,FEEL.pop*.3);S.crouch=Math.max(S.crouch,.4);
  const keys=tr.nollie?base[0]+'YA':base+'Y';showTrick(tr.name,(tr.nollie?'Y held, then ':'')+keyLabel(keys));
  const top=$('hist').firstChild;if(top)top.textContent=`${physKey(keys)}  ${tr.name}`;return true}
@@ -561,8 +566,8 @@ function doubleIt(){const tr=S.trick;if(!tr||!tr.flip||tr.doubled||Math.abs(tr.f
  if(!(canFlick()||k<1))return;
  tr.doubled=true;tr.flip*=2;setTimeout(fromFix,0);tr.fFrom=done/2;tr.ft0=S.tt;tr.fd=Math.max(.26,(1-tr.fFrom)*FEEL.flipT*1.8);
  if(tr.spin){const ks=clamp01((S.tt-tr.st0)/tr.sd),ds=tr.flip||tr.sFrom?spinCurve(ks,tr.sFrom||0):ease(ks);tr.sFrom=ds;tr.st0=S.tt;tr.sd=tr.fd}   // the spin finishes with it
- S.vy=Math.max(S.vy,FEEL.pop*.3);tr.key+='Y';tr.name=flipName(tr,tr.base||tr.name);
- showTrick(tr.name,keyLabel(tr.key));const top=$('hist').firstChild;if(top)top.textContent=`${physKey(tr.key)}  ${tr.name}`}
+ S.vy=Math.max(S.vy,FEEL.pop*.3);if(tr.added)tr.added+='Y';else tr.key+='Y';tr.name=flipName(tr,tr.base||tr.name);
+ const kk=tr.added?tr.key+'+'+tr.added:tr.key;showTrick(tr.name,tr.added?keyLabel(tr.key)+'  +  '+keyLabel(tr.added):keyLabel(tr.key));const top=$('hist').firstChild;if(top)top.textContent=`${physKey(kk)}  ${tr.name}`}
 /* the triggers are your feet: RT front foot, LT back foot (goofy; regular swaps them).
    ground: LT = manual (or a revert right after landing) · RT = nose manual, or RT + stick left/right = powerslide
    air: LT or RT = catch the board where it is (upright = clean, upside down = casper, on its side = primo) · both = stomp
@@ -641,7 +646,7 @@ function step(dt,inp){
  // vertical: airy gravity, extra float near the top
  if(S.air){
   if(S.vy>0&&S.vy-FEEL.grav*dt<=0)S.apexT=now;
-  const tr0=S.trick,busy=tr0&&((tr0.imp&&S.tt<tr0.imp.t0+tr0.imp.d)||(tr0.flip&&S.tt<tr0.ft0+tr0.fd)||(tr0.spin&&S.tt<tr0.st0+tr0.sd));
+  const tr0=S.trick,busy=tr0&&((tr0.style&&!tr0.added&&(S.seq.length>0||S.aHold))||(tr0.imp&&S.tt<tr0.imp.t0+tr0.imp.d)||(tr0.flip&&S.tt<tr0.ft0+tr0.fd)||(tr0.spin&&S.tt<tr0.st0+tr0.sd));
   const g=FEEL.grav*(Math.abs(S.vy)<1.1?1-FEEL.hang*.6:1)*(busy&&S.vy<0?.3:1);S.vy-=g*dt;S.pos.y+=S.vy*dt;S.tt+=dt;
   if(inp.LB)S.grab=inp.ry<-.5||inp.rx<-.5?'Tail grab':'Indy';else if(inp.RB)S.grab=inp.ry<-.5?'Tuck knee':inp.ry>.5||inp.rx>.5?'Nose grab':'Melon';else S.grab=null;
   if(S.grab&&!S.grabShown){S.grabShown=true;addHist(S.grab,inp.LB?'LB':'RB');showTrick(S.trick?S.trick.name+' + '+S.grab:S.grab,'')}
