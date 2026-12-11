@@ -390,7 +390,8 @@ function showTrick(name,sub){$('trick').innerHTML=name+(sub?`<small>${sub}</smal
 function addHist(name,key){const d=document.createElement('div');d.textContent=`${physKey(key).replace(/h/g,'*')}  ${name}`;$('hist').prepend(d);while($('hist').children.length>12)$('hist').lastChild.remove()}
 
 function pressTok(b,inp,now,fromY){
- if(S.air&&!S.seq.length&&tryUpgrade(b))return;   // continuing the chain in order always counts
+ if(b==='A')S.aDownT=now;
+ if(S.air&&!S.seq.length&&tryUpgrade(b,inp,now))return;   // continuing the chain in order always counts
  if(S.air&&!canAdd()&&!S.seq.length)return;
  if(!S.seq.length){S.chainInWin=!S.air&&now<=S.nollieUntil;S.chainNollie=false;if(!S.air)S.firstTokT=now}
  if(fromY)S.chainNollie=true;   // the A in this chain came from Y: it's a nollie
@@ -404,16 +405,25 @@ function pressTok(b,inp,now,fromY){
 /* how long a flip or spin takes = how long you took to press it (since the pop or the last button), so slow presses
    give slow, floaty tricks and quick presses snap */
 function paceDur(gap){return Math.min(1.1,Math.max(.24,FEEL.flipT*.6+gap*FEEL.pace))}
-function tryUpgrade(b){const tr=S.trick;if(!tr||tr.added||S.tt>FEEL.upWin)return false;
+const TIMES=['','','Double ','Triple '];
+function flipName(tr,base){const n=Math.round(Math.abs(tr.flip));const nm=TIMES[n]?TIMES[n]+base[0].toLowerCase()+base.slice(1):base;return nm}
+function tryUpgrade(b,inp,now){const tr=S.trick;if(!tr||tr.added||S.tt>FEEL.upWin)return false;
+ // the same flick again adds another turn: A B B double kickflip, X A B B double varial kickflip (three at most)
+ if(tr.flip&&tr.flipKey===b&&Math.abs(tr.flip)<3&&!BOOK[tr.key+b]){
+  const n=Math.round(Math.abs(tr.flip));tr.flip+=Math.sign(tr.flip);tr.fd*=(n+1)/n;tr.lastT=S.tt;S.vy=Math.max(S.vy,FEEL.pop*.3);
+  tr.name=flipName(tr,tr.base);showTrick(tr.name,keyLabel(tr.key)+' · '+keyLabel(b));
+  const top=$('hist').firstChild;if(top)top.textContent=`${physKey(tr.key+b).replace(/h/g,'*')}  ${tr.name}`;return true}
  const nk=tr.key+b,t=BOOK[nk];if(!t||t.needs||t.style)return false;
  const nol=tr.nollie,mul=k=>dirMul(nk,k);
  const d=paceDur(S.tt-(tr.lastT||0));tr.lastT=S.tt;
- if(t.flip&&!tr.flip){tr.flip=t.flip*mul('flip');tr.ft0=Math.max(S.tt,FEEL.rocketT*.75);tr.fd=d}
+ if(t.flip&&!tr.flip){tr.flip=t.flip*mul('flip');tr.ft0=Math.max(S.tt,FEEL.rocketT*.75);tr.fd=d;tr.flipKey=b;
+  // A still held from the pop when the flick comes: a double
+  if(inp&&inp.A&&S.aDownT!=null&&now-S.aDownT>=.2){tr.flip*=2;tr.fd*=1.6}}
  if(t.spin&&!tr.spin){tr.spin=t.spin*mul('spin')*(nol?-1:1);tr.st0=S.tt;tr.sd=d}
  const p0=(BOOK[tr.key]&&BOOK[tr.key].pop)||1;if(t.pop&&t.pop>p0&&S.vy>0)S.vy+=FEEL.pop*(t.pop-p0)*Math.max(0,1-S.tt/FEEL.upWin);   // a second A: bigger pop
  if(S.tt>.15)S.vy=Math.max(S.vy,FEEL.pop*.3);   // a late addition gets a little float so it can finish
  tr.t0=tr.flip?tr.ft0:tr.st0;tr.key=nk;
- tr.name=nol&&!t.nollie?'Nollie '+t.name[0].toLowerCase()+t.name.slice(1):t.name;
+ tr.base=nol&&!t.nollie?'Nollie '+t.name[0].toLowerCase()+t.name.slice(1):t.name;tr.name=tr.flip?flipName(tr,tr.base):tr.base;
  const lbl=nol?'Y held, then '+keyLabel(nk).replace(/A/g,'Y'):keyLabel(nk);showTrick(tr.name,lbl);
  const top=$('hist').firstChild;if(top)top.textContent=`${physKey(nol?'Y~'+nk.replace(/A/g,'Y'):nk).replace(/h/g,'*')}  ${tr.name}`;
  S.crouch=Math.max(S.crouch,.4);return true}
