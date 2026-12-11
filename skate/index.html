@@ -87,7 +87,7 @@ const store={get(k,d){try{const v=localStorage.getItem('skate.'+k);return v===nu
 const FEEL_DEF={push:6.5,accel:3.2,coast:.18,grip:2.4,turn:2.1,pop:3.4,grav:8.5,hang:.3,hover:.45,flipT:.36,seq:.18,hold:.17,addWin:.3,nollieWin:.5,grindFric:.6,slideFric:1.5,airSpin:7,popSpin:1.3,primoDrag:2.2,toeSpin:9,pivotSpin:9,slideDecel:5,manTip:1.6,manPush:1.4,manLimit:.2,popWin:.6,upWin:.9,apexGrace:.08,pace:1.1,rocket:.95,rocketT:.08,levelT:.22};
 const FEEL_UI=[['push','Push speed (m/s)',2,14,.5],['accel','Push strength',1,8,.1],['coast','Rolling loss',0,1,.01],['grip','Carve grip (low = slidey)',.4,8,.1],
  ['turn','Turn rate',.5,4,.1],['pop','Pop height',1.5,6,.1],['grav','Gravity (low = airy)',2,12,.1],['hang','Float at the top',0,1,.05],
- ['hover','Hover height (m)',.1,1.5,.05],['flipT','Flip time (s)',.2,.9,.01],['seq','Button chain window (s)',.08,.4,.01],['rocket','Rocket angle at the pop (rad)',.2,1.4,.05],['rocketT','Pop snap time (s)',.03,.2,.01],['levelT','Level-out time (s)',.08,.5,.01],['slideDecel','Powerslide: how fast it scrubs speed',1,12,.5],['grindFric','Grinds: how fast they slow you (m/s²)',0,3,.1],['slideFric','Slides: how fast they slow you (m/s²)',0,4,.1],['popSpin','Spin from the pop: stick held as you pop starts the spin this much faster',1,2,.05],['airSpin','Air rotation: spin speed with the stick all the way (rad/s)',3,14,.5],['primoDrag','Primo slide: how fast it scrubs speed',0,8,.2],['toeSpin','Toe spin: start speed (rad/s)',3,18,.5],['pivotSpin','Pivot: how fast it turns (rad/s)',3,18,.5],['manTip','Manual: how tippy',.2,4,.1],['manPush','Manual: trigger strength',.3,4,.1],['manLimit','Manual: how far it can tip (rad)',.08,.4,.01],['popWin','Let go of A within (s) to pop',.2,1.5,.05],['apexGrace','Flick grace after the top of the jump (s)',0,.4,.01],['pace','How much your pace sets the trick speed',0,2.5,.05],['addWin','Add a flip after a no-comply / fastplant (s)',.1,.6,.01],['nollieWin','Nollie window after letting go of Y (s)',.2,1.2,.05],['hold','Hold for 360 (s)',.08,.4,.01]];
+ ['hover','Hover height (m)',.1,1.5,.05],['flipT','Flip time (s)',.2,.9,.01],['seq','Button chain window (s)',.08,.4,.01],['rocket','Rocket angle at the pop (rad)',.2,1.4,.05],['rocketT','Pop snap time (s)',.03,.2,.01],['levelT','Level-out time (s)',.08,.5,.01],['slideDecel','Powerslide: how fast it scrubs speed',1,12,.5],['grindFric','Grinds: how fast they slow you (m/s²)',0,3,.1],['slideFric','Slides: how fast they slow you (m/s²)',0,4,.1],['primoDrag','Primo slide: how fast it scrubs speed',0,8,.2],['toeSpin','Toe spin: start speed (rad/s)',3,18,.5],['pivotSpin','Pivot: how fast it turns (rad/s)',3,18,.5],['manTip','Manual: how tippy',.2,4,.1],['manPush','Manual: trigger strength',.3,4,.1],['manLimit','Manual: how far it can tip (rad)',.08,.4,.01],['popWin','Let go of A within (s) to pop',.2,1.5,.05],['apexGrace','Flick grace after the top of the jump (s)',0,.4,.01],['pace','How much your pace sets the trick speed',0,2.5,.05],['addWin','Add a flip after a no-comply / fastplant (s)',.1,.6,.01],['nollieWin','Nollie window after letting go of Y (s)',.2,1.2,.05],['hold','Hold for 360 (s)',.08,.4,.01]];
 let FEEL=Object.assign({},FEEL_DEF,(()=>{const o=store.get('feel',{});if(!store.get('feelV',0)){delete o.grav;delete o.hang;delete o.pop;delete o.flipT;store.set('feelV',2)}return o})());   // v2: faster landing replaces old saved air settings
 
 /* ---------------------------------------------------------------- the trick book (Beatrice's design)
@@ -457,8 +457,11 @@ const fwdOf=y=>new THREE.Vector3(Math.cos(y),0,-Math.sin(y));
 const isFakie=()=>S.vel.length()>.3&&S.vel.dot(fwdOf(S.yaw))<0;
 function startRot(){const fak=isFakie(),f=J.facing||new THREE.Vector3(0,0,-1);
  const nose=fwdOf(S.yaw);   // frontside / backside is the turning direction for your stance: the same riding fakie or nollie (goofy: clockwise = frontside)
- const lx=inp0.lx||0,wind=Math.abs(lx)>.3?Math.sign(lx):0;   // stick held as you pop: the spin leaves with the pop, a bit faster than an in-air spin
- S.rot={a:0,v:-wind*FEEL.airSpin*FEEL.popSpin,wind,fakie:fak,fsDot:new THREE.Vector3(f.z,0,-f.x).dot(nose)}}   // +yaw opens the chest toward the nose when fsDot > 0
+ /* the spin comes only from the pop: the left stick as you pop picks it (pushed part way = 180, all the way = 360), and it
+    leaves at one steady speed timed to the jump, carrying its own momentum. The stick does nothing to it in the air. */
+ const lx=inp0.lx||0,dir=Math.abs(lx)>.3?Math.sign(lx):0,turns=Math.abs(lx)>.85?2:1,T=airTime(S.vy)*.94;
+ S.rot={a:0,v:dir?-dir*turns*Math.PI/T:0,fakie:fak,fsDot:new THREE.Vector3(f.z,0,-f.x).dot(nose)}}
+function airTime(vy){let y=0,t=0;const dt=1/240;do{const g=FEEL.grav*(Math.abs(vy)<1.1?1-FEEL.hang*.6:1);vy-=g*dt;y+=vy*dt;t+=dt}while(y>0&&t<4);return Math.max(.2,t)}   // +yaw opens the chest toward the nose when fsDot > 0
 const low=s=>s[0].toLowerCase()+s.slice(1);
 function rotName(base,deg,fs,fakie){
  if(!deg)return fakie&&!/^Nollie/.test(base)?'Fakie '+low(base):base;
@@ -824,9 +827,7 @@ function step(dt,inp){
  let speed=S.vel.length();
  // steering: carve the heading; in the air the stick turns the board slowly
  const turn=(S.slide&&S.slide.on||S.manual&&(S.manual.spin||S.manual.toe)?0:inp.lx)*FEEL.turn*(S.air?.6:(.55+.45*Math.min(1,speed/3)));
- if(S.air&&S.rot){const R=S.rot;let tgt=-inp.lx*FEEL.airSpin;
-  if(R.wind&&Math.sign(inp.lx)===R.wind&&Math.abs(inp.lx)>.3)tgt=-R.wind*Math.max(Math.abs(tgt),FEEL.airSpin*FEEL.popSpin);else R.wind=0;   // keeps the pop's spin while the stick stays held
-  S.rot.v+=(tgt-S.rot.v)*Math.min(1,dt*10);const da=S.rot.v*dt;S.yaw+=da;S.rot.a+=da}
+ if(S.air&&S.rot){const da=S.rot.v*dt;S.yaw+=da;S.rot.a+=da}
  else S.yaw-=turn*dt;
  if(!S.air){
   // push up to push speed, slow with the stick back, then coast
@@ -875,7 +876,7 @@ function land(now){
  if(S.rot){const R=S.rot,n=Math.round(R.a/Math.PI),off=n*Math.PI-R.a;S.yaw+=off;S.rot=null;
   const deg=Math.abs(n)*180,fs=Math.sign(R.a)*R.fsDot>0;
   if(tr&&(deg||R.fakie)){const nm=rotName(tr.name,deg,fs,R.fakie);if(nm!==tr.name){tr.name=nm;
-   showTrick(nm,Math.abs(off)>.5?'sketchy: under-rotated':deg?'left stick':'');const top=$('hist').firstChild;if(top)top.textContent=top.textContent.replace(/  .*$/,'  '+nm)}}
+   showTrick(nm,Math.abs(off)>.5?'sketchy: under-rotated':deg?'stick at the pop':'');const top=$('hist').firstChild;if(top)top.textContent=top.textContent.replace(/  .*$/,'  '+nm)}}
   else if(tr&&Math.abs(off)>.5)showTrick(tr.name,'sketchy: under-rotated')}
  const land=tr&&tr.land,side=tr&&tr.landSide;
  S.trick=null;S.crouch=Math.max(S.crouch,.9);
