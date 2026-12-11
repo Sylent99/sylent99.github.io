@@ -249,7 +249,9 @@ function riderPose(dt){
  const rv=(S.revert?Math.PI*S.revert.dir*ease(S.revert.t/.35):0)+(S.slide?S.slide.off*.55:0)+(toeS?toeS.a:0),ry=RIDER.yawOff+rv;
  const ex=new THREE.Vector3(Math.cos(ry),0,-Math.sin(ry)),ez=new THREE.Vector3(Math.sin(ry),0,Math.cos(ry));
  const rf=(x,y,z)=>new THREE.Vector3().addScaledVector(ex,x).addScaledVector(ez,z).add(new THREE.Vector3(0,y,0));   // rider-frame offset in pivot frame
- const tr=S.trick,tt=S.tt;let kt=0;if(tr)kt=clamp01((tt-tr.t0)/((tr.flip?tr.fd:tr.sd)||FEEL.flipT));
+ const tr=S.trick,tt=S.tt;let kt=0,trEnd=0;
+ if(tr){trEnd=Math.max(tr.flip?tr.ft0+tr.fd:0,tr.spin?tr.st0+tr.sd:0,tr.imp?tr.imp.t0+tr.imp.d:0)||tr.t0+FEEL.flipT;   // when the whole trick (every extra flip included) is done
+  kt=clamp01((tt-tr.t0)/Math.max(.05,trEnd-tr.t0))}   // so the feet stay off through doubles, rolls and re-timing
  // which way the board is turned under the rider right now (spins included): the feet always go to whichever end is
  // under them (front foot to the end that's in front), so they never cross when catching a shove-it
  const spinNow=tr&&S.air?tr.spin*Math.PI/180*(()=>{const k=clamp01((tt-tr.st0)/(tr.sd||FEEL.flipT));return tr.flip||tr.sFrom?spinCurve(k,tr.sFrom||0):ease(k)})():0,sb=Math.cos(spinNow-RIDER.yawOff)>=0?1:-1;
@@ -273,7 +275,8 @@ function riderPose(dt){
  const floorY=W(new THREE.Vector3(0,-.32,0)).y;   // the board floats, so a planted foot steps to a virtual ground a leg's reach below the deck
  let plantF=null,plantB=null,handF=null,handB=null;
  if(flipping){const k=kt,nol=tr.nollie;   // in a nollie the feet swap jobs: front foot pops, back foot flicks, front foot scoops
-  const wLead=bump(k,0,.18,.68,.95),wTrail=bump(k,.06,.24,.7,.97);wF=nol?wTrail:wLead;wB=nol?wLead:wTrail;hipH-=.12*bump(k,0,.25,.6,1);
+  const many=Math.abs(tr.flip||0)>=2||tr.imp,o1=many?.86:.68,o2=many?.97:.95;   // more than one flip: the feet stay off until the last one is nearly round
+  const wLead=bump(k,0,.18,o1,o2),wTrail=bump(k,.06,.24,o1+.02,Math.min(.99,o2+.02));wF=nol?wTrail:wLead;wB=nol?wLead:wTrail;hipH-=.12*bump(k,0,.25,.6,1);
   if(tr.flip){const side=fromBoardZ(Math.sign(tr.flip)),f=Math.sin(Math.PI*clamp01(k/.4));
    if(nol||tr.style==='nocomply')offB.copy(rf(-.1,.08,side*.3)).multiplyScalar(f);else offF.copy(rf(.1,.08,side*.3)).multiplyScalar(f)}
   if(tr.spin){const sc=Math.sin(Math.PI*clamp01(k/.35));
@@ -284,7 +287,7 @@ function riderPose(dt){
  let ncHold=0;
  if(tr&&S.air&&tr.style==='nocomply'){
   // the front (right, goofy) foot stays planted on the ground until the catch: with a trick, as it finishes; without, as you come down
-  const drop=S.pos.y-FEEL.hover,hold=tr.added?1-clamp01((kt-.72)/.2):(S.vy<0&&drop<.25?clamp01(drop/.25):1);
+  const drop=S.pos.y-FEEL.hover,turning=tt<trEnd-.03,hold=turning&&!tr.caught?1:tr.added?1-clamp01((kt-.72)/.2):(S.vy<0&&drop<.25?clamp01(drop/.25):1);
   const k=clamp01(tt/.12)*hold;ncHold=k;const p=W(rf(.12,0,toe*-.32));p.y=floorY;plantF=p;wF=k;offF.set(0,0,0)}   // steps off on the heel side
  if(tr&&S.air&&tr.style==='fastplant'){const k=bump(tt,0,.1,.35,.5);wB=Math.max(wB,k);const p=W(rf(-.38,0,toe*-.25));p.y=floorY;plantB=p;handF=onDeck(toBoardX(.33),0,.01)}
  if(S.grab){const g=S.grab;hipH-=.12;

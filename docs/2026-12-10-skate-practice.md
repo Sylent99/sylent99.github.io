@@ -413,3 +413,9 @@ Screenshots checked: riding (two angles), casper (two angles + numbers), primo, 
 | Beatrice's words | What was done |
 |---|---|
 | "Limit the amount of kickflips or heelflips per trick realistically / for example / quintuple kickflip / palpable / 360 quintuple flip / less so" | Per-trick caps (`FLIP_CAP` / `flipCap`), applied to doubles and flip rolls: **Kickflip / Heelflip 5**; **Big kickflip / Big heelflip, Varial kickflip / Varial heelflip, Inward heelflip 3**; **Hardflip, Tre flip, 360 inward heelflip, Laser flip, 360 hardflip 2** (my judgement calls); off a no-comply, fastplant, darkslide or primo, 3 at most; nollies use the same caps. Presses past the cap just do nothing. Headless: A B Y X A B = Quintuple kickflip; A X Y B A X = Quintuple heelflip; X A B Y X A stops at Varial triple kickflip; X held A B Y X A B stops at 360 double flip; B A B Y X stops at Hard double kickflip; X A X Y B = Inward triple heelflip; B held A X Y B stops at Laser double heelflip; B B A B Y X = No-comply triple kickflip. |
+
+## Feet stay off through multi-flips
+
+| Beatrice's words | What was done |
+|---|---|
+| "can you make the feet stay off the board during them too" | The feet's off-the-board timing used the trick's start and the *latest* single flip duration, so after doubles / rolls / re-timing it ran out early and the feet came back down while the board was still flipping. Now it runs from the pop to when the whole trick (every extra flip, spin or wrap) actually finishes (`trEnd`), and with two or more flips (or an impossible) the feet stay off until ~86% of the way (single flips still catch at ~68%); the no-comply planted foot also stays planted while the trick is still turning. Headless: quintuple kickflip, feet stayed 6–35 cm above the deck the whole way until it finished at 0.52 s. |
