@@ -780,51 +780,35 @@ function startRevert(){if(S.revert)return;S.revert={t:0,dir:dirMul('revert','spi
    height anywhere is the highest of them (sloped ground included), and you bump off anything more than a step higher than
    where you're rolling. Heights are above the slab (WL). */
 const WL=FEEL.hover-.0814;   // where the wheels touch
-const BOXES=[
- {x0:4,x1:9,z0:-2.9,z1:-2.4,h:.42,grind:true},             // low ledge
- {x0:12,x1:22,z0:-6,z1:-5.4,h:.5,grind:true},              // long ledge
- {x0:12,x1:16,z0:4,z1:6,h:.16,grind:true},                 // manual pad
- {x0:18,x1:21,z0:2,z1:2.5,h:.3,grind:true},                // bench
- {x0:26,x1:32,z0:-4,z1:4,h:1.2,grind:true},                // platform at the top of the stairs
- {x0:25.6,x1:26,z0:-2,z1:2,h:1.0},{x0:25.2,x1:25.6,z0:-2,z1:2,h:.8},{x0:24.8,x1:25.2,z0:-2,z1:2,h:.6},
- {x0:24.4,x1:24.8,z0:-2,z1:2,h:.4},{x0:24,x1:24.4,z0:-2,z1:2,h:.2},   // five stairs down
- {x0:-4,x1:0,z0:-12,z1:-9,h:.6,grind:true},                // funbox top
- {x0:-6,x1:0,z0:18,z1:20,h:1.6}];                          // deck behind the big bank
-const BANKS=[   // rise along axis from h0 at the low end to h1 at the high end
- {x0:26,x1:32,z0:4,z1:10,axis:'z',lo:10,hi:4,h0:0,h1:1.2},  // bank up to the platform
- {x0:8,x1:9.5,z0:8,z1:10,axis:'x',lo:8,hi:9.5,h0:0,h1:.45}, // kicker
- {x0:-6,x1:0,z0:14,z1:18,axis:'z',lo:14,hi:18,h0:0,h1:1.6}, // big bank
- {x0:-6,x1:-4,z0:-12,z1:-9,axis:'x',lo:-6,hi:-4,h0:0,h1:.6},{x0:0,x1:2,z0:-12,z1:-9,axis:'x',lo:2,hi:0,h0:0,h1:.6}];   // funbox banks
-const RAILS=[
- {a:[4,.36,2.6],b:[10,.36,2.6]},                           // flat rail
- {a:[14,.4,10],b:[22,.4,10]},                              // long flat rail
- {a:[26.2,1.75,2.35],b:[23.8,.55,2.35]},                   // handrail down the stairs
- {a:[-6,1.15,-9.1],b:[2,1.15,-9.1]}];                      // rail over the funbox
+const BOXES=[],BANKS=[],RAILS=[];   // filled from the park (see the editor below)                      // rail over the funbox
 function bankH(b,x,z){if(x<b.x0||x>b.x1||z<b.z0||z>b.z1)return -1;const u=b.axis==='x'?x:z,t=clamp01((u-b.lo)/(b.hi-b.lo));return b.h0+(b.h1-b.h0)*t}
 function groundH(x,z){let h=0;for(const b of BOXES)if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&b.h>h)h=b.h;for(const b of BANKS){const v=bankH(b,x,z);if(v>h)h=v}return h}
 function groundGrad(x,z){const e=.05;return{x:(groundH(x+e,z)-groundH(x-e,z))/(2*e),z:(groundH(x,z+e)-groundH(x,z-e))/(2*e)}}
-(function buildSpot(){
+function buildSpot(G){
  const conc=new THREE.MeshStandardMaterial({color:0x8a8780,roughness:.92}),edge=new THREE.MeshStandardMaterial({color:0x6d7178,roughness:.35,metalness:.85}),
   bankM=new THREE.MeshStandardMaterial({color:0x7d7a74,roughness:.95,side:THREE.DoubleSide});
- const slab=new THREE.Mesh(new THREE.BoxGeometry(80,.06,60),new THREE.MeshStandardMaterial({color:0x5d5b57,roughness:.95}));slab.position.set(4,WL-.027,0);slab.receiveShadow=true;scene.add(slab);
- for(const b of BOXES){const w=b.x1-b.x0,d=b.z1-b.z0,m=new THREE.Mesh(new THREE.BoxGeometry(w,b.h,d),conc);m.position.set((b.x0+b.x1)/2,WL+b.h/2,(b.z0+b.z1)/2);m.castShadow=m.receiveShadow=true;scene.add(m);
-  if(b.grind)for(const z of [b.z0,b.z1]){const a=new THREE.Mesh(new THREE.BoxGeometry(w,.02,.02),edge);a.position.set((b.x0+b.x1)/2,WL+b.h-.01,z);scene.add(a)}}
+ for(const b of BOXES){const w=b.x1-b.x0,d=b.z1-b.z0,m=new THREE.Mesh(new THREE.BoxGeometry(w,b.h,d),conc);m.position.set((b.x0+b.x1)/2,WL+b.h/2,(b.z0+b.z1)/2);m.castShadow=m.receiveShadow=true;G.add(m);
+  if(b.grind){for(const z of [b.z0,b.z1]){const a=new THREE.Mesh(new THREE.BoxGeometry(w,.02,.02),edge);a.position.set((b.x0+b.x1)/2,WL+b.h-.01,z);G.add(a)}for(const x of [b.x0,b.x1]){const a=new THREE.Mesh(new THREE.BoxGeometry(.02,.02,d),edge);a.position.set(x,WL+b.h-.01,(b.z0+b.z1)/2);G.add(a)}}
+  m.userData.src=b.src}
  for(const b of BANKS){   // a wedge: low edge on the slab, high edge at h1
   const g=new THREE.BufferGeometry(),P=[],X=[b.x0,b.x1],Z=[b.z0,b.z1],top=(x,z)=>WL+bankH(b,x,z)+.002,v=(x,y,z)=>P.push(x,y,z);
   const c=[[X[0],Z[0]],[X[1],Z[0]],[X[1],Z[1]],[X[0],Z[1]]];
   v(...[c[0][0],top(c[0][0],c[0][1]),c[0][1]]);v(c[2][0],top(c[2][0],c[2][1]),c[2][1]);v(c[1][0],top(c[1][0],c[1][1]),c[1][1]);
   v(c[0][0],top(c[0][0],c[0][1]),c[0][1]);v(c[3][0],top(c[3][0],c[3][1]),c[3][1]);v(c[2][0],top(c[2][0],c[2][1]),c[2][1]);
   for(let i=0;i<4;i++){const p=c[i],q=c[(i+1)%4],tp=top(p[0],p[1]),tq=top(q[0],q[1]);v(p[0],WL,p[1]);v(q[0],WL,q[1]);v(q[0],tq,q[1]);v(p[0],WL,p[1]);v(q[0],tq,q[1]);v(p[0],tp,p[1])}
-  g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.computeVertexNormals();const m=new THREE.Mesh(g,bankM);m.castShadow=m.receiveShadow=true;scene.add(m)}
+  g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.computeVertexNormals();const m=new THREE.Mesh(g,bankM);m.castShadow=m.receiveShadow=true;G.add(m)}
  for(const r of RAILS){const A=new THREE.Vector3(r.a[0],WL+r.a[1],r.a[2]),B=new THREE.Vector3(r.b[0],WL+r.b[1],r.b[2]),d=B.clone().sub(A),L=d.length();
-  const bar=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,L,12),edge);bar.position.copy(A).add(B).multiplyScalar(.5);bar.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize());bar.castShadow=true;scene.add(bar);
-  const n=Math.max(2,Math.round(L/3)+1);for(let i=0;i<n;i++){const t=(i+.5)/n,p=A.clone().lerp(B,t),gh=WL+groundH(p.x,p.z),post=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,p.y-gh,8),edge);post.position.set(p.x,(p.y+gh)/2,p.z);post.castShadow=true;scene.add(post)}}})();
+  const bar=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,L,12),edge);bar.position.copy(A).add(B).multiplyScalar(.5);bar.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize());bar.castShadow=true;G.add(bar);
+  const n=Math.max(2,Math.round(L/3)+1);for(let i=0;i<n;i++){const t=(i+.5)/n,p=A.clone().lerp(B,t),gh=WL+groundH(p.x,p.z),post=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,p.y-gh,8),edge);post.position.set(p.x,(p.y+gh)/2,p.z);post.castShadow=true;G.add(post)}}}
+{const slab=new THREE.Mesh(new THREE.BoxGeometry(80,.06,60),new THREE.MeshStandardMaterial({color:0x5d5b57,roughness:.95}));slab.position.set(4,WL-.027,0);slab.receiveShadow=true;scene.add(slab)}
 // grindable lines: ledge / box top edges (side = into the box) and rails
 const LINES=[];
+function buildLines(){
 for(const b of BOXES)if(b.grind){LINES.push({name:'ledge',a:new THREE.Vector3(b.x0,WL+b.h,b.z1),b:new THREE.Vector3(b.x1,WL+b.h,b.z1),obs:new THREE.Vector3(0,0,-1)});
- LINES.push({name:'ledge',a:new THREE.Vector3(b.x0,WL+b.h,b.z0),b:new THREE.Vector3(b.x1,WL+b.h,b.z0),obs:new THREE.Vector3(0,0,1)})}
+ LINES.push({name:'ledge',a:new THREE.Vector3(b.x0,WL+b.h,b.z0),b:new THREE.Vector3(b.x1,WL+b.h,b.z0),obs:new THREE.Vector3(0,0,1)});
+ LINES.push({name:'ledge',a:new THREE.Vector3(b.x0,WL+b.h,b.z0),b:new THREE.Vector3(b.x0,WL+b.h,b.z1),obs:new THREE.Vector3(1,0,0)});LINES.push({name:'ledge',a:new THREE.Vector3(b.x1,WL+b.h,b.z0),b:new THREE.Vector3(b.x1,WL+b.h,b.z1),obs:new THREE.Vector3(-1,0,0)})}
 for(const r of RAILS)LINES.push({name:'rail',a:new THREE.Vector3(r.a[0],WL+r.a[1],r.a[2]),b:new THREE.Vector3(r.b[0],WL+r.b[1],r.b[2]),obs:null});
-for(const l of LINES){l.dir=l.b.clone().sub(l.a);l.len=l.dir.length();l.dir.normalize();const hd=new THREE.Vector3(l.dir.x,0,l.dir.z).normalize();l.perp=new THREE.Vector3(-hd.z,0,hd.x);l.hd=hd;l.hlen=Math.hypot(l.b.x-l.a.x,l.b.z-l.a.z)}
+for(const l of LINES){l.dir=l.b.clone().sub(l.a);l.len=l.dir.length();l.dir.normalize();const hd=new THREE.Vector3(l.dir.x,0,l.dir.z).normalize();l.perp=new THREE.Vector3(-hd.z,0,hd.x);l.hd=hd;l.hlen=Math.hypot(l.b.x-l.a.x,l.b.z-l.a.z)}}
 // what the wheels ride on
 function groundAt(x,z){if(S.rm)return FEEL.hover;const dk=rampDeckAt(x,z);if(dk!=null)return dk;return FEEL.hover+groundH(x,z)}
 // bumping: anything more than a step higher than where you're rolling blocks you (box sides, bank sides, stairs going up);
@@ -838,6 +822,106 @@ function collide(){if(S.grind||S.air||S.rm){_prevG=null;return}const p=S.pos;
   const rel=new THREE.Vector3(p.x-A.x,0,p.z-A.z),t=rel.dot(d);if(t<-.1||t>L+.1)continue;const barY=WL+r.a[1]+(r.b[1]-r.a[1])*clamp01(t/L);if(p.y-R_OFF>barY-.03)continue;
   const n=new THREE.Vector3(-d.z,0,d.x),off=rel.dot(n);if(Math.abs(off)<.2){const s=Math.sign(off)||1;p.x+=n.x*(s*.2-off);p.z+=n.z*(s*.2-off);const vn=S.vel.dot(n)*s;if(vn<0)S.vel.addScaledVector(n,-vn*1.25*s)}}
  _prevG={x:p.x,z:p.z,h:groundH(p.x,p.z)}}
+
+/* ---------------------------------------------------------------- park editor ("Build")
+   The park is a list of pieces you place yourself, saved on this device (skate.park). Each piece: a type, a spot (x, z),
+   a turn (0–3 quarter turns) and its size: L (length), W (width), H (height). Pieces expand into the BOXES / BANKS / RAILS
+   the physics uses. Build mode: pick a piece and click/tap the ground to drop it; click a piece to select it; drag a selected
+   piece to move it; R or ⟳ turns it; Delete removes it; WASD / arrows move the view, drag elsewhere orbits, scroll zooms. */
+const PIECE={
+ ledge:{name:'Ledge',L:5,W:.5,H:.45},box:{name:'Box',L:3,W:2,H:.6},pad:{name:'Manual pad',L:4,W:2,H:.16},
+ platform:{name:'Platform',L:6,W:6,H:1.2},rail:{name:'Rail',L:6,W:.05,H:.36},bank:{name:'Bank',L:4,W:5,H:1.4},
+ kicker:{name:'Kicker',L:1.5,W:2,H:.45},stairs:{name:'Stairs',L:2,W:4,H:1.2}};
+const DEFAULT_PARK=[
+ {t:'ledge',x:6.5,z:-2.65,r:0,L:5,W:.5,H:.42},{t:'ledge',x:17,z:-5.7,r:0,L:10,W:.6,H:.5},{t:'pad',x:14,z:5,r:0,L:4,W:2,H:.16},
+ {t:'ledge',x:19.5,z:2.25,r:0,L:3,W:.5,H:.3},{t:'platform',x:29,z:0,r:0,L:6,W:8,H:1.2},{t:'stairs',x:25,z:0,r:2,L:2,W:4,H:1.2,hand:1},
+ {t:'bank',x:29,z:7,r:3,L:6,W:6,H:1.2},{t:'kicker',x:8.75,z:9,r:0,L:1.5,W:2,H:.45},{t:'bank',x:-3,z:16,r:1,L:4,W:6,H:1.6},
+ {t:'box',x:-3,z:19,r:0,L:6,W:2,H:1.6},{t:'box',x:-2,z:-10.5,r:0,L:4,W:3,H:.6},{t:'bank',x:-5,z:-10.5,r:0,L:2,W:3,H:.6},
+ {t:'bank',x:1,z:-10.5,r:2,L:2,W:3,H:.6},{t:'rail',x:7,z:2.6,r:0,L:6,W:.05,H:.36},{t:'rail',x:18,z:10,r:0,L:8,W:.05,H:.4},{t:'rail',x:-2,z:-9.1,r:0,L:8,W:.05,H:.6}];
+let PARK=store.get('park',null)||JSON.parse(JSON.stringify(DEFAULT_PARK));
+// a piece's footprint: along = the axis its length runs (x for r 0/2, z for r 1/3); "up" for banks/stairs = which way it rises
+function expandPark(){BOXES.length=0;BANKS.length=0;RAILS.length=0;
+ for(const p of PARK){const alongX=p.r%2===0,hl=p.L/2,hw=p.W/2,x0=p.x-(alongX?hl:hw),x1=p.x+(alongX?hl:hw),z0=p.z-(alongX?hw:hl),z1=p.z+(alongX?hw:hl);
+  if(p.t==='ledge'||p.t==='box'||p.t==='pad'||p.t==='platform')BOXES.push({x0,x1,z0,z1,h:p.H,grind:true,src:p});
+  else if(p.t==='bank'||p.t==='kicker'){const s=p.r<2?1:-1,axis=alongX?'x':'z',lo=alongX?(s>0?x0:x1):(s>0?z0:z1),hi=alongX?(s>0?x1:x0):(s>0?z1:z0);BANKS.push({x0,x1,z0,z1,axis,lo,hi,h0:0,h1:p.H,src:p})}
+  else if(p.t==='rail'){const a=alongX?[x0,p.H,p.z]:[p.x,p.H,z0],b=alongX?[x1,p.H,p.z]:[p.x,p.H,z1];RAILS.push({a,b,src:p})}
+  else if(p.t==='stairs'){const n=Math.max(1,Math.round(p.H/.2)),s=p.r<2?1:-1;   // steps rising toward +along (r 0/1) or −along (r 2/3)
+   for(let i=0;i<n;i++){const u0=-hl+p.L*i/n,u1=-hl+p.L*(i+1)/n,h=p.H*(i+1)/n,ua=s>0?u0:-u1,ub=s>0?u1:-u0;
+    if(alongX)BOXES.push({x0:p.x+ua,x1:p.x+ub,z0,z1,h,src:p});else BOXES.push({x0,x1,z0:p.z+ua,z1:p.z+ub,h,src:p})}
+   if(p.hand){const lo=-hl*s,hi=hl*s,side=hw+.35;   // handrail along one side, ~0.55 m over the step noses
+    if(alongX)RAILS.push({a:[p.x+lo,.55,p.z+side],b:[p.x+hi+(s*.2),p.H+.55,p.z+side],src:p});else RAILS.push({a:[p.x+side,.55,p.z+lo],b:[p.x+side,p.H+.55,p.z+hi+(s*.2)],src:p})}}}}
+const PARKG=new THREE.Group();scene.add(PARKG);
+function rebuildPark(){expandPark();while(PARKG.children.length){const c=PARKG.children.pop();c.geometry&&c.geometry.dispose()}
+ buildSpot(PARKG);LINES.length=0;buildLines();_prevG=null}
+rebuildPark();
+const ED={on:false,tool:'select',sel:null,focus:new THREE.Vector3(5,0,0),drag:null,down:null};
+const _ray=new THREE.Raycaster(),_ndc=new THREE.Vector2(),_plane=new THREE.Plane(new THREE.Vector3(0,1,0),-WL);
+const snap=v=>Math.round(v*4)/4;
+function groundPoint(e){const r=R.domElement.getBoundingClientRect();_ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);_ray.setFromCamera(_ndc,cam);
+ const p=new THREE.Vector3();return _ray.ray.intersectPlane(_plane,p)?p:null}
+function pieceAt(x,z){for(let i=PARK.length-1;i>=0;i--){const p=PARK[i],ax=p.r%2===0,hl=p.L/2+(p.t==='rail'?.15:0),hw=Math.max(p.W/2,.2)+(p.t==='stairs'&&p.hand?.4:0);
+  if(Math.abs(x-p.x)<=(ax?hl:hw)&&Math.abs(z-p.z)<=(ax?hw:hl))return p}return null}
+function saveP(){store.set('park',PARK);rebuildPark();edMark();edPanel()}
+// selection highlight: a glowing outline box round the selected piece's footprint
+const SELBOX=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0x4fd1ff,wireframe:true,transparent:true,opacity:.9}));SELBOX.visible=false;scene.add(SELBOX);
+function edMark(){const p=ED.sel;SELBOX.visible=!!(ED.on&&p);if(!p)return;const ax=p.r%2===0,h=Math.max(.1,p.H+(p.t==='stairs'&&p.hand?.6:0));
+ SELBOX.scale.set((ax?p.L:Math.max(p.W,.3))+.1,h+.1,(ax?Math.max(p.W,.3):p.L)+.1);SELBOX.position.set(p.x,WL+h/2,p.z)}
+function edPanel(){const p=ED.sel,el=$('edSel');if(!el)return;
+ if(!p){el.innerHTML='<span class="edHint">'+(ED.tool==='select'?'Click a piece to select it, or pick a piece above and click the ground.':'Click the ground to place a '+PIECE[ED.tool].name.toLowerCase()+'.')+'</span>';return}
+ const f=(k,lab,min,max,st)=>`<label>${lab}<input type="number" step="${st}" min="${min}" max="${max}" value="${+p[k].toFixed(2)}" data-k="${k}"></label>`;
+ el.innerHTML=`<b>${PIECE[p.t].name}</b>${f('L','Length',.25,60,.25)}${p.t==='rail'?'':f('W','Width',.25,30,.25)}${f('H','Height',.05,6,.05)}`+
+  (p.t==='stairs'?`<label class="edChk"><input type="checkbox" data-k="hand" ${p.hand?'checked':''}>Handrail</label>`:'')+
+  `<button data-a="rot">⟳ Turn</button><button data-a="dup">Copy</button><button data-a="del">Delete</button>`;
+ el.querySelectorAll('input[type=number]').forEach(i=>i.onchange=()=>{p[i.dataset.k]=Math.max(+i.min,Math.min(+i.max,+i.value||0));saveP()});
+ el.querySelectorAll('input[type=checkbox]').forEach(i=>i.onchange=()=>{p[i.dataset.k]=i.checked?1:0;saveP()});
+ el.querySelectorAll('button').forEach(b=>b.onclick=()=>edAct(b.dataset.a))}
+function edAct(a){const p=ED.sel;
+ if(a==='rot'&&p){p.r=(p.r+1)%4;saveP()}
+ else if(a==='del'&&p){PARK.splice(PARK.indexOf(p),1);ED.sel=null;saveP()}
+ else if(a==='dup'&&p){const q={...p,x:p.x+(p.r%2?p.W+.5:0),z:p.z+(p.r%2?0:p.W+.5)};PARK.push(q);ED.sel=q;saveP()}}
+function edTool(t){ED.tool=t;document.querySelectorAll('#edTools button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(t!=='select')ED.sel=null;edMark();edPanel()}
+function edToggle(on){ED.on=on;document.body.classList.toggle('editing',on);$('edit').hidden=!on;$('editBtn').textContent=on?'Play':'Build';
+ if(on){ED.focus.set(S.pos.x,0,S.pos.z);ED.cam={yaw:C.yaw,pitch:C.pitch,dist:C.dist,mode:camMode};C.yaw=.6;C.pitch=.9;C.dist=16}
+ else if(ED.cam){Object.assign(C,{yaw:ED.cam.yaw,pitch:ED.cam.pitch,dist:ED.cam.dist});S.pos.y=groundAt(S.pos.x,S.pos.z);S.vel.set(0,0,0);S.air=false}
+ edMark();edPanel()}
+(function edUI(){
+ const css=document.createElement('style');css.textContent=`
+#editBtn{position:fixed;right:84px;top:10px;z-index:4;font:inherit;font-size:14px;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:6px 14px;cursor:pointer}
+#edit{position:fixed;left:10px;right:10px;bottom:10px;z-index:4;background:rgba(20,22,27,.92);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px;font-size:13px;display:flex;flex-direction:column;gap:8px}
+#edit[hidden]{display:none}#edTools,#edSel,#edFile{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#edit button{font:inherit;font-size:13px;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:5px 10px;cursor:pointer}
+#edit button.on{background:#2b6cb0;border-color:#4fd1ff}#edSel label{display:flex;gap:4px;align-items:center}#edSel input[type=number]{width:62px;font:inherit;background:#111;color:var(--ink);border:1px solid #444;border-radius:6px;padding:3px}
+.edHint{opacity:.7}body.editing #trick,body.editing #pad,body.editing #keys{display:none}`;document.head.appendChild(css);
+ const b=document.createElement('button');b.id='editBtn';b.textContent='Build';b.onclick=()=>edToggle(!ED.on);document.body.appendChild(b);
+ const d=document.createElement('div');d.id='edit';d.hidden=true;
+ d.innerHTML='<div id="edTools"><button data-t="select" class="on">Select</button>'+Object.keys(PIECE).map(k=>`<button data-t="${k}">${PIECE[k].name}</button>`).join('')+'</div><div id="edSel"></div>'+
+  '<div id="edFile"><button data-f="clear">Clear all</button><button data-f="default">Default park</button><button data-f="export">Copy park</button><button data-f="import">Paste park</button><span class="edHint">WASD / arrows move the view · drag orbits · scroll zooms · R turns · Del removes</span></div>';
+ document.body.appendChild(d);
+ d.querySelectorAll('#edTools button').forEach(b=>b.onclick=()=>edTool(b.dataset.t));
+ d.querySelectorAll('#edFile button').forEach(b=>b.onclick=async()=>{const f=b.dataset.f;
+  if(f==='clear'&&confirmClear()){PARK.length=0;ED.sel=null;saveP()}
+  if(f==='default'){PARK=JSON.parse(JSON.stringify(DEFAULT_PARK));ED.sel=null;saveP()}
+  if(f==='export'){const t=JSON.stringify(PARK);try{await navigator.clipboard.writeText(t);showTrick('','Park copied')}catch(_){prompt('Copy your park:',t)}}
+  if(f==='import'){let t=null;try{t=await navigator.clipboard.readText()}catch(_){}if(!t||t[0]!=='[')t=prompt('Paste a park:');try{const v=JSON.parse(t);if(Array.isArray(v)){PARK=v;ED.sel=null;saveP()}}catch(_){showTrick('','That isn\'t a park')}}})})();
+function confirmClear(){if(ED.clearArm&&performance.now()-ED.clearArm<2500){ED.clearArm=0;return true}ED.clearArm=performance.now();showTrick('','Press Clear all again to clear');return false}
+// pointer: a click places / selects; a drag on the selected piece moves it; any other drag orbits (handled by the camera code)
+R.domElement.addEventListener('pointerdown',e=>{if(!ED.on)return;const g=groundPoint(e);ED.down={x:e.clientX,y:e.clientY,g};
+ if(g&&ED.tool==='select'&&ED.sel&&pieceAt(g.x,g.z)===ED.sel){ED.drag={dx:ED.sel.x-g.x,dz:ED.sel.z-g.z};C.drag=null;e.stopImmediatePropagation()}},true);
+R.domElement.addEventListener('pointermove',e=>{if(!ED.on||!ED.drag)return;const g=groundPoint(e);if(!g)return;ED.sel.x=snap(g.x+ED.drag.dx);ED.sel.z=snap(g.z+ED.drag.dz);ED.moved=true;edMark();e.stopImmediatePropagation()},true);
+addEventListener('pointerup',e=>{if(!ED.on||!ED.down)return;const d=ED.down;ED.down=null;
+ if(ED.drag){ED.drag=null;if(ED.moved){ED.moved=false;saveP()}return}
+ if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>6||!d.g)return;   // that was an orbit drag
+ if(ED.tool==='select'){ED.sel=pieceAt(d.g.x,d.g.z);edMark();edPanel()}
+ else{const D=PIECE[ED.tool],p={t:ED.tool,x:snap(d.g.x),z:snap(d.g.z),r:0,L:D.L,W:D.W,H:D.H};if(ED.tool==='stairs')p.hand=1;PARK.push(p);ED.sel=p;saveP()}});
+R.domElement.addEventListener('dblclick',e=>{if(!ED.on)return;const g=groundPoint(e);if(g)ED.focus.set(g.x,0,g.z)});
+addEventListener('keydown',e=>{if(!ED.on||e.target.tagName==='INPUT')return;
+ if(e.code==='KeyR')edAct('rot');else if(e.code==='Delete'||e.code==='Backspace')edAct('del');else if(e.code==='Escape'){ED.sel=null;edTool('select')}});
+function edCam(dt){const k=Object.create(null);const v=new THREE.Vector3();const sp=dt*Math.max(4,C.dist*.8);
+ const f=new THREE.Vector3(-Math.sin(C.yaw),0,-Math.cos(C.yaw)),r=new THREE.Vector3(Math.cos(C.yaw),0,-Math.sin(C.yaw));
+ if(KEYS.KeyW||KEYS.ArrowUp)v.add(f);if(KEYS.KeyS||KEYS.ArrowDown)v.sub(f);if(KEYS.KeyD||KEYS.ArrowRight)v.add(r);if(KEYS.KeyA||KEYS.ArrowLeft)v.sub(r);
+ ED.focus.addScaledVector(v,sp);const tgt=new THREE.Vector3(ED.focus.x,WL+.5,ED.focus.z),cp=Math.cos(C.pitch);
+ cam.position.set(tgt.x+Math.sin(C.yaw)*cp*C.dist,tgt.y+Math.sin(C.pitch)*C.dist,tgt.z+Math.cos(C.yaw)*cp*C.dist);cam.lookAt(tgt);if(cam.fov!==55){cam.fov=55;cam.updateProjectionMatrix()}}
+
 
 /* ---------------------------------------------------------------- grinds
    Same rule as manuals: the triggers are your feet, they pick which wheels carry you. LT + RT = 50-50, LT (back foot) = 5-0,
@@ -1281,9 +1365,9 @@ let last=performance.now(),acc=0;
 (function loop(now){requestAnimationFrame(loop);
  let dt=Math.min(.1,(now-last)/1000);last=now;acc+=dt;const inp=readInput();
  const li=$('regular').checked?{...inp,X:inp.B,B:inp.X,LT:inp.RT,RT:inp.LT}:inp;   // regular = the goofy book with X/B and the triggers swapped (RT is always the front foot in goofy)
- let ran=false;while(acc>=1/120){step(1/120,li);prev={...li};acc-=1/120;ran=true}
+ let ran=false;if(ED.on)acc=0;while(acc>=1/120){step(1/120,li);prev={...li};acc-=1/120;ran=true}   // building: the skater waits
  if(ran)for(const k in LATCH)delete LATCH[k];   // only once a step has seen the tap
- rigTrucks(dt);pose();riderPose(dt);placeCam(dt,inp);drawPad(inp);R.render(scene,cam)})(last);
+ rigTrucks(dt);pose();riderPose(dt);if(ED.on)edCam(dt);else placeCam(dt,inp);drawPad(inp);R.render(scene,cam)})(last);
 </script>
 </body>
 </html>
