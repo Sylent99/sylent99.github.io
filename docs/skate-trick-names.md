@@ -79,3 +79,25 @@ Answer: yes. In trick names, "flip" on its own means kickflip unless "heel" is s
 | FS 360 + double heel | Double laser flip | **Laser double flip** |
 
 Nollie doubles read "Nollie double flip", "Nollie varial double flip" and so on.
+
+## Correction: spell it out, no nicknames
+
+Her words: "But I don't, it should be double kickflip, don't replace stuff like nightmare flip, I want the opposite"
+
+Read as: names should say what's flipping (kickflip / heelflip), and nicknames like "Nightmare flip" shouldn't stand in for the descriptive name. Now:
+
+| Board | Name |
+|---|---|
+| double kick | **Double kickflip** |
+| BS 180 + double kick | **Varial double kickflip** |
+| FS 180 + double kick | **Hard double kickflip** |
+| BS 360 + double kick | 360 double flip (kept as she wrote it; asked whether it should be "360 double kickflip") |
+| FS 360 + double kick | **360 hard double kickflip** |
+| double heel | Double heelflip |
+| BS 180 + double heel | Inward double heelflip |
+| FS 180 + double heel | Varial double heelflip |
+| BS 360 + double heel | 360 inward double heelflip |
+| FS 360 + double heel | **Laser double heelflip** |
+| big pop + double kick | Big double kickflip |
+
+Nollies: "Nollie flip" (single) was also a shortening; left as is pending her answer.

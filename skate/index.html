@@ -410,11 +410,11 @@ const TIMES=['','','Double ','Triple '];
 function nollieName(n){return n==='Kickflip'?'Nollie flip':'Nollie '+n[0].toLowerCase()+n.slice(1)}
 const curveOut=k=>1-Math.pow(1-k,2.2);
 function spinCurve(k,from){return from+(1-from)*curveOut(k)}   // progress 0..1, continuing from an earlier part
-/* doubles keep the trick's own name and put "double" in front of the flip, so you can always tell it's a kickflip
-   ("flip" on its own means kickflip) or a heelflip: Varial double flip, Hard double flip, 360 double flip, Inward double heelflip */
-const DOUBLE={'Kickflip':'Double flip','Heelflip':'Double heelflip','Varial kickflip':'Varial double flip','Varial heelflip':'Varial double heelflip',
- 'Tre flip':'360 double flip','Inward heelflip':'Inward double heelflip','360 inward heelflip':'360 inward double heelflip','Hardflip':'Hard double flip',
- 'Laser flip':'Laser double flip','360 hardflip':'360 hard double flip','Big kickflip':'Big double flip','Big heelflip':'Big double heelflip'};
+/* doubles spell out what's flipping, no nicknames: Double kickflip, Varial double kickflip, Hard double kickflip,
+   360 double flip (as Beatrice put it), Inward double heelflip, Laser double heelflip */
+const DOUBLE={'Kickflip':'Double kickflip','Heelflip':'Double heelflip','Varial kickflip':'Varial double kickflip','Varial heelflip':'Varial double heelflip',
+ 'Tre flip':'360 double flip','Inward heelflip':'Inward double heelflip','360 inward heelflip':'360 inward double heelflip','Hardflip':'Hard double kickflip',
+ 'Laser flip':'Laser double heelflip','360 hardflip':'360 hard double kickflip','Big kickflip':'Big double kickflip','Big heelflip':'Big double heelflip'};
 function flipName(tr,base){const n=Math.round(Math.abs(tr.flip));if(n<2)return base;
  const nol=base.startsWith('Nollie '),b=nol?base.slice(7):base,cap=b[0].toUpperCase()+b.slice(1);
  const d=DOUBLE[cap]||('Double '+b[0].toLowerCase()+b.slice(1));return nol?'Nollie '+d[0].toLowerCase()+d.slice(1):d}
