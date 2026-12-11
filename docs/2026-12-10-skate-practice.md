@@ -46,3 +46,11 @@ Controller (standard mapping: A 0, B 1, X 2, Y 3, LT 6, RT 7, sticks 0–3) or k
 - On-foot movement redesign: waiting on her description.
 - Phone: no touch controls on this page (she doesn't want on-screen controllers). Needs a gesture design if she wants it.
 - Later: bring the board into Manca (ride the terrain).
+
+## Evening update: faster landing, pop + flip combos
+
+| Beatrice's words | What was done |
+|---|---|
+| "The skate test and its controller support works" | Confirmed by her on a real controller. |
+| "Make it land faster" | New air defaults: gravity 8.5 m/s² (was 5.2), float at the top 0.3 (was 0.55), pop 3.4 m/s (was 3.1), so the jump height stays near 0.7 m. Flip time 0.36 s (was 0.42). A plain ollie is now about 0.8 s in the air (was about 1.3 s). Old saved slider values for gravity / float / pop / flip time are dropped once (`skate.feelV` = 2) so the new landing applies; her other saved sliders stay. |
+| "and I want to be able to do no comply tricks / so its / BB then you should be able to do something like / BB X (held) then a then b / And that should be a no comply tre flip / something like that at least / Or if it could be like if you hold LT then it anticipates extra inputs? / what's the smartest way to do this" | Chose **pop, then flip** over an LT "anticipate" mode. Holding LT would make every trick wait longer and clash with LT = revert. Now any pop (ollie, nollie, no-comply, fastplant) takes a flip or shove chain entered right after it, within `addWin` (0.3 s, a new slider "Add a flip after the pop"). In the air, A is the flick, not a second pop. So **B B, then X held · A · B = No-comply tre flip** exactly as she typed it. Y Y then A B = Nollie kickflip. X X then a chain = Fastplant + trick. A then a chain after it resolved = "Late" + trick. Names are built as pop name + trick name. The flip starts when its chain resolves (`t0`), with a small lift (`vy ≥ 0.35·pop`) so it has time to finish. The ground book is unchanged (A B is still a kickflip, with no added delay). One add per pop. The per-trick direction toggles apply to the added trick. Tested headless: `BB+X*AB No-comply tre flip`, `YY+AB Nollie kickflip`, `AB Kickflip`. |

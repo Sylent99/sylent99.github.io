@@ -78,11 +78,11 @@ const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('skate.'+k);return v===null?d:JSON.parse(v)}catch(_){return d}},set(k,v){try{localStorage.setItem('skate.'+k,JSON.stringify(v))}catch(_){}}};
 
 /* ---------------------------------------------------------------- tuning */
-const FEEL_DEF={push:6.5,accel:3.2,coast:.18,grip:2.4,turn:2.1,pop:3.1,grav:5.2,hang:.55,hover:.45,flipT:.42,seq:.18,hold:.17};
+const FEEL_DEF={push:6.5,accel:3.2,coast:.18,grip:2.4,turn:2.1,pop:3.4,grav:8.5,hang:.3,hover:.45,flipT:.36,seq:.18,hold:.17,addWin:.3};
 const FEEL_UI=[['push','Push speed (m/s)',2,14,.5],['accel','Push strength',1,8,.1],['coast','Rolling loss',0,1,.01],['grip','Carve grip (low = slidey)',.4,8,.1],
  ['turn','Turn rate',.5,4,.1],['pop','Pop height',1.5,6,.1],['grav','Gravity (low = airy)',2,12,.1],['hang','Float at the top',0,1,.05],
- ['hover','Hover height (m)',.1,1.5,.05],['flipT','Flip time (s)',.2,.9,.01],['seq','Button chain window (s)',.08,.4,.01],['hold','Hold for 360 (s)',.08,.4,.01]];
-let FEEL=Object.assign({},FEEL_DEF,store.get('feel',{}));
+ ['hover','Hover height (m)',.1,1.5,.05],['flipT','Flip time (s)',.2,.9,.01],['seq','Button chain window (s)',.08,.4,.01],['addWin','Add a flip after the pop (s)',.1,.6,.01],['hold','Hold for 360 (s)',.08,.4,.01]];
+let FEEL=Object.assign({},FEEL_DEF,(()=>{const o=store.get('feel',{});if(!store.get('feelV',0)){delete o.grav;delete o.hang;delete o.pop;delete o.flipT;store.set('feelV',2)}return o})());   // v2: faster landing replaces old saved air settings
 
 /* ---------------------------------------------------------------- the trick book (Beatrice's design)
    tokens: A B X Y, and Xh / Bh when X or B was held before A.
@@ -191,13 +191,25 @@ function dirMul(key,kind){let m=1;if($('goofy').checked)m=-m;if($('mirrorAll').c
 
 function resolveSeq(){
  const key=tokStr(S.seq);S.seq=[];S.firstDown=null;
- const t=BOOK[key];if(!t){showTrick('',keyLabel(key)+' → nothing');return}
+ const t=BOOK[key];
+ if(S.air){if(t&&(t.flip||t.spin))addFlip(key,t);return}
+ if(!t){showTrick('',keyLabel(key)+' → nothing');return}
  pop(key,t)}
+/* any pop (ollie, nollie, no-comply, fastplant) can take a flip or shove chain right after it:
+   B B, then X held · A · B = No-comply tre flip. A in the air is the flick, not another pop. */
+const POP_NAME={A:'Late',AA:'Late',Y:'Nollie',YY:'Nollie',BB:'No-comply',XX:'Fastplant'};
+function canAdd(){const tr=S.trick;return S.air&&tr&&!tr.added&&!tr.flip&&!tr.spin&&S.tt<=FEEL.addWin}
+function addFlip(key,t){
+ const tr=S.trick;if(!tr||tr.added)return;
+ tr.added=key;tr.t0=S.tt;tr.flip=(t.flip||0)*dirMul(key,'flip');tr.spin=(t.spin||0)*dirMul(key,'spin');
+ const base=POP_NAME[tr.key]||'Late',nm=t.name[0].toLowerCase()+t.name.slice(1);
+ tr.name=base+' '+nm;S.vy=Math.max(S.vy,FEEL.pop*.35);   // a little lift so the flip has time
+ showTrick(tr.name,keyLabel(tr.key)+'  +  '+keyLabel(key));addHist(tr.name,tr.key+'+'+key)}
 
 function pop(key,t){
  if(S.air)return;
  S.air=true;S.vy=FEEL.pop*(t.pop||1);S.tt=0;
- S.trick={key,name:t.name,flip:(t.flip||0)*dirMul(key,'flip'),spin:(t.spin||0)*dirMul(key,'spin'),style:t.style||null,nollie:!!t.nollie};
+ S.trick={key,t0:0,added:null,name:t.name,flip:(t.flip||0)*dirMul(key,'flip'),spin:(t.spin||0)*dirMul(key,'spin'),style:t.style||null,nollie:!!t.nollie};
  showTrick(t.name,keyLabel(key));
  addHist(t.name,key)}
 
@@ -209,7 +221,7 @@ function buttons(inp,now){
  // the chain: each face press adds a token; X or B held long enough before A makes the 360 versions
  for(const b of ['A','B','X','Y']){
   if(inp[b]&&!prev[b]){
-   if(S.air)continue;
+   if(S.air&&!canAdd()&&!S.seq.length)continue;
    if(b==='A'&&S.seq.length===1&&(S.seq[0]==='X'||S.seq[0]==='B')&&S.firstDown&&inp[S.seq[0]]&&now-S.firstDown>=FEEL.hold)S.seq[0]+='h';
    if(S.seq.length===0&&(b==='X'||b==='B'))S.firstDown=now;
    S.seq.push(b);S.seqT=now;S.crouch=1;
@@ -258,7 +270,7 @@ function step(dt,inp){
 }
 function land(now){
  S.air=false;S.pos.y=FEEL.hover;S.vy=0;S.landT=now;S.grabShown=false;
- const tr=S.trick;if(tr){const done=S.tt>=FEEL.flipT;
+ const tr=S.trick;if(tr){const done=S.tt-tr.t0>=FEEL.flipT;
   if(tr.spin)S.yaw+=tr.spin*Math.PI/180;   // the board stays where its spin left it (a 180 rolls on backwards)
   if(!done)showTrick(tr.name,'sketchy: landed before it finished')}
  S.trick=null;
@@ -269,7 +281,7 @@ function pose(){
  pivot.position.copy(S.pos);pivot.position.y+=Math.sin(S.t*2.1)*.012*(S.air?0:1);
  let roll=0,yaw=0,pitch=0,lift=0;
  const tr=S.trick;
- if(tr&&S.air){const k=Math.min(1,S.tt/FEEL.flipT),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+ if(tr&&S.air){const k=Math.max(0,Math.min(1,(S.tt-tr.t0)/FEEL.flipT)),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
   roll=tr.flip*Math.PI*2*e;yaw=tr.spin*Math.PI/180*e;
   const popK=Math.max(0,1-S.tt/.18);pitch=(tr.nollie?-1:1)*.42*popK;   // tail (or nose) snaps down at the pop
   if(tr.style==='fastplant')pitch+=.25*Math.sin(Math.min(1,S.tt/.5)*Math.PI);
