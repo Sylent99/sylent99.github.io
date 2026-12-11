@@ -262,7 +262,7 @@ function riderPose(dt){
  // free targets (world), relative to the hips; and how far each foot is off the board
  const crouch=S.crouch,airT=S.air?Math.sin(Math.PI*clamp01(tt/.75)):0;
  let hipH=.84-.2*crouch-.16*airT;
- const flipping=tr&&(tr.flip||tr.spin)&&(tr.added||!['BB','XX'].includes(tr.key))&&S.air;
+ const flipping=tr&&(tr.flip||tr.spin||tr.imp)&&(tr.added||!['BB','XX'].includes(tr.key))&&S.air;
  let wF=0,wB=0;const offF=new THREE.Vector3(),offB=new THREE.Vector3();
  const floorY=W(new THREE.Vector3(0,-.32,0)).y;   // the board floats, so a planted foot steps to a virtual ground a leg's reach below the deck
  let plantF=null,plantB=null,handF=null,handB=null;
@@ -408,7 +408,7 @@ function pressTok(b,inp,now,fromY){
  if(S.manual&&S.manual.type==='primo'&&b==='X'&&!S.manual.toe){   // primo: X X = toe spin (the back foot comes off, like a fastplant)
   if(now-(S.manual.lastX||-9)<.35){S.seq=[];S.firstTokT=null;startToeSpin(inp);return}S.manual.lastX=now}
  if(manAY()&&b==='A'&&!fromY&&!S.air&&!S.manual&&inp.Y&&S.yDown!==null){S.yDown=null;startManual('nose');return}   // Y held, then A: nose manual
- if(S.air&&b==='A'&&S.trick&&S.trick.nollie&&S.trick.flip){doubleIt();return}   // nollies swap A and Y, so A doubles them
+ if(S.air&&b==='A'&&S.trick&&S.trick.nollie){if(!impossible())doubleIt();return}   // nollies swap A and Y, so A doubles them (or wraps a shove-it)
  if(S.aHold&&!S.air){if(b!=='A')S.aHold.q.push(b);return}   // flicks while A is still held: they come out on the release, as a double
  if(S.air&&!S.seq.length&&tryUpgrade(b,inp,now))return;   // continuing the chain in order always counts
  if(S.air&&!canAdd()&&!S.seq.length)return;
@@ -511,7 +511,7 @@ function buttons(inp,now){
  // Y: after a Y hold (the nollie set-up), Y does A's job for nollieWin; otherwise a quick tap is a Chinese nollie
  const win=!S.air&&(now<=S.nollieUntil||(S.seq.length>0&&S.chainInWin));
  if(manAY()&&inp.Y&&!prev.Y&&!S.air&&S.aHold&&S.aHold.src==='A'&&!S.manual){S.aHold=null;S.seq=[];startManual('manual')}   // A held, then Y: manual
- else if(inp.Y&&!prev.Y){if(S.air){if(!(S.trick&&S.trick.nollie))doubleIt()}else if(win)pressTok('A',inp,now,true);else S.yDown=now}
+ else if(inp.Y&&!prev.Y){if(S.air){if(!(S.trick&&S.trick.nollie)&&!impossible())doubleIt()}else if(win)pressTok('A',inp,now,true);else S.yDown=now}
  if(!inp.Y&&prev.Y&&S.yDown!==null){const held=now-S.yDown;S.yDown=null;
   if(held>=FEEL.hold){S.nollieUntil=now+FEEL.nollieWin}else{S.seq=['Y'];S.seqT=now;resolveSeq()}}
  for(const b of ['A','B','X'])if(inp[b]&&!prev[b])pressTok(b,inp,now,false);
@@ -545,6 +545,17 @@ function fromFix(){const tr=S.trick;if(!tr||!tr.from)return;const F=tr.from.type
  else nm=F+' '+low;
  tr.name=(tr.nollie?'Nollie ':'')+nm;showTrick(tr.name,$('trick').querySelector('small')?$('trick').querySelector('small').textContent:'');
  const top=$('hist').firstChild;if(top)top.textContent=top.textContent.replace(/  .*$/,'  '+tr.name)}
+/* impossibles: the shove-it's scoop keeps going and wraps the board end over end around a foot.
+   X A Y: back foot impossible (wraps around the popping foot) · B A Y: front foot impossible (around the other foot).
+   Nollies: Y held, then X Y A / B Y A (A and Y swapped as always). The shove it had started is taken back as it wraps. */
+function impossible(){const tr=S.trick;if(!tr||tr.imp||tr.flip||tr.added||!canFlick())return false;
+ const base=tr.key.replace(/h/g,'');if(base!=='XA'&&base!=='BA')return false;
+ const front=base==='BA',ks=clamp01((S.tt-tr.st0)/tr.sd),y0=tr.spin*Math.PI/180*ease(ks);
+ const d=Math.max(.36,FEEL.flipT*1.2);tr.imp={t0:S.tt,d,front,y0};tr.spin=0;tr.t0=S.tt;tr.sd=d;tr.key=base+'Y';
+ tr.name=(tr.nollie?'Nollie ':'')+(front?(tr.nollie?'front foot impossible':'Front foot impossible'):(tr.nollie?'impossible':'Impossible'));
+ S.vy=Math.max(S.vy,FEEL.pop*.3);S.crouch=Math.max(S.crouch,.4);
+ const keys=tr.nollie?base[0]+'YA':base+'Y';showTrick(tr.name,(tr.nollie?'Y held, then ':'')+keyLabel(keys));
+ const top=$('hist').firstChild;if(top)top.textContent=`${physKey(keys)}  ${tr.name}`;return true}
 function doubleIt(){const tr=S.trick;if(!tr||!tr.flip||tr.doubled||Math.abs(tr.flip)>=2)return;
  const k=clamp01((S.tt-tr.ft0)/tr.fd),done=spinCurve(k,tr.fFrom||0);   // fraction of the single turn so far
  if(!(canFlick()||k<1))return;
@@ -630,7 +641,7 @@ function step(dt,inp){
  // vertical: airy gravity, extra float near the top
  if(S.air){
   if(S.vy>0&&S.vy-FEEL.grav*dt<=0)S.apexT=now;
-  const tr0=S.trick,busy=tr0&&((tr0.flip&&S.tt<tr0.ft0+tr0.fd)||(tr0.spin&&S.tt<tr0.st0+tr0.sd));
+  const tr0=S.trick,busy=tr0&&((tr0.imp&&S.tt<tr0.imp.t0+tr0.imp.d)||(tr0.flip&&S.tt<tr0.ft0+tr0.fd)||(tr0.spin&&S.tt<tr0.st0+tr0.sd));
   const g=FEEL.grav*(Math.abs(S.vy)<1.1?1-FEEL.hang*.6:1)*(busy&&S.vy<0?.3:1);S.vy-=g*dt;S.pos.y+=S.vy*dt;S.tt+=dt;
   if(inp.LB)S.grab=inp.ry<-.5||inp.rx<-.5?'Tail grab':'Indy';else if(inp.RB)S.grab=inp.ry<-.5?'Tuck knee':inp.ry>.5||inp.rx>.5?'Nose grab':'Melon';else S.grab=null;
   if(S.grab&&!S.grabShown){S.grabShown=true;addHist(S.grab,inp.LB?'LB':'RB');showTrick(S.trick?S.trick.name+' + '+S.grab:S.grab,'')}
@@ -645,7 +656,7 @@ function step(dt,inp){
 let inp0={LT:0,RT:0};
 function land(now){
  S.air=false;S.pos.y=FEEL.hover;S.vy=0;S.landT=now;S.grabShown=false;
- const tr=S.trick;if(tr){const done=tr.caught||((!(tr.flip||tr.from)||S.tt>=tr.ft0+tr.fd)&&(!tr.spin||S.tt>=tr.st0+tr.sd));
+ const tr=S.trick;if(tr){const done=tr.caught||((!tr.imp||S.tt>=tr.imp.t0+tr.imp.d)&&(!(tr.flip||tr.from)||S.tt>=tr.ft0+tr.fd)&&(!tr.spin||S.tt>=tr.st0+tr.sd));
   // a shove-it leaves the board's physical nose at the back. That's not fakie: nothing in the sim changes. Only the
   // model keeps the half turn, so the kicks, stripe and logo end up where the spin left them
   if(tr.spin&&Math.round(Math.abs(tr.spin)/180)%2===1)board.rotation.y+=Math.PI
@@ -663,7 +674,12 @@ function pose(){
  if(tr&&S.air){
   if(tr.caught){const k=ease(clamp01((S.tt-tr.caught.t)/(tr.caught.dur||.08)));roll=tr.caught.roll0+(tr.caught.roll-tr.caught.roll0)*k;yaw=tr.caught.yaw0+(tr.caught.yaw-tr.caught.yaw0)*k}
   else{const k=clamp01((S.tt-tr.ft0)/tr.fd);roll=boardRoll(tr,spinCurve(k,tr.fFrom||0))}   // fast off the flick, slow into the catch
- if(!tr.caught){const k=clamp01((S.tt-tr.st0)/tr.sd);yaw=tr.spin*Math.PI/180*(tr.flip||tr.sFrom?spinCurve(k,tr.sFrom||0):ease(k))}   // with a flip, the spin follows the same curve so they read as one motion
+ if(tr.imp){const I=tr.imp,k=clamp01((S.tt-I.t0)/I.d),e=spinCurve(k,0);
+   const lead=Math.cos(RIDER.yawOff)*(tr.nollie?-1:1),dir=I.front?-lead:lead;
+   // the popping foot is at the back (front for a nollie); a front foot impossible wraps around the other one
+   const popX=tr.nollie?.3:-.3,px=I.front?-popX:popX,a=dir*Math.PI*2*e;
+   I.a=a;I.px=px;yaw+=I.y0*(1-ease(clamp01(k/.4)))}
+ if(!tr.caught&&!tr.imp){const k=clamp01((S.tt-tr.st0)/tr.sd);yaw=tr.spin*Math.PI/180*(tr.flip||tr.sFrom?spinCurve(k,tr.sFrom||0):ease(k))}   // with a flip, the spin follows the same curve so they read as one motion
   /* every trick: pop → the board rockets up off the popping end → the sliding / flicking foot levels it out. The flip itself starts
      as the level-out starts, which is what makes kickflips possible. lead = +1 when the end under the front foot rises */
   const lead=Math.cos(RIDER.yawOff)*(tr.nollie?-1:1),R0=FEEL.rocketT,LV=FEEL.rocketT+FEEL.levelT;
@@ -686,7 +702,8 @@ function pose(){
  if(S.slap&&!S.air){const k=1-clamp01(S.slap.t/.09);pitch+=S.slap.pitch*k*k;lift+=.235*Math.sin(Math.abs(S.slap.pitch))*k*k}   // quick slap down
  pitch-=S.crouch*.06;lift-=S.crouch*.03;
  pivot.rotation.set(0,S.yaw,0);
- trickRot.rotation.set(RIG.lean+roll,yaw,pitch,'YZX');trickRot.position.y=lift}
+ let wx=0;if(tr&&S.air&&tr.imp&&tr.imp.a!=null){const a=tr.imp.a,px=tr.imp.px;pitch+=a;wx=px-px*Math.cos(a);lift+=-px*Math.sin(a)}   // turn about the foot, not the middle
+ trickRot.rotation.set(RIG.lean+roll,yaw,pitch,'YZX');trickRot.position.set(wx,lift,0)}
 
 /* ---------------------------------------------------------------- camera: chase, drag to orbit (grab-style), scroll to zoom */
 const CAMS={first:{name:'First person',yaw:0,pitch:0,dist:0,h:0},side:{name:'Side',yaw:Math.PI/2-.35,pitch:.12,dist:2.7,h:.75},over:{name:'Over the board',yaw:.15,pitch:1.2,dist:3.8,h:.3},chase:{name:'Chase',yaw:.25,pitch:.22,dist:3.4,h:.8}};
