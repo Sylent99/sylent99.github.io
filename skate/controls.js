@@ -502,6 +502,10 @@ function triggers(inp,now){
  if(eL&&!S.manual){if(now-S.landT<.3)startRevert();else if(!manAY()&&!S.aHold&&!S.revert&&!S.slide)S.lPend=now}
  if(S.lPend!=null&&!S.swing&&now-S.lPend>.15){S.lPend=null;if(inp.LT>.3&&inp.LT<=FEEL.trigFull&&!S.aHold&&!S.manual)startManual('manual')}
  if(S.lPend!=null&&inp.LT<=.3)S.lPend=null;
+ // pop prep you can see: a trigger all the way down on the ground says so and the rider crouches onto that foot
+ {const prep=S.air||S.manual||S.grind||S.seq.length||BIKE.on?null:inp.RT>FEEL.trigFull&&inp.LT>FEEL.trigFull?null:inp.RT>FEEL.trigFull?'nollie':inp.LT>FEEL.trigFull?'big':null;
+  if(prep&&prep!==S.prepShown)showTrick(prep==='nollie'?'Nollie prep':'Big prep',prep==='nollie'?'RT all the way · Y pops':'LT all the way · A pops big');
+  S.prepShown=prep;if(prep)S.crouch=Math.max(S.crouch,.45)}
  if(eR&&!S.manual&&!S.slide){S.ffPend=now;S.ffLx=Math.abs(inp.lx)}   // remember where the stick was when the foot went down
  if(S.ffPend!=null){
   if(inp.A||inp.B||inp.X||inp.Y||S.seq.length||S.aHold)S.ffPend=null;   // a trick's being set up (nollie prep): no powerslide

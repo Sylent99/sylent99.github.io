@@ -522,3 +522,9 @@ Screenshots checked: riding (two angles), casper (two angles + numbers), primo, 
 | Beatrice's words | What was done |
 |---|---|
 | "Let's change the term chinese nollie to crack nollie since yeah..." | Renamed everywhere it shows: the trick name in `skate/controls.js` (the Y tap, and "Crack nollie onto the kerb / step / ledge"), the trick list in `docs/skate-trick-names.md`, and this handover's own descriptions. Her quoted words in earlier entries are left as she wrote them. |
+
+## Triggers all the way now show something
+
+| Beatrice's words | What was done |
+|---|---|
+| "I don't think lt and rt are working" | Checked the whole path in headless Chrome with a fake gamepad (real input reading, real frame loop): LT/RT values come through (the LT/RT bars fill), part-way starts Manual / Nose manual, and RT full + Y nollies / LT full + A big pops still work. The likely problem: pulling a trigger **all the way** (what most people do) gave no feedback at all on the ground, since all the way is pop prep, not a manual. Now a trigger held all the way on the ground shows **"Nollie prep · Y pops"** (RT) or **"Big prep · A pops big"** (LT) and the rider crouches onto that foot. Asked her which part isn't working for her (manuals, grinds, nollie/big prep, the bike, which controller/browser) in case it's something else. |
