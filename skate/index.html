@@ -244,7 +244,7 @@ function riderPose(dt){
  const tr=S.trick,tt=S.tt;let kt=0;if(tr)kt=clamp01((tt-tr.t0)/((tr.flip?tr.fd:tr.sd)||FEEL.flipT));
  // which way the board is turned under the rider right now (spins included): the feet always go to whichever end is
  // under them (front foot to the end that's in front), so they never cross when catching a shove-it
- const spinNow=tr&&S.air?tr.spin*Math.PI/180*ease(clamp01((tt-tr.st0)/(tr.sd||FEEL.flipT))):0,sb=Math.cos(spinNow-RIDER.yawOff)>=0?1:-1;
+ const spinNow=tr&&S.air?tr.spin*Math.PI/180*(()=>{const k=clamp01((tt-tr.st0)/(tr.sd||FEEL.flipT));return tr.flip||tr.sFrom?spinCurve(k,tr.sFrom||0):ease(k)})():0,sb=Math.cos(spinNow-RIDER.yawOff)>=0?1:-1;
  const toBoardX=x=>x*sb,toBoardZ=z=>z*sb,fromBoardZ=z=>z*sb;
  // where each foot sits on the deck (rider x), with the pop's slide
  let fx=.17,bx=-.3;
@@ -406,21 +406,29 @@ function pressTok(b,inp,now,fromY){
    give slow, floaty tricks and quick presses snap */
 function paceDur(gap){return Math.min(1.1,Math.max(.24,FEEL.flipT*.6+gap*FEEL.pace))}
 const TIMES=['','','Double ','Triple '];
-function flipName(tr,base){const n=Math.round(Math.abs(tr.flip));const nm=TIMES[n]?TIMES[n]+base[0].toLowerCase()+base.slice(1):base;return nm}
+const curveOut=k=>1-Math.pow(1-k,2.2);
+function spinCurve(k,from){return from+(1-from)*curveOut(k)}   // progress 0..1, continuing from an earlier part
+const DOUBLE={'Kickflip':'Double flip','Heelflip':'Double heelflip','Varial kickflip':'Varial double flip','Varial heelflip':'Varial double heelflip',
+ 'Tre flip':'360 double flip','Inward heelflip':'Inward double heelflip','360 inward heelflip':'360 inward double heelflip','Hardflip':'Double hardflip',
+ 'Laser flip':'Double laser flip','360 hardflip':'360 double hardflip','Big kickflip':'Big double flip','Big heelflip':'Big double heelflip'};
+function flipName(tr,base){const n=Math.round(Math.abs(tr.flip));if(n<2)return base;
+ const nol=base.startsWith('Nollie '),b=nol?base.slice(7):base,cap=b[0].toUpperCase()+b.slice(1);
+ const d=DOUBLE[cap]||('Double '+b[0].toLowerCase()+b.slice(1));return nol?'Nollie '+d[0].toLowerCase()+d.slice(1):d}
 /* the flick / scoop window is the way up: from the pop until the board tops out (plus a small grace) */
 const canFlick=()=>S.air&&(S.vy>0||S.t-S.apexT<=FEEL.apexGrace);
 function tryUpgrade(b,inp,now){const tr=S.trick;if(!tr||tr.added||!canFlick())return false;
  const nk=tr.key+b,t=BOOK[nk];if(!t||t.needs||t.style)return false;
  const nol=tr.nollie,mul=k=>dirMul(nk,k);
  const d=paceDur(S.tt-(tr.lastT||0));tr.lastT=S.tt;
- if(t.flip&&!tr.flip){tr.flip=t.flip*mul('flip');tr.ft0=Math.max(S.tt,FEEL.rocketT*.75);tr.fd=d;tr.flipKey=b;
+ if(t.flip&&!tr.flip){tr.flipWasLater=!!tr.spin;tr.flip=t.flip*mul('flip');tr.ft0=Math.max(S.tt,FEEL.rocketT*.75);tr.fd=d;tr.flipKey=b;
   // A still held from the pop when the flick comes: a double
   if(inp&&inp.A&&S.aDownT!=null&&now-S.aDownT>=.2){tr.flip*=2;tr.fd=FEEL.flipT*1.45}}   // a double: the hold isn't pace, so it gets a set time
  if(t.spin&&!tr.spin){tr.spin=t.spin*mul('spin')*(nol?-1:1);tr.st0=S.tt;tr.sd=d}
  // a flip added to a board that's already spinning (or the other way round) finishes together with it, like one trick
  if(tr.flip&&tr.spin){const endF=tr.ft0+tr.fd,endS=tr.st0+tr.sd,end=Math.max(endF,endS,S.tt+.2);
-  if(tr.ft0>=S.tt-1e-6)tr.fd=end-tr.ft0;if(tr.st0>=S.tt-1e-6)tr.sd=end-tr.st0;
-  if(endS>S.tt+.2&&tr.ft0>=S.tt-1e-6)tr.fd=Math.max(.2,endS-tr.ft0)}
+  // re-time whichever part was already turning: it carries on from where it is and finishes with the new part
+  const retime=(t0k,dk,fk)=>{if(tr[t0k]<S.tt-1e-6){const k=clamp01((S.tt-tr[t0k])/tr[dk]),done=(fk==='sFrom'&&!tr.sFrom&&tr.flipWasLater)?ease(k):spinCurve(k,tr[fk]||0);tr[fk]=done;tr[t0k]=S.tt;tr[dk]=end-S.tt}else tr[dk]=end-tr[t0k]};
+  retime('st0','sd','sFrom');retime('ft0','fd','fFrom')}
  const p0=(BOOK[tr.key]&&BOOK[tr.key].pop)||1;if(t.pop&&t.pop>p0&&S.vy>0)S.vy+=FEEL.pop*(t.pop-p0)*Math.max(0,1-S.tt/FEEL.upWin);   // a second A: bigger pop
  if(S.tt>.15)S.vy=Math.max(S.vy,FEEL.pop*.3);   // a late addition gets a little float so it can finish
  tr.t0=tr.flip?tr.ft0:tr.st0;tr.key=nk;
@@ -500,8 +508,8 @@ function pose(){
  let roll=0,yaw=0,pitch=0,lift=0;
  const tr=S.trick;
  if(tr&&S.air){
-  {const k=clamp01((S.tt-tr.ft0)/tr.fd);roll=tr.flip*Math.PI*2*(1-Math.pow(1-k,2.2))}   // fast off the flick, slow into the catch
- yaw=tr.spin*Math.PI/180*ease(clamp01((S.tt-tr.st0)/tr.sd));
+  {const k=clamp01((S.tt-tr.ft0)/tr.fd);roll=tr.flip*Math.PI*2*spinCurve(k,tr.fFrom||0)}   // fast off the flick, slow into the catch
+ {const k=clamp01((S.tt-tr.st0)/tr.sd);yaw=tr.spin*Math.PI/180*(tr.flip||tr.sFrom?spinCurve(k,tr.sFrom||0):ease(k))}   // with a flip, the spin follows the same curve so they read as one motion
   /* every trick: pop → the board rockets up off the popping end → the sliding / flicking foot levels it out. The flip itself starts
      as the level-out starts, which is what makes kickflips possible. lead = +1 when the end under the front foot rises */
   const lead=Math.cos(RIDER.yawOff)*(tr.nollie?-1:1),R0=FEEL.rocketT,LV=FEEL.rocketT+FEEL.levelT;
