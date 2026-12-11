@@ -58,3 +58,24 @@ Every name the practice page can show, with what the board does and where the na
 ## Open
 - Ask Beatrice what's wrong with "double hardflip": the name, or how the hardflip looks?
 - Decide whether to keep the "Big" labels.
+
+## Naming rule for doubles (after her feedback)
+
+Her words: "I don't want stuff to occlude kickflip that much / 360 double flip works because we know a double 360 flip is 2 in a row / a 360 double flip is always a kickflip unless specified, right?"
+
+Answer: yes. In trick names, "flip" on its own means kickflip unless "heel" is said. So doubles now **keep the trick's own name and put "double" in front of the flip**, with no nicknames hiding the kickflip:
+
+| Board | Old | Now |
+|---|---|---|
+| double kick | Double flip | Double flip |
+| BS 180 + double kick | Nightmare flip | **Varial double flip** |
+| FS 180 + double kick | Double hardflip | **Hard double flip** |
+| BS 360 + double kick | 360 double flip | 360 double flip |
+| FS 360 + double kick | 360 double hardflip | **360 hard double flip** |
+| double heel | Double heelflip | Double heelflip |
+| BS 180 + double heel | Inward double heelflip | Inward double heelflip |
+| FS 180 + double heel | Varial double heelflip | Varial double heelflip |
+| BS 360 + double heel | 360 inward double heelflip | 360 inward double heelflip |
+| FS 360 + double heel | Double laser flip | **Laser double flip** |
+
+Nollie doubles read "Nollie double flip", "Nollie varial double flip" and so on.
