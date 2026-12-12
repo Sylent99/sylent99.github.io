@@ -208,6 +208,8 @@ function addFlip(key,t){
 const fwdOf=y=>new THREE.Vector3(Math.cos(y),0,-Math.sin(y));
 const isFakie=()=>S.vel.length()>.3&&S.vel.dot(fwdOf(S.yaw))<0;
 const windTurns=()=>{const w=S.wind?Math.abs(S.wind.w):0;return w<Math.PI/2?0:Math.floor((w+Math.PI/2)/Math.PI)};
+/* the spin stick: the right stick in the d-pad layout (the left one leans the board), the left stick otherwise */
+const SX=i=>i.sx??i.lx,SY=i=>i.sy??i.ly;
 function startRot(fk){const fak=fk!=null?fk:isFakie(),f=J.facing||new THREE.Vector3(0,0,-1);
  const nose=fwdOf(S.yaw);   // frontside / backside is the turning direction for your stance: the same riding fakie or nollie (goofy: clockwise = frontside)
  /* the spin comes only from the pop: the left stick as you pop picks it (pushed part way = 180, all the way = 360), and it
@@ -215,7 +217,7 @@ function startRot(fk){const fak=fk!=null?fk:isFakie(),f=J.facing||new THREE.Vect
  /* the spin is wound up during the crouch (see the stick circling above); with no wind-up, the stick pushed to a side at the
     pop is an easy 180 that way. It turns at one steady speed timed to the jump, but never faster than FEEL.spinMax: a big
     spin without the air for it comes down short (sketchy). */
- const lx=inp0.lx||0,n=windTurns();let dir=0,turns=0;
+ const lx=SX(inp0)||0,n=windTurns();let dir=0,turns=0;
  if(n){dir=-Math.sign(S.wind.w);turns=n}else if(Math.abs(lx)>.6){dir=Math.sign(lx);turns=1}
  S.wind=null;const T=airTime(S.vy)*.94,v=dir?Math.min(turns*Math.PI/T,FEEL.spinMax):0;
  S.rot={a:0,target:dir?turns*Math.PI:0,v:-dir*v,fakie:fak,fsDot:new THREE.Vector3(f.z,0,-f.x).dot(nose)}}
@@ -354,10 +356,10 @@ m.type='coco';showTrick('Coconut wheelie','hold the trigger');addHist('Coconut w
   showTrick(nm+' '+m.t.toFixed(1)+' s',SIDE(m.type)?'fell off':m.bal>0?'tipped too far':'set it down');S.manual=null;S.crouch=.8}}
 /* toe spin: in primo the axles stand vertical. You stand on the top front wheel and spin on it (around the axle's line);
    the board stays where it is. It spins the way the stick leans (or your natural way), the stick keeps it going, and it winds down back into primo */
-function startToeSpin(inp){const m=S.manual,dir=Math.abs(inp.lx)>.3?-Math.sign(inp.lx):-m.side;
+function startToeSpin(inp){const m=S.manual,sx=SX(inp),dir=Math.abs(sx)>.3?-Math.sign(sx):-m.side;
  m.toe={a:0,w:dir*FEEL.toeSpin,shown:0};m.bv*=.3;showTrick('Toe spin','X · X')}
 function stepToe(dt,inp){const m=S.manual,T=m.toe;
- T.w*=Math.exp(-dt*.45);if(Math.abs(inp.lx)>.3)T.w+=-inp.lx*FEEL.toeSpin*.9*dt;
+ T.w*=Math.exp(-dt*.45);{const sx=SX(inp);if(Math.abs(sx)>.3)T.w+=-sx*FEEL.toeSpin*.9*dt}
  T.w=Math.max(-FEEL.toeSpin*1.6,Math.min(FEEL.toeSpin*1.6,T.w));
  T.a+=T.w*dt;   // the board doesn't turn: only you do, on the wheel (and you keep rolling)
  const deg=Math.floor(Math.abs(T.a)*180/Math.PI/180)*180;if(deg>=180&&deg!==T.shown){T.shown=deg;showTrick('Toe spin '+deg,'X · X')}
@@ -426,8 +428,8 @@ function buttons(inp,now){
  S.yHeldNollie=!S.air&&inp.Y&&S.yDown!==null&&now-S.yDown>.06;
  /* winding up a spin: while you're crouched for the pop (A held, or Y held for a nollie), circle the left stick. Every half
     circle stores another 180 (a quarter circle is enough for the first), the way you circle is the way you'll turn. */
- if(!S.air&&(S.aHold||S.yHeldNollie)&&!S.manual){const W=S.wind||(S.wind={w:0,a:null}),m=Math.hypot(inp.lx,inp.ly);
-  if(m>.5){const a=Math.atan2(inp.ly,inp.lx);if(W.a!=null){let d=a-W.a;d=Math.atan2(Math.sin(d),Math.cos(d));W.w+=d}W.a=a}else W.a=null;
+ if(!S.air&&(S.aHold||S.yHeldNollie)&&!S.manual){const W=S.wind||(S.wind={w:0,a:null}),wx=SX(inp),wy=SY(inp),m=Math.hypot(wx,wy);
+  if(m>.5){const a=Math.atan2(wy,wx);if(W.a!=null){let d=a-W.a;d=Math.atan2(Math.sin(d),Math.cos(d));W.w+=d}W.a=a}else W.a=null;
   const n=windTurns();if(n!==W.shown){W.shown=n;if(n)showTrick('Wound up: '+n*180,'circle the stick · let go to pop')}}
  else if(!S.air)S.wind=null;
  if(manAY()&&inp.Y&&!prev.Y&&!S.air&&S.aHold&&S.aHold.src==='A'&&!S.manual){S.aHold=null;S.seq=[];startManual('manual')}   // A held, then Y: manual
@@ -553,13 +555,13 @@ function triggers(inp,now){
   S.prepShown=prep;if(prep)S.crouch=Math.max(S.crouch,.45)}
  // the back foot (LT, any depth) + a shoulder turn (the stick pushed out from the middle) swings the tail, any time. It lives on LT
  // because plain tricks don't use it, so it never gets in the way of nollies on RT.
- {const ax=Math.abs(inp.lx),was=S.lxWas||0;S.lxWas=ax;
+ {const sx=SX(inp),ax=Math.abs(sx),was=S.lxWas||0;S.lxWas=ax;
   const flick=inp.LT>.3&&was<.4&&ax>.65,already=eL3&&ax>.65;   // stick flicked out with LT down, or LT pulled with the stick already pushed (that one can only be a powerslide)
-  if(!S.swing&&(flick||already)&&!(inp.RT>.3)&&!S.slide&&!S.revert&&!S.aHold&&!S.seq.length&&!(S.manual&&SIDE(S.manual.type))){S.swing={t:already?now-.15:now,dir:Math.sign(inp.lx)};S.lPend=null}}
+  if(!S.swing&&(flick||already)&&!(inp.RT>.3)&&!S.slide&&!S.revert&&!S.aHold&&!S.seq.length&&!(S.manual&&SIDE(S.manual.type))){S.swing={t:already?now-.15:now,dir:Math.sign(sx)};S.lPend=null}}
  if(S.swing&&(inp.A||inp.B||inp.X||inp.Y||S.aHold||S.seq.length))S.swing=null;   // a trick's coming (a spin wound up for a nollie): no swing
  /* the swing: flick the stick and let go quickly = a revert (the tail goes all the way round, on flat too);
     keep it pushed = a powerslide (let go of RT to come back). RT pulled all the way is nollie prep and never swings. */
- if(S.swing){const w=S.swing,held=Math.abs(inp.lx)>.6&&Math.sign(inp.lx)===w.dir;
+ if(S.swing){const w=S.swing,sx=SX(inp),held=Math.abs(sx)>.6&&Math.sign(sx)===w.dir;
   if(!held&&now-w.t<.3){S.swing=null;S.ffPend=null;if(!S.revert&&!S.slide){if(S.manual)S.manual=null;startRevert('LT · stick flick');S.revert.dir=-w.dir}}   // turns the way the tail swings
   else if(held&&now-w.t>=.3){S.swing=null;S.ffPend=null;if(inp.LT<=FEEL.trigFull&&S.vel.length()>.8&&!S.slide){if(S.manual)S.manual=null;startSlide(-w.dir)}}   // RT all the way + stick held is a spin being wound up, not a slide
   else if(inp.LT<.2)S.swing=null}

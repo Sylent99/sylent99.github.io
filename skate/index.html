@@ -66,7 +66,7 @@ a.back{position:fixed;left:14px;top:12px;color:var(--ink);opacity:.6;text-decora
 <aside id="panel" aria-label="Tuning">
  <h3>Stance</h3>
  <label><input type="checkbox" id="michelle"> Michelle (placeholder skater). Off = the built-in skater.</label>
- <label><input type="checkbox" id="dpadLay"> D-pad layout: right stick steers (and winds up spins, balances), left stick looks around. The d-pad always does the tricks too (down = A, right = B, left = X, up = Y).</label>
+ <label><input type="checkbox" id="dpadLay"> D-pad layout: left stick leans the board (steer, balance), right stick spins (wind-up circles, easy 180, revert / powerslide flicks, toe spins, pivots) and looks around when it isn't spinning. The d-pad always does the tricks too (down = A, right = B, left = X, up = Y).</label>
  <label><input type="checkbox" id="regular"> Regular (swaps X and B, mirrors every trick). Off = goofy, the book as designed.</label>
  <label><input type="checkbox" id="mirrorAll"> Mirror all tricks</label>
  <h3>Camera</h3>
@@ -298,8 +298,11 @@ function readInput(){const K=c=>!!(KEYS[c]||LATCH[c]);
  const b=i=>g&&g.buttons[i]&&g.buttons[i].pressed,bv=i=>g&&g.buttons[i]?g.buttons[i].value:0;
  /* the d-pad does the tricks too, in the face buttons' diamond (down A, right B, left X, up Y); with the d-pad layout on,
     the sticks swap: the right stick is the body (steer, wind-up, balance), the left one the camera (and its other jobs). */
- const sw=g&&DPAD.on,L=[g?dz(g.axes[0]):0,g?-dz(g.axes[1]):0],Rr=[g?dz(g.axes[2]):0,g?-dz(g.axes[3]):0],body=sw?Rr:L,look=sw?L:Rr;
- return{lx:body[0]||kx,ly:body[1]||ky,rx:look[0]||rx,ry:look[1]||ry,
+ const sw=g&&DPAD.on,L=[g?dz(g.axes[0]):0,g?-dz(g.axes[1]):0],Rr=[g?dz(g.axes[2]):0,g?-dz(g.axes[3]):0];
+ // d-pad layout: left stick leans the board (steer, balance), right stick spins (wind-up, easy 180, revert / powerslide
+ // flicks, toe spins, pivots) and looks around when it isn't spinning. Otherwise the left stick does both lean and spin.
+ const spin=sw?Rr:[L[0]||kx,L[1]||ky];
+ return{lx:L[0]||kx,ly:L[1]||ky,rx:Rr[0]||rx,ry:Rr[1]||ry,sx:spin[0],sy:spin[1],
   A:!!(b(0)||b(13)||K('KeyK')||K('Space')),B:!!(b(1)||b(15)||K('KeyL')),X:!!(b(2)||b(14)||K('KeyJ')),Y:!!(b(3)||b(12)||K('KeyI')),
   fA:!!(b(0)||K('KeyK')||K('Space')),fB:!!(b(1)||K('KeyL')),fX:!!(b(2)||K('KeyJ')),fY:!!(b(3)||K('KeyI')),dA:!!b(13),dB:!!b(15),dX:!!b(14),dY:!!b(12),   // which was pressed where (for the on-screen pad)
   LT:Math.max(bv(6),K('KeyT')?1:K('KeyG')?.6:0),RT:Math.max(bv(7),K('KeyU')?1:K('KeyH')?.6:0),LB:!!(b(4)||K('KeyQ')),RB:!!(b(5)||K('KeyE')),V:!!(b(8)||K('KeyV')),pad:!!g}}
@@ -702,7 +705,7 @@ function step(dt,inp){
  /* slow, the board turns like a kickturn: weight on the tail, the nose comes up and swings round, so the slower you go the
     tighter it turns (on the spot when stopped). Fast, it's a carve. A powerslide steers too, a bit slower than a carve. */
  const slowK=S.air?0:1-Math.min(1,speed/3.5);
- const turn=(S.manual&&(S.manual.spin||S.manual.toe)||!S.air&&(S.aHold||S.yHeldNollie)?0:inp.lx)*FEEL.turn*(S.air?.6:S.slide&&S.slide.on?.7:1+FEEL.kick*slowK*slowK);
+ const turn=(S.manual&&(S.manual.spin||S.manual.toe)||!DPAD.on&&!S.air&&(S.aHold||S.yHeldNollie)?0:inp.lx)*FEEL.turn*(S.air?.6:S.slide&&S.slide.on?.7:1+FEEL.kick*slowK*slowK);
  if(!S.air&&!S.manual&&!S.slide&&!BIKE.on){const k=Math.abs(inp.lx)*slowK*slowK;S.kick=(S.kick||0)+(k-(S.kick||0))*Math.min(1,dt*12);   // how far the nose is lifted for it
   // tic-tac: rock the stick side to side when slow and each swing nudges you forward
   const sd=Math.abs(inp.lx)>.6?Math.sign(inp.lx):0;if(sd&&S.ticSide&&sd!==S.ticSide&&now-S.ticT<.6&&speed<3.5){const d=speed>.3&&S.vel.dot(fwd)<0?-1:1;S.vel.addScaledVector(fwd,d*FEEL.ticTac);if(!S.ticShown||now-S.ticShown>1.5){showTrick('Tic-tac','rock the stick side to side');S.ticShown=now}}
@@ -886,8 +889,9 @@ function placeCam(dt,inp){
  if(camMode==='first'&&RIDER.eye){
   /* your eyes: looking over the front shoulder toward the nose, tipped down so the shoes and board are in view;
      the view dips with the pop and lifts a little to spot the landing. Drag / right stick look around. */
-  if(inp.ry&&!inp.RT&&!BIKE.on)C.pitch=Math.max(-.9,Math.min(1.1,C.pitch+inp.ry*dt*1.2));
-  if(inp.rx&&!inp.RT&&!BIKE.on)C.yaw-=inp.rx*dt*1.5;
+  const spinning=DPAD.on&&(S.aHold||S.yHeldNollie||inp.LT>.3||S.manual||S.revert||S.slide);   // the right stick is busy spinning: no looking
+  if(inp.ry&&!inp.RT&&!BIKE.on&&!spinning)C.pitch=Math.max(-.9,Math.min(1.1,C.pitch+inp.ry*dt*1.2));
+  if(inp.rx&&!inp.RT&&!BIKE.on&&!spinning)C.yaw-=inp.rx*dt*1.5;
   const tr=S.trick,dip=tr&&S.air?-.25*Math.sin(Math.PI*clamp01(S.tt/.35))+(S.vy<0?.12:0):0;
   // aim at a spot just past the front foot, so the shoes and the nose are always in view; then the look offsets
   const aim=WPOS.clone().addScaledVector(RIDER.wex,.62).addScaledVector(RIDER.facing,.12).add(new THREE.Vector3(0,.02+dip*1.2,0));
@@ -899,7 +903,7 @@ function placeCam(dt,inp){
   if(cam.fov!==72){cam.fov=72;cam.updateProjectionMatrix()}
   sun.position.set(WPOS.x+1,WPOS.y+10,WPOS.z+.6);sun.target.position.copy(WPOS);return}
  if(cam.fov!==55){cam.fov=55;cam.updateProjectionMatrix()}
- if(inp.ry&&!S.air&&!inp.RT&&!BIKE.on){C.pitch=Math.max(-.2,Math.min(1.35,C.pitch+inp.ry*dt*1.2))}
+ if(inp.ry&&!S.air&&!inp.RT&&!BIKE.on&&!(DPAD.on&&(S.aHold||S.yHeldNollie||inp.LT>.3||S.manual||S.revert||S.slide))){C.pitch=Math.max(-.2,Math.min(1.35,C.pitch+inp.ry*dt*1.2))}
  const sp=Math.hypot(S.vel.x,S.vel.z),head=sp>1?Math.atan2(-S.vel.z,S.vel.x):S.yaw+RIDER.yawOff+(RIDER.fakie?Math.PI:0);
  let d=head-camYaw;d=Math.atan2(Math.sin(d),Math.cos(d));camYaw+=d*Math.min(1,dt*2.5);
  const toe=$('regular').checked?1:-1,a=camYaw+Math.PI+C.yaw*(camMode==='side'?-toe:1);   // side: off the heel side, a little behind
@@ -914,7 +918,7 @@ function bar(v){const n=15,i=Math.round((Math.max(-1,Math.min(1,v))+1)/2*(n-1));
 function drawPad(inp){
  for(const b of ['A','B','X','Y'])$('b'+b).classList.toggle('on',!!inp['f'+b]);
  for(const [id,k] of [['dU','dY'],['dD','dA'],['dL','dX'],['dR','dB']])$(id).classList.toggle('on',!!inp[k]);
- {const sw=DPAD.on;$('lsL').textContent=sw?'look':'steer';$('rsL').textContent=sw?'steer':'look'}
+ {const sw=DPAD.on;$('lsL').textContent=sw?'lean':'steer · spin';$('rsL').textContent=sw?'spin · look':'look'}
  $('lt').firstChild.style.width=inp.LT*100+'%';$('rt').firstChild.style.width=inp.RT*100+'%';
  $('ls').firstChild.style.transform=`translate(${inp.lx*22}px,${-inp.ly*22}px)`;$('rs').firstChild.style.transform=`translate(${inp.rx*22}px,${-inp.ry*22}px)`;
  anchorMeter();copyTick();
