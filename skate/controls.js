@@ -345,7 +345,6 @@ function releaseA(now){const h=S.aHold;S.aHold=null;if(!h)return;
  S.popFrom=null;
  if(S.manual){const m=S.manual,nm=BAL_NAME[m.type];addHist(nm+' '+m.t.toFixed(1)+' s','');if(SIDE(m.type))S.popFrom={type:m.type==='coco'?'primo':m.type,side:m.side};S.manual=null}   // popping out of a manual (or a casper / primo)
  if(S.grind&&GPOSE[S.grind.type].dark)S.popFrom={type:'casper',side:1,dark:1};
- if(now-h.t>FEEL.popWin){S.seq=[];S.chainNollie=false;S.firstTokT=null;showTrick('','held too long: no pop');return}
  S.popPressT=h.t;resolveSeq();   // the pop (the spin's pace is from your presses, not how long you crouched)
  if(S.air)for(const b of h.q)tryUpgrade(b,null,now)}   // flicks pressed during the crouch just come out with the pop
 /* after the pop, buttons that continue the chain in order upgrade the trick (A → A B kickflip, X A → X A B varial,
@@ -408,8 +407,7 @@ function buttons(inp,now){
  for(const b of ['A','B','X'])if(inp[b]&&!prev[b])pressTok(b,inp,now,false);
  if(S.aHold){const src=S.aHold.src;
   if(!inp[src]&&prev[src])releaseA(now);
-  else if(now-S.aHold.t>FEEL.popWin){S.aHold=null;S.seq=[];S.chainNollie=false;S.firstTokT=null;showTrick('','held too long: no pop')}
-  else S.crouch=1}
+  else S.crouch=1}   // hold the crouch as long as you like: letting go pops
  // the window runs out: take what's there (but wait while a first X/B is still held, it may become a 360)
  if(S.seq.length===1&&(S.seq[0]==='X'||S.seq[0]==='B')&&!inp[S.seq[0]]&&prev[S.seq[0]]&&S.firstDown){
   if(now-S.firstDown>=FEEL.hold)S.seq[0]+='h';S.seqT=now}
