@@ -19,6 +19,7 @@
 const BOOK={
  'A':{name:'Ollie'},'AA':{name:'Big ollie',pop:1.35},'AAB':{name:'Big kickflip',pop:1.35,flip:1},'AAX':{name:'Big heelflip',pop:1.35,flip:-1},'AB':{name:'Kickflip',flip:1},'AX':{name:'Heelflip',flip:-1},
  'XA':{name:'Pop shove-it',spin:180},'BA':{name:'Frontside pop shove-it',spin:-180},
+ 'XB':{name:'Coconut wheelie',coco:1},'BX':{name:'Coconut wheelie',coco:-1},   // no pop: the feet tip the board up onto one edge's wheels (the last button is the edge)
  'BB':{name:'No-comply',pop:.55,style:'nocomply'},'XX':{name:'Fastplant',pop:.85,style:'fastplant'},
  'XAB':{name:'Varial kickflip',spin:180,flip:1},'XAX':{name:'Inward heelflip',spin:180,flip:-1},
  'BAX':{name:'Varial heelflip',spin:-180,flip:-1},'BAB':{name:'Hardflip',spin:-180,flip:1},
@@ -179,6 +180,8 @@ function resolveSeq(){
  const lipLate=S.air&&S.lipT!=null&&S.t-S.lipT<=FEEL.lipGrace&&!S.trick&&S.vy>0;   // just rolled over the coping: still a pop
  if(S.air&&!lipLate){if(t&&(t.flip||t.spin))addFlip(key,t);return}
  if(!t){showTrick('',keyLabel(key)+' → nothing');return}
+ if(t.coco){if(S.air||S.manual||S.grind)return;if(S.vel.length()<.4){showTrick(t.name,'needs to be rolling');return}
+  startManual('coco',t.coco);S.manual.flat=true;showTrick(t.name,keyLabel(key));return}
  if(t.needs){const lip=lipAhead();if(!lip){showTrick(t.name,'needs '+t.needs);return}   // on flat it does nothing
   // a ledge, step or kerb just ahead: the nose hits it and the board bumps up onto it, like a wallie
   pop(key,t);S.vy=Math.max(S.vy,Math.sqrt(2*FEEL.grav*(1-FEEL.hang*.5)*(lip.h+.12))+.3);S.trick.name='Crack nollie onto the '+lip.what;showTrick(S.trick.name,'Y into a '+lip.what);return}
@@ -314,7 +317,7 @@ function updateManual(dt,inp){const m=S.manual;m.t+=dt;
  if(m.t>.2&&(m.type==='manual'||m.type==='nose')){const opp=m.type==='nose'?inp.LT:inp.RT,own=m.type==='nose'?inp.RT:inp.LT;
   if(opp<.15||own<.15){endBalance('Set down');return}}   // a foot off the board: it sets down
  if(m.type==='primo'&&!m.toe){const sp=S.vel.length();if(sp>0)S.vel.multiplyScalar(Math.max(0,sp-FEEL.primoDrag*dt)/sp)}   // primo slide: sliding on the rail scrubs speed
- if(m.type==='coco'&&!(inp.LT>.3||inp.RT>.3)){S.manual={...m,type:'primo',toe:null};showTrick('Primo','let go: down onto the rail');return}
+ if(m.type==='coco'&&!m.flat&&!(inp.LT>.3||inp.RT>.3)){S.manual={...m,type:'primo',toe:null};showTrick('Primo','let go: down onto the rail');return}
  if(m.type==='primo'&&!m.toe&&m.t>.1&&(inp.LT>.5||inp.RT>.5)&&S.vel.length()>.4){   // one trigger (or both) held in primo: rock up onto the wheels
 m.type='coco';showTrick('Coconut wheelie','hold the trigger');addHist('Coconut wheelie','')}   // one trigger held in primo: rock up onto the wheels
  if(m.toe){stepToe(dt,inp);if(!S.manual||!m.toe)return;m.bal*=Math.exp(-dt*3)}   // balanced on the wheel: much steadier
