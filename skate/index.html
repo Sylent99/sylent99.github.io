@@ -885,7 +885,7 @@ const CAMS={first:{name:'First person',yaw:0,pitch:0,dist:0,h:0},side:{name:'Sid
 let camMode=store.get('cam2','first');if(!CAMS[camMode])camMode='first';   // first person is the default now
 /* first person glances with the right stick (or a drag) and springs straight back to the nose, like a first-person
    GTA / Forza look: that swing round is what makes a 180 or a 360 read. LOOK = how far the glance goes. */
-const LOOK={yaw:1.6,pitch:.7};
+const LOOK={yaw:1.6,pitch:.7,h:.62};   // h = how high the camera rides above the deck: low enough to keep the nose in frame
 const C={yaw:CAMS[camMode].yaw,pitch:CAMS[camMode].pitch,dist:CAMS[camMode].dist,drag:null,lookYaw:0,lookPitch:0};
 function setCam(m){camMode=m;Object.assign(C,{yaw:CAMS[m].yaw,pitch:CAMS[m].pitch,dist:CAMS[m].dist,lookYaw:0,lookPitch:0});store.set('cam2',m);const el=$('camSel');if(el)el.value=m;showTrick('',CAMS[m].name+' camera')}
 addEventListener('keydown',e=>{if(e.code==='KeyC'&&e.target.tagName!=='INPUT'){const ks=Object.keys(CAMS);setCam(ks[(ks.indexOf(camMode)+1)%ks.length])}});
@@ -896,7 +896,7 @@ R.domElement.addEventListener('pointermove',e=>{if(!C.drag)return;const k=cam.fo
  C.drag={x:e.clientX,y:e.clientY}});
 addEventListener('pointerup',()=>C.drag=null);
 R.domElement.addEventListener('wheel',e=>{e.preventDefault();C.dist=Math.max(.8,Math.min(30,C.dist*Math.exp(e.deltaY*.0015)))},{passive:false});
-const camPos=new THREE.Vector3(),look=new THREE.Vector3();let camYaw=0;
+const camPos=new THREE.Vector3(),look=new THREE.Vector3(),eyeAt=new THREE.Vector3();let camYaw=0;
 function placeCam(dt,inp){
  if(camMode==='first'&&RIDER.eye){
   /* your eyes are locked to the nose of the board: they look on along it, dip a little as you set up and through the
@@ -908,10 +908,13 @@ function placeCam(dt,inp){
   if(looking&&inp.ry)C.lookPitch=Math.max(-LOOK.pitch,Math.min(LOOK.pitch,C.lookPitch+inp.ry*dt*1.2));
   if(!C.drag&&(!looking||!(inp.rx||inp.ry))){const k=1-Math.exp(-dt*4);C.lookYaw-=C.lookYaw*k;C.lookPitch-=C.lookPitch*k}   // back to the nose
   const dip=(S.aHold||S.seq.length||S.prepShown?1:0)*(1-Math.min(1,S.air?S.tt/.5:0))+(S.air?clamp01(1-S.tt/.45):0);   // setting up, and the pop itself
-  const heading=Math.atan2(-RIDER.wex.z,RIDER.wex.x)+C.lookYaw,p=-.2-.24*dip+C.lookPitch+S.crouch*.04-(S.air&&S.vy<0?.06:0);
+  const heading=Math.atan2(-RIDER.wex.z,RIDER.wex.x)+C.lookYaw,p=-.46-.24*dip+C.lookPitch+S.crouch*.04-(S.air&&S.vy<0?.06:0);
   const dir=new THREE.Vector3(Math.cos(heading)*Math.cos(p),Math.sin(p),-Math.sin(heading)*Math.cos(p));
-  camPos.lerp(RIDER.eye,Math.min(1,dt*20));cam.position.copy(camPos);cam.lookAt(camPos.clone().add(dir));
-  if(cam.fov!==72){cam.fov=72;cam.updateProjectionMatrix()}
+  /* the camera rides just above the deck rather than at your eyes, so the nose of the board stays in the bottom of the
+     frame; it's measured off the board, not the head, so crouching for a trick doesn't drop it into the concrete */
+  eyeAt.copy(WPOS).addScaledVector(RIDER.facing,.05);eyeAt.y=WPOS.y+LOOK.h;
+  camPos.lerp(eyeAt,Math.min(1,dt*20));cam.position.copy(camPos);cam.lookAt(camPos.clone().add(dir));
+  if(cam.fov!==74){cam.fov=74;cam.updateProjectionMatrix()}
   sun.position.set(WPOS.x+1,WPOS.y+10,WPOS.z+.6);sun.target.position.copy(WPOS);return}
  if(cam.fov!==55){cam.fov=55;cam.updateProjectionMatrix()}
  if(inp.ry&&!S.air&&!inp.RT&&!BIKE.on&&!(DPAD.on&&(S.aHold||S.yHeldNollie||inp.LT>.3||S.manual||S.revert||S.slide))){C.pitch=Math.max(-.2,Math.min(1.35,C.pitch+inp.ry*dt*1.2))}

@@ -161,7 +161,8 @@ function riderPose0(dt){
  const fp=camMode==='first';
  const mich=MICH.on&&MICH.ready;
  for(const n of ['torso','neck','head','hair','pelvis','thighF','thighB','kneeF','kneeB','uarmF','uarmB','farmF','farmB','handF','handB'])M[n].visible=!fp&&!mich;
- for(const n of ['shinF','shinB','footF','footB'])if(M[n])M[n].visible=fp||!mich;
+ for(const n of ['footF','footB'])if(M[n])M[n].visible=fp||!mich;
+ for(const n of ['shinF','shinB'])if(M[n])M[n].visible=!fp&&!mich;   // first person: your own shins would sit right in front of the board
  if(MICH.root)MICH.root.visible=mich&&!fp;
  // arms: out for balance, or to the grab
  for(const [side,sx,grab] of [['F',1,handF],['B',-1,handB]]){
