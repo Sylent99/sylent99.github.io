@@ -334,7 +334,7 @@ function startToeSpin(inp){const m=S.manual,dir=Math.abs(inp.lx)>.3?-Math.sign(i
 function stepToe(dt,inp){const m=S.manual,T=m.toe;
  T.w*=Math.exp(-dt*.45);if(Math.abs(inp.lx)>.3)T.w+=-inp.lx*FEEL.toeSpin*.9*dt;
  T.w=Math.max(-FEEL.toeSpin*1.6,Math.min(FEEL.toeSpin*1.6,T.w));
- T.a+=T.w*dt;S.vel.multiplyScalar(Math.exp(-dt*6));   // the board stays where it is: only you turn, on the wheel
+ T.a+=T.w*dt;   // the board doesn't turn: only you do, on the wheel (and you keep rolling)
  const deg=Math.floor(Math.abs(T.a)*180/Math.PI/180)*180;if(deg>=180&&deg!==T.shown){T.shown=deg;showTrick('Toe spin '+deg,'X · X')}
  if(Math.abs(T.w)<1.2){const d=Math.round(Math.abs(T.a)*180/Math.PI/180)*180;addHist('Toe spin '+(d||''),'XX');m.toe=null;m.bal*=.3;m.bv=0}}
 function endBalance(how){const m=S.manual;if(!m)return;const nm=BAL_NAME[m.type]+' '+m.t.toFixed(1)+' s';
@@ -457,7 +457,8 @@ function rollAfter(tr,b){const ks=(tr.added||tr.key).replace(/h/g,'');let fk=nul
 function fitToAir(){const tr=S.trick;if(!FEEL.fit||!S.air||!tr||tr.caught)return;
  S.airT=S.tt+predictLand(S.vy).t;   // every step: a no-comply add, a double or a roll can give more air at any moment   // when it'll land (refreshed every few steps)
  const end=S.airT-.03,now=S.tt;
- if(tr.flip&&now<tr.ft0+tr.fd&&tr.ft0+tr.fd>end){const k=clamp01((now-tr.ft0)/tr.fd);tr.fFrom=spinCurve(k,tr.fFrom||0);tr.ft0=now;tr.fd=Math.max(.06,end-now)}
+ if((tr.flip||tr.from)&&now<tr.ft0+tr.fd&&tr.ft0+tr.fd>end){   // (out of primo / casper the board's roll back counts too)
+ const k=clamp01((now-tr.ft0)/tr.fd);tr.fFrom=spinCurve(k,tr.fFrom||0);tr.ft0=now;tr.fd=Math.max(.06,end-now)}
  if(tr.spin&&now<tr.st0+tr.sd&&tr.st0+tr.sd>end){const k=clamp01((now-tr.st0)/tr.sd),f=tr.flip||tr.sFrom;tr.sFrom=f?spinCurve(k,tr.sFrom||0):ease(k);tr.st0=now;tr.sd=Math.max(.06,end-now)}
  if(tr.imp&&now<tr.imp.t0+tr.imp.d&&tr.imp.t0+tr.imp.d>end){tr.imp.d=Math.max(.06,end-tr.imp.t0)}
  if(tr.under&&tr.under.t0+tr.under.d>end){const U=tr.under;if(now<U.t0){U.t0=Math.max(now,end-U.d);if(U.t0+U.d>end)U.d=Math.max(.08,end-U.t0)}else{const u=clamp01((now-U.t0)/U.d),left=1-ease(u);if(left>0){U.d=Math.max(.06,(end-U.t0))}}}}

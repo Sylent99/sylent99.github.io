@@ -580,3 +580,10 @@ Screenshots checked: riding (two angles), casper (two angles + numbers), primo, 
 | Beatrice's words | What was done |
 |---|---|
 | "still happens to holding A" | The live `skate/controls.js` (checked in the built-in browser with no cache) no longer has "held too long" anywhere, so her browser was still running the old cached copy (GitHub Pages lets browsers keep files ~10 min). `skate/index.html` now loads `controls.js?v=<time>` through `document.write`, so every page load fetches the newest controls. Told her to press Ctrl+F5 once to get the new page itself. Headless: still loads and runs (hold A 3 s → Ollie). |
+
+## Toe spins keep your speed; rail whips turn about the upright axles
+
+| Beatrice's words | What was done |
+|---|---|
+| "Can you make toe spins not slow you down" | The toe spin was braking you on purpose (speed × e^(−6·dt) every step, "the board stays where it is"). Removed: you keep rolling while you spin on the wheel; only the normal rolling coast applies. Headless: 3.95 m/s into a toe spin → 3.54 / 3.45 / 3.36 / 3.28 m/s over the next second (was down to 0). |
+| "and rail whips are on the same axis as toe spin" | Measured the board in the air during a rail whip (X · A out of primo): it did turn about the upright axles, but the normal pop "rocket" (nose up off the tail) tipped that axis up to ~17°, and the whip often landed "sketchy: landed before it finished" because the roll-back timing from primo wasn't being fitted to the air. Now a rail whip (out of primo, no flip) gets no rocket pitch, so it turns flat about the upright axles exactly like the toe spin's axis (board axle line stays vertical within 1–2° the whole way), and `fitToAir` fits the out-of-primo roll timing to the air too, so it lands clean ("Rail whip | X · A", back into primo). |

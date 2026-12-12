@@ -759,7 +759,7 @@ function pose(){
   /* every trick: pop → the board rockets up off the popping end → the sliding / flicking foot levels it out. The flip itself starts
      as the level-out starts, which is what makes kickflips possible. lead = +1 when the end under the front foot rises */
   const lead=Math.cos(RIDER.yawOff)*(tr.nollie?-1:1),R0=FEEL.rocketT,LV=FEEL.rocketT+FEEL.levelT;
-  if(tr.style!=='nocomply'){const rk=(tr.spin&&!tr.flip?.5:1)*(tr.style==='fastplant'?.6:1);
+  if(tr.style!=='nocomply'&&!(tr.from&&tr.from.type==='primo'&&!tr.flip)){const rk=(tr.spin&&!tr.flip?.5:1)*(tr.style==='fastplant'?.6:1);
    const r=FEEL.rocket*rk*(S.tt<R0?ease(S.tt/R0):1-ease(clamp01((S.tt-R0)/(LV-R0))));pitch=lead*r;lift+=.4*Math.sin(r)}
   if(tr.style==='fastplant')pitch+=.25*Math.sin(Math.min(1,S.tt/.5)*Math.PI);
   if(tr.style==='nocomply'){const up=Math.min(1,S.tt/.1);let hold=1;
