@@ -353,6 +353,35 @@ function collide(){if(S.grind||S.air||S.rm){_prevG=null;return}const p=S.pos;
   const n=new THREE.Vector3(-d.z,0,d.x),off=rel.dot(n);if(Math.abs(off)<.2){const s=Math.sign(off)||1;p.x+=n.x*(s*.2-off);p.z+=n.z*(s*.2-off);const vn=S.vel.dot(n)*s;if(vn<0)S.vel.addScaledVector(n,-vn*1.25*s)}}
  _prevG={x:p.x,z:p.z,h:groundH(p.x,p.z)}}
 
+/* ---------------------------------------------------------------- minigame: Copy
+   One combo, then the copy. Press Copy, and the tricks you land in the 5 seconds from your first pop are the combo. Then
+   you (the opponent) copy it in order: one card at a time shows the trick and its controls until you land it, then the next. */
+const COPY={phase:'off',list:[],t0:null,idx:0,tStart:0,miss:0};
+const copyBase=n=>n.replace(/ \(sketchy\)$/,'');
+function copyControls(tr){let c=keyLabel(tr.key||'A');const n=tr.name,reg=$('regular').checked;
+ if(tr.nollie&&!/^Y/.test(physKey(tr.key||'')))c='Y held / RT all the way + '+c;
+ const m=n.match(/(Frontside|Backside) (180|360|540|720|900|1080)/);
+ if(m){const d=+m[2],turns=d/180,fs=m[1]==='Frontside',cw=reg?!fs:fs,arrow=cw?'↻':'↺';
+  c+=d===180?` · stick to the side (${arrow})`:` · circle the stick ${arrow} ${['','','¾','1¼','1¾','2¼','2¾'][turns]||turns/2} while crouched`}
+ if(/ \+ stomp/.test(n))c+=' · slam both triggers';if(/rail catch/.test(n))c+=' · then X · B / B · X';
+ return c}
+function copyOnLand(tr,now){if(COPY.phase==='rec'){const popT=now-S.tt;if(COPY.t0==null)COPY.t0=popT;
+  if(popT<=COPY.t0+5){COPY.list.push({name:copyBase(tr.name),ctl:copyControls(tr)});copyDraw()}}
+ else if(COPY.phase==='play'){const want=COPY.list[COPY.idx];if(!want)return;
+  if(copyBase(tr.name)===want.name){COPY.idx++;if(COPY.idx>=COPY.list.length){COPY.phase='done';COPY.time=now-COPY.tStart}}else{COPY.miss++;COPY.wrong={t:now,name:copyBase(tr.name)}}
+  copyDraw()}}
+function copyTick(){if(COPY.phase==='rec'&&COPY.t0!=null){const left=COPY.t0+5-S.t;
+  if(left<=0&&!S.air){if(COPY.list.length){COPY.phase='play';COPY.idx=0;COPY.tStart=S.t;COPY.miss=0}copyDraw()}else{const el=$('copyClock');if(el)el.textContent=Math.max(0,left).toFixed(1)+' s'}}}
+function copyDraw(){const B=$('copyBox');B.hidden=COPY.phase==='off';$('copyBtn').textContent=COPY.phase==='off'?'Copy':'Stop';
+ const esc=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+ if(COPY.phase==='rec')B.innerHTML=`<div class="cpHead">Set the combo <span id="copyClock">${COPY.t0==null?'5 s from your first pop':'5.0 s'}</span></div><div class="cpList">${COPY.list.map(x=>'<span>'+esc(x.name)+'</span>').join(' → ')||'Land some tricks'}</div>`;
+ else if(COPY.phase==='play'){const c=COPY.list[COPY.idx],w=COPY.wrong&&S.t-COPY.wrong.t<1.5?`<div class="cpWrong">That was ${esc(COPY.wrong.name)}</div>`:'';
+  B.innerHTML=`<div class="cpHead">Copy it · ${COPY.idx+1} of ${COPY.list.length}</div><div class="cpCards">${COPY.list.map((x,i)=>`<span class="${i<COPY.idx?'done':i===COPY.idx?'now':''}">${esc(x.name)}${i<COPY.idx?' ✓':''}</span>`).join('')}</div><div class="cpCard"><b>${esc(c.name)}</b><div class="cpCtl">${esc(c.ctl)}</div></div>${w}`}
+ else if(COPY.phase==='done')B.innerHTML=`<div class="cpHead">Copied it ✓</div><div class="cpList">${COPY.list.length} tricks in ${COPY.time.toFixed(1)} s${COPY.miss?` · ${COPY.miss} wrong`:''}</div><div class="cpBtns"><button id="cpAgain">Again</button><button id="cpNew">New combo</button></div>`;
+ const a=$('cpAgain'),n=$('cpNew');if(a)a.onclick=()=>{COPY.phase='play';COPY.idx=0;COPY.tStart=S.t;COPY.miss=0;copyDraw()};if(n)n.onclick=()=>copyStart()}
+function copyStart(){Object.assign(COPY,{phase:'rec',list:[],t0:null,idx:0,miss:0,wrong:null});copyDraw()}
+{const b=document.createElement('button');b.id='copyBtn';b.textContent='Copy';b.onclick=()=>{if(COPY.phase==='off')copyStart();else{COPY.phase='off';copyDraw()}};document.body.appendChild(b);
+ const d=document.createElement('div');d.id='copyBox';d.hidden=true;d.setAttribute('aria-live','polite');document.body.appendChild(d)}
 /* ---------------------------------------------------------------- park editor ("Build")
    The park is a list of pieces you place yourself, saved on this device (skate.park). Each piece: a type, a spot (x, z),
    a turn (0–3 quarter turns) and its size: L (length), W (width), H (height). Pieces expand into the BOXES / BANKS / RAILS
@@ -416,6 +445,14 @@ function edToggle(on){ED.on=on;document.body.classList.toggle('editing',on);$('e
  edMark();edPanel()}
 (function edUI(){
  const css=document.createElement('style');css.textContent=`
+#copyBtn{position:fixed;right:162px;top:10px;z-index:4;font:inherit;font-size:14px;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:6px 14px;cursor:pointer}
+#copyBox{position:fixed;left:50%;top:152px;transform:translateX(-50%);z-index:4;min-width:280px;max-width:min(92vw,640px);background:rgba(16,18,24,.88);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:12px 16px;color:var(--ink);text-align:center;font-family:VT323,monospace;font-size:20px}
+#copyBox .cpHead{color:var(--mute);font-size:17px;margin-bottom:6px}#copyBox .cpList{font-size:19px}
+#copyBox .cpCards{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:8px}#copyBox .cpCards span{font-size:16px;padding:2px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.15);color:var(--mute)}
+#copyBox .cpCards .done{color:#9be29b;border-color:#5c8f5c}#copyBox .cpCards .now{color:var(--ink);border-color:var(--ink)}
+#copyBox .cpCard b{display:block;font-size:30px;font-weight:normal}#copyBox .cpCtl{font-size:24px;color:#ffd27a;margin-top:2px}
+#copyBox .cpWrong{color:#ff8a7a;font-size:17px;margin-top:6px}#copyBox .cpBtns{display:flex;gap:8px;justify-content:center;margin-top:8px}
+#copyBox button{font:inherit;font-size:17px;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:4px 14px;cursor:pointer}
 #editBtn{position:fixed;right:84px;top:10px;z-index:4;font:inherit;font-size:14px;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:6px 14px;cursor:pointer}
 #edit{position:fixed;left:10px;right:10px;bottom:10px;z-index:4;background:rgba(20,22,27,.92);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px;font-size:13px;display:flex;flex-direction:column;gap:8px}
 #edit[hidden]{display:none}#edTools,#edSel,#edFile{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -725,6 +762,7 @@ function land(now){
    showTrick(nm,short?'sketchy: under-rotated':deg?'wound up':'');const top=$('hist').firstChild;if(top)top.textContent=top.textContent.replace(/  .*$/,'  '+nm)}}
   else if(tr&&short)showTrick(tr.name,'sketchy: under-rotated')}
  const land=tr&&tr.land,side=tr&&tr.landSide;
+ if(tr)copyOnLand(tr,now);
  S.trick=null;S.crouch=Math.max(S.crouch,.9);
  /* landing a board that's still upside down isn't a bail: you stomp it back over, but it's sketchy. You lose speed, the
     board kicks over under you and you wobble for a moment. Flicking it back yourself (B / X in the air) is the clean way. */
@@ -855,7 +893,7 @@ function drawPad(inp){
  for(const b of ['A','B','X','Y'])$('b'+b).classList.toggle('on',inp[b]);
  $('lt').firstChild.style.width=inp.LT*100+'%';$('rt').firstChild.style.width=inp.RT*100+'%';
  $('ls').firstChild.style.transform=`translate(${inp.lx*22}px,${-inp.ly*22}px)`;$('rs').firstChild.style.transform=`translate(${inp.rx*22}px,${-inp.ry*22}px)`;
- anchorMeter();
+ anchorMeter();copyTick();
  $('hud').textContent=`${(S.vel.length()*3.6).toFixed(0)} km/h${S.air?'   air '+S.tt.toFixed(2)+' s':''}\n${inp.pad?'controller':'keyboard'} · ${$('regular').checked?'regular':'goofy'}${S.seq.length?'\nchain: '+S.seq.join(' · '):''}${S.manual?'\n'+BAL_NAME[S.manual.type].toLowerCase()+' '+bar(S.manual.bal/FEEL.manLimit):''}${!S.air&&nollieReady(S.t)?'\nnollie ready (Y = A) '+Math.max(0,S.nollieUntil-S.t).toFixed(1)+' s':''}`}
 
 /* ---------------------------------------------------------------- tuning panel */
