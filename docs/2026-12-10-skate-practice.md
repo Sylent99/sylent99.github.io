@@ -671,3 +671,10 @@ Headless (`st66`): A B + fast slam mid-flip → "Kickflip + stomp", driven down 
 | Beatrice's words | What was done |
 |---|---|
 | "I can't do primo a nd rail tricks it just fastplants" | Found two causes. (1) Since the triggers stopped catching in the air, there was no way into primo from flat any more (the old route was an ollie + a trigger catch; X B / B X in the air only works after a flip has finished, and after a plain ollie X is a heelflip). (2) In a coconut wheelie, X X wasn't a toe spin (that only worked in primo), so it went through as a normal X X = Fastplant. Fixed: **from a coconut wheelie, the same X · B / B · X again tips it the rest of the way onto its side = Primo**, and **X X while up on the wheels is a toe spin too** (not a fastplant). So: roll, X B (coconut wheelie), X B (primo), then rail tricks (X A = rail whip, X X = toe spin, …). Headless: X B, X B → Primo; then X A → Rail whip (back into primo); then X X → Toe spin; coconut wheelie + X X → Toe spin; X X on flat still Fastplant. |
+
+## Quiet mode removed
+
+| Beatrice's words | What was done |
+|---|---|
+| "Yeah idk the stick doesn't feel right at all" / "all of these sound incompatible / We could try one direction to the next but idk" | Explained that direction-to-direction is already how quiet mode does "held" (left, round to down = X held · A), so making it a plain press would break tre flips and every held trick; recommended dropping it. |
+| "sure i guess / but then what is the solution" | Reverted the quiet mode commit (17be85e): the setting, the right-stick-as-buttons mapping and the d-pad takeover are gone; buttons only, as before. |
