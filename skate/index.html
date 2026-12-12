@@ -70,8 +70,6 @@ a.back{position:fixed;left:14px;top:12px;color:var(--ink);opacity:.6;text-decora
  <label><input type="checkbox" id="dpadLay"> D-pad layout: the left stick is the motor and the lean, and it swaps with your stance — rolling normal you push it forward to drive off (a flick is one kick, hold it to keep kicking) and pull it back to foot brake; riding fakie that trades places, so the stick always drives the way the board is leading — and it steers (lean, balance); the right stick spins (wind-up circles, easy 180, revert / powerslide flicks, toe spins, pivots) and looks around when it isn't spinning. The d-pad always does the tricks too (down = A, right = B, left = X, up = Y).</label>
  <label><input type="checkbox" id="regular"> Regular (swaps X and B, mirrors every trick). Off = goofy, the book as designed.</label>
  <label><input type="checkbox" id="mirrorAll"> Mirror all tricks</label>
- <h3>Camera</h3>
- <label>View <select id="camSel" style="flex:1;font:inherit;background:#222;color:var(--ink);border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:3px"><option value="first">First person (your shoes)</option><option value="side">Side (just off the board)</option><option value="over">Over the board</option><option value="chase">Chase</option></select></label>
  <h3>Manuals</h3>
  <label>Start with <select id="manSel" style="flex:1;font:inherit;background:#222;color:var(--ink);border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:3px"><option value="trig">Both triggers (the harder one picks the end, balance between them)</option><option value="ay">Hold A + Y / hold Y + A (harder)</option></select></label>
  <h3>Feel</h3>
@@ -92,7 +90,7 @@ const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('skate.'+k);return v===null?d:JSON.parse(v)}catch(_){return d}},set(k,v){try{localStorage.setItem('skate.'+k,JSON.stringify(v))}catch(_){}}};
 
 /* ---------------------------------------------------------------- tuning */
-const FEEL_DEF={push:14,accel:8,coast:1.01,grip:8,turn:3,pop:1.5,grav:11.1,hang:1,hover:.0814,flipT:0.45,seq:0.1,hold:0.14,addWin:.3,nollieWin:.5,trigFull:.92,setupWin:.35,spinMax:12.6,stompWin:.15,lipGrace:.15,magnet:1,kick:1.6,ticTac:.35,vertDeg:50,sketchyKeep:.6,buffer:.22,fit:1,bikePower:18,bikeTop:25,bikeHop:6,pump:1.3,wobbleAt:12,grindFric:.6,slideFric:1.5,airSpin:7,popSpin:1.3,primoDrag:2.2,toeSpin:18,pivotSpin:9.5,slideDecel:1.5,manTip:1.6,manPush:1.4,manLimit:.2,popWin:.6,upWin:.9,apexGrace:0.12,pace:1.1,rocket:0.65,rocketT:0.15,levelT:0.3};
+const FEEL_DEF={push:14,accel:8,coast:1.01,grip:8,turn:3,pop:1.5,grav:11.1,hang:1,hover:.0814,flipT:0.45,seq:0.1,hold:0.14,addWin:.3,nollieWin:.5,trigFull:1,setupWin:.35,spinMax:12.6,stompWin:.15,lipGrace:.15,magnet:1,kick:1.6,ticTac:.35,vertDeg:50,sketchyKeep:.6,buffer:.22,fit:1,bikePower:18,bikeTop:25,bikeHop:6,pump:1.3,wobbleAt:12,grindFric:.6,slideFric:1.5,airSpin:7,popSpin:1.3,primoDrag:2.2,toeSpin:18,pivotSpin:9.5,slideDecel:1.5,manTip:1.6,manPush:1.4,manLimit:.2,popWin:.6,upWin:.9,apexGrace:0.12,pace:1.1,rocket:0.65,rocketT:0.15,levelT:0.3};
 const FEEL_UI=[['push','Push speed (m/s)',2,24,.5],['accel','Push strength',1,16,.1],['coast','Rolling loss',0,2.5,.01],['grip','Carve grip (low = slidey)',.4,16,.1],
  ['turn','Turn rate',.5,4,.1],['pop','Pop height',.6,10,.1],['grav','Gravity (low = airy)',2,24,.1],['hang','Float at the top',0,1.5,.05],
  ['kick','Slow-speed kickturn boost',0,4,.1],['magnet','Grind magnet (assist)',0,3,.1],['ticTac','Tic-tac push (m/s per swing)',0,1,.05],['flipT','Flip time (s)',.2,.9,.01],['seq','Button chain window (s)',.08,.4,.01],['rocket','Rocket angle at the pop (rad)',.2,1.4,.05],['rocketT','Pop snap time (s)',.03,.2,.01],['levelT','Level-out time (s)',.08,1,.01],['slideDecel','Powerslide: how fast it scrubs speed',.2,12,.1],['bikePower','e-BMX: power at the top of the powerband',3,40,.5],['bikeTop','e-BMX: top speed (m/s)',6,45,.5],['bikeHop','e-BMX: bunny hop',1.5,10,.1],['pump','Pumping: speed gained standing up through a transition',0,2,.05],['wobbleAt','Speed wobble starts at (m/s)',4,14,.5],['grindFric','Grinds: how fast they slow you (m/s²)',0,3,.1],['slideFric','Slides: how fast they slow you (m/s²)',0,4,.1],['primoDrag','Primo slide: how fast it scrubs speed',0,8,.2],['toeSpin','Toe spin: start speed (rad/s)',3,36,.5],['pivotSpin','Pivot: how fast it turns (rad/s)',3,18,.5],['manTip','Manual: how tippy',.2,4,.1],['manPush','Manual: trigger strength',.3,4,.1],['manLimit','Manual: how far it can tip (rad)',.08,.4,.01],['sketchyKeep','Sketchy landings: how much speed you keep',0,1,.05],['vertDeg','Vert: faces steeper than this (°) launch you straight up and back in',30,89,1],['trigFull','Trigger pulled past this = pop prep (big / nollie) instead of a manual',.6,1,.01],['buffer','Rapid combos: presses this long before landing carry into the next trick (s)',0,.5,.01],['fit','Rapid combos: tricks always finish before you land (1 = on)',0,1,1],['apexGrace','Flick grace after the top of the jump (s)',0,.4,.01],['pace','How much your pace sets the trick speed',0,2.5,.05],['addWin','Add a flip after a no-comply / fastplant (s)',.1,.6,.01],['nollieWin','Nollie window after letting go of Y (s)',.2,1.2,.05],['hold','Hold for 360 (s)',.08,.4,.01]];
@@ -246,7 +244,7 @@ const BONE={Hips:['Hips','Hip','Pelvis'],Spine:['Spine','Back'],Spine1:['Spine1'
      names are compared with everything but letters and digits taken out: Thigh.Left, ThighLeft and mixamorig:Thigh.Left
      all land on the same bone */
   const norm=n=>n.toLowerCase().replace(/[^a-z0-9]/g,'');
-  const by={};root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}if(o.isBone)by[norm(o.name)]=o});
+  const by={};root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.userData.lower=/leg/i.test((o.material&&o.material.name)||'')}if(o.isBone)by[norm(o.name)]=o});
   for(const n in BONE)for(const a of BONE[n])if(by[norm(a)]){SKIN.b[n]=by[norm(a)];break}
   const b=SKIN.b;if(!b.Hips||!b.LeftUpLeg||!b.LeftLeg||!b.LeftFoot||!b.LeftArm||!b.LeftForeArm)return;
   const P=n=>b[n].getWorldPosition(new THREE.Vector3());
@@ -478,7 +476,7 @@ function edAct(a){const p=ED.sel;
  else if(a==='dup'&&p){const q={...p,x:p.x+(p.r%2?p.W+.5:0),z:p.z+(p.r%2?0:p.W+.5)};PARK.push(q);ED.sel=q;saveP()}}
 function edTool(t){ED.tool=t;document.querySelectorAll('#edTools button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(t!=='select')ED.sel=null;edMark();edPanel()}
 function edToggle(on){ED.on=on;document.body.classList.toggle('editing',on);$('edit').hidden=!on;$('editBtn').textContent=on?'Play':'Build';
- if(on){ED.focus.set(S.pos.x,0,S.pos.z);ED.cam={yaw:C.yaw,pitch:C.pitch,dist:C.dist,mode:camMode};C.yaw=.6;C.pitch=.9;C.dist=16}
+ if(on){ED.focus.set(S.pos.x,0,S.pos.z);ED.cam={yaw:C.yaw,pitch:C.pitch,dist:C.dist};C.yaw=.6;C.pitch=.9;C.dist=16}
  else if(ED.cam){Object.assign(C,{yaw:ED.cam.yaw,pitch:ED.cam.pitch,dist:ED.cam.dist});S.pos.y=groundAt(S.pos.x,S.pos.z);S.vel.set(0,0,0);S.air=false}
  edMark();edPanel()}
 (function edUI(){
@@ -909,25 +907,22 @@ function pose(){
  if(tr&&S.air&&tr.imp&&tr.imp.a!=null){const a=tr.imp.a,px=tr.imp.px,py=deckY(px)+.032,c=Math.cos(a),sn=Math.sin(a);pitch+=a;wx=px-(px*c-py*sn);lift+=py-(px*sn+py*c)}   // turn about the foot on the deck: the foot is the axle
  trickRot.rotation.set(RIG.lean+roll,yaw,pitch,'YZX');trickRot.position.set(wx+hospX,lift,hospZ)}
 
-/* ---------------------------------------------------------------- camera: chase, drag to orbit (grab-style), scroll to zoom */
-const CAMS={first:{name:'First person',yaw:0,pitch:0,dist:0,h:0},side:{name:'Side',yaw:Math.PI/2-.35,pitch:.12,dist:2.7,h:.75},over:{name:'Over the board',yaw:.15,pitch:1.2,dist:3.8,h:.3},chase:{name:'Chase',yaw:.25,pitch:.22,dist:3.4,h:.8}};
-let camMode=store.get('cam2','first');if(!CAMS[camMode])camMode='first';   // first person is the default now
+/* ---------------------------------------------------------------- camera: first person, anchored to the board */
+const camMode='first';   // there is only one view now: over the deck, from the skater's own eyes
 /* first person glances with the right stick (or a drag) and springs straight back to the nose, like a first-person
    GTA / Forza look: that swing round is what makes a 180 or a 360 read. LOOK = how far the glance goes. */
-const LOOK={yaw:1.6,pitch:.7,h:.62};   // h = how high the camera rides above the deck: low enough to keep the nose in frame
-const C={yaw:CAMS[camMode].yaw,pitch:CAMS[camMode].pitch,dist:CAMS[camMode].dist,drag:null,lookYaw:0,lookPitch:0};
-function setCam(m){camMode=m;Object.assign(C,{yaw:CAMS[m].yaw,pitch:CAMS[m].pitch,dist:CAMS[m].dist,lookYaw:0,lookPitch:0});store.set('cam2',m);const el=$('camSel');if(el)el.value=m;showTrick('',CAMS[m].name+' camera')}
-addEventListener('keydown',e=>{if(e.code==='KeyC'&&e.target.tagName!=='INPUT'){const ks=Object.keys(CAMS);setCam(ks[(ks.indexOf(camMode)+1)%ks.length])}});
+const LOOK={yaw:1.6,pitch:.7,drop:.06};   // drop = how far below the eyes the camera sits (your head isn't drawn, so your legs and the nose are below you)
+const C={yaw:.6,pitch:.9,dist:16,drag:null,lookYaw:0,lookPitch:0,head:null};   // yaw/pitch/dist are the park editor's camera; head is the way you're looking
 R.domElement.addEventListener('pointerdown',e=>{C.drag={x:e.clientX,y:e.clientY};R.domElement.setPointerCapture(e.pointerId)});
 R.domElement.addEventListener('pointermove',e=>{if(!C.drag)return;const k=cam.fov*Math.PI/180/innerHeight,dx=e.clientX-C.drag.x,dy=e.clientY-C.drag.y;
- if(camMode==='first'){C.lookYaw=Math.max(-LOOK.yaw,Math.min(LOOK.yaw,C.lookYaw-dx*k*2));C.lookPitch=Math.max(-LOOK.pitch,Math.min(LOOK.pitch,C.lookPitch+dy*k*2))}   // a first-person glance: it springs back to the nose
- else{C.yaw-=dx*k*2;C.pitch=Math.max(-.2,Math.min(1.35,C.pitch+dy*k*2))}
+ if(ED.on){C.yaw-=dx*k*2;C.pitch=Math.max(-.2,Math.min(1.35,C.pitch+dy*k*2))}                                            // the park editor: orbit
+ else{C.lookYaw=Math.max(-LOOK.yaw,Math.min(LOOK.yaw,C.lookYaw-dx*k*2));C.lookPitch=Math.max(-LOOK.pitch,Math.min(LOOK.pitch,C.lookPitch+dy*k*2))}   // a glance: it springs back to the nose
  C.drag={x:e.clientX,y:e.clientY}});
 addEventListener('pointerup',()=>C.drag=null);
 R.domElement.addEventListener('wheel',e=>{e.preventDefault();C.dist=Math.max(.8,Math.min(30,C.dist*Math.exp(e.deltaY*.0015)))},{passive:false});
-const camPos=new THREE.Vector3(),look=new THREE.Vector3(),eyeAt=new THREE.Vector3();let camYaw=0;
+const camPos=new THREE.Vector3(),eyeAt=new THREE.Vector3();
 function placeCam(dt,inp){
- if(camMode==='first'&&RIDER.eye){
+ if(RIDER.eye){
   /* your eyes are locked to the nose of the board: they look on along it, dip a little as you set up and through the
      pop, then lift to spot the landing. The right stick (or a drag) only glances, and springs straight back to the
      nose the moment you let go. */
@@ -937,24 +932,22 @@ function placeCam(dt,inp){
   if(looking&&inp.ry)C.lookPitch=Math.max(-LOOK.pitch,Math.min(LOOK.pitch,C.lookPitch+inp.ry*dt*1.2));
   if(!C.drag&&(!looking||!(inp.rx||inp.ry))){const k=1-Math.exp(-dt*4);C.lookYaw-=C.lookYaw*k;C.lookPitch-=C.lookPitch*k}   // back to the nose
   const dip=(S.aHold||S.seq.length||S.prepShown?1:0)*(1-Math.min(1,S.air?S.tt/.5:0))+(S.air?clamp01(1-S.tt/.45):0);   // setting up, and the pop itself
-  const heading=Math.atan2(-RIDER.wex.z,RIDER.wex.x)+C.lookYaw,p=-.46-.24*dip+C.lookPitch+S.crouch*.04-(S.air&&S.vy<0?.06:0);
+  /* look on down the nose — and rolling fakie, turn your head round to the way you're actually going, the way you would
+     on the board. The head turns over about a third of a second instead of snapping, so a 180 reads as a turn. */
+  const nose=RIDER.wex?RIDER.wex.clone().setY(0):new THREE.Vector3();
+  if(nose.lengthSq()<1e-4)nose.set(Math.cos(S.yaw),0,-Math.sin(S.yaw));
+  let want=Math.atan2(-nose.z,nose.x);
+  if(!S.air&&isFakie())want+=Math.PI;
+  if(C.head==null)C.head=want;
+  {let d=want-C.head;d=Math.atan2(Math.sin(d),Math.cos(d));C.head+=d*Math.min(1,dt*7)}
+  const heading=C.head+C.lookYaw,p=-.70-.24*dip+C.lookPitch+S.crouch*.04-(S.air&&S.vy<0?.06:0);
   const dir=new THREE.Vector3(Math.cos(heading)*Math.cos(p),Math.sin(p),-Math.sin(heading)*Math.cos(p));
-  /* the camera rides just above the deck rather than at your eyes, so the nose of the board stays in the bottom of the
-     frame; it's measured off the board, not the head, so crouching for a trick doesn't drop it into the concrete */
-  eyeAt.copy(WPOS).addScaledVector(RIDER.facing,.05);eyeAt.y=WPOS.y+LOOK.h;
+  /* your eyes, a hair below the top of the head (which isn't drawn): a wide lens and a good look down keep the nose of
+     the deck and your own legs in the bottom of the frame while the road ahead stays in view */
+  eyeAt.copy(RIDER.eye);eyeAt.y-=LOOK.drop;
   camPos.lerp(eyeAt,Math.min(1,dt*20));cam.position.copy(camPos);cam.lookAt(camPos.clone().add(dir));
-  if(cam.fov!==74){cam.fov=74;cam.updateProjectionMatrix()}
-  sun.position.set(WPOS.x+1,WPOS.y+10,WPOS.z+.6);sun.target.position.copy(WPOS);return}
- if(cam.fov!==55){cam.fov=55;cam.updateProjectionMatrix()}
- if(inp.ry&&!S.air&&!inp.RT&&!BIKE.on&&!(DPAD.on&&(S.aHold||S.yHeldNollie||inp.LT>.3||S.manual||S.revert||S.slide))){C.pitch=Math.max(-.2,Math.min(1.35,C.pitch+inp.ry*dt*1.2))}
- const sp=Math.hypot(S.vel.x,S.vel.z),head=sp>1?Math.atan2(-S.vel.z,S.vel.x):S.yaw+RIDER.yawOff+(RIDER.fakie?Math.PI:0);
- let d=head-camYaw;d=Math.atan2(Math.sin(d),Math.cos(d));camYaw+=d*Math.min(1,dt*2.5);
- const toe=$('regular').checked?1:-1,a=camYaw+Math.PI+C.yaw*(camMode==='side'?-toe:1);   // side: off the heel side, a little behind
- const tgt=WPOS.clone().add(new THREE.Vector3(0,CAMS[camMode].h,0));
- const want=new THREE.Vector3(tgt.x+Math.cos(a)*Math.cos(C.pitch)*C.dist,tgt.y+Math.sin(C.pitch)*C.dist,tgt.z-Math.sin(a)*Math.cos(C.pitch)*C.dist);
- want.y=Math.max(.15,want.y);
- camPos.lerp(want,Math.min(1,dt*(camMode==='chase'?7:12)));look.lerp(tgt,Math.min(1,dt*10));cam.position.copy(camPos);cam.lookAt(look);
- sun.position.set(WPOS.x+1,WPOS.y+10,WPOS.z+.6);sun.target.position.copy(WPOS)}
+  if(cam.fov!==86){cam.fov=86;cam.updateProjectionMatrix()}
+  sun.position.set(WPOS.x+1,WPOS.y+10,WPOS.z+.6);sun.target.position.copy(WPOS)}}
 
 /* ---------------------------------------------------------------- HUD */
 function bar(v){const n=15,i=Math.round((Math.max(-1,Math.min(1,v))+1)/2*(n-1));return '['+'-'.repeat(i)+'|'+'-'.repeat(n-1-i)+']'}
@@ -990,7 +983,6 @@ buildPanel();
 if(store.get('manStartV',0)<2){store.set('manStart','trig');store.set('manStartV',2)}   // manuals moved to both triggers: an old A + Y choice would switch them off
 $('manSel').value=store.get('manStart','trig');$('manSel').onchange=e=>store.set('manStart',e.target.value);
 $('skater').checked=SKIN.on;$('skater').onchange=e=>{SKIN.on=e.target.checked;store.set('skater',SKIN.on)};
-$('camSel').value=camMode;$('camSel').onchange=e=>setCam(e.target.value);
 
 /* ---------------------------------------------------------------- menu (in the style of the site's main menu)
    Opens first: pick Free skate or a challenge. Menu button (top left) or Start / Esc brings it back; the skater waits. */

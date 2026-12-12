@@ -77,7 +77,7 @@ function riderPose0(dt){
  const stK=S.stompLeg?1-clamp01(S.stompLeg.t/.25):0;hipH+=.12*stK;   // stomp: the legs kick straight, driving the board down
  const flipping=tr&&(tr.flip||tr.spin||tr.imp||tr.hosp)&&(tr.added||!['BB','XX'].includes(tr.key))&&S.air;
  let wF=0,wB=0;const offF=new THREE.Vector3(),offB=new THREE.Vector3();
- const footUp=SKIN.on&&SKIN.ready&&camMode!=='first'?SKIN.ankH:.032,floorY=S.rm?W(new THREE.Vector3(0,-R_OFF+footUp,0)).y:groundAt(S.pos.x,S.pos.z)-R_OFF+footUp;   // a planted foot stands on the real ground (the board doesn't float any more)
+ const footUp=SKIN.on&&SKIN.ready?SKIN.ankH:.032,floorY=S.rm?W(new THREE.Vector3(0,-R_OFF+footUp,0)).y:groundAt(S.pos.x,S.pos.z)-R_OFF+footUp;   // a planted foot stands on the real ground (the board doesn't float any more)
  let plantF=null,plantB=null,handF=null,handB=null;
  if(flipping){const k=kt,nol=tr.nollie;   // in a nollie the feet swap jobs: front foot pops, back foot flicks, front foot scoops
   const many=Math.abs(tr.flip||0)>=2||tr.imp,o1=many?.86:.68,o2=many?.97:.95;   // more than one flip: the feet stay off until the last one is nearly round
@@ -124,7 +124,7 @@ function riderPose0(dt){
  /* the skinned rider's feet: its ankle sits ankH above whatever it stands on, and back from the middle of its shoe by halfL
     (the box shoes were placed by their middle). Casper: front foot hooked under the nose, back foot on the tail's
     underside. Primo: both feet on the up-facing rail, over the trucks */
- if(SKIN.on&&SKIN.ready&&camMode!=='first'&&!(S.manual&&S.manual.toe)){
+ if(SKIN.on&&SKIN.ready&&!(S.manual&&S.manual.toe)){
   const W0=W(new THREE.Vector3()),dirW=v=>W(v.clone().applyQuaternion(trickRot.quaternion)).sub(W0).normalize();
   const upB=dirW(new THREE.Vector3(0,1,0)),fac0=W(ez).sub(W0).multiplyScalar(toe),ex0=W(ex).sub(W0);
   const place=(c,n,sx,h)=>{const t=fac0.clone().addScaledVector(ex0,sx>0?.45:.15);t.addScaledVector(n,-t.dot(n)).normalize();return c.addScaledVector(n,h).addScaledVector(t,-SKIN.halfL)};
@@ -161,9 +161,12 @@ function riderPose0(dt){
  const fp=camMode==='first';
  const mich=SKIN.on&&SKIN.ready;
  for(const n of ['torso','neck','head','hair','pelvis','thighF','thighB','kneeF','kneeB','uarmF','uarmB','farmF','farmB','handF','handB'])M[n].visible=!fp&&!mich;
- for(const n of ['footF','footB'])if(M[n])M[n].visible=fp||!mich;
- for(const n of ['shinF','shinB'])if(M[n])M[n].visible=!fp&&!mich;   // first person: your own shins would sit right in front of the board
- if(SKIN.root)SKIN.root.visible=mich&&!fp;
+ for(const n of ['footF','footB','shinF','shinB'])if(M[n])M[n].visible=!mich;   // the box skater is only for when the model is off
+ if(SKIN.root){
+  SKIN.root.visible=mich;
+  /* first person: keep the rider's own legs and feet (the mesh exported with the legs material) and drop the rest, so you
+     see your legs under you and the board between them — not your own chest in the way */
+  if(SKIN.fp!==fp){SKIN.fp=fp;SKIN.root.traverse(o=>{if(o.isMesh)o.visible=!fp||!!o.userData.lower})}}
  // arms: out for balance, or to the grab
  for(const [side,sx,grab] of [['F',1,handF],['B',-1,handB]]){
   const sh=chest.clone().addScaledVector(wex,sx*.17).add(new THREE.Vector3(0,-.03,0));
@@ -320,7 +323,7 @@ function pressTok(b,inp,now,fromY){
  if(S.aHold&&!S.air){if(b!=='A')S.aHold.q.push(b);return}   // flicks while A is still held: they come out on the release, as a double
  if(S.air&&!S.seq.length&&tryUpgrade(b,inp,now)){const tr=S.trick;if((b==='B'||b==='X')&&tr&&tr.name&&(S.lateSeq||[]).some(e=>e.b==='A'&&now-e.t<.3)&&!/^Late /.test(tr.name)){tr.name='Late '+tr.name[0].toLowerCase()+tr.name.slice(1);tr.upUndo=null;rollLabel(tr)}return}   // continuing the chain in order always counts (an A just before it makes it a late flip)
  if(S.air&&!canAdd()&&!S.seq.length){if(S.vy<0&&(b==='A'||b==='B'||b==='X'))S.buf.push({b,t:now,src:fromY?'Y':'A'});lateTry(b,now);return}   // on the way down: saved for the landing (rapid combos)
- if(!S.seq.length){S.chainInWin=!S.air&&(now<=S.nollieUntil||(!S.manual&&inp.RT>FEEL.trigFull)||!!(S.manual&&S.manual.type==='nose'));S.chainNollie=false;S.chainBig=!S.air&&!S.manual&&inp.LT>FEEL.trigFull;S.chainRT=!S.air&&((!S.manual&&inp.RT>FEEL.trigFull)||!!(S.manual&&S.manual.type==='nose'));if(!S.air)S.firstTokT=now}
+ if(!S.seq.length){S.chainInWin=!S.air&&(now<=S.nollieUntil||(!S.manual&&inp.RT>=FEEL.trigFull-.01)||!!(S.manual&&S.manual.type==='nose'));S.chainNollie=false;S.chainBig=!S.air&&!S.manual&&inp.LT>=FEEL.trigFull-.01;S.chainRT=!S.air&&((!S.manual&&inp.RT>=FEEL.trigFull-.01)||!!(S.manual&&S.manual.type==='nose'));if(!S.air)S.firstTokT=now}
  if(fromY||S.yHeldNollie)S.chainNollie=true;
  if(S.yHeldNollie&&!S.seq.length)S.chainYHeld=true;else if(!S.seq.length)S.chainYHeld=false;   // the A came from Y, or Y is being held down: it's a nollie
  if(S.yHeldNollie)S.yUsed=true;
@@ -431,7 +434,7 @@ function tryUpgrade(b,inp,now){const tr=S.trick;if(!tr||tr.added||!canFlick())re
 function buttons(inp,now){
  // the chain: each face press adds a token; X or B held long enough before A makes the 360 versions
  // Y: after a Y hold (the nollie set-up), Y does A's job for nollieWin; otherwise a quick tap is a Crack nollie
- const noseDown=!S.air&&((!S.manual&&inp.RT>FEEL.trigFull)||(S.manual&&S.manual.type==='nose'));   // RT all the way / a nose manual: the nose is your pop
+ const noseDown=!S.air&&((!S.manual&&inp.RT>=FEEL.trigFull-.01)||(S.manual&&S.manual.type==='nose'));   // RT all the way / a nose manual: the nose is your pop
  const win=!S.air&&(now<=S.nollieUntil||noseDown||(S.seq.length>0&&S.chainInWin));
  /* Y held down = nollie stance: while you keep holding it, the normal book works with A popping, all as nollies
     (Y held, X held, A, X = nollie 360 inward heelflip). Letting go of Y afterwards does nothing extra. */
@@ -560,23 +563,29 @@ function triggers(inp,now){
  if(!S.manual&&inp.LT>.3&&inp.RT>.3&&(eL3||eR3)&&!manAY()&&!S.aHold&&!S.seq.length&&!S.revert){
   S.swing=null;if(S.slide)S.slide=null;startManual(inp.LT>=inp.RT?'manual':'nose')}
  // pop prep you can see: a trigger all the way down on the ground says so and the rider crouches onto that foot
- {const prep=S.air||S.manual||S.grind||S.seq.length||BIKE.on?null:inp.RT>FEEL.trigFull&&inp.LT>FEEL.trigFull?null:inp.RT>FEEL.trigFull?'nollie':inp.LT>FEEL.trigFull?'big':null;
+ {const prep=S.air||S.manual||S.grind||S.seq.length||BIKE.on?null:inp.RT>=FEEL.trigFull-.01&&inp.LT>=FEEL.trigFull-.01?null:inp.RT>=FEEL.trigFull-.01?'nollie':inp.LT>=FEEL.trigFull-.01?'big':null;
   if(prep&&prep!==S.prepShown)showTrick(prep==='nollie'?'Nollie prep':'Big prep',prep==='nollie'?'RT all the way · Y pops':'LT all the way · A pops big');
   S.prepShown=prep;if(prep)S.crouch=Math.max(S.crouch,.45)}
  // the back foot (LT, any depth) + a shoulder turn (the stick pushed out from the middle) swings the tail, any time. It lives on LT
  // because plain tricks don't use it, so it never gets in the way of nollies on RT.
- {const sx=SX(inp),ax=Math.abs(sx),was=S.lxWas||0;S.lxWas=ax;
-  const flick=inp.LT>.3&&was<.4&&ax>.65,already=eL3&&ax>.65;   // stick flicked out with LT down, or LT pulled with the stick already pushed (that one can only be a powerslide)
-  if(!S.swing&&(flick||already)&&!(inp.RT>.3)&&!S.slide&&!S.revert&&!S.aHold&&!S.seq.length&&!(S.manual&&SIDE(S.manual.type))){S.swing={t:already?now-.15:now,dir:Math.sign(sx)};S.lPend=null}}
- if(S.swing&&(inp.A||inp.B||inp.X||inp.Y||S.aHold||S.seq.length))S.swing=null;   // a trick's coming (a spin wound up for a nollie): no swing
- /* the swing: flick the stick and let go quickly = a revert (the tail goes all the way round, on flat too);
-    keep it pushed = a powerslide (let go of RT to come back). RT pulled all the way is nollie prep and never swings. */
- if(S.swing){const w=S.swing,sx=SX(inp),held=Math.abs(sx)>.6&&Math.sign(sx)===w.dir;
-  if(!held&&now-w.t<.3){S.swing=null;S.ffPend=null;if(!S.revert&&!S.slide){if(S.manual)S.manual=null;startRevert('LT · stick flick');S.revert.dir=-w.dir}}   // turns the way the tail swings
-  else if(held&&now-w.t>=.3){S.swing=null;S.ffPend=null;if(inp.LT<=FEEL.trigFull&&S.vel.length()>.8&&!S.slide){if(S.manual)S.manual=null;startSlide(-w.dir)}}   // RT all the way + stick held is a spin being wound up, not a slide
-  else if(inp.LT<.2)S.swing=null}
+ /* the tail swing (LT = back foot, and the stick pushed out to a side). It starts however you get there — stick first, LT
+    first, both together, thrown fast or eased out slow — because all that matters is that both are happening: only the
+    "both just became true" moment counts, not which one moved. Flick the stick back in quickly = a revert; keep it out
+    = a powerslide. RT pulled down is nollie prep and never swings; a trick starting cancels it. */
+ {const sx=SX(inp),ax=Math.abs(sx);
+  const lt=inp.LT>.25&&!(inp.RT>.3)&&!S.slide&&!S.revert&&!S.aHold&&!S.seq.length&&!S.grind&&!(S.manual&&SIDE(S.manual.type));
+  const out=ax>.55,both=lt&&out;
+  if(both&&!S.bothWas&&!S.swing)S.swing={t:now,dir:Math.sign(sx),lost:0};S.bothWas=both;
+  if(S.swing&&(inp.A||inp.B||inp.X||inp.Y||S.aHold||S.seq.length))S.swing=null;   // a trick's coming (a spin wound up for a nollie): no swing
+  if(S.swing){const w=S.swing,still=inp.LT>.2&&ax>.35&&Math.sign(sx)===w.dir;
+   w.lost=still?0:w.lost+dt;   // the stick can wobble around the middle without calling it off
+   if(w.lost>.06){S.swing=null;S.ffPend=null;
+    if(now-w.t<SLIDE_HOLD&&!S.revert&&!S.slide){if(S.manual)S.manual=null;startRevert('LT · stick flick');S.revert.dir=-w.dir}}
+   else if(now-w.t>=SLIDE_HOLD){S.swing=null;S.ffPend=null;
+    if(S.vel.length()>.8&&!S.slide){if(S.manual)S.manual=null;startSlide(-w.dir)}}}}
  if(S.slide&&(inp.LT<.3||S.vel.length()<.5))endSlide()}
 /* powerslide: front foot (RT) then the stick: the board kicks sideways and scrubs speed; let go to come back straight */
+const SLIDE_HOLD=.22;   // how long the stick has to stay out before the swing is a powerslide (a quicker flick back is a revert)
 function startSlide(dir){S.slide={dir,t:0,off:0,on:true};showTrick('Powerslide',dir>0?'LT · stick right':'LT · stick left');addHist('Powerslide','LT')}
 function endSlide(){if(S.slide)S.slide.on=false}
 function stepSlide(dt){const sl=S.slide;if(!sl)return;sl.t+=dt;
