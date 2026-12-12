@@ -43,7 +43,7 @@ function riderPose(dt){const tr=S.trick,lv=!BIKE.on&&S.air&&tr&&!tr.caught&&(tr.
  riderPose0(dt);
  if(lv){trickRot.quaternion.copy(_svQ);trickRot.updateMatrix()}}
 function riderPose0(dt){
- if(BIKE.on&&MICH.ready){const MM=RIDER.meshes;for(const n in MM)if(MM[n]&&MM[n].isObject3D)MM[n].visible=false;if(MICH.root)MICH.root.visible=camMode!=='first';bikeRiderPose(dt);return}
+ if(BIKE.on&&SKIN.ready){const MM=RIDER.meshes;for(const n in MM)if(MM[n]&&MM[n].isObject3D)MM[n].visible=false;if(SKIN.root)SKIN.root.visible=camMode!=='first';bikeRiderPose(dt);return}
  const M=RIDER.meshes,toe=$('regular').checked?1:-1;   // goofy faces -z (its toe side), regular +z
  trickRot.updateMatrix();pivot.updateMatrixWorld(true);
  const W=v=>v.clone().applyMatrix4(pivot.matrixWorld);                       // pivot frame → world
@@ -77,7 +77,7 @@ function riderPose0(dt){
  const stK=S.stompLeg?1-clamp01(S.stompLeg.t/.25):0;hipH+=.12*stK;   // stomp: the legs kick straight, driving the board down
  const flipping=tr&&(tr.flip||tr.spin||tr.imp||tr.hosp)&&(tr.added||!['BB','XX'].includes(tr.key))&&S.air;
  let wF=0,wB=0;const offF=new THREE.Vector3(),offB=new THREE.Vector3();
- const footUp=MICH.on&&MICH.ready&&camMode!=='first'?MICH.ankH:.032,floorY=S.rm?W(new THREE.Vector3(0,-R_OFF+footUp,0)).y:groundAt(S.pos.x,S.pos.z)-R_OFF+footUp;   // a planted foot stands on the real ground (the board doesn't float any more)
+ const footUp=SKIN.on&&SKIN.ready&&camMode!=='first'?SKIN.ankH:.032,floorY=S.rm?W(new THREE.Vector3(0,-R_OFF+footUp,0)).y:groundAt(S.pos.x,S.pos.z)-R_OFF+footUp;   // a planted foot stands on the real ground (the board doesn't float any more)
  let plantF=null,plantB=null,handF=null,handB=null;
  if(flipping){const k=kt,nol=tr.nollie;   // in a nollie the feet swap jobs: front foot pops, back foot flicks, front foot scoops
   const many=Math.abs(tr.flip||0)>=2||tr.imp,o1=many?.86:.68,o2=many?.97:.95;   // more than one flip: the feet stay off until the last one is nearly round
@@ -121,20 +121,20 @@ function riderPose0(dt){
     (a hop if it's up high) as the trick comes in to be caught */
  if(ncHold>0){const g=W(new THREE.Vector3(0,FEEL.hover-S.pos.y,0));const low=g.clone().add(W(rf(-.05,.7,toe*.02)).sub(W(new THREE.Vector3())));
   hips.lerp(low,ncHold)}
- /* Michelle's feet: her ankle sits ankH above whatever she stands on, and back from the middle of her shoe by halfL
+ /* the skinned rider's feet: its ankle sits ankH above whatever it stands on, and back from the middle of its shoe by halfL
     (the box shoes were placed by their middle). Casper: front foot hooked under the nose, back foot on the tail's
     underside. Primo: both feet on the up-facing rail, over the trucks */
- if(MICH.on&&MICH.ready&&camMode!=='first'&&!(S.manual&&S.manual.toe)){
+ if(SKIN.on&&SKIN.ready&&camMode!=='first'&&!(S.manual&&S.manual.toe)){
   const W0=W(new THREE.Vector3()),dirW=v=>W(v.clone().applyQuaternion(trickRot.quaternion)).sub(W0).normalize();
   const upB=dirW(new THREE.Vector3(0,1,0)),fac0=W(ez).sub(W0).multiplyScalar(toe),ex0=W(ex).sub(W0);
-  const place=(c,n,sx,h)=>{const t=fac0.clone().addScaledVector(ex0,sx>0?.45:.15);t.addScaledVector(n,-t.dot(n)).normalize();return c.addScaledVector(n,h).addScaledVector(t,-MICH.halfL)};
+  const place=(c,n,sx,h)=>{const t=fac0.clone().addScaledVector(ex0,sx>0?.45:.15);t.addScaledVector(n,-t.dot(n)).normalize();return c.addScaledVector(n,h).addScaledVector(t,-SKIN.halfL)};
   const B=(x,y,z)=>W(new THREE.Vector3(x,y,z).applyMatrix4(trickRot.matrix));
   const m=S.manual&&S.manual.type;
-  if(m==='casper'){aF=place(B(toBoardX(.22),deckY(.22),0),upB,1,.045);aB=place(B(toBoardX(-.33),deckY(-.33)-.026,0),upB.clone().negate(),-1,MICH.ankH)}
+  if(m==='casper'){aF=place(B(toBoardX(.22),deckY(.22),0),upB,1,.045);aB=place(B(toBoardX(-.33),deckY(-.33)-.026,0),upB.clone().negate(),-1,SKIN.ankH)}
   else if(m==='primo'||m==='coco'){const sd=S.manual.side,n=dirW(new THREE.Vector3(0,0,-sd));
-   aF=place(B(toBoardX(TRUCK.WB/2),.006,-sd*.105),n,1,MICH.ankH);aB=place(B(toBoardX(-TRUCK.WB/2),.006,-sd*.105),n,-1,MICH.ankH)}
-  else if(darkS){const n=upB.clone().negate();aF=place(B(toBoardX(.2),-.06,0),n,1,MICH.ankH);aB=place(B(toBoardX(-.2),-.06,0),n,-1,MICH.ankH)}
-  else{const lift=v=>v.addScaledVector(upB,-.032);aF=place(lift(aF),upB,1,MICH.ankH);aB=place(lift(aB),upB,-1,MICH.ankH)}}
+   aF=place(B(toBoardX(TRUCK.WB/2),.006,-sd*.105),n,1,SKIN.ankH);aB=place(B(toBoardX(-TRUCK.WB/2),.006,-sd*.105),n,-1,SKIN.ankH)}
+  else if(darkS){const n=upB.clone().negate();aF=place(B(toBoardX(.2),-.06,0),n,1,SKIN.ankH);aB=place(B(toBoardX(-.2),-.06,0),n,-1,SKIN.ankH)}
+  else{const lift=v=>v.addScaledVector(upB,-.032);aF=place(lift(aF),upB,1,SKIN.ankH);aB=place(lift(aB),upB,-1,SKIN.ankH)}}
  // feet: attached ↔ free
  const freeF=hips.clone().add(W(rf(.2,-.5,toe*.02)).sub(W(new THREE.Vector3()))).add(W(offF).sub(W(new THREE.Vector3())));
  const freeB=hips.clone().add(W(rf(-.22,-.5,toe*.02)).sub(W(new THREE.Vector3()))).add(W(offB).sub(W(new THREE.Vector3())));
@@ -159,11 +159,11 @@ function riderPose0(dt){
  limb(M.torso,hips,chest);const neckTop=chest.clone().add(new THREE.Vector3(0,.09,0));limb(M.neck,chest,neckTop);
  const head=neckTop.clone().add(new THREE.Vector3(0,.09,0)).addScaledVector(facing,.02);M.head.position.copy(head);RIDER.eye=head.clone().addScaledVector(facing,.06).add(new THREE.Vector3(0,.02,0));RIDER.wex=wex.clone();RIDER.facing=facing.clone();M.hair.position.copy(head).add(new THREE.Vector3(0,.035,0)).addScaledVector(facing,-.02);
  const fp=camMode==='first';
- const mich=MICH.on&&MICH.ready;
+ const mich=SKIN.on&&SKIN.ready;
  for(const n of ['torso','neck','head','hair','pelvis','thighF','thighB','kneeF','kneeB','uarmF','uarmB','farmF','farmB','handF','handB'])M[n].visible=!fp&&!mich;
  for(const n of ['footF','footB'])if(M[n])M[n].visible=fp||!mich;
  for(const n of ['shinF','shinB'])if(M[n])M[n].visible=!fp&&!mich;   // first person: your own shins would sit right in front of the board
- if(MICH.root)MICH.root.visible=mich&&!fp;
+ if(SKIN.root)SKIN.root.visible=mich&&!fp;
  // arms: out for balance, or to the grab
  for(const [side,sx,grab] of [['F',1,handF],['B',-1,handB]]){
   const sh=chest.clone().addScaledVector(wex,sx*.17).add(new THREE.Vector3(0,-.03,0));
@@ -171,7 +171,7 @@ function riderPose0(dt){
   const tgt=grab||idle;
   const [el,wr]=ik2(sh,tgt,.28,.27,new THREE.Vector3(0,-1,0).addScaledVector(wex,sx).addScaledVector(facing,-.3).normalize());
   limb(M['uarm'+side],sh,el);limb(M['farm'+side],el,wr);M['hand'+side].position.copy(wr);J['sh'+side]=sh;J['el'+side]=el;J['wr'+side]=wr}
- J.chest=chest;J.neck=neckTop;J.head=head;michellePose()}
+ J.chest=chest;J.neck=neckTop;J.head=head;skinPose()}
 
 function dirMul(key,kind){let m=1;if($('regular').checked)m=-m;if($('mirrorAll').checked)m=-m;if(MIR[key]&&MIR[key][kind])m=-m;return m}
 

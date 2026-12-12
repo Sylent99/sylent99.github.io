@@ -9,7 +9,7 @@ the physics are free for anyone; the skate control scheme is mine.**
 | The skate controls | `skate/controls.js` | **All rights reserved, source visible** | You can read it and play it here. You may not copy, modify, reuse or redistribute it, in whole or in part, without written permission. |
 | Docs | `docs/`, `README.md`, `LICENSING.md` | **CC BY 4.0** ([summary](https://creativecommons.org/licenses/by/4.0/)) | Share and adapt them, with credit to Sylent99. |
 | Name and logos | "Forbidden Fields", "Manca", "Sylent99", "Sylent Interactive", "Anarchy", `logo.svg`, `logo-phone.svg`, `media/` | **Reserved** | The code licenses don't include them. Don't use them to name or brand your own project. |
-| Third-party assets | `fonts/`, `skate/michelle.glb`, `forbidden-fields/textures/`, `forbidden-fields/audio/` | **Their own licenses** | Not mine to license. See below. |
+| Third-party assets | `fonts/`, `forbidden-fields/textures/`, `forbidden-fields/audio/`, `forbidden-fields/map/` | **Their own licenses** | Not mine to license. See below. |
 
 ## What `skate/controls.js` holds
 
@@ -35,9 +35,13 @@ skate game on them with their own controls.
   apostrophiclab.com): freeware, usable as it is in any context, personal or commercial, without permission. The
   limits are on the font itself: it may not be modified, repackaged or re-released without written permission, and
   the font may never be sold. The copy here is the original, unmodified `.ttf`. **Unitblock** is CC0 1.0.
-- **Michelle** (`skate/michelle.glb`): a placeholder character from Adobe Mixamo, used under Adobe's
-  terms. Not covered by any license here; she will be replaced.
+- **The skinned rider** (`skate/rider.glb`): a low-poly human exported from Blender (`human_low.blend`) for this
+  game, rigged so the game's IK drives it. It is an asset, not code: the MIT licence doesn't cover it.
 - **Textures** (`forbidden-fields/textures/`): ambientCG and Poly Haven, CC0.
+- **Map and sky** (`forbidden-fields/map/`): Poly Haven skies, CC0; the hero cloud atlas `map/cloud_wdas.png` is a
+  derivative of the Walt Disney Animation Studios Cloud Data Set under **CC BY-SA 3.0** — see
+  `forbidden-fields/map/CREDITS.md` for the attribution and the changes made. Share-alike applies to that atlas only,
+  not to the rest of the game.
 - **Sounds** (`forbidden-fields/audio/`): CC0 / CC-BY sounds only; each file's source and license is
   in `forbidden-fields/audio/CREDITS.md`.
 - **three.js** is loaded from a CDN under its own MIT license.

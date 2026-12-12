@@ -66,7 +66,7 @@ a.back{position:fixed;left:14px;top:12px;color:var(--ink);opacity:.6;text-decora
 <div id="keys">Controller, or keys: W motor · S brake · A/D carve · K = A · L = B · J = X · I = Y · G / H = LT / RT part-way (G + H = manual, G + A/D = slide / revert) · T / U = LT / RT all the way (big / nollie prep) · Q / E = grabs (LB / RB, with the arrows)  C camera · drag to look · scroll to zoom</div>
 <aside id="panel" aria-label="Tuning">
  <h3>Stance</h3>
- <label><input type="checkbox" id="michelle"> Michelle (placeholder skater). Off = the built-in skater.</label>
+ <label><input type="checkbox" id="skater"> The skinned rider (skate/rider.glb: a low-poly human). Off = the built-in box skater.</label>
  <label><input type="checkbox" id="dpadLay"> D-pad layout: the left stick is the motor and the lean, and it swaps with your stance — rolling normal you push it forward to drive off (a flick is one kick, hold it to keep kicking) and pull it back to foot brake; riding fakie that trades places, so the stick always drives the way the board is leading — and it steers (lean, balance); the right stick spins (wind-up circles, easy 180, revert / powerslide flicks, toe spins, pivots) and looks around when it isn't spinning. The d-pad always does the tricks too (down = A, right = B, left = X, up = Y).</label>
  <label><input type="checkbox" id="regular"> Regular (swaps X and B, mirrors every trick). Off = goofy, the book as designed.</label>
  <label><input type="checkbox" id="mirrorAll"> Mirror all tricks</label>
@@ -225,32 +225,49 @@ const ease=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,clamp01=v=>Math.max(0,Math.min(1
 function deckY(x){const half=.4,KICK=.15,KH=.052,k=Math.max(0,Math.abs(x)-(half-KICK))/KICK;return .0146+KH*k*k*(3-2*k)}
 const J={};
 
-/* ---------------------------------------------------------------- Michelle (placeholder skinned skater, skate/michelle.glb)
-   Adobe Mixamo character "Ch03", used as a stand-in only. Her bones are aimed at the same joints the IK skater uses each
-   frame (hips, knees, ankles, shoulders, elbows, wrists, chest, head), so every pose and trick drives her too. */
-const MICH={on:store.get('michelle',true),ready:false,root:null,b:{},rest:{}};
-(function loadMichelle(){if(!THREE.GLTFLoader)return;
- new THREE.GLTFLoader().load('michelle.glb',g=>{const root=g.scene;root.updateMatrixWorld(true);
-  root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}if(o.isBone){const n=o.name.replace(/^mixamorig:?/,'');MICH.b[n]=o}});
-  const b=MICH.b;if(!b.Hips||!b.LeftUpLeg)return;
+/* ---------------------------------------------------------------- the skinned rider (skate/rider.glb)
+   Any rigged humanoid glTF will do: the bones are found by name, so a Mixamo rig (Hips, LeftUpLeg, Spine…) and a
+   little hand-made one (Hip, Thigh.Left, Shin.Left…) both drive the same IK. Its bones are aimed at the joints the box
+   skater uses every frame (hips, knees, ankles, shoulders, elbows, wrists, chest, head), so every pose and trick
+   drives it too. Without the file the box skater stays. */
+const SKIN={on:store.get('skater',store.get('michelle',true)),ready:false,root:null,b:{},rest:{}};
+const BONE={Hips:['Hips','Hip','Pelvis'],Spine:['Spine','Back'],Spine1:['Spine1'],Spine2:['Spine2'],Neck:['Neck'],Head:['Head'],
+ LeftUpLeg:['LeftUpLeg','Thigh.Left','UpperLeg.Left'],RightUpLeg:['RightUpLeg','Thigh.Right','UpperLeg.Right'],
+ LeftLeg:['LeftLeg','Shin.Left','Calf.Left'],RightLeg:['RightLeg','Shin.Right','Calf.Right'],
+ LeftFoot:['LeftFoot','Foot.Left'],RightFoot:['RightFoot','Foot.Right'],
+ LeftToeBase:['LeftToeBase','Toe.Left','LeftToe'],RightToeBase:['RightToeBase','Toe.Right','RightToe'],
+ LeftArm:['LeftArm','Upperarm.Left','Arm.Left'],RightArm:['RightArm','Upperarm.Right','Arm.Right'],
+ LeftForeArm:['LeftForeArm','Forearm.Left'],RightForeArm:['RightForeArm','Forearm.Right'],
+ LeftHand:['LeftHand','Hand.Left'],RightHand:['RightHand','Hand.Right'],
+ LeftShoulder:['LeftShoulder','Shoulder.Left'],RightShoulder:['RightShoulder','Shoulder.Right']};
+(function loadRider(){if(!THREE.GLTFLoader)return;
+ new THREE.GLTFLoader().load('rider.glb',g=>{const root=g.scene;root.updateMatrixWorld(true);
+  /* three.js strips the dots out of node names (Thigh.Left → ThighLeft) and a Mixamo rig prefixes its bones, so the
+     names are compared with everything but letters and digits taken out: Thigh.Left, ThighLeft and mixamorig:Thigh.Left
+     all land on the same bone */
+  const norm=n=>n.toLowerCase().replace(/[^a-z0-9]/g,'');
+  const by={};root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}if(o.isBone)by[norm(o.name)]=o});
+  for(const n in BONE)for(const a of BONE[n])if(by[norm(a)]){SKIN.b[n]=by[norm(a)];break}
+  const b=SKIN.b;if(!b.Hips||!b.LeftUpLeg||!b.LeftLeg||!b.LeftFoot||!b.LeftArm||!b.LeftForeArm)return;
   const P=n=>b[n].getWorldPosition(new THREE.Vector3());
-  // size her so her legs match the IK legs (0.88 m hip to ankle)
+  // size it so its legs match the IK legs (0.88 m hip to ankle)
   const leg=P('LeftUpLeg').distanceTo(P('LeftLeg'))+P('LeftLeg').distanceTo(P('LeftFoot'));root.scale.multiplyScalar(.88/leg);root.updateMatrixWorld(true);
-  for(const n in b)MICH.rest[n]={q:b[n].getWorldQuaternion(new THREE.Quaternion())};
-  MICH.l1=P('LeftUpLeg').distanceTo(P('LeftLeg'));MICH.l2=P('LeftLeg').distanceTo(P('LeftFoot'));
-  {const a=P('LeftFoot'),t=P('LeftToeBase');MICH.ankH=a.y-t.y+.03;MICH.halfL=Math.hypot(t.x-a.x,t.z-a.z)/2}   // ankle height over the sole; half the ankle-to-ball length
-  const aim=(n,c)=>{MICH.rest[n].dir=P(c).sub(P(n)).normalize()};
+  for(const n in b)SKIN.rest[n]={q:b[n].getWorldQuaternion(new THREE.Quaternion())};
+  SKIN.l1=P('LeftUpLeg').distanceTo(P('LeftLeg'));SKIN.l2=P('LeftLeg').distanceTo(P('LeftFoot'));
+  if(b.LeftFoot&&b.LeftToeBase){const a=P('LeftFoot'),t=P('LeftToeBase');SKIN.ankH=a.y-t.y+.03;SKIN.halfL=Math.hypot(t.x-a.x,t.z-a.z)/2}   // ankle height over the sole; half the ankle-to-ball length
+  else{SKIN.ankH=.075;SKIN.halfL=.11}   // no toe bone in the rig: use a foot-sized default
+  const aim=(n,c)=>{if(b[n]&&b[c])SKIN.rest[n].dir=P(c).sub(P(n)).normalize()};
   for(const s2 of ['Left','Right']){aim(s2+'UpLeg',s2+'Leg');aim(s2+'Leg',s2+'Foot');aim(s2+'Foot',s2+'ToeBase');aim(s2+'Arm',s2+'ForeArm');aim(s2+'ForeArm',s2+'Hand')}
-  scene.add(root);MICH.root=root;MICH.ready=true},undefined,()=>{})})();
+  scene.add(root);SKIN.root=root;SKIN.ready=true},undefined,()=>{})})();
 const _mq=new THREE.Quaternion(),_m=new THREE.Matrix4();
 function setWorldQ(bone,qw){bone.parent.getWorldQuaternion(_mq);bone.quaternion.copy(_mq.invert().multiply(qw));bone.updateMatrixWorld(true)}
 /* aim a limb bone: first turn its rest pose with the body (qb), then swing it onto the target direction. Without the body
    turn, the limb kept its rest twist (facing +z) and the skin around the hips collapsed when she faced other ways */
-function aimBone(n,dir,qb){const r=MICH.rest[n],rd=r.dir.clone().applyQuaternion(qb);
- setWorldQ(MICH.b[n],new THREE.Quaternion().setFromUnitVectors(rd,dir.clone().normalize()).multiply(qb).multiply(r.q))}
+function aimBone(n,dir,qb){const r=SKIN.rest[n],rd=r.dir.clone().applyQuaternion(qb);
+ setWorldQ(SKIN.b[n],new THREE.Quaternion().setFromUnitVectors(rd,dir.clone().normalize()).multiply(qb).multiply(r.q))}
 function bodyQ(up,fwd){up=up.clone().normalize();const f=fwd.clone().addScaledVector(up,-fwd.dot(up)).normalize(),l=new THREE.Vector3().crossVectors(up,f);
  return new THREE.Quaternion().setFromRotationMatrix(_m.makeBasis(l,up,f))}   // her rest pose faces +z with +y up, so this turns her to face fwd
-function michellePose(){if(!MICH.ready||!MICH.on||!J.hips)return;const b=MICH.b,R0=MICH.rest,root=MICH.root;
+function skinPose(){if(!SKIN.ready||!SKIN.on||!J.hips)return;const b=SKIN.b,R0=SKIN.rest,root=SKIN.root;
  const tw=.3*(J.nc||0),cf=J.facing.clone().multiplyScalar(Math.cos(tw)).addScaledVector(J.wex,Math.sin(tw));   // no-comply: shoulders open further toward the nose than the hips
  const qh=bodyQ(J.chest.clone().sub(J.hips),J.facing),qc=bodyQ(J.neck.clone().sub(J.chest),cf);
  root.position.set(0,0,0);root.updateMatrixWorld(true);
@@ -266,7 +283,7 @@ function michellePose(){if(!MICH.ready||!MICH.on||!J.hips)return;const b=MICH.b,
   const fa=b[s2+'ForeArm'].getWorldQuaternion(new THREE.Quaternion());
   if(b[s2+'Hand'])setWorldQ(b[s2+'Hand'],fa.multiply(R0[s2+'ForeArm'].q.clone().invert()).multiply(R0[s2+'Hand'].q));
   // her own legs: solve from her real hip joint to the foot target with her bone lengths, so the feet land exactly there
-  const hw=b[s2+'UpLeg'].getWorldPosition(new THREE.Vector3()),[kn,an]=ik2(hw,J['foot'+k],MICH.l1,MICH.l2,J.pole);
+  const hw=b[s2+'UpLeg'].getWorldPosition(new THREE.Vector3()),[kn,an]=ik2(hw,J['foot'+k],SKIN.l1,SKIN.l2,J.pole);
   aimBone(s2+'UpLeg',kn.clone().sub(hw),qh);aimBone(s2+'Leg',an.clone().sub(kn),qh);
   aimBone(s2+'Foot',J['toe'+k].clone().addScaledVector(new THREE.Vector3(0,-1,0),.35),qh)}}
 
@@ -697,7 +714,7 @@ function bikeRiderPose(dt){const inner=BIKE.inner;pivot.updateMatrixWorld(true);
   const sh=L(new THREE.Vector3(.1-back*.5,1.33,.17*z+lean*1.3)),wr=L(new THREE.Vector3(BK.bar.x,BK.bar.y+.02,.3*z));
   const pole=rightW.clone().multiplyScalar(z).add(upW.clone().multiplyScalar(-.3)).add(fwdW.clone().multiplyScalar(-.3)),[el]=ik2(sh,wr,.28,.27,pole);
   J['sh'+k]=sh;J['el'+k]=el;J['wr'+k]=wr}
- michellePose()}
+ skinPose()}
 
 function step(dt,inp){
  const now=S.t+=dt;inp0=inp;
@@ -972,7 +989,7 @@ $('panelBtn').onclick=()=>{const o=$('panel').classList.toggle('open');$('panelB
 buildPanel();
 if(store.get('manStartV',0)<2){store.set('manStart','trig');store.set('manStartV',2)}   // manuals moved to both triggers: an old A + Y choice would switch them off
 $('manSel').value=store.get('manStart','trig');$('manSel').onchange=e=>store.set('manStart',e.target.value);
-$('michelle').checked=MICH.on;$('michelle').onchange=e=>{MICH.on=e.target.checked;store.set('michelle',MICH.on)};
+$('skater').checked=SKIN.on;$('skater').onchange=e=>{SKIN.on=e.target.checked;store.set('skater',SKIN.on)};
 $('camSel').value=camMode;$('camSel').onchange=e=>setCam(e.target.value);
 
 /* ---------------------------------------------------------------- menu (in the style of the site's main menu)
