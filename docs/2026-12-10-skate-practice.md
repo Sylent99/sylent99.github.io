@@ -652,3 +652,9 @@ Headless (`st66`): A B + fast slam mid-flip → "Kickflip + stomp", driven down 
 | Beatrice's words | What was done |
 |---|---|
 | "The board spins the wrong way for hospital flips" | Reversed the direction of the 180 swing in the last half of the hospital flip (`ph = H.sg·π·q`, was `−H.sg·π·q`), for both the hospital and heelside hospital flip. Still pivots on the front foot, comes back over grip up and lands nose reversed. Headless: the nose now swings through −z instead of +z (k 0.66: nose 0.82, 0.05, −0.58 → k 1.0: −1, 0, 0), landed "Hospital flip". |
+
+## Hospital flip, take 3: primo catch + reverse front foot impossible
+
+| Beatrice's words | What was done |
+|---|---|
+| "do it like the board gets caught like it's in primo, but the front foot scoops the griptape and then it's like a reverse front foot impossible" | Re-animated `tr.hosp` again (the 180 swing is gone): 0–25% the kickflip carries on until the board is on its side, like a primo catch; 25–85% the front foot scoops the griptape and the board wraps a full turn end over end around the front foot (pivot at the front foot's spot on the deck, the back foot's for a nollie), the opposite way to a front foot impossible (`+lead` where the front foot impossible uses `−lead`); 85–100% it rolls back flat, grip up, nose the same way it started (so the model no longer keeps a half turn). Heelside version (A X B) is the mirror. Headless (A B X): k 0.3 on its side; k 0.42 → 0.77 nose going up, over to the back, down and round; k 1.0 grip up, nose forward; landed "Hospital flip". |

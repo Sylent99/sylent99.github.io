@@ -753,7 +753,7 @@ function land(now){
  const tr=S.trick;if(tr){const done=tr.caught||((!tr.under||S.tt>=tr.under.t0+tr.under.d)&&(!tr.imp||S.tt>=tr.imp.t0+tr.imp.d)&&(!tr.hosp||S.tt>=tr.hosp.t0+tr.hosp.d)&&(!(tr.flip||tr.from)||S.tt>=tr.ft0+tr.fd)&&(!tr.spin||S.tt>=tr.st0+tr.sd));
   // a shove-it leaves the board's physical nose at the back. That's not fakie: nothing in the sim changes. Only the
   // model keeps the half turn, so the kicks, stripe and logo end up where the spin left them
-  if((tr.spin&&Math.round(Math.abs(tr.spin)/180)%2===1)!==!!tr.hosp)board.rotation.y+=Math.PI
+  if(tr.spin&&Math.round(Math.abs(tr.spin)/180)%2===1)board.rotation.y+=Math.PI
   if(!done)showTrick(tr.name,'sketchy: landed before it finished')}
  if(S.rot){const R=S.rot,want=R.target?Math.sign(R.v)*R.target:0,short=Math.abs(want-R.a)>.6,n=short?Math.round(want/Math.PI):Math.round(R.a/Math.PI),off=n*Math.PI-R.a;S.yaw+=off;S.rot=null;
   if(short){S.vel.multiplyScalar(FEEL.sketchyKeep);S.stumble=1;S.crouch=1}   // came down before it finished: forced round, sketchy
@@ -802,20 +802,20 @@ function pose(){
  let tiltA=S.air?(S.tilt||0):0;
  if(S.rm&&!S.air){const r=rampAt(S.pos.x,S.pos.z);pivot.position.copy(r.p);tiltA=r.a}else pivot.position.copy(S.pos);
  WPOS.copy(pivot.position);pivot.position.y+=Math.sin(S.t*2.1)*.012*(S.air||S.rm?0:1);
- let roll=0,yaw=0,pitch=0,lift=0,hospX=0,hospZ=0,hospY=0;
+ let roll=0,yaw=0,pitch=0,lift=0,hospX=0,hospZ=0,hospY=0,hospP=0,hospPX=null;
  const tr=S.trick;
  if(tr&&S.air){
   if(tr.caught){const k=ease(clamp01((S.tt-tr.caught.t)/(tr.caught.dur||.08)));roll=tr.caught.roll0+(tr.caught.roll-tr.caught.roll0)*k;yaw=tr.caught.yaw0+(tr.caught.yaw-tr.caught.yaw0)*k}
   else{const k=clamp01((S.tt-tr.ft0)/tr.fd);roll=boardRoll(tr,spinCurve(k,tr.fFrom||0));
    if(tr.under){const u=clamp01((S.tt-tr.under.t0)/tr.under.d);roll-=tr.under.sign*Math.PI*2*ease(u)}
-   /* hospital flip (goofy A B X): it starts as a kickflip; the front foot scoops the front of the board, so it ends up upside
-      down on the front foot; then the front foot swings back, forcing the board round 180 (pivoting on that foot), and it
-      comes back over, grip up, the other way round. */
-   if(tr.hosp){const H=tr.hosp,k=clamp01((S.tt-H.t0)/H.d),half=H.sg*Math.PI;
-    if(k<.3)roll=H.r0+(half-H.r0)*ease(k/.3);
-    else if(k<.5)roll=half;
-    else{const q=ease((k-.5)/.5),ph=H.sg*Math.PI*q;roll=half+half*q;hospY=ph;const px=tr.nollie?-.3:.17;hospX=px*(1-Math.cos(ph));hospZ=px*Math.sin(ph)}
-    lift+=.12*Math.sin(Math.PI*Math.min(1,k/.8))}}   // hospital flip: half a flip, the front foot drags it round, back over   // underflip: kicked back the other way   // fast off the flick, slow into the catch
+   /* hospital flip (goofy A B X): it starts as a kickflip and gets caught on its side like a primo; the front foot scoops
+      the griptape and the board wraps round that foot the opposite way to a front foot impossible (end over end, pivoting
+      on the foot), then rolls back flat, grip up. */
+   if(tr.hosp){const H=tr.hosp,k=clamp01((S.tt-H.t0)/H.d),side=H.sg*Math.PI/2;
+    if(k<.25)roll=H.r0+(side-H.r0)*ease(k/.25);
+    else if(k<.85){roll=side;const q=ease((k-.25)/.6),lead=Math.cos(RIDER.yawOff)*(tr.nollie?-1:1);hospP=lead*Math.PI*2*q;hospPX=tr.nollie?-.3:.17}
+    else roll=side*(1-ease((k-.85)/.15));
+    lift+=.12*Math.sin(Math.PI*k)}}
  if(tr.imp){const I=tr.imp,k=clamp01((S.tt-I.t0)/I.d),e=ease(k);   // even turn: no hang at the end
    const lead=Math.cos(RIDER.yawOff)*(tr.nollie?-1:1),dir=I.front?-lead:lead;
    // the popping foot is at the back (front for a nollie); a front foot impossible wraps around the other one
@@ -855,7 +855,8 @@ function pose(){
  if(BIKE.on){const p=BIKE.pitch,P0=p>=0?BK.rear:BK.front,c=Math.cos(p),sn=Math.sin(p),in_=BIKE.inner;   // wheelie about the back axle, stoppie about the front
   in_.rotation.z=p;in_.position.set(P0.x-(P0.x*c-P0.y*sn),P0.y-(P0.x*sn+P0.y*c),0);BIKE.G.rotation.x=BIKE.lean*.45;
   const vF=S.air?0:S.vel.dot(fwdOf(S.yaw));BIKE.wheelA-=vF/.25*.016;BIKE.wR.rotation.z=BIKE.wheelA;if(!(p<0&&!S.air))BIKE.wF.rotation.z=BIKE.wheelA;BIKE.wF.rotation.y=-BIKE.steer*.5}
- let wx=0;if(tr&&S.air&&tr.imp&&tr.imp.a!=null){const a=tr.imp.a,px=tr.imp.px,py=deckY(px)+.032,c=Math.cos(a),sn=Math.sin(a);pitch+=a;wx=px-(px*c-py*sn);lift+=py-(px*sn+py*c)}   // turn about the foot on the deck: the foot is the axle
+ let wx=0;if(hospPX!=null){const a=hospP,px=hospPX,py=deckY(px)+.032,c=Math.cos(a),sn=Math.sin(a);pitch+=a;wx=px-(px*c-py*sn);lift+=py-(px*sn+py*c)}   // the hospital flip's wrap: turned about the front foot
+ if(tr&&S.air&&tr.imp&&tr.imp.a!=null){const a=tr.imp.a,px=tr.imp.px,py=deckY(px)+.032,c=Math.cos(a),sn=Math.sin(a);pitch+=a;wx=px-(px*c-py*sn);lift+=py-(px*sn+py*c)}   // turn about the foot on the deck: the foot is the axle
  trickRot.rotation.set(RIG.lean+roll,yaw,pitch,'YZX');trickRot.position.set(wx+hospX,lift,hospZ)}
 
 /* ---------------------------------------------------------------- camera: chase, drag to orbit (grab-style), scroll to zoom */
