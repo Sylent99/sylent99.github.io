@@ -354,9 +354,11 @@ function updateManual(dt,inp){const m=S.manual;m.t+=dt;
 m.type='coco';showTrick('Coconut wheelie','hold the trigger');addHist('Coconut wheelie','')}   // one trigger held in primo: rock up onto the wheels
  if(m.toe){stepToe(dt,inp);if(!S.manual||!m.toe)return;m.bal*=Math.exp(-dt*3)}   // balanced on the wheel: much steadier
  if(m.type==='manual'||m.type==='nose'){const on=Math.abs(inp.rx)>.6;
+  /* the pivot: the board swings round on the wheels that stay down while you keep your line (the velocity is left alone,
+     and there's no grip while it turns — see pivT in step), so it whips under you like a shuv-it instead of steering */
   if(on){if(!m.spin)m.spin={a:0};const w=-Math.sign(inp.rx)*FEEL.pivotSpin*Math.min(1,(Math.abs(inp.rx)-.6)/.3+.4)*dt,L=(m.type==='nose'?1:-1)*.33;
    const P=new THREE.Vector3(Math.cos(S.yaw)*L,0,-Math.sin(S.yaw)*L).add(S.pos);S.yaw+=w;m.spin.a+=w;
-   S.pos.set(P.x-Math.cos(S.yaw)*L,S.pos.y,P.z+Math.sin(S.yaw)*L);S.vel.applyAxisAngle(new THREE.Vector3(0,1,0),w).multiplyScalar(Math.exp(-dt*2.5));
+   S.pos.set(P.x-Math.cos(S.yaw)*L,S.pos.y,P.z+Math.sin(S.yaw)*L);S.vel.multiplyScalar(Math.exp(-dt*1.2));
    const deg=Math.floor(Math.abs(m.spin.a)*180/Math.PI/180)*180;if(deg>=180&&deg!==m.spin.shown){m.spin.shown=deg;showTrick((m.type==='nose'?'Nose pivot ':'Pivot ')+deg,'right stick')}}
   else if(m.spin){const deg=Math.round(Math.abs(m.spin.a)*180/Math.PI/180)*180;if(deg>=180)addHist((m.type==='nose'?'Nose pivot ':'Pivot ')+deg,'RS');m.spin=null}}
  m.bv+=(m.bal*instab+(Math.random()-.5)*.6*FEEL.manTip+push*FEEL.manPush)*dt;m.bv*=Math.exp(-dt*1.2);m.bal+=m.bv*dt;

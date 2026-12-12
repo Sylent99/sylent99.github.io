@@ -709,6 +709,12 @@ function step(dt,inp){
  /* slow, the board turns like a kickturn: weight on the tail, the nose comes up and swings round, so the slower you go the
     tighter it turns (on the spot when stopped). Fast, it's a carve. A powerslide steers too, a bit slower than a carve. */
  const slowK=S.air?0:1-Math.min(1,speed/3.5);
+ /* a kickturn is a pivot, not a steer: near a stop with the stick pushed, the deck swings round on its tail (the nose up
+    like a manual) while your momentum carries straight on, then you peel off the new way as it comes back down — the way
+    a revert or a rail whip does. While the deck is coming round the wheels aren't gripping (see pivT below), so the board
+    keeps its line instead of arcing. A manual pivot on the right stick is the same. */
+ const pivotHold=(!S.air&&!S.manual&&!S.slide&&!S.grind&&!S.grab&&!BIKE.on&&Math.abs(inp.lx)>.3&&speed<3.5)||!!(S.manual&&S.manual.spin);
+ S.pivT=(S.pivT||0)+((pivotHold?1:0)-(S.pivT||0))*Math.min(1,dt*(pivotHold?9:4));
  const turn=(S.manual&&(S.manual.spin||S.manual.toe)||!DPAD.on&&!S.air&&(S.aHold||S.yHeldNollie)?0:inp.lx)*FEEL.turn*(S.air?.6:S.slide&&S.slide.on?.7:1+FEEL.kick*slowK*slowK);
  if(!S.air&&!S.manual&&!S.slide&&!BIKE.on){const k=Math.abs(inp.lx)*slowK*slowK;S.kick=(S.kick||0)+(k-(S.kick||0))*Math.min(1,dt*12);   // how far the nose is lifted for it
   // tic-tac: rock the stick side to side when slow and each swing nudges you forward
@@ -734,12 +740,13 @@ function step(dt,inp){
   if(brakeAmt>.3)S.vel.multiplyScalar(Math.max(0,1-2.2*brakeAmt*dt));
   speed=S.vel.length();
   if(speed>0){const loss=FEEL.coast*dt+.0025*speed*speed*dt;S.vel.multiplyScalar(Math.max(0,speed-loss)/speed)}
-  // grip: the travel direction swings toward the nose, keeping speed (low grip = slides like it's on air)
+  // grip: the travel direction swings toward the nose, keeping speed (low grip = slides like it's on air).
+  // A pivot has no grip at all while the deck comes round: you keep your line, and pick up the new one as it settles.
   speed=S.vel.length();
   if(speed>.01){const a=Math.atan2(-S.vel.z,S.vel.x);let d=S.yaw-a;d=Math.atan2(Math.sin(d),Math.cos(d));
    const back=Math.abs(d)>Math.PI/2;   // rolling backwards stays backwards
    const target=back?S.yaw+Math.PI:S.yaw;let e=target-a;e=Math.atan2(Math.sin(e),Math.cos(e));
-   const na=a+e*Math.min(1,FEEL.grip*dt);S.vel.set(Math.cos(na)*speed,0,-Math.sin(na)*speed)}
+   const na=a+e*Math.min(1,FEEL.grip*(1-(S.pivT||0))*dt);S.vel.set(Math.cos(na)*speed,0,-Math.sin(na)*speed)}
  }
  // vertical: airy gravity, extra float near the top
  if(S.air){
@@ -869,7 +876,7 @@ function pose(){
  if(S.darkFall&&S.air)roll+=Math.PI;
  if(S.stumble>0&&!S.air){roll+=.14*S.stumble*Math.sin(S.t*23);pitch+=.05*S.stumble*Math.sin(S.t*17)}   // sketchy landing wobble
  if(S.grind){const P=GPOSE[S.grind.type];pitch+=P.p;roll+=S.grind.bal*.6+(P.dark?Math.PI:0)}   // grinding: tipped onto the truck, leaning with the balance
- if(S.kick&&!S.air&&!S.manual){const kp=(isFakie()?-1:1)*.2*S.kick;pitch+=kp;lift+=.235*Math.sin(Math.abs(kp))}   // kickturn: the nose comes up
+ if(S.kick&&!S.air&&!S.manual){const kp=(isFakie()?-1:1)*.34*S.kick;pitch+=kp;lift+=.235*Math.sin(Math.abs(kp))}   // kickturn: the nose comes up
  if(S.slap&&!S.air){const k=1-clamp01(S.slap.t/.09);pitch+=S.slap.pitch*k*k;lift+=.235*Math.sin(Math.abs(S.slap.pitch))*k*k}   // quick slap down
  pitch-=S.crouch*.06;lift-=S.crouch*.03;
  if(!S.air&&!S.grind){const sp=S.vel.length(),amp=clamp01((sp-FEEL.wobbleAt)/4)*(inp0.ly<-.3?.3:1);S.wobP=(S.wobP||0)+(7+sp*.6)*.016;if(amp>0)roll+=amp*.07*Math.sin(S.wobP)}   // speed wobble
