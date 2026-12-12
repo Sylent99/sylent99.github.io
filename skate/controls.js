@@ -176,7 +176,8 @@ function lipAhead(){if(S.air||S.rm)return null;const v=S.vel.clone();v.y=0;if(v.
 function resolveSeq(){
  const key=tokStr(S.seq);S.seq=[];S.firstDown=null;
  const t=activeBook()[key];
- if(S.air){if(t&&(t.flip||t.spin))addFlip(key,t);return}
+ const lipLate=S.air&&S.lipT!=null&&S.t-S.lipT<=FEEL.lipGrace&&!S.trick&&S.vy>0;   // just rolled over the coping: still a pop
+ if(S.air&&!lipLate){if(t&&(t.flip||t.spin))addFlip(key,t);return}
  if(!t){showTrick('',keyLabel(key)+' → nothing');return}
  if(t.needs){const lip=lipAhead();if(!lip){showTrick(t.name,'needs '+t.needs);return}   // on flat it does nothing
   // a ledge, step or kerb just ahead: the nose hits it and the board bumps up onto it, like a wallie
@@ -207,8 +208,9 @@ function startRot(fk){const fak=fk!=null?fk:isFakie(),f=J.facing||new THREE.Vect
  S.rot={a:0,v:dir?-dir*turns*Math.PI/T:0,fakie:fak,fsDot:new THREE.Vector3(f.z,0,-f.x).dot(nose)}}
 function predictLand(vy){const P=S.pos.clone(),vx=S.vel.x,vz=S.vel.z;let t=0,a=0;const dt=1/240;
  for(;t<5;t+=dt){const g=FEEL.grav*(Math.abs(vy)<1.1?1-FEEL.hang*.6:1);vy-=g*dt;P.x+=vx*dt;P.z+=vz*dt;P.y+=vy*dt;
-  if(vy<0){if(P.y<=groundAt(P.x,P.z)){a=0;break}const h=rampHit(P);if(h){a=h.sa;break}}}
- return{t:Math.max(.2,t),a}}
+  if(vy<0&&P.y<=groundAt(P.x,P.z)){a=0;break}
+  if(t>.1){const h=rampHit(P);if(h&&(vy<=0||-vx*Math.sin(h.sa)+vy*Math.cos(h.sa)<0)){a=h.sa;break}}}   // same rule as rampCatch: rising into the curve counts
+ return{t:Math.max(.1,t),a}}   // a short hop onto the wall can be quick
 const airTime=vy=>predictLand(vy).t;   // flies the jump ahead to where it really comes down   // flies the jump ahead to where it really comes down   // +yaw opens the chest toward the nose when fsDot > 0
 const low=s=>s[0].toLowerCase()+s.slice(1);
 function rotName(base,deg,fs,fakie){
@@ -221,13 +223,17 @@ function rotName(base,deg,fs,fakie){
  if(/^Nollie/.test(base)){const rest=base.slice(6).trim();return `Nollie ${low(side)} ${deg}`+(rest?' '+rest:'')}
  return `${side} ${deg} ${low(base)}`}
 function pop(key,t){
- if(S.air)return;
+ /* popping at the lip: the coping comes fast, so a pop that lands just after you've rolled over it (within FEEL.lipGrace)
+    still counts, as if you'd popped off the top of the wall: it adds its pop upward and its spin. */
+ let lipLate=false;if(S.air){if(S.lipT!=null&&S.t-S.lipT<=FEEL.lipGrace&&!S.trick&&S.vy>0)lipLate=true;else return}
+ S.lipT=null;
  if(S.grind){endGrind('popped out');S.pos.y+=.02}
  const nol=!!t.nollie||!!S.chainNollie;S.nollieUntil=-9;S.chainNollie=false;S.chainInWin=false;
  const name=!nol||t.nollie?t.name:key==='A'?'Nollie':nollieName(t.name);
  let bigName=null;if(S.chainBig&&!t.style&&!(t.pop>1)&&!t.needs){bigName=/^(Nollie )?Big /.test(name)?name:(nol?'Nollie big '+name.replace(/^Nollie /,'').replace(/^./,c=>c.toLowerCase()):'Big '+name[0].toLowerCase()+name.slice(1))}
  const bigMul=bigName?1.35:1;S.chainBig=false;
- S.air=true;S.vy=FEEL.pop*(t.pop||1)*bigMul*(nol&&!t.nollie?.92:1)+(S.rm?0:Math.max(0,S.vyG||0));S.tt=0;   // popping going up a bank adds its rise
+ const popV=FEEL.pop*(t.pop||1)*bigMul*(nol&&!t.nollie?.92:1);
+ if(lipLate)S.vy+=popV*.45;else{S.air=true;S.vy=popV+(S.rm?0:Math.max(0,S.vyG||0))}S.tt=0;   // popping going up a bank adds its rise
 S.lateSeq=[];const fk0=isFakie();if(S.rm)rampToWorld(S.vy),S.vel.y=0;startRot(fk0);
  const gap=S.firstTokT!=null?(S.popPressT!=null?S.popPressT:S.t)-S.firstTokT:0;S.popPressT=null;const _g=0,sd=t.spin&&gap>0?paceDur(gap):FEEL.flipT;S.firstTokT=null;
  const name2=bigName||name;

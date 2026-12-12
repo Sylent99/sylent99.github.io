@@ -84,10 +84,10 @@ const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('skate.'+k);return v===null?d:JSON.parse(v)}catch(_){return d}},set(k,v){try{localStorage.setItem('skate.'+k,JSON.stringify(v))}catch(_){}}};
 
 /* ---------------------------------------------------------------- tuning */
-const FEEL_DEF={push:14,accel:8,coast:1.01,grip:8,turn:3,pop:1.5,grav:11.1,hang:1,hover:.0814,flipT:0.45,seq:0.1,hold:0.14,addWin:.3,nollieWin:.5,trigFull:.92,kick:1.6,ticTac:.35,vertDeg:50,sketchyKeep:.6,buffer:.22,fit:1,bikePower:18,bikeTop:25,bikeHop:6,pump:1.3,wobbleAt:12,grindFric:.6,slideFric:1.5,airSpin:7,popSpin:1.3,primoDrag:2.2,toeSpin:18,pivotSpin:9.5,slideDecel:1.5,manTip:1.6,manPush:1.4,manLimit:.2,popWin:.6,upWin:.9,apexGrace:0.12,pace:1.1,rocket:0.65,rocketT:0.15,levelT:0.3};
+const FEEL_DEF={push:14,accel:8,coast:1.01,grip:8,turn:3,pop:1.5,grav:11.1,hang:1,hover:.0814,flipT:0.45,seq:0.1,hold:0.14,addWin:.3,nollieWin:.5,trigFull:.92,lipGrace:.15,magnet:1,kick:1.6,ticTac:.35,vertDeg:50,sketchyKeep:.6,buffer:.22,fit:1,bikePower:18,bikeTop:25,bikeHop:6,pump:1.3,wobbleAt:12,grindFric:.6,slideFric:1.5,airSpin:7,popSpin:1.3,primoDrag:2.2,toeSpin:18,pivotSpin:9.5,slideDecel:1.5,manTip:1.6,manPush:1.4,manLimit:.2,popWin:.6,upWin:.9,apexGrace:0.12,pace:1.1,rocket:0.65,rocketT:0.15,levelT:0.3};
 const FEEL_UI=[['push','Push speed (m/s)',2,24,.5],['accel','Push strength',1,16,.1],['coast','Rolling loss',0,2.5,.01],['grip','Carve grip (low = slidey)',.4,16,.1],
  ['turn','Turn rate',.5,4,.1],['pop','Pop height',.6,10,.1],['grav','Gravity (low = airy)',2,24,.1],['hang','Float at the top',0,1.5,.05],
- ['kick','Slow-speed kickturn boost',0,4,.1],['ticTac','Tic-tac push (m/s per swing)',0,1,.05],['flipT','Flip time (s)',.2,.9,.01],['seq','Button chain window (s)',.08,.4,.01],['rocket','Rocket angle at the pop (rad)',.2,1.4,.05],['rocketT','Pop snap time (s)',.03,.2,.01],['levelT','Level-out time (s)',.08,1,.01],['slideDecel','Powerslide: how fast it scrubs speed',.2,12,.1],['bikePower','e-BMX: power at the top of the powerband',3,40,.5],['bikeTop','e-BMX: top speed (m/s)',6,45,.5],['bikeHop','e-BMX: bunny hop',1.5,10,.1],['pump','Pumping: speed gained standing up through a transition',0,2,.05],['wobbleAt','Speed wobble starts at (m/s)',4,14,.5],['grindFric','Grinds: how fast they slow you (m/s²)',0,3,.1],['slideFric','Slides: how fast they slow you (m/s²)',0,4,.1],['primoDrag','Primo slide: how fast it scrubs speed',0,8,.2],['toeSpin','Toe spin: start speed (rad/s)',3,36,.5],['pivotSpin','Pivot: how fast it turns (rad/s)',3,18,.5],['manTip','Manual: how tippy',.2,4,.1],['manPush','Manual: trigger strength',.3,4,.1],['manLimit','Manual: how far it can tip (rad)',.08,.4,.01],['sketchyKeep','Sketchy landings: how much speed you keep',0,1,.05],['vertDeg','Vert: faces steeper than this (°) launch you straight up and back in',30,89,1],['trigFull','Trigger pulled past this = pop prep (big / nollie) instead of a manual',.6,1,.01],['buffer','Rapid combos: presses this long before landing carry into the next trick (s)',0,.5,.01],['fit','Rapid combos: tricks always finish before you land (1 = on)',0,1,1],['popWin','Let go of A within (s) to pop',.2,1.5,.05],['apexGrace','Flick grace after the top of the jump (s)',0,.4,.01],['pace','How much your pace sets the trick speed',0,2.5,.05],['addWin','Add a flip after a no-comply / fastplant (s)',.1,.6,.01],['nollieWin','Nollie window after letting go of Y (s)',.2,1.2,.05],['hold','Hold for 360 (s)',.08,.4,.01]];
+ ['kick','Slow-speed kickturn boost',0,4,.1],['magnet','Grind magnet (assist)',0,3,.1],['ticTac','Tic-tac push (m/s per swing)',0,1,.05],['flipT','Flip time (s)',.2,.9,.01],['seq','Button chain window (s)',.08,.4,.01],['rocket','Rocket angle at the pop (rad)',.2,1.4,.05],['rocketT','Pop snap time (s)',.03,.2,.01],['levelT','Level-out time (s)',.08,1,.01],['slideDecel','Powerslide: how fast it scrubs speed',.2,12,.1],['bikePower','e-BMX: power at the top of the powerband',3,40,.5],['bikeTop','e-BMX: top speed (m/s)',6,45,.5],['bikeHop','e-BMX: bunny hop',1.5,10,.1],['pump','Pumping: speed gained standing up through a transition',0,2,.05],['wobbleAt','Speed wobble starts at (m/s)',4,14,.5],['grindFric','Grinds: how fast they slow you (m/s²)',0,3,.1],['slideFric','Slides: how fast they slow you (m/s²)',0,4,.1],['primoDrag','Primo slide: how fast it scrubs speed',0,8,.2],['toeSpin','Toe spin: start speed (rad/s)',3,36,.5],['pivotSpin','Pivot: how fast it turns (rad/s)',3,18,.5],['manTip','Manual: how tippy',.2,4,.1],['manPush','Manual: trigger strength',.3,4,.1],['manLimit','Manual: how far it can tip (rad)',.08,.4,.01],['sketchyKeep','Sketchy landings: how much speed you keep',0,1,.05],['vertDeg','Vert: faces steeper than this (°) launch you straight up and back in',30,89,1],['trigFull','Trigger pulled past this = pop prep (big / nollie) instead of a manual',.6,1,.01],['buffer','Rapid combos: presses this long before landing carry into the next trick (s)',0,.5,.01],['fit','Rapid combos: tricks always finish before you land (1 = on)',0,1,1],['popWin','Let go of A within (s) to pop',.2,1.5,.05],['apexGrace','Flick grace after the top of the jump (s)',0,.4,.01],['pace','How much your pace sets the trick speed',0,2.5,.05],['addWin','Add a flip after a no-comply / fastplant (s)',.1,.6,.01],['nollieWin','Nollie window after letting go of Y (s)',.2,1.2,.05],['hold','Hold for 360 (s)',.08,.4,.01]];
 let FEEL=Object.assign({},FEEL_DEF,(()=>{const o=store.get('feel',{});if(!store.get('feelV',0)){delete o.grav;delete o.hang;delete o.pop;delete o.flipT;store.set('feelV',2)}return o})());   // v2: faster landing replaces old saved air settings
 FEEL.hover=.0814;
 
@@ -491,7 +491,26 @@ function rampToWorld(popV){const r=rampAt(S.pos.x,S.pos.z),a=r.a,vx=S.vel.x,sa=M
  if(Math.abs(a)>FEEL.vertDeg*Math.PI/180&&vx*Math.sign(a)>0){const lean=-.03,k=.35;   // launched straight up the face with only a hair of lean in: you come back down onto the wall, not onto the curve below it
   {const dir=Math.sign(a),wallX=(dir>0?RAMP.xr0+RAMP.R:RAMP.xl0-RAMP.R);S.vertLip={dir,wallX,top:WL+RAMP.R+RAMP.V,armed:(inp0.ly||0)<.3}}
   let dx=-(-sa)*lean*k,dy=1-ca*lean*k;const L=Math.hypot(dx,dy),sp=Math.abs(vx)+popV*.45;S.vel.x=dx/L*sp;S.vy=dy/L*sp}   // up − normal × lean
- else{S.vel.x=vx*ca-sa*popV*.15;S.vy=vx*sa+popV*(.15*ca+.85)}}
+ else{S.vel.x=vx*ca-sa*popV;S.vy=vx*sa+popV*ca}}   // off a transition the pop is square to the board (out of the curve), so you stay with the ramp instead of flying over it
+/* grind magnet (assist): in the air with a grind input held (either trigger), a ledge / rail edge you're already close to,
+   roughly lined up with and travelling along pulls you over it, gently, and turns the board to line up. The closer and
+   straighter you are, the harder it pulls; nothing held, no pull (you just ollie over or past). Strength: FEEL.magnet. */
+function grindMagnet(dt,inp){if(!S.air)S.mag=null;if(!FEEL.magnet||!(inp.LT>.3||inp.RT>.3)||S.grind)return;
+ const hv=Math.hypot(S.vel.x,S.vel.z);if(hv<.5)return;let best=null;
+ for(const l of LINES){const rel=S.pos.clone().sub(l.a),t=rel.dot(l.dir);if(t<.2||t>l.len-.2)continue;
+  const off=rel.dot(l.perp),range=.35+.25*FEEL.magnet;if(Math.abs(off)>range)continue;
+  const along=Math.abs(S.vel.x*l.hd.x+S.vel.z*l.hd.z)/hv;if(along<.55)continue;   // travelling along it, not at it
+  const ly=l.a.y+l.dir.y*t,above=S.pos.y+GR.contact-ly;if(above<-.05||above>1.2)continue;   // at or above the edge, coming down onto it
+  const lineYaw=Math.atan2(-l.dir.z,l.dir.x);let d=S.yaw-lineYaw;d=Math.atan2(Math.sin(d),Math.cos(d));const ad=Math.abs(d),across=Math.min(ad,Math.PI-ad);
+  if(across>.6&&across<1.0)continue;   // neither lined up (grind) nor sideways (slide)
+  const score=Math.abs(off)/range+(1-along);if(!best||score<best.score)best={l,off,range,along,d,ad,across,score}}
+ if(!best)return;const k=(1-Math.abs(best.off)/best.range)*best.along*FEEL.magnet;
+ if(!S.mag||S.mag.l!==best.l)S.mag={l:best.l,side:Math.sign(best.off)||1};   // the side you came from, kept for this edge
+ const goal=S.mag.side*.05,f=Math.min(1,dt*8*k);S.pos.addScaledVector(best.l.perp,(goal-best.off)*f);   // slide sideways to just over the edge, still on your side of it (frontside / backside read right)
+ S.vel.addScaledVector(best.l.perp,-S.vel.dot(best.l.perp)*f);   // and stop drifting across it
+ if(!S.rot||!S.rot.v){let e;   // turn toward lined up (grind) or square across (slide), whichever you're nearest
+  if(best.across<.6){e=(best.ad<Math.PI/2?0:Math.sign(best.d)*Math.PI)-best.d}else e=Math.sign(best.d)*Math.PI/2-best.d;
+  S.yaw+=e*Math.min(1,dt*4*k)}}
 // back onto the ramp from the air: is the board centre at / inside the surface? then unroll it there
 function rampHit(P){if(!inRampZ(P.z))return null;const R=RAMP.R,cy=WL+R;
  for(const dir of [1,-1]){const x0=dir>0?RAMP.xr0:RAMP.xl0,dx=(P.x-x0)*dir;if(dx<=0)continue;
@@ -500,7 +519,9 @@ function rampHit(P){if(!inRampZ(P.z))return null;const R=RAMP.R,cy=WL+R;
   else{const d=Math.hypot(dx,cy-P.y);if(d>=R-R_OFF&&dx<=R){a=Math.atan2(dx,cy-P.y);U=R*a}}   // the transition
   if(U==null)continue;return{X:x0+dir*U,sa:dir*a}}
  return null}
-function rampCatch(){if(S.vy>0)return false;const h=rampHit(S.pos);if(!h)return false;
+function rampCatch(){const h=rampHit(S.pos);if(!h)return false;
+ // coming down onto it, or still rising but running into the curve (a low pop on a transition): either way you meet the surface
+ if(S.vy>0&&(S.tt<.1||-S.vel.x*Math.sin(h.sa)+S.vy*Math.cos(h.sa)>=0))return false;
  const vAlong=S.vel.x*Math.cos(h.sa)+S.vy*Math.sin(h.sa);   // keep the speed that runs along the surface
  S.pos.x=h.X;S.pos.y=FEEL.hover;S.vel.x=vAlong;S.vy=0;S.rm=true;S.tilt=0;return true}
 // rolling: entering / leaving the ramp from its open sides, the walls at its sides, going over the coping, dropping in off a deck
@@ -528,7 +549,7 @@ function rampGround(dt){
  if(Math.abs(X-RAMP.cx)>RAMP.flat/2){const lim=RAMP.W/2-.15;if(Math.abs(S.pos.z-RAMP.zc)>lim){S.pos.z=RAMP.zc+Math.sign(S.pos.z-RAMP.zc)*lim;S.vel.z=0}}   // walls at the sides of the transitions
  else if(!inRampZ(S.pos.z)){S.rm=false;return}   // rolled out the open side of the flat bottom
  // over the coping: fly
- const top=RAMP.Lq;if((X>RAMP.xr0+top&&S.vel.x>0)||(X<RAMP.xl0-top&&S.vel.x<0)){S.pos.x=X>RAMP.cx?RAMP.xr0+top:RAMP.xl0-top;rampToWorld(0);S.air=true;S.tt=0;S.trick=null;S.rot=null;S.manual=null}}
+ const top=RAMP.Lq;if((X>RAMP.xr0+top&&S.vel.x>0)||(X<RAMP.xl0-top&&S.vel.x<0)){S.pos.x=X>RAMP.cx?RAMP.xr0+top:RAMP.xl0-top;rampToWorld(0);S.air=true;S.tt=0;S.trick=null;S.rot=null;S.manual=null;S.lipT=S.t}}
 
 /* ---------------------------------------------------------------- the 2-stroke e-BMX ("a bastardized 2 stroke bmx")
    V / View button: get on or off. RT = gas (an analog throttle with a two-stroke powerband: soft at low revs, then it hits),
@@ -673,6 +694,7 @@ function step(dt,inp){
   if(S.vertLip){const L=S.vertLip;if(inp.ly<.3)L.armed=true;else if(L.armed&&inp.ly>.6){S.vertLip=null;S.vel.x+=L.dir*1.6;showTrick((S.trick?S.trick.name+' · ':'')+'leaned out','stick forward in the air')}}
   // held just inside the vertical face, so you come down onto it and roll on (not 15 cm in, onto the curve)
   if(S.vertLip){const L=S.vertLip,clear=R_OFF+.01;if(S.pos.y>L.top){const out=(S.pos.x-(L.wallX-L.dir*clear))*L.dir;if(out>0){S.pos.x-=L.dir*out;if(S.vel.x*L.dir>0)S.vel.x=0}}}   // falls back into the ramp
+  if(!BIKE.on)grindMagnet(dt,inp);
   if(!BIKE.on&&S.vy<=0&&tryLock(prevPos,inp))return;
   if(rampCatch()){land(now)}else{
   const gy=groundAt(S.pos.x,S.pos.z);if(S.pos.y<=gy&&S.vy<0){S.pos.y=gy;S.tilt=0;land(now)}}
