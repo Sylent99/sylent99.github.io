@@ -739,6 +739,24 @@ function land(now){
  // replay what was pressed just before touching down: the next trick starts the moment you land
  if(buf.length&&!BIKE.on){S.seq=[];S.aHold=null;for(const e of buf){pressTok(e.b,inp0,now,false);if(e.b==='A'&&!inp0[e.src]&&S.aHold)releaseA(now)}}}
 
+/* the anchor: a curved balance meter standing behind the board in a coconut wheelie (in the scene, so the board is in
+   front of it). The dot is your centre of gravity on the edge: the middle is balanced, the ends of the curve are where it
+   tips. It always faces the camera. */
+const ANC=(()=>{const G=new THREE.Group(),mat=new THREE.LineBasicMaterial({color:0x8a8f9c,transparent:true,opacity:.9}),R=.3,cy=.0;
+ const arc=[];for(let i=0;i<=32;i++){const a=(-.36+.72*i/32)*Math.PI;arc.push(new THREE.Vector3(R*Math.sin(a),cy-R*Math.cos(a),0))}
+ const line=v=>new THREE.Line(new THREE.BufferGeometry().setFromPoints(v),mat);
+ G.add(line(arc));
+ const e0=arc[0],e1=arc[arc.length-1];G.add(line([e0,e0.clone().add(new THREE.Vector3(-.045,.03,0))]));G.add(line([e1,e1.clone().add(new THREE.Vector3(.045,.03,0))]));   // flukes
+ G.add(line([new THREE.Vector3(0,cy-R,0),new THREE.Vector3(0,cy+.42,0)]));G.add(line([new THREE.Vector3(-.08,cy+.32,0),new THREE.Vector3(.08,cy+.32,0)]));   // shank, stock
+ const ring=[];for(let i=0;i<=16;i++){const a=i/16*Math.PI*2;ring.push(new THREE.Vector3(Math.cos(a)*.03,cy+.45+Math.sin(a)*.03,0))}G.add(line(ring));
+ const dot=new THREE.Mesh(new THREE.SphereGeometry(.028,12,8),new THREE.MeshBasicMaterial({color:0xffffff}));G.add(dot);
+ G.visible=false;scene.add(G);return{G,dot,R,cy,mat}})();
+function anchorMeter(){const m=S.manual;if(!m||m.type!=='coco'||S.air){ANC.G.visible=false;return}
+ const back=WPOS.clone().sub(cam.position);back.y=0;back.normalize();
+ ANC.G.position.copy(WPOS).addScaledVector(back,.35);ANC.G.position.y+=.38;ANC.G.quaternion.copy(cam.quaternion);ANC.G.visible=true;
+ const lim=FEEL.manLimit*1.7,k=Math.max(-1,Math.min(1,m.bal/lim)),a=k*Math.PI*.36;
+ ANC.dot.position.set(ANC.R*Math.sin(a),ANC.cy-ANC.R*Math.cos(a),0);const hot=Math.abs(k)>.7;
+ ANC.dot.material.color.set(hot?0xff6b5a:0xffffff);ANC.mat.color.set(hot?0xff6b5a:0x8a8f9c)}
 /* ---------------------------------------------------------------- how the board looks this frame */
 const _gn=new THREE.Vector3(),_qn=new THREE.Quaternion(),_qz=new THREE.Quaternion(),WPOS=new THREE.Vector3(),ZAX=new THREE.Vector3(0,0,1),YAX=new THREE.Vector3(0,1,0),_qy=new THREE.Quaternion();
 function pose(){
@@ -837,6 +855,7 @@ function drawPad(inp){
  for(const b of ['A','B','X','Y'])$('b'+b).classList.toggle('on',inp[b]);
  $('lt').firstChild.style.width=inp.LT*100+'%';$('rt').firstChild.style.width=inp.RT*100+'%';
  $('ls').firstChild.style.transform=`translate(${inp.lx*22}px,${-inp.ly*22}px)`;$('rs').firstChild.style.transform=`translate(${inp.rx*22}px,${-inp.ry*22}px)`;
+ anchorMeter();
  $('hud').textContent=`${(S.vel.length()*3.6).toFixed(0)} km/h${S.air?'   air '+S.tt.toFixed(2)+' s':''}\n${inp.pad?'controller':'keyboard'} · ${$('regular').checked?'regular':'goofy'}${S.seq.length?'\nchain: '+S.seq.join(' · '):''}${S.manual?'\n'+BAL_NAME[S.manual.type].toLowerCase()+' '+bar(S.manual.bal/FEEL.manLimit):''}${!S.air&&nollieReady(S.t)?'\nnollie ready (Y = A) '+Math.max(0,S.nollieUntil-S.t).toFixed(1)+' s':''}`}
 
 /* ---------------------------------------------------------------- tuning panel */
