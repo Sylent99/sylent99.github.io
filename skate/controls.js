@@ -256,7 +256,8 @@ const nollieReady=now=>now<=S.nollieUntil;
 
 const physKey=k=>$('regular').checked?k.replace(/[XB]/g,c=>c==='X'?'B':'X'):k;   // show the buttons actually pressed
 const keyLabel=k=>(physKey(k).match(/[ABXY]h?/g)||[]).map(t=>t.length>1?t[0]+' held':t).join(' · ');
-function showTrick(name,sub){$('trick').innerHTML=name+(sub?`<small>${sub}</small>`:'');$('trick').style.opacity=1;clearTimeout(showTrick.t);showTrick.t=setTimeout(()=>$('trick').style.opacity=0,1600)}
+function showTrick(name,sub){if(S.trick&&sub&&name===S.trick.name&&/^(RT|LT|Y held|[ABXY]( |$))/.test(sub))S.trick.ctl=sub;   // the buttons as they were actually pressed (for the Copy cards)
+ $('trick').innerHTML=name+(sub?`<small>${sub}</small>`:'');$('trick').style.opacity=1;clearTimeout(showTrick.t);showTrick.t=setTimeout(()=>$('trick').style.opacity=0,1600)}
 function addHist(name,key){const d=document.createElement('div');d.textContent=`${physKey(key).replace(/h/g,'*')}  ${name}`;$('hist').prepend(d);while($('hist').children.length>12)$('hist').lastChild.remove()}
 
 /* underflips: during a kickflip (or a double), A puts the front foot under the board and the opposite flick (X) kicks it
@@ -427,7 +428,8 @@ function buttons(inp,now){
   const n=windTurns();if(n!==W.shown){W.shown=n;if(n)showTrick('Wound up: '+n*180,'circle the stick · let go to pop')}}
  else if(!S.air)S.wind=null;
  if(manAY()&&inp.Y&&!prev.Y&&!S.air&&S.aHold&&S.aHold.src==='A'&&!S.manual){S.aHold=null;S.seq=[];startManual('manual')}   // A held, then Y: manual
- else if(inp.Y&&!prev.Y){if(S.air){if(S.trick&&S.trick.rollNext&&rollPress(S.trick.nollie?'A':'Y')){}else{if(S.seq.length&&S.trick&&S.trick.style&&!S.trick.added&&!S.aHold)resolveSeq();   // a no-comply add still waiting: take it now so Y can wrap it
+ else if(inp.Y&&!prev.Y){if(S.air){if(S.trick&&S.trick.rollNext&&rollPress(S.trick.nollie?'A':'Y')){}else if(S.vy<0&&!canAdd()&&!S.seq.length){S.buf.push({b:'A',t:now,src:'Y'})}   // on the way down, past adding: the next trick's nollie pop (rapid combos)
+  else{if(S.seq.length&&S.trick&&S.trick.style&&!S.trick.added&&!S.aHold)resolveSeq();   // a no-comply add still waiting: take it now so Y can wrap it
   if(!(S.trick&&S.trick.nollie)&&!impossible())doubleIt()}}else if(win)pressTok('A',inp,now,true);else S.yDown=now}
  if(!inp.Y&&prev.Y&&S.yDown!==null){const held=now-S.yDown;S.yDown=null;
   if(S.yUsed){S.yUsed=false}else if(held>=FEEL.hold){S.nollieUntil=now+FEEL.nollieWin}else{S.seq=['Y'];S.seqT=now;resolveSeq()}}

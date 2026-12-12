@@ -357,9 +357,9 @@ function collide(){if(S.grind||S.air||S.rm){_prevG=null;return}const p=S.pos;
    One combo, then the copy. Press Copy, and the tricks you land in the 5 seconds from your first pop are the combo. Then
    you (the opponent) copy it in order: one card at a time shows the trick and its controls until you land it, then the next. */
 const COPY={phase:'off',list:[],t0:null,idx:0,tStart:0,miss:0};
-const copyBase=n=>n.replace(/ \(sketchy\)$/,'');
-function copyControls(tr){let c=keyLabel(tr.key||'A');const n=tr.name,reg=$('regular').checked;
- if(tr.nollie&&!/^Y/.test(physKey(tr.key||'')))c='Y held / RT all the way + '+c;
+const copyBase=n=>n.replace(/ \(sketchy\)$/,'').replace(/ \+ stomp$/,'');
+const copySame=(a,b)=>a.toLowerCase().replace(/\s+/g,' ').trim()===b.toLowerCase().replace(/\s+/g,' ').trim();
+function copyControls(tr){let c=tr.ctl||keyLabel(tr.key||'A');const n=tr.name,reg=$('regular').checked;   // the buttons you actually pressed for it (RT + X held · Y · B …)
  const m=n.match(/(Frontside|Backside) (180|360|540|720|900|1080)/);
  if(m){const d=+m[2],turns=d/180,fs=m[1]==='Frontside',cw=reg?!fs:fs,arrow=cw?'↻':'↺';
   c+=d===180?` · stick to the side (${arrow})`:` · circle the stick ${arrow} ${['','','¾','1¼','1¾','2¼','2¾'][turns]||turns/2} while crouched`}
@@ -368,7 +368,7 @@ function copyControls(tr){let c=keyLabel(tr.key||'A');const n=tr.name,reg=$('reg
 function copyOnLand(tr,now){if(COPY.phase==='rec'){const popT=now-S.tt;if(COPY.t0==null)COPY.t0=popT;
   if(popT<=COPY.t0+5){COPY.list.push({name:copyBase(tr.name),ctl:copyControls(tr)});copyDraw()}}
  else if(COPY.phase==='play'){const want=COPY.list[COPY.idx];if(!want)return;
-  if(copyBase(tr.name)===want.name){COPY.idx++;if(COPY.idx>=COPY.list.length){COPY.phase='done';COPY.time=now-COPY.tStart}}else{COPY.miss++;COPY.wrong={t:now,name:copyBase(tr.name)}}
+  if(copySame(copyBase(tr.name),want.name)){COPY.idx++;if(COPY.idx>=COPY.list.length){COPY.phase='done';COPY.time=now-COPY.tStart}}else{COPY.miss++;COPY.wrong={t:now,name:copyBase(tr.name)}}
   copyDraw()}}
 function copyTick(){if(COPY.phase==='rec'&&COPY.t0!=null){const left=COPY.t0+5-S.t;
   if(left<=0&&!S.air){if(COPY.list.length){COPY.phase='play';COPY.idx=0;COPY.tStart=S.t;COPY.miss=0}copyDraw()}else{const el=$('copyClock');if(el)el.textContent=Math.max(0,left).toFixed(1)+' s'}}}
@@ -775,7 +775,8 @@ function land(now){
  else if(!BIKE.on&&!S.grind&&!S.rm&&inp0.LT>.3&&inp0.RT>.3&&!manAY()){const t=inp0.LT>=inp0.RT?'manual':'nose';startManual(t);showTrick((tr?tr.name+' to ':'')+(t==='manual'?'manual':'nose manual'),'both triggers held')}
  if(now-S.revertBuf<.3)startRevert()
  // replay what was pressed just before touching down: the next trick starts the moment you land
- if(buf.length&&!BIKE.on){S.seq=[];S.aHold=null;for(const e of buf){pressTok(e.b,inp0,now,false);if(e.b==='A'&&!inp0[e.src]&&S.aHold)releaseA(now)}}}
+ if(buf.length&&!BIKE.on){S.seq=[];S.aHold=null;for(const e of buf){const first=!S.seq.length;pressTok(e.b,inp0,now,e.src==='Y');if(first&&(e.b==='X'||e.b==='B')&&S.seq.length)S.firstDown=e.t;   // a nollie pop stays a nollie; an X / B held since the air counts as held
+   if(e.b==='A'&&!inp0[e.src]&&S.aHold)releaseA(now)}}}
 
 /* the anchor: a curved balance meter standing behind the board in a coconut wheelie (in the scene, so the board is in
    front of it). The dot is your centre of gravity on the edge: the middle is balanced, the ends of the curve are where it
@@ -935,8 +936,9 @@ const MENU={on:true,i:0,pp:{}};
 #menu{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 90% at 50% 40%,rgba(42,3,6,.55),rgba(0,0,0,.85));font-family:'Space Mono',ui-monospace,monospace}
 #menu[hidden]{display:none}
 #menu .stack{background:#000;box-shadow:0 0 0 14px #000,0 4px 24px 6px rgba(0,0,0,.55);display:flex;flex-direction:column;align-items:stretch;gap:14px;width:min(420px,86vw);padding:6px 0}
+#menu .logo{display:block;width:100%;height:auto}
 #menu h1{margin:4px 0 2px;text-align:center;font:400 clamp(54px,9vw,96px)/1 'Eskargot',Inter,sans-serif;color:#ff4a56;text-shadow:0 0 8px rgba(210,31,44,.9),0 0 26px rgba(210,31,44,.5)}
-#menu .sub{text-align:center;font:700 12px 'Space Mono',monospace;letter-spacing:.24em;text-transform:uppercase;color:#2ee6a8;margin-bottom:4px}
+#menu .sub{text-align:center;font:400 clamp(40px,6vw,64px)/1 'Eskargot',Inter,sans-serif;color:#ff4a56;text-shadow:0 0 8px rgba(210,31,44,.9),0 0 26px rgba(210,31,44,.5);margin:2px 0 4px}
 #menu .rule{height:2px;background:#f4f2ec}
 #menu .head{font:700 12px 'Space Mono',monospace;letter-spacing:.2em;text-transform:uppercase;color:#a8a8b0;margin:6px 0 -4px}
 #menu button{all:unset;cursor:pointer;display:block;-webkit-tap-highlight-color:transparent}
@@ -954,7 +956,7 @@ const MENU={on:true,i:0,pp:{}};
 #menu .hint{text-align:center;font:400 12px 'Space Mono',monospace;color:#a8a8b0;margin-top:2px}
 #menuBtn{position:fixed;right:236px;top:10px;z-index:4;font:inherit;font-size:14px;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:6px 14px;cursor:pointer}`;document.head.appendChild(css);
  const m=document.createElement('div');m.id='menu';m.setAttribute('role','dialog');m.setAttribute('aria-label','Skate menu');
- m.innerHTML=`<div class="stack"><h1>Skate</h1><div class="sub">Forbidden Fields · practice</div><div class="rule"></div>
+ m.innerHTML=`<div class="stack"><img class="logo" src="../logo.svg" alt="Sylent Interactive"><div class="sub">Skate</div><div class="rule"></div>
   <button class="key" data-go="free"><span class="cap"><span class="face"><span class="t">Free skate</span></span></span></button>
   <div class="head">Challenges</div>
   <button class="alt" data-go="copy"><span>Copy</span><small>set a 5 s combo, then copy it</small></button>
