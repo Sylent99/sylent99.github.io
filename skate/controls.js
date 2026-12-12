@@ -54,7 +54,7 @@ function riderPose0(dt){
  const ex=new THREE.Vector3(Math.cos(ry),0,-Math.sin(ry)),ez=new THREE.Vector3(Math.sin(ry),0,Math.cos(ry));
  const rf=(x,y,z)=>new THREE.Vector3().addScaledVector(ex,x).addScaledVector(ez,z).add(new THREE.Vector3(0,y,0));   // rider-frame offset in pivot frame
  const tr=S.trick,tt=S.tt;let kt=0,trEnd=0;
- if(tr){trEnd=Math.max(tr.under?tr.under.t0+tr.under.d:0,tr.flip?tr.ft0+tr.fd:0,tr.spin?tr.st0+tr.sd:0,tr.imp?tr.imp.t0+tr.imp.d:0)||tr.t0+FEEL.flipT;   // when the whole trick (every extra flip included) is done
+ if(tr){trEnd=Math.max(tr.under?tr.under.t0+tr.under.d:0,tr.flip?tr.ft0+tr.fd:0,tr.spin?tr.st0+tr.sd:0,tr.imp?tr.imp.t0+tr.imp.d:0,tr.hosp?tr.hosp.t0+tr.hosp.d:0)||tr.t0+FEEL.flipT;   // when the whole trick (every extra flip included) is done
   kt=clamp01((tt-tr.t0)/Math.max(.05,trEnd-tr.t0))}   // so the feet stay off through doubles, rolls and re-timing
  // which way the board is turned under the rider right now (spins included): the feet always go to whichever end is
  // under them (front foot to the end that's in front), so they never cross when catching a shove-it
@@ -75,7 +75,7 @@ function riderPose0(dt){
  const crouch=S.crouch,airT=S.air?Math.sin(Math.PI*clamp01(tt/.75)):0;
  let hipH=.84-.2*crouch-.16*airT;
  const stK=S.stompLeg?1-clamp01(S.stompLeg.t/.25):0;hipH+=.12*stK;   // stomp: the legs kick straight, driving the board down
- const flipping=tr&&(tr.flip||tr.spin||tr.imp)&&(tr.added||!['BB','XX'].includes(tr.key))&&S.air;
+ const flipping=tr&&(tr.flip||tr.spin||tr.imp||tr.hosp)&&(tr.added||!['BB','XX'].includes(tr.key))&&S.air;
  let wF=0,wB=0;const offF=new THREE.Vector3(),offB=new THREE.Vector3();
  const footUp=MICH.on&&MICH.ready&&camMode!=='first'?MICH.ankH:.032,floorY=S.rm?W(new THREE.Vector3(0,-R_OFF+footUp,0)).y:groundAt(S.pos.x,S.pos.z)-R_OFF+footUp;   // a planted foot stands on the real ground (the board doesn't float any more)
  let plantF=null,plantB=null,handF=null,handB=null;
@@ -87,6 +87,8 @@ function riderPose0(dt){
    else if(nol)offB.copy(rf(-.1,.08,side*.3)).multiplyScalar(f);else offF.copy(rf(.1,.08,side*.3)).multiplyScalar(f)}
   if(tr.imp){const wrapF=tr.imp.front?!tr.nollie:!!tr.nollie,up=bump(k,0,.12,.85,.97);   // impossible: the wrapping foot rides the board round, the other lifts clear
    if(wrapF){wF=0;wB=up;offB.copy(rf(-.08,.12,0)).multiplyScalar(up)}else{wB=0;wF=up;offF.copy(rf(.08,.12,0)).multiplyScalar(up)}}
+  if(tr.hosp){const nolH=!!tr.nollie,off=bump(k,0,.1,.88,.97);   // hospital flip: the scooping foot (front; back in a nollie) rides the board round, the other is off the whole time
+   if(nolH){wB=0;wF=off;offF.copy(rf(.12,.16,0)).multiplyScalar(off)}else{wF=0;wB=off;offB.copy(rf(-.12,.16,0)).multiplyScalar(off)}}
   if(tr.spin&&!tr.imp){const sc=Math.sin(Math.PI*clamp01(k/.35));
    // the scoop: the foot slides off its end of the board (back foot back off the tail, front foot forward off the nose)
    // and only drifts a little toward the side the board turns, so the feet never cross
