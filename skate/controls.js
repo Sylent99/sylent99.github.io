@@ -261,9 +261,11 @@ const nollieReady=now=>now<=S.nollieUntil;
 
 const physKey=k=>$('regular').checked?k.replace(/[XB]/g,c=>c==='X'?'B':'X'):k;   // show the buttons actually pressed
 const keyLabel=k=>(physKey(k).match(/[ABXY]h?/g)||[]).map(t=>t.length>1?t[0]+' held':t).join(' · ');
+/* in the d-pad layout the trick buttons are d-pad arrows, so labels show arrows (down A, right B, left X, up Y) */
+const btnText=t=>typeof DPAD!=='undefined'&&DPAD.on?t.replace(/\b([ABXY])\b/g,c=>({A:'↓',B:'→',X:'←',Y:'↑'}[c])):t;
 function showTrick(name,sub){if(S.trick&&sub&&name===S.trick.name&&/^(RT|LT|Y held|[ABXY]( |$))/.test(sub))S.trick.ctl=sub;   // the buttons as they were actually pressed (for the Copy cards)
- $('trick').innerHTML=name+(sub?`<small>${sub}</small>`:'');$('trick').style.opacity=1;clearTimeout(showTrick.t);showTrick.t=setTimeout(()=>$('trick').style.opacity=0,1600)}
-function addHist(name,key){const d=document.createElement('div');d.textContent=`${physKey(key).replace(/h/g,'*')}  ${name}`;$('hist').prepend(d);while($('hist').children.length>12)$('hist').lastChild.remove()}
+ $('trick').innerHTML=name+(sub?`<small>${btnText(sub)}</small>`:'');$('trick').style.opacity=1;clearTimeout(showTrick.t);showTrick.t=setTimeout(()=>$('trick').style.opacity=0,1600)}
+function addHist(name,key){const d=document.createElement('div');d.textContent=`${btnText(physKey(key).split('').join(' ')).replace(/ /g,'').replace(/h/g,'*')}  ${name}`;$('hist').prepend(d);while($('hist').children.length>12)$('hist').lastChild.remove()}
 
 /* underflips: during a kickflip (or a double), A puts the front foot under the board and the opposite flick (X) kicks it
    back the other way for a full turn: A B A X = Kickflip underflip, A B Y A X = Double kickflip underflip. Heelflips mirror

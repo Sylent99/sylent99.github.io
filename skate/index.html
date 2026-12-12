@@ -18,6 +18,7 @@ a.back{position:fixed;left:14px;top:12px;color:var(--ink);opacity:.6;text-decora
 .btn{position:absolute;width:38px;height:38px;border-radius:50%;border:2px solid rgba(255,255,255,.28);display:grid;place-items:center;font-size:22px;color:rgba(255,255,255,.55);transition:background .06s}
 .btn.on{color:#111}
 #bA{left:232px;top:108px}#bB{left:270px;top:70px}#bX{left:194px;top:70px}#bY{left:232px;top:32px}
+#pad.lay .btn{font-size:14px}
 #bA.on{background:#8fd27a}#bB.on{background:#e8746a}#bX.on{background:#6aa6e8}#bY.on{background:#e8d26a}
 .trig{position:absolute;top:0;width:60px;height:10px;border:1px solid rgba(255,255,255,.28);border-radius:3px;overflow:hidden}
 .trig i{display:block;height:100%;width:0;background:var(--acc)}
@@ -66,7 +67,7 @@ a.back{position:fixed;left:14px;top:12px;color:var(--ink);opacity:.6;text-decora
 <aside id="panel" aria-label="Tuning">
  <h3>Stance</h3>
  <label><input type="checkbox" id="michelle"> Michelle (placeholder skater). Off = the built-in skater.</label>
- <label><input type="checkbox" id="dpadLay"> D-pad layout: left stick leans the board (steer, balance), right stick spins (wind-up circles, easy 180, revert / powerslide flicks, toe spins, pivots) and looks around when it isn't spinning. The d-pad always does the tricks too (down = A, right = B, left = X, up = Y).</label>
+ <label><input type="checkbox" id="dpadLay"> D-pad layout: face buttons get you around (A push: tap = a kick, hold = keep pushing; B foot brake); left stick leans the board (steer, balance), right stick spins (wind-up circles, easy 180, revert / powerslide flicks, toe spins, pivots) and looks around when it isn't spinning. The d-pad always does the tricks too (down = A, right = B, left = X, up = Y).</label>
  <label><input type="checkbox" id="regular"> Regular (swaps X and B, mirrors every trick). Off = goofy, the book as designed.</label>
  <label><input type="checkbox" id="mirrorAll"> Mirror all tricks</label>
  <h3>Camera</h3>
@@ -303,7 +304,9 @@ function readInput(){const K=c=>!!(KEYS[c]||LATCH[c]);
  // flicks, toe spins, pivots) and looks around when it isn't spinning. Otherwise the left stick does both lean and spin.
  const spin=sw?Rr:[L[0]||kx,L[1]||ky];
  return{lx:L[0]||kx,ly:L[1]||ky,rx:Rr[0]||rx,ry:Rr[1]||ry,sx:spin[0],sy:spin[1],
-  A:!!(b(0)||b(13)||K('KeyK')||K('Space')),B:!!(b(1)||b(15)||K('KeyL')),X:!!(b(2)||b(14)||K('KeyJ')),Y:!!(b(3)||b(12)||K('KeyI')),
+  // in the d-pad layout the face buttons are for getting around (A push, B foot brake), not tricks
+  A:!!((!sw&&b(0))||b(13)||K('KeyK')||K('Space')),B:!!((!sw&&b(1))||b(15)||K('KeyL')),X:!!((!sw&&b(2))||b(14)||K('KeyJ')),Y:!!((!sw&&b(3))||b(12)||K('KeyI')),
+  push:!!(sw&&b(0)),brake:!!(sw&&b(1)),lay:!!sw,
   fA:!!(b(0)||K('KeyK')||K('Space')),fB:!!(b(1)||K('KeyL')),fX:!!(b(2)||K('KeyJ')),fY:!!(b(3)||K('KeyI')),dA:!!b(13),dB:!!b(15),dX:!!b(14),dY:!!b(12),   // which was pressed where (for the on-screen pad)
   LT:Math.max(bv(6),K('KeyT')?1:K('KeyG')?.6:0),RT:Math.max(bv(7),K('KeyU')?1:K('KeyH')?.6:0),LB:!!(b(4)||K('KeyQ')),RB:!!(b(5)||K('KeyE')),V:!!(b(8)||K('KeyV')),pad:!!g}}
 
@@ -391,7 +394,7 @@ function copyDraw(){const B=$('copyBox');B.hidden=COPY.phase==='off';$('copyBtn'
  const esc=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
  if(COPY.phase==='rec')B.innerHTML=`<div class="cpHead">Set the combo <span id="copyClock">${COPY.t0==null?'5 s from your first pop':'5.0 s'}</span></div><div class="cpList">${COPY.list.map(x=>'<span>'+esc(x.name)+'</span>').join(' → ')||'Land some tricks'}</div>`;
  else if(COPY.phase==='play'){const c=COPY.list[COPY.idx],w=COPY.wrong&&S.t-COPY.wrong.t<1.5?`<div class="cpWrong">That was ${esc(COPY.wrong.name)}</div>`:'';
-  B.innerHTML=`<div class="cpHead">Copy it · ${COPY.idx+1} of ${COPY.list.length}</div><div class="cpCards">${COPY.list.map((x,i)=>`<span class="${i<COPY.idx?'done':i===COPY.idx?'now':''}">${esc(x.name)}${i<COPY.idx?' ✓':''}</span>`).join('')}</div><div class="cpCard"><b>${esc(c.name)}</b><div class="cpCtl">${esc(c.ctl)}</div></div>${w}`}
+  B.innerHTML=`<div class="cpHead">Copy it · ${COPY.idx+1} of ${COPY.list.length}</div><div class="cpCards">${COPY.list.map((x,i)=>`<span class="${i<COPY.idx?'done':i===COPY.idx?'now':''}">${esc(x.name)}${i<COPY.idx?' ✓':''}</span>`).join('')}</div><div class="cpCard"><b>${esc(c.name)}</b><div class="cpCtl">${esc(btnText(c.ctl))}</div></div>${w}`}
  else if(COPY.phase==='done')B.innerHTML=`<div class="cpHead">Copied it ✓</div><div class="cpList">${COPY.list.length} tricks in ${COPY.time.toFixed(1)} s${COPY.miss?` · ${COPY.miss} wrong`:''}</div><div class="cpBtns"><button id="cpAgain">Again</button><button id="cpNew">New combo</button></div>`;
  const a=$('cpAgain'),n=$('cpNew');if(a)a.onclick=()=>{COPY.phase='play';COPY.idx=0;COPY.tStart=S.t;COPY.miss=0;copyDraw()};if(n)n.onclick=()=>copyStart()}
 function copyStart(){Object.assign(COPY,{phase:'rec',list:[],t0:null,idx:0,miss:0,wrong:null});copyDraw()}
@@ -719,10 +722,13 @@ function step(dt,inp){
   /* pushing adds speed the way you're already rolling, along the board (nose or tail first, whichever leads);
      from a stop it goes toward the rider's front foot. So a 180 never makes a push throw you backwards. */
   const slopeA=S.rm?rampAt(S.pos.x,S.pos.z).a:0;
-  if(Math.abs(slopeA)<.08&&inp.ly>.3&&speed<FEEL.push){let dir=fwd.clone();
+  // d-pad layout: A pushes (a tap is one kick, holding keeps kicking), B drags a foot; the left stick only leans
+  if(inp.push&&!prev.push)S.kickUntil=now+.35;if(inp.push)S.kickUntil=Math.max(S.kickUntil||0,now+.05);
+  const pushAmt=inp.lay?(now<(S.kickUntil||0)&&!S.manual&&!S.aHold?1:0):inp.ly,brakeAmt=inp.lay?(inp.brake?1:0):-inp.ly;
+  if(Math.abs(slopeA)<.08&&pushAmt>.3&&speed<FEEL.push){let dir=fwd.clone();
    if(speed>.3){if(S.vel.dot(fwd)<0)dir.negate()}else if(Math.cos(RIDER.yawOff)<0)dir.negate();
-   S.vel.addScaledVector(dir,FEEL.accel*inp.ly*dt)}
-  if(inp.ly<-.3)S.vel.multiplyScalar(Math.max(0,1-2.2*-inp.ly*dt));
+   S.vel.addScaledVector(dir,FEEL.accel*pushAmt*dt)}
+  if(brakeAmt>.3)S.vel.multiplyScalar(Math.max(0,1-2.2*brakeAmt*dt));
   speed=S.vel.length();
   if(speed>0){const loss=FEEL.coast*dt+.0025*speed*speed*dt;S.vel.multiplyScalar(Math.max(0,speed-loss)/speed)}
   // grip: the travel direction swings toward the nose, keeping speed (low grip = slides like it's on air)
@@ -917,6 +923,7 @@ function placeCam(dt,inp){
 function bar(v){const n=15,i=Math.round((Math.max(-1,Math.min(1,v))+1)/2*(n-1));return '['+'-'.repeat(i)+'|'+'-'.repeat(n-1-i)+']'}
 function drawPad(inp){
  for(const b of ['A','B','X','Y'])$('b'+b).classList.toggle('on',!!inp['f'+b]);
+ {const L=DPAD.on;$('bA').textContent=L?'push':'A';$('bB').textContent=L?'brk':'B';$('bX').textContent=L?'·':'X';$('bY').textContent=L?'·':'Y';$('pad').classList.toggle('lay',L)}
  for(const [id,k] of [['dU','dY'],['dD','dA'],['dL','dX'],['dR','dB']])$(id).classList.toggle('on',!!inp[k]);
  {const sw=DPAD.on;$('lsL').textContent=sw?'lean':'steer · spin';$('rsL').textContent=sw?'spin · look':'look'}
  $('lt').firstChild.style.width=inp.LT*100+'%';$('rt').firstChild.style.width=inp.RT*100+'%';
