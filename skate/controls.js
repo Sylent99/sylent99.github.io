@@ -74,6 +74,7 @@ function riderPose0(dt){
  // free targets (world), relative to the hips; and how far each foot is off the board
  const crouch=S.crouch,airT=S.air?Math.sin(Math.PI*clamp01(tt/.75)):0;
  let hipH=.84-.2*crouch-.16*airT;
+ const stK=S.stompLeg?1-clamp01(S.stompLeg.t/.25):0;hipH+=.12*stK;   // stomp: the legs kick straight, driving the board down
  const flipping=tr&&(tr.flip||tr.spin||tr.imp)&&(tr.added||!['BB','XX'].includes(tr.key))&&S.air;
  let wF=0,wB=0;const offF=new THREE.Vector3(),offB=new THREE.Vector3();
  const footUp=MICH.on&&MICH.ready&&camMode!=='first'?MICH.ankH:.032,floorY=S.rm?W(new THREE.Vector3(0,-R_OFF+footUp,0)).y:groundAt(S.pos.x,S.pos.z)-R_OFF+footUp;   // a planted foot stands on the real ground (the board doesn't float any more)
@@ -208,7 +209,7 @@ function startRot(fk){const fak=fk!=null?fk:isFakie(),f=J.facing||new THREE.Vect
  /* the spin comes only from the pop: the left stick as you pop picks it (pushed part way = 180, all the way = 360), and it
     leaves at one steady speed timed to the jump, carrying its own momentum. The stick does nothing to it in the air. */
  const lx=inp0.lx||0,dir=Math.abs(lx)>.3?Math.sign(lx):0,turns=Math.abs(lx)>.85?2:1,T=airTime(S.vy)*.94;
- S.rot={a:0,v:dir?-dir*turns*Math.PI/T:0,fakie:fak,fsDot:new THREE.Vector3(f.z,0,-f.x).dot(nose)}}
+ S.rot={a:0,target:dir?turns*Math.PI:0,v:dir?-dir*turns*Math.PI/T:0,fakie:fak,fsDot:new THREE.Vector3(f.z,0,-f.x).dot(nose)}}
 function predictLand(vy){const P=S.pos.clone(),vx=S.vel.x,vz=S.vel.z;let t=0,a=0;const dt=1/240;
  for(;t<5;t+=dt){const g=FEEL.grav*(Math.abs(vy)<1.1?1-FEEL.hang*.6:1);vy-=g*dt;P.x+=vx*dt;P.z+=vz*dt;P.y+=vy*dt;
   if(vy<0&&P.y<=groundAt(P.x,P.z)){a=0;break}
@@ -279,10 +280,21 @@ function lateTry(b,now){const tr=S.trick;if(!S.air||!tr||tr.caught||tr.imp||tr.u
  tr.t0=Math.min(tr.t0,S.tt);S.vy=Math.max(S.vy,FEEL.pop*.25);
  const used=S.lateSeq.slice(-2).map(e=>e.t);S.buf=S.buf.filter(e=>!used.includes(e.t));S.lateSeq=[];
  if(tr.added)tr.added+=k;else tr.key+=k;rollLabel(tr);return true}
+function airXB(b,now){const tr=S.trick;
+ // a hospital flip: a plain kickflip / heelflip still turning, then the other flick: the front foot catches it half way and drags it round and back
+ if(!tr.caught&&!tr.hosp&&!tr.spin&&!tr.under&&!tr.imp&&Math.abs(tr.flip||0)===1&&S.tt<tr.ft0+tr.fd*.7&&(tr.flipKey==='B'&&b==='X'||tr.flipKey==='X'&&b==='B')){
+  const sg=Math.sign(tr.flip),kd=clamp01((S.tt-tr.ft0)/tr.fd),cur=spinCurve(kd,tr.fFrom||0)*sg*Math.PI*2;
+  tr.hosp={t0:S.tt,d:Math.max(.3,FEEL.flipT*1.1),r0:cur,sg};tr.flip=0;tr.rollNext=null;tr.upUndo=null;
+  tr.name=(tr.nollie?'Nollie ':'')+(tr.flipKey==='B'?'hospital flip':'heelside hospital flip');tr.name=tr.name[0].toUpperCase()+tr.name.slice(1);
+  showTrick(tr.name,tr.flipKey==='B'?'A · B · X':'A · X · B');return true}
+ if(turningNow(tr)||tr.caught){S.airCatch=null;return false}
+ if(S.airCatch&&S.airCatch.b!==b&&now-S.airCatch.t<.3){const side=S.airCatch.b==='X'?1:-1;S.airCatch=null;S.buf=S.buf.filter(e=>!(now-e.t<.35&&(e.b==='X'||e.b==='B')));sideCatch(side);return true}
+ S.airCatch={b,t:now};return false}
 function pressTok(b,inp,now,fromY){
  if(b==='A')S.aDownT=now;
  if(b==='A'&&S.air&&S.trick&&S.trick.upUndo&&now-S.trick.upUndo.t<.15&&!S.trick.under){const tr=S.trick,u=tr.upUndo;Object.assign(tr,JSON.parse(u.snap));tr.upUndo=null;tr.rollNext=null;S.lateSeq=[{b:u.b,t:u.t}];if(lateTry('A',now))return}   // B / X then A, quick: a shove-it, not a flip
  if(underTry(b,now))return;
+ if(S.air&&S.trick&&(b==='X'||b==='B')&&airXB(b,now))return;
  if(S.air&&S.trick&&S.trick.rollNext&&rollPress(S.trick.nollie&&b==='A'?'Y':b))return;
  if(S.air&&S.trick&&S.trick.caught&&S.trick.land&&(b==='B'||b==='X')){flickOut(b);return}
  if(S.manual&&S.manual.type==='primo'&&b==='X'&&!S.manual.toe){   // primo: X X = toe spin (the back foot comes off, like a fastplant)
@@ -463,6 +475,7 @@ function fitToAir(){const tr=S.trick;if(!FEEL.fit||!S.air||!tr||tr.caught)return
  if((tr.flip||tr.from)&&now<tr.ft0+tr.fd&&tr.ft0+tr.fd>end){   // (out of primo / casper the board's roll back counts too)
  const k=clamp01((now-tr.ft0)/tr.fd);tr.fFrom=spinCurve(k,tr.fFrom||0);tr.ft0=now;tr.fd=Math.max(.06,end-now)}
  if(tr.spin&&now<tr.st0+tr.sd&&tr.st0+tr.sd>end){const k=clamp01((now-tr.st0)/tr.sd),f=tr.flip||tr.sFrom;tr.sFrom=f?spinCurve(k,tr.sFrom||0):ease(k);tr.st0=now;tr.sd=Math.max(.06,end-now)}
+ if(tr.hosp&&now<tr.hosp.t0+tr.hosp.d&&tr.hosp.t0+tr.hosp.d>end)tr.hosp.d=Math.max(.12,end-tr.hosp.t0);
  if(tr.imp&&now<tr.imp.t0+tr.imp.d&&tr.imp.t0+tr.imp.d>end){tr.imp.d=Math.max(.06,end-tr.imp.t0)}
  if(tr.under&&tr.under.t0+tr.under.d>end){const U=tr.under;if(now<U.t0){U.t0=Math.max(now,end-U.d);if(U.t0+U.d>end)U.d=Math.max(.08,end-U.t0)}else{const u=clamp01((now-U.t0)/U.d),left=1-ease(u);if(left>0){U.d=Math.max(.06,(end-U.t0))}}}}
 /* how many flips a trick can realistically take: plain kick / heelflips go to five, varials and inwards to three,
@@ -498,11 +511,15 @@ function triggers(inp,now){
  if(S.grind)return;
  const eL=inp.LT>.5&&!(prev.LT>.5),eR=inp.RT>.5&&!(prev.RT>.5),eL3=inp.LT>.3&&!(prev.LT>.3),eR3=inp.RT>.3&&!(prev.RT>.3);   // eL3/eR3: a foot going down at all (a light pull counts)
  if(S.air){
-  if((eL||eR)&&!S.trigPend)S.trigPend={t:now,tt:S.tt};   // remember where the board was at the press
-  if(S.trigPend){const both=inp.LT>.5&&inp.RT>.5;
-   if(both){const at=S.trigPend.tt;S.trigPend=null;catchBoard(true,at)}else if(now-S.trigPend.t>.09){const at=S.trigPend.tt;S.trigPend=null;catchBoard(false,at)}}
+  /* the triggers don't catch the board in the air any more (X B / B X does). A STOMP is a fast slam of both triggers to
+     100%: from either one starting down to both all the way within FEEL.stompWin. It waits for the board to finish turning,
+     then the legs drive it down. A slow squeeze does nothing here (it's for grinds / prep). */
+  if((inp.LT>.1&&!(prev.LT>.1)||inp.RT>.1&&!(prev.RT>.1))&&!S.stompPend)S.stompPend={t:now};
+  if(S.stompPend){if(inp.LT>=.95&&inp.RT>=.95){if(now-S.stompPend.t<=FEEL.stompWin)queueStomp();S.stompPend=null}
+   else if(inp.LT<.2&&inp.RT<.2)S.stompPend=null}
+  stepStomp();
   return}
- S.trigPend=null;
+ S.stompPend=null;S.stompQ=false;
  const bal=S.manual&&SIDE(S.manual.type);
  if(bal&&inp.LT>.5&&inp.RT>.5&&(eL||eR)){endBalance('Stomp out');return}
  /* the triggers are your feet, and how far you pull says what that foot's doing:
@@ -538,6 +555,20 @@ function stepSlide(dt){const sl=S.slide;if(!sl)return;sl.t+=dt;
  if(sl.on){const sp=S.vel.length();if(sp>0)S.vel.multiplyScalar(Math.max(0,sp-FEEL.slideDecel*dt)/sp)}
  else if(Math.abs(sl.off)<.01)S.slide=null}
 /* catching: freeze the flip where it is, snapped to the nearest quarter turn, and the spin to the nearest half */
+function turningNow(tr){return !!tr&&!tr.caught&&((tr.flip&&S.tt<tr.ft0+tr.fd)||(tr.spin&&S.tt<tr.st0+tr.sd)||(tr.imp&&S.tt<tr.imp.t0+tr.imp.d)||(tr.under&&S.tt<tr.under.t0+tr.under.d)||(tr.hosp&&S.tt<tr.hosp.t0+tr.hosp.d)||(S.rot&&S.rot.target&&Math.abs(S.rot.a)<S.rot.target-.05))}
+function queueStomp(){const tr=S.trick;if(!tr||!turningNow(tr))return;S.stompQ=true}   // only while it's turning (a slam on a plain ollie is a 50-50 lock, not a stomp); it lands when the turn ends
+function stepStomp(){if(!S.stompQ)return;const tr=S.trick;if(!tr){S.stompQ=false;return}if(turningNow(tr))return;
+ S.stompQ=false;S.vy=Math.min(S.vy,-4.5);S.stompLeg={t:0};   // the legs drive it down; the body stays
+ if(tr.caught&&tr.land){const c=tr.caught,k=ease(clamp01((S.tt-c.t)/(c.dur||.08))),cur=c.roll0+(c.roll-c.roll0)*k,q=Math.round(cur/(Math.PI*2))*4;
+  tr.caught={t:S.tt,roll0:cur,yaw0:c.yaw,roll:q*Math.PI/2,yaw:c.yaw,q,dur:.1};tr.land=null}   // a caught board gets stamped flat too
+ if(!/ \+ stomp$/.test(tr.name)){tr.name+=' + stomp';showTrick(tr.name,'both triggers slammed');const top=$('hist').firstChild;if(top)top.textContent=`${physKey(tr.key)}  ${tr.name}`}}
+/* catching the board onto its side in the air: X B / B X once it's done turning (side +1 / −1, the same edges as the
+   coconut wheelie), so you land in a primo. */
+function sideCatch(side){const tr=S.trick;if(!tr||tr.caught)return;
+ const roll=boardRoll(tr,spinCurve(clamp01((S.tt-tr.ft0)/tr.fd),tr.fFrom||0)),yaw=tr.spin?tr.spin*Math.PI/180:0;
+ let q=Math.round(roll/(Math.PI/2));const want=side>0?1:3;while((((q%4)+4)%4)!==want)q++;
+ tr.caught={t:S.tt,roll0:roll,yaw0:yaw,roll:q*Math.PI/2,yaw,q,dur:.12};tr.land='primo';tr.landSide=side;
+ tr.name=tr.name+' rail catch';showTrick(tr.name,(side>0?'X · B':'B · X')+': land it for a primo, or flick it back over');const top=$('hist').firstChild;if(top)top.textContent=`${physKey(tr.key)}  ${tr.name}`}
 function catchBoard(stomp,at){const tr=S.trick;if(!tr||tr.caught)return;const T=at!=null?at:S.tt;
  const kf=clamp01((T-tr.ft0)/tr.fd),roll=boardRoll(tr,spinCurve(kf,tr.fFrom||0));
  const ks=clamp01((T-tr.st0)/tr.sd),yaw=tr.spin?tr.spin*Math.PI/180*(tr.flip||tr.sFrom?spinCurve(ks,tr.sFrom||0):ease(ks)):0;
