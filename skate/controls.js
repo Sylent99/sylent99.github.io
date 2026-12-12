@@ -50,7 +50,7 @@ function riderPose0(dt){
  const onDeck=(x,z,lift=0)=>W(new THREE.Vector3(x,deckY(x)+.032+lift,z).applyMatrix4(trickRot.matrix));   // board frame → world
  // rider frame (in pivot frame): ex = toward the front foot, ez = toward the heels; turns with reverts, not with shoves
  const toeS=S.manual&&S.manual.toe;
- const rv=(S.revert?Math.PI*S.revert.dir*ease(S.revert.t/.35):0)+(S.slide?S.slide.off*.55:0)+(toeS?toeS.a:0),ry=RIDER.yawOff+rv;
+ const rv=(S.wind&&!S.air?-Math.max(-1.1,Math.min(1.1,S.wind.w*.22)):0)+(S.revert?Math.PI*S.revert.dir*ease(S.revert.t/.35):0)+(S.slide?S.slide.off*.55:0)+(toeS?toeS.a:0),ry=RIDER.yawOff+rv;
  const ex=new THREE.Vector3(Math.cos(ry),0,-Math.sin(ry)),ez=new THREE.Vector3(Math.sin(ry),0,Math.cos(ry));
  const rf=(x,y,z)=>new THREE.Vector3().addScaledVector(ex,x).addScaledVector(ez,z).add(new THREE.Vector3(0,y,0));   // rider-frame offset in pivot frame
  const tr=S.trick,tt=S.tt;let kt=0,trEnd=0;
@@ -204,12 +204,18 @@ function addFlip(key,t){
    the way it was going). Names come at the landing: Frontside / Backside 180, Frontside flip, Half-cab, Full cab… */
 const fwdOf=y=>new THREE.Vector3(Math.cos(y),0,-Math.sin(y));
 const isFakie=()=>S.vel.length()>.3&&S.vel.dot(fwdOf(S.yaw))<0;
+const windTurns=()=>{const w=S.wind?Math.abs(S.wind.w):0;return w<Math.PI/2?0:Math.floor((w+Math.PI/2)/Math.PI)};
 function startRot(fk){const fak=fk!=null?fk:isFakie(),f=J.facing||new THREE.Vector3(0,0,-1);
  const nose=fwdOf(S.yaw);   // frontside / backside is the turning direction for your stance: the same riding fakie or nollie (goofy: clockwise = frontside)
  /* the spin comes only from the pop: the left stick as you pop picks it (pushed part way = 180, all the way = 360), and it
     leaves at one steady speed timed to the jump, carrying its own momentum. The stick does nothing to it in the air. */
- const lx=inp0.lx||0,dir=Math.abs(lx)>.3?Math.sign(lx):0,turns=Math.abs(lx)>.85?2:1,T=airTime(S.vy)*.94;
- S.rot={a:0,target:dir?turns*Math.PI:0,v:dir?-dir*turns*Math.PI/T:0,fakie:fak,fsDot:new THREE.Vector3(f.z,0,-f.x).dot(nose)}}
+ /* the spin is wound up during the crouch (see the stick circling above); with no wind-up, the stick pushed to a side at the
+    pop is an easy 180 that way. It turns at one steady speed timed to the jump, but never faster than FEEL.spinMax: a big
+    spin without the air for it comes down short (sketchy). */
+ const lx=inp0.lx||0,n=windTurns();let dir=0,turns=0;
+ if(n){dir=-Math.sign(S.wind.w);turns=n}else if(Math.abs(lx)>.6){dir=Math.sign(lx);turns=1}
+ S.wind=null;const T=airTime(S.vy)*.94,v=dir?Math.min(turns*Math.PI/T,FEEL.spinMax):0;
+ S.rot={a:0,target:dir?turns*Math.PI:0,v:-dir*v,fakie:fak,fsDot:new THREE.Vector3(f.z,0,-f.x).dot(nose)}}
 function predictLand(vy){const P=S.pos.clone(),vx=S.vel.x,vz=S.vel.z;let t=0,a=0;const dt=1/240;
  for(;t<5;t+=dt){const g=FEEL.grav*(Math.abs(vy)<1.1?1-FEEL.hang*.6:1);vy-=g*dt;P.x+=vx*dt;P.z+=vz*dt;P.y+=vy*dt;
   if(vy<0&&P.y<=groundAt(P.x,P.z)){a=0;break}
@@ -414,6 +420,12 @@ function buttons(inp,now){
  /* Y held down = nollie stance: while you keep holding it, the normal book works with A popping, all as nollies
     (Y held, X held, A, X = nollie 360 inward heelflip). Letting go of Y afterwards does nothing extra. */
  S.yHeldNollie=!S.air&&inp.Y&&S.yDown!==null&&now-S.yDown>.06;
+ /* winding up a spin: while you're crouched for the pop (A held, or Y held for a nollie), circle the left stick. Every half
+    circle stores another 180 (a quarter circle is enough for the first), the way you circle is the way you'll turn. */
+ if(!S.air&&(S.aHold||S.yHeldNollie)&&!S.manual){const W=S.wind||(S.wind={w:0,a:null}),m=Math.hypot(inp.lx,inp.ly);
+  if(m>.5){const a=Math.atan2(inp.ly,inp.lx);if(W.a!=null){let d=a-W.a;d=Math.atan2(Math.sin(d),Math.cos(d));W.w+=d}W.a=a}else W.a=null;
+  const n=windTurns();if(n!==W.shown){W.shown=n;if(n)showTrick('Wound up: '+n*180,'circle the stick · let go to pop')}}
+ else if(!S.air)S.wind=null;
  if(manAY()&&inp.Y&&!prev.Y&&!S.air&&S.aHold&&S.aHold.src==='A'&&!S.manual){S.aHold=null;S.seq=[];startManual('manual')}   // A held, then Y: manual
  else if(inp.Y&&!prev.Y){if(S.air){if(S.trick&&S.trick.rollNext&&rollPress(S.trick.nollie?'A':'Y')){}else{if(S.seq.length&&S.trick&&S.trick.style&&!S.trick.added&&!S.aHold)resolveSeq();   // a no-comply add still waiting: take it now so Y can wrap it
   if(!(S.trick&&S.trick.nollie)&&!impossible())doubleIt()}}else if(win)pressTok('A',inp,now,true);else S.yDown=now}
