@@ -67,7 +67,7 @@ a.back{position:fixed;left:14px;top:12px;color:var(--ink);opacity:.6;text-decora
 <aside id="panel" aria-label="Tuning">
  <h3>Stance</h3>
  <label><input type="checkbox" id="michelle"> Michelle (placeholder skater). Off = the built-in skater.</label>
- <label><input type="checkbox" id="dpadLay"> D-pad layout: the left stick is the motor and the lean (pull it back to drive off: a flick is one kick, hold it to keep kicking; push it up to foot brake; it drives toward whichever end of the board is leading, so pulling back goes forwards normal or fakie) and steers (steer, balance); the right stick spins (wind-up circles, easy 180, revert / powerslide flicks, toe spins, pivots) and looks around when it isn't spinning. The d-pad always does the tricks too (down = A, right = B, left = X, up = Y).</label>
+ <label><input type="checkbox" id="dpadLay"> D-pad layout: the left stick is the motor and the lean, and it swaps with your stance — rolling normal you push it forward to drive off (a flick is one kick, hold it to keep kicking) and pull it back to foot brake; riding fakie that trades places, so the stick always drives the way the board is leading — and it steers (lean, balance); the right stick spins (wind-up circles, easy 180, revert / powerslide flicks, toe spins, pivots) and looks around when it isn't spinning. The d-pad always does the tricks too (down = A, right = B, left = X, up = Y).</label>
  <label><input type="checkbox" id="regular"> Regular (swaps X and B, mirrors every trick). Off = goofy, the book as designed.</label>
  <label><input type="checkbox" id="mirrorAll"> Mirror all tricks</label>
  <h3>Camera</h3>
@@ -302,9 +302,11 @@ function readInput(){const K=c=>!!(KEYS[c]||LATCH[c]);
  const sw=g&&DPAD.on,L=[g?dz(g.axes[0]):0,g?-dz(g.axes[1]):0],Rr=[g?dz(g.axes[2]):0,g?-dz(g.axes[3]):0];
  // d-pad layout: left stick leans the board (steer, balance), right stick spins (wind-up, easy 180, revert / powerslide
  // flicks, toe spins, pivots) and looks around when it isn't spinning. Otherwise the left stick does both lean and spin.
- const spin=sw?Rr:[L[0]||kx,L[1]||ky],fy=(L[1]||ky)||0,mot=Math.max(-fy,ky),brk=Math.max(fy,-ky);
- /* the motor is the left stick pulled back (or W): the board drives off toward whichever end leads, so it works the
-    same rolling fakie. Push the stick up (or S) and you drag a foot to brake. */
+ const spin=sw?Rr:[L[0]||kx,L[1]||ky],fy=(L[1]||ky)||0;
+ /* the motor follows your stance (normal or fakie): riding normal you push the stick forward to drive off and pull it
+    back to brake; rolling fakie it swaps, so the stick drives the way the board is leading either way. The drive itself
+    goes toward whichever end leads (see step), so a fakie push never throws you the wrong way. W / S always drive / brake. */
+ const fakie=isFakie(),mot=Math.max(fakie?-fy:fy,ky),brk=Math.max(fakie?fy:-fy,-ky);
  return{lx:L[0]||kx,ly:fy,rx:Rr[0]||rx,ry:Rr[1]||ry,sx:spin[0],sy:spin[1],
   motor:mot,brake:brk,   // a flick of the motor is one kick; holding it keeps kicking
   A:!!((!sw&&b(0))||b(13)||K('KeyK')||K('Space')),B:!!((!sw&&b(1))||b(15)||K('KeyL')),X:!!((!sw&&b(2))||b(14)||K('KeyJ')),Y:!!((!sw&&b(3))||b(12)||K('KeyI')),
