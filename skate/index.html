@@ -814,7 +814,7 @@ function pose(){
    if(tr.hosp){const H=tr.hosp,k=clamp01((S.tt-H.t0)/H.d),half=H.sg*Math.PI;
     if(k<.3)roll=H.r0+(half-H.r0)*ease(k/.3);
     else if(k<.5)roll=half;
-    else{const q=ease((k-.5)/.5),ph=-H.sg*Math.PI*q;roll=half+half*q;hospY=ph;const px=tr.nollie?-.3:.17;hospX=px*(1-Math.cos(ph));hospZ=px*Math.sin(ph)}
+    else{const q=ease((k-.5)/.5),ph=H.sg*Math.PI*q;roll=half+half*q;hospY=ph;const px=tr.nollie?-.3:.17;hospX=px*(1-Math.cos(ph));hospZ=px*Math.sin(ph)}
     lift+=.12*Math.sin(Math.PI*Math.min(1,k/.8))}}   // hospital flip: half a flip, the front foot drags it round, back over   // underflip: kicked back the other way   // fast off the flick, slow into the catch
  if(tr.imp){const I=tr.imp,k=clamp01((S.tt-I.t0)/I.d),e=ease(k);   // even turn: no hang at the end
    const lead=Math.cos(RIDER.yawOff)*(tr.nollie?-1:1),dir=I.front?-lead:lead;
