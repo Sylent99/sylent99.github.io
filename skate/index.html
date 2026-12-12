@@ -6,7 +6,7 @@
 <title>Skate practice · Sylent99</title>
 <meta name="description" content="A practice space for the board: Beatrice's trick book, airy momentum, no world.">
 <link rel="icon" type="image/png" href="../forbidden-fields/map/manca_cover.png">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=VT323&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=VT323&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#f2ede4;--mute:#a9a39a;--acc:#e8b86a;--bg:#14161b}
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.4 Fraunces,Georgia,serif;-webkit-user-select:none;user-select:none}
@@ -927,12 +927,65 @@ $('manSel').value=store.get('manStart','trig');$('manSel').onchange=e=>store.set
 $('michelle').checked=MICH.on;$('michelle').onchange=e=>{MICH.on=e.target.checked;store.set('michelle',MICH.on)};
 $('camSel').value=camMode;$('camSel').onchange=e=>setCam(e.target.value);
 
+/* ---------------------------------------------------------------- menu (in the style of the site's main menu)
+   Opens first: pick Free skate or a challenge. Menu button (top left) or Start / Esc brings it back; the skater waits. */
+const MENU={on:true,i:0,pp:{}};
+{const css=document.createElement('style');css.textContent=`
+@font-face{font-family:'Eskargot';src:url('../fonts/Eskargot-8LA.ttf') format('truetype');font-display:swap}
+#menu{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 90% at 50% 40%,rgba(42,3,6,.55),rgba(0,0,0,.85));font-family:'Space Mono',ui-monospace,monospace}
+#menu[hidden]{display:none}
+#menu .stack{background:#000;box-shadow:0 0 0 14px #000,0 4px 24px 6px rgba(0,0,0,.55);display:flex;flex-direction:column;align-items:stretch;gap:14px;width:min(420px,86vw);padding:6px 0}
+#menu h1{margin:4px 0 2px;text-align:center;font:400 clamp(54px,9vw,96px)/1 'Eskargot',Inter,sans-serif;color:#ff4a56;text-shadow:0 0 8px rgba(210,31,44,.9),0 0 26px rgba(210,31,44,.5)}
+#menu .sub{text-align:center;font:700 12px 'Space Mono',monospace;letter-spacing:.24em;text-transform:uppercase;color:#2ee6a8;margin-bottom:4px}
+#menu .rule{height:2px;background:#f4f2ec}
+#menu .head{font:700 12px 'Space Mono',monospace;letter-spacing:.2em;text-transform:uppercase;color:#a8a8b0;margin:6px 0 -4px}
+#menu button{all:unset;cursor:pointer;display:block;-webkit-tap-highlight-color:transparent}
+#menu .key .cap{--k:.5em;position:relative;display:block;padding:var(--k);background:#f4f2ec}
+#menu .key .face{display:block;border:.143em solid #000;color:#000;padding:.45em 1.2em;text-align:center}
+#menu .key .cap::before,#menu .key .cap::after,#menu .key .face::before,#menu .key .face::after{content:"";position:absolute;width:calc(var(--k)*1.4142 + .07em);height:.143em;background:#000}
+#menu .key .cap::before{left:0;top:-.0715em;transform-origin:0 50%;transform:rotate(45deg)}#menu .key .cap::after{right:0;top:-.0715em;transform-origin:100% 50%;transform:rotate(-45deg)}
+#menu .key .face::before{left:0;bottom:-.0715em;transform-origin:0 50%;transform:rotate(-45deg)}#menu .key .face::after{right:0;bottom:-.0715em;transform-origin:100% 50%;transform:rotate(45deg)}
+#menu .key .t{display:inline-block;font:400 2em/1 'Eskargot',Inter,sans-serif;color:#000}
+#menu .key.sel .t,#menu .key:hover .t{color:#ff4a56;text-shadow:0 0 6px rgba(210,31,44,.8),0 0 18px rgba(210,31,44,.4)}
+#menu .key:active .cap{transform:scale(.97)}
+#menu .alt{background:#c4161f;color:#000;font:700 14px 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;padding:14px 20px;display:flex;justify-content:space-between;gap:12px;border:2px solid transparent}
+#menu .alt small{font:400 12px 'Space Mono',monospace;letter-spacing:.04em;text-transform:none;color:#2a0306}
+#menu .alt.sel,#menu .alt:hover{border-color:#2ee6a8;color:#2ee6a8}#menu .alt.sel small,#menu .alt:hover small{color:#2ee6a8}
+#menu .hint{text-align:center;font:400 12px 'Space Mono',monospace;color:#a8a8b0;margin-top:2px}
+#menuBtn{position:fixed;right:236px;top:10px;z-index:4;font:inherit;font-size:14px;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:6px 14px;cursor:pointer}`;document.head.appendChild(css);
+ const m=document.createElement('div');m.id='menu';m.setAttribute('role','dialog');m.setAttribute('aria-label','Skate menu');
+ m.innerHTML=`<div class="stack"><h1>Skate</h1><div class="sub">Forbidden Fields · practice</div><div class="rule"></div>
+  <button class="key" data-go="free"><span class="cap"><span class="face"><span class="t">Free skate</span></span></span></button>
+  <div class="head">Challenges</div>
+  <button class="alt" data-go="copy"><span>Copy</span><small>set a 5 s combo, then copy it</small></button>
+  <div class="hint">stick / d-pad to choose · A or Enter to start · Start or Esc for this menu</div></div>`;
+ document.body.appendChild(m);
+ m.querySelectorAll('[data-go]').forEach((b,i)=>{b.onclick=()=>menuGo(b.dataset.go);b.onmouseenter=()=>{MENU.i=i;menuMark()}});
+ const mb=document.createElement('button');mb.id='menuBtn';mb.textContent='Menu';mb.onclick=()=>menuOpen(true);document.body.appendChild(mb)}
+const menuItems=()=>[...document.querySelectorAll('#menu [data-go]')];
+function menuMark(){menuItems().forEach((b,i)=>b.classList.toggle('sel',i===MENU.i))}
+function menuOpen(on){MENU.on=on;$('menu').hidden=!on;if(on){if(ED.on)edToggle(false);MENU.i=0;menuMark();MENU.pp={hold:1}}}
+function menuGo(what){menuOpen(false);MENU.swallow=true;if(what==='copy')copyStart();else if(COPY.phase!=='off'){COPY.phase='off';copyDraw()}}
+function menuPad(){const pads=navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean):[],g=pads[0];
+ const b=i=>!!(g&&g.buttons[i]&&g.buttons[i].pressed),ly=g?g.axes[1]||0:0,P=MENU.pp,cur={start:b(9),a:b(0),up:b(12)||ly<-.6,dn:b(13)||ly>.6};
+ const edge=k=>cur[k]&&!P[k]&&!P.hold;
+ if(edge('start'))menuOpen(!MENU.on);
+ else if(MENU.on){const n=menuItems().length;if(edge('up')){MENU.i=(MENU.i+n-1)%n;menuMark()}if(edge('dn')){MENU.i=(MENU.i+1)%n;menuMark()}
+  if(edge('a')){MENU.pp={...cur,hold:1};menuGo(menuItems()[MENU.i].dataset.go);return}}
+ MENU.pp={...cur,hold:P.hold&&(cur.a||cur.start)?1:0}}
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
+ if(e.key==='Escape'&&!ED.on){menuOpen(!MENU.on);e.preventDefault();return}
+ if(!MENU.on)return;const n=menuItems().length;
+ if(e.key==='ArrowUp'){MENU.i=(MENU.i+n-1)%n;menuMark();e.preventDefault()}else if(e.key==='ArrowDown'){MENU.i=(MENU.i+1)%n;menuMark();e.preventDefault()}
+ else if(e.key==='Enter'||e.key===' '){menuGo(menuItems()[MENU.i].dataset.go);e.preventDefault()}},true);
+menuMark();
 /* ---------------------------------------------------------------- loop (fixed 120 Hz steps, drawn at the screen's rate) */
 let last=performance.now(),acc=0;
 (function loop(now){requestAnimationFrame(loop);
  let dt=Math.min(.1,(now-last)/1000);last=now;acc+=dt;const inp=readInput();
  const li=$('regular').checked?{...inp,X:inp.B,B:inp.X,LT:inp.RT,RT:inp.LT}:inp;   // regular = the goofy book with X/B and the triggers swapped (RT is always the front foot in goofy)
- let ran=false;if(ED.on)acc=0;while(acc>=1/120){step(1/120,li);prev={...li};acc-=1/120;ran=true}   // building: the skater waits
+ menuPad();if(MENU.swallow){prev={...li};MENU.swallow=false}   // the button that picked from the menu isn't a trick press
+ let ran=false;if(ED.on||MENU.on)acc=0;while(acc>=1/120){step(1/120,li);prev={...li};acc-=1/120;ran=true}   // building: the skater waits
  if(ran)for(const k in LATCH)delete LATCH[k];   // only once a step has seen the tap
  rigTrucks(dt);pose();riderPose(dt);if(ED.on)edCam(dt);else placeCam(dt,inp);drawPad(inp);R.render(scene,cam)})(last);
 </script>
