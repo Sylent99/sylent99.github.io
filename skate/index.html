@@ -924,7 +924,7 @@ function buildPanel(){
    if(!has){b.style.visibility='hidden'}b.textContent=(m[kind]?'⇄ ':'')+kind;b.className=m[kind]?'flip':'';b.setAttribute('aria-pressed',!!m[kind]);
    b.onclick=()=>{MIR[k]=MIR[k]||{};MIR[k][kind]=!MIR[k][kind];store.set('mirror',MIR);buildPanel()};d.appendChild(b)}
   tl.appendChild(d)}}
-$('dpadLay').checked=DPAD.on=store.get('dpadLay',false);$('dpadLay').onchange=()=>{DPAD.on=$('dpadLay').checked;store.set('dpadLay',DPAD.on)};
+$('dpadLay').checked=DPAD.on=store.get('dpadLay',true);$('dpadLay').onchange=()=>{DPAD.on=$('dpadLay').checked;store.set('dpadLay',DPAD.on)};
 $('regular').checked=store.get('regular',false);$('mirrorAll').checked=store.get('mirrorAll',false);
 $('regular').onchange=()=>store.set('regular',$('regular').checked);$('mirrorAll').onchange=()=>store.set('mirrorAll',$('mirrorAll').checked);
 $('reset').onclick=()=>{FEEL=Object.assign({},FEEL_DEF);MIR={};store.set('feel',FEEL);store.set('mirror',MIR);buildPanel()};

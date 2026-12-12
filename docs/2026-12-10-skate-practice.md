@@ -684,3 +684,10 @@ Headless (`st66`): A B + fast slam mid-flip → "Kickflip + stomp", driven down 
 | Beatrice's words | What was done |
 |---|---|
 | "just trust me on the d-pad" (going back to her earlier "Should the controls be / dpad for tricks / left stick for look / right stick to steer?") | **The d-pad now always does the tricks too**, in the face buttons' diamond: **down = A, right = B, left = X, up = Y** (pressing / holding works the same; two at once, e.g. left held + down, is X held · A). Face buttons still work. New **Settings → "D-pad layout"** (saved, `skate.dpadLay`; `DPAD` in `readInput`): **right stick = the body** (steer, wind-up circles, coconut balance, revert / powerslide flicks — everything the left stick did) and **left stick = the camera** (and the right stick's other jobs: manual pivots, grab direction, bike lean). Off = the old stick layout. Headless with a simulated controller: d-pad down, right → Kickflip; left held + down, then right → Tre flip; left, down → Pop shove-it; up tap → Crack nollie; with the layout off the left stick steers (yaw −1.62 in 0.5 s) and the right doesn't; with it on, the right stick steers (−1.82) and the left doesn't. |
+
+## D-pad layout on by default
+
+| Beatrice's words | What was done |
+|---|---|
+| "steer with right stick / or is something else better" | Confirmed right-stick steering is what the D-pad layout already does and the right fit (left thumb on the d-pad for tricks and the crouch, right thumb on the body incl. wind-up circles, triggers = feet, left stick = camera); offered to make it the default. |
+| "yes" | **D-pad layout is now on by default** (`store.get('dpadLay', true)`); anyone who has switched it off keeps their choice. |
