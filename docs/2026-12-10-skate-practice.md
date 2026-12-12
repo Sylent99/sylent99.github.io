@@ -574,3 +574,9 @@ Screenshots checked: riding (two angles), casper (two angles + numbers), primo, 
 | Beatrice's words | What was done |
 |---|---|
 | "Remove "held too long: no pop"" / "make it so you can hold A as long as you'd like then you can tap a to high ollie" | Removed the pop time limit (`FEEL.popWin`, 0.6 s) in both places it cancelled the pop (`releaseA` and the held-A check in the input loop), and its slider "Let go of A within (s) to pop". Holding A now just crouches for as long as you hold it, and letting go pops. The high ollie is still a tap of A after the pop (A · A → Big ollie), however long the first A was held. Headless: tap A → Ollie; hold 1.5 s / 3 s → Ollie (same pop height); hold 2 s, let go, tap A → Big ollie; tap, tap → Big ollie; hold 2 s, let go, A B → Kickflip. |
+
+## Old controls stuck in the browser cache
+
+| Beatrice's words | What was done |
+|---|---|
+| "still happens to holding A" | The live `skate/controls.js` (checked in the built-in browser with no cache) no longer has "held too long" anywhere, so her browser was still running the old cached copy (GitHub Pages lets browsers keep files ~10 min). `skate/index.html` now loads `controls.js?v=<time>` through `document.write`, so every page load fetches the newest controls. Told her to press Ctrl+F5 once to get the new page itself. Headless: still loads and runs (hold A 3 s → Ollie). |
