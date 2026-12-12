@@ -678,3 +678,9 @@ Headless (`st66`): A B + fast slam mid-flip → "Kickflip + stomp", driven down 
 |---|---|
 | "Yeah idk the stick doesn't feel right at all" / "all of these sound incompatible / We could try one direction to the next but idk" | Explained that direction-to-direction is already how quiet mode does "held" (left, round to down = X held · A), so making it a plain press would break tre flips and every held trick; recommended dropping it. |
 | "sure i guess / but then what is the solution" | Reverted the quiet mode commit (17be85e): the setting, the right-stick-as-buttons mapping and the d-pad takeover are gone; buttons only, as before. |
+
+## D-pad tricks and the d-pad layout
+
+| Beatrice's words | What was done |
+|---|---|
+| "just trust me on the d-pad" (going back to her earlier "Should the controls be / dpad for tricks / left stick for look / right stick to steer?") | **The d-pad now always does the tricks too**, in the face buttons' diamond: **down = A, right = B, left = X, up = Y** (pressing / holding works the same; two at once, e.g. left held + down, is X held · A). Face buttons still work. New **Settings → "D-pad layout"** (saved, `skate.dpadLay`; `DPAD` in `readInput`): **right stick = the body** (steer, wind-up circles, coconut balance, revert / powerslide flicks — everything the left stick did) and **left stick = the camera** (and the right stick's other jobs: manual pivots, grab direction, bike lean). Off = the old stick layout. Headless with a simulated controller: d-pad down, right → Kickflip; left held + down, then right → Tre flip; left, down → Pop shove-it; up tap → Crack nollie; with the layout off the left stick steers (yaw −1.62 in 0.5 s) and the right doesn't; with it on, the right stick steers (−1.82) and the left doesn't. |

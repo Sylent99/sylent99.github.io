@@ -60,6 +60,7 @@ a.back{position:fixed;left:14px;top:12px;color:var(--ink);opacity:.6;text-decora
 <aside id="panel" aria-label="Tuning">
  <h3>Stance</h3>
  <label><input type="checkbox" id="michelle"> Michelle (placeholder skater). Off = the built-in skater.</label>
+ <label><input type="checkbox" id="dpadLay"> D-pad layout: right stick steers (and winds up spins, balances), left stick looks around. The d-pad always does the tricks too (down = A, right = B, left = X, up = Y).</label>
  <label><input type="checkbox" id="regular"> Regular (swaps X and B, mirrors every trick). Off = goofy, the book as designed.</label>
  <label><input type="checkbox" id="mirrorAll"> Mirror all tricks</label>
  <h3>Camera</h3>
@@ -283,13 +284,17 @@ function michellePose(){if(!MICH.ready||!MICH.on||!J.hips)return;const b=MICH.b,
 const KEYS={},LATCH={};   /* LATCH keeps a quick tap alive until the next frame reads it, so no press is ever missed */
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;KEYS[e.code]=true;LATCH[e.code]=true;if(['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault()});
 addEventListener('keyup',e=>{KEYS[e.code]=false});addEventListener('blur',()=>{for(const k in KEYS)KEYS[k]=false});
+const DPAD={on:false};
 function readInput(){const K=c=>!!(KEYS[c]||LATCH[c]);
  const pads=navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean):[];const g=pads[0];
  const dz=v=>Math.abs(v)<.15?0:v;
  const kx=(KEYS.KeyD?1:0)-(KEYS.KeyA?1:0),ky=(KEYS.KeyW?1:0)-(KEYS.KeyS?1:0),rx=(KEYS.ArrowRight?1:0)-(KEYS.ArrowLeft?1:0),ry=(KEYS.ArrowUp?1:0)-(KEYS.ArrowDown?1:0);
  const b=i=>g&&g.buttons[i]&&g.buttons[i].pressed,bv=i=>g&&g.buttons[i]?g.buttons[i].value:0;
- return{lx:g?dz(g.axes[0])||kx:kx,ly:g?(-dz(g.axes[1])||ky):ky,rx:g?dz(g.axes[2])||rx:rx,ry:g?(-dz(g.axes[3])||ry):ry,
-  A:!!(b(0)||K('KeyK')||K('Space')),B:!!(b(1)||K('KeyL')),X:!!(b(2)||K('KeyJ')),Y:!!(b(3)||K('KeyI')),
+ /* the d-pad does the tricks too, in the face buttons' diamond (down A, right B, left X, up Y); with the d-pad layout on,
+    the sticks swap: the right stick is the body (steer, wind-up, balance), the left one the camera (and its other jobs). */
+ const sw=g&&DPAD.on,L=[g?dz(g.axes[0]):0,g?-dz(g.axes[1]):0],Rr=[g?dz(g.axes[2]):0,g?-dz(g.axes[3]):0],body=sw?Rr:L,look=sw?L:Rr;
+ return{lx:body[0]||kx,ly:body[1]||ky,rx:look[0]||rx,ry:look[1]||ry,
+  A:!!(b(0)||b(13)||K('KeyK')||K('Space')),B:!!(b(1)||b(15)||K('KeyL')),X:!!(b(2)||b(14)||K('KeyJ')),Y:!!(b(3)||b(12)||K('KeyI')),
   LT:Math.max(bv(6),K('KeyT')?1:K('KeyG')?.6:0),RT:Math.max(bv(7),K('KeyU')?1:K('KeyH')?.6:0),LB:!!(b(4)||K('KeyQ')),RB:!!(b(5)||K('KeyE')),V:!!(b(8)||K('KeyV')),pad:!!g}}
 
 /* ---------------------------------------------------------------- the board's state */
@@ -919,6 +924,7 @@ function buildPanel(){
    if(!has){b.style.visibility='hidden'}b.textContent=(m[kind]?'⇄ ':'')+kind;b.className=m[kind]?'flip':'';b.setAttribute('aria-pressed',!!m[kind]);
    b.onclick=()=>{MIR[k]=MIR[k]||{};MIR[k][kind]=!MIR[k][kind];store.set('mirror',MIR);buildPanel()};d.appendChild(b)}
   tl.appendChild(d)}}
+$('dpadLay').checked=DPAD.on=store.get('dpadLay',false);$('dpadLay').onchange=()=>{DPAD.on=$('dpadLay').checked;store.set('dpadLay',DPAD.on)};
 $('regular').checked=store.get('regular',false);$('mirrorAll').checked=store.get('mirrorAll',false);
 $('regular').onchange=()=>store.set('regular',$('regular').checked);$('mirrorAll').onchange=()=>store.set('mirrorAll',$('mirrorAll').checked);
 $('reset').onclick=()=>{FEEL=Object.assign({},FEEL_DEF);MIR={};store.set('feel',FEEL);store.set('mirror',MIR);buildPanel()};
