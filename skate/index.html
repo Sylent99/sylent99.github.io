@@ -63,7 +63,7 @@ a.back{position:fixed;left:14px;top:12px;color:var(--ink);opacity:.6;text-decora
  <div class="dp" id="dU">Y</div><div class="dp" id="dD">A</div><div class="dp" id="dL">X</div><div class="dp" id="dR">B</div><div class="dp dc"></div>
  <div class="btn" id="bA">A</div><div class="btn" id="bB">B</div><div class="btn" id="bX">X</div><div class="btn" id="bY">Y</div>
 </div>
-<div id="keys">Controller, or keys: W push · S slow · A/D carve · K = A · L = B · J = X · I = Y · G / H = LT / RT part-way (G + H = manual, G + A/D = slide / revert) · T / U = LT / RT all the way (big / nollie prep) · Q / E = grabs (LB / RB, with the arrows)  C camera · first person is anchored: RS or a drag turns your head, let go and it comes back to the nose · scroll to zoom</div>
+<div id="keys">Controller, or keys: W push · S slow · A/D carve · K = A · L = B · J = X · I = Y · G / H = LT / RT part-way (G + H = manual, G + A/D = slide / revert) · T / U = LT / RT all the way (big / nollie prep) · Q / E = grabs (LB / RB, with the arrows)  C camera · drag to look · scroll to zoom</div>
 <aside id="panel" aria-label="Tuning">
  <h3>Stance</h3>
  <label><input type="checkbox" id="michelle"> Michelle (placeholder skater). Off = the built-in skater.</label>
@@ -71,7 +71,7 @@ a.back{position:fixed;left:14px;top:12px;color:var(--ink);opacity:.6;text-decora
  <label><input type="checkbox" id="regular"> Regular (swaps X and B, mirrors every trick). Off = goofy, the book as designed.</label>
  <label><input type="checkbox" id="mirrorAll"> Mirror all tricks</label>
  <h3>Camera</h3>
- <label>View <select id="camSel" style="flex:1;font:inherit;background:#222;color:var(--ink);border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:3px"><option value="first">First person (anchored to the nose)</option><option value="side">Side (just off the board)</option><option value="over">Over the board</option><option value="chase">Chase</option></select></label>
+ <label>View <select id="camSel" style="flex:1;font:inherit;background:#222;color:var(--ink);border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:3px"><option value="first">First person (your shoes)</option><option value="side">Side (just off the board)</option><option value="over">Over the board</option><option value="chase">Chase</option></select></label>
  <h3>Manuals</h3>
  <label>Start with <select id="manSel" style="flex:1;font:inherit;background:#222;color:var(--ink);border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:3px"><option value="trig">Both triggers (the harder one picks the end, balance between them)</option><option value="ay">Hold A + Y / hold Y + A (harder)</option></select></label>
  <h3>Feel</h3>
@@ -884,52 +884,30 @@ function pose(){
 /* ---------------------------------------------------------------- camera: chase, drag to orbit (grab-style), scroll to zoom */
 const CAMS={first:{name:'First person',yaw:0,pitch:0,dist:0,h:0},side:{name:'Side',yaw:Math.PI/2-.35,pitch:.12,dist:2.7,h:.75},over:{name:'Over the board',yaw:.15,pitch:1.2,dist:3.8,h:.3},chase:{name:'Chase',yaw:.25,pitch:.22,dist:3.4,h:.8}};
 let camMode=store.get('cam2','first');if(!CAMS[camMode])camMode='first';   // first person is the default now
-/* first person is anchored, not free: your eyes sit on the board and come back to the nose, and the set-up tips the
-   board up into view. LOOK = how far you can turn your head, how fast it swings back, and how far down you look when
-   rolling (ahead: the road) and when you're setting up a trick (board: your shoes and the deck). */
-const LOOK={yaw:1.75,pitch:.8,rate:1.6,back:3.4,ahead:-.3,board:-.96};
-const C={yaw:CAMS[camMode].yaw,pitch:CAMS[camMode].pitch,dist:CAMS[camMode].dist,drag:null,lookYaw:0,lookPitch:0,deck:0,head:null};
-function setCam(m){camMode=m;Object.assign(C,{yaw:CAMS[m].yaw,pitch:CAMS[m].pitch,dist:CAMS[m].dist,lookYaw:0,lookPitch:0,deck:0,head:null});store.set('cam2',m);const el=$('camSel');if(el)el.value=m;showTrick('',CAMS[m].name+' camera')}
+const C={yaw:CAMS[camMode].yaw,pitch:CAMS[camMode].pitch,dist:CAMS[camMode].dist,drag:null};
+function setCam(m){camMode=m;Object.assign(C,{yaw:CAMS[m].yaw,pitch:CAMS[m].pitch,dist:CAMS[m].dist});store.set('cam2',m);const el=$('camSel');if(el)el.value=m;showTrick('',CAMS[m].name+' camera')}
 addEventListener('keydown',e=>{if(e.code==='KeyC'&&e.target.tagName!=='INPUT'){const ks=Object.keys(CAMS);setCam(ks[(ks.indexOf(camMode)+1)%ks.length])}});
 R.domElement.addEventListener('pointerdown',e=>{C.drag={x:e.clientX,y:e.clientY};R.domElement.setPointerCapture(e.pointerId)});
-R.domElement.addEventListener('pointermove',e=>{if(!C.drag)return;const k=cam.fov*Math.PI/180/innerHeight,dx=e.clientX-C.drag.x,dy=e.clientY-C.drag.y;
- if(camMode==='first'){C.lookYaw=Math.max(-LOOK.yaw,Math.min(LOOK.yaw,C.lookYaw-dx*k*2));C.lookPitch=Math.max(-LOOK.pitch,Math.min(LOOK.pitch,C.lookPitch+dy*k*2))}   // a drag turns your head; it comes back to the nose when you let go
- else{C.yaw-=dx*k*2;C.pitch=Math.max(-.2,Math.min(1.35,C.pitch+dy*k*2))}
- C.drag={x:e.clientX,y:e.clientY}});
+R.domElement.addEventListener('pointermove',e=>{if(!C.drag)return;const k=cam.fov*Math.PI/180/innerHeight;C.yaw-=(e.clientX-C.drag.x)*k*2;C.pitch=Math.max(-.2,Math.min(1.35,C.pitch+(e.clientY-C.drag.y)*k*2));C.drag={x:e.clientX,y:e.clientY}});
 addEventListener('pointerup',()=>C.drag=null);
 R.domElement.addEventListener('wheel',e=>{e.preventDefault();C.dist=Math.max(.8,Math.min(30,C.dist*Math.exp(e.deltaY*.0015)))},{passive:false});
 const camPos=new THREE.Vector3(),look=new THREE.Vector3();let camYaw=0;
 function placeCam(dt,inp){
  if(camMode==='first'&&RIDER.eye){
-  /* your eyes are anchored to the board, not free: they look on down the nose, along the way you're rolling, and the
-     right stick (or a drag) only turns your head for as long as you hold it: let go and the view swings back round to
-     the nose. Crouched into a set-up (or up in the air with a trick, or in a manual / grind) the board comes up into
-     view under you, so you watch your own feet and flip; it settles back to the road as soon as you're rolling away. */
+  /* your eyes: looking over the front shoulder toward the nose, tipped down so the shoes and board are in view;
+     the view dips with the pop and lifts a little to spot the landing. Drag / right stick look around. */
   const spinning=DPAD.on&&(S.aHold||S.yHeldNollie||inp.LT>.3||S.manual||S.revert||S.slide);   // the right stick is busy spinning: no looking
-  const canLook=!spinning&&!inp.RT&&!BIKE.on;
-  if(canLook&&inp.rx)C.lookYaw=Math.max(-LOOK.yaw,Math.min(LOOK.yaw,C.lookYaw-inp.rx*dt*LOOK.rate));
-  if(canLook&&inp.ry)C.lookPitch=Math.max(-LOOK.pitch,Math.min(LOOK.pitch,C.lookPitch+inp.ry*dt*LOOK.rate*.8));
-  if(!C.drag&&(!canLook||!(inp.rx||inp.ry))){const k=1-Math.exp(-dt*LOOK.back);C.lookYaw-=C.lookYaw*k;C.lookPitch-=C.lookPitch*k}   // springs back to the nose
-  /* how much of the board to have in view: 0 = looking on down the road, 1 = tipped down onto the deck */
-  const tr=S.trick;
-  const deckWant=Math.max(S.aHold||S.seq.length||S.yHeldNollie||S.yDown!=null||S.prepShown?1:0,   // setting up a trick
-   S.air&&tr?1:0,                                                                                 // your own flip, coming round
-   S.manual||S.grind||S.grab?1:0,                                                                 // balancing, grinding, grabbing
-   clamp01((S.crouch-.1)/.6)*.55);                                                                // crouching on its own just dips
-  C.deck+=(deckWant-C.deck)*Math.min(1,dt*(deckWant>C.deck?10:4.5));
-  /* which way the nose points (and, rolling fakie on the ground, which way you're actually going: you look where
-     you're rolling, not back up the tail) */
-  const nose=RIDER.wex?RIDER.wex.clone().setY(0):new THREE.Vector3();
-  if(nose.lengthSq()<1e-4)nose.set(Math.cos(S.yaw),0,-Math.sin(S.yaw));
-  nose.normalize();
-  if(!S.air&&isFakie())nose.negate();
-  const want=Math.atan2(-nose.z,nose.x);
-  if(C.head==null)C.head=want;
-  {let d=want-C.head;d=Math.atan2(Math.sin(d),Math.cos(d));C.head+=d*Math.min(1,dt*7)}   // the head turns to the new way, it doesn't snap
-  const yaw=C.head+C.lookYaw,p=LOOK.ahead+(LOOK.board-LOOK.ahead)*C.deck+C.lookPitch-.07*S.crouch;
-  const dir=new THREE.Vector3(Math.cos(yaw)*Math.cos(p),Math.sin(p),-Math.sin(yaw)*Math.cos(p));
+  if(inp.ry&&!inp.RT&&!BIKE.on&&!spinning)C.pitch=Math.max(-.9,Math.min(1.1,C.pitch+inp.ry*dt*1.2));
+  if(inp.rx&&!inp.RT&&!BIKE.on&&!spinning)C.yaw-=inp.rx*dt*1.5;
+  const tr=S.trick,dip=tr&&S.air?-.25*Math.sin(Math.PI*clamp01(S.tt/.35))+(S.vy<0?.12:0):0;
+  // aim at a spot just past the front foot, so the shoes and the nose are always in view; then the look offsets
+  const aim=WPOS.clone().addScaledVector(RIDER.wex,.62).addScaledVector(RIDER.facing,.12).add(new THREE.Vector3(0,.02+dip*1.2,0));
+  let dir=aim.sub(RIDER.eye).normalize();
+  dir.applyAxisAngle(new THREE.Vector3(0,1,0),C.yaw);
+  const side=new THREE.Vector3().crossVectors(dir,new THREE.Vector3(0,1,0)).normalize();
+  dir.applyAxisAngle(side,C.pitch-S.crouch*.05);
   camPos.lerp(RIDER.eye,Math.min(1,dt*20));cam.position.copy(camPos);cam.lookAt(camPos.clone().add(dir));
-  if(cam.fov!==74){cam.fov=74;cam.updateProjectionMatrix()}
+  if(cam.fov!==72){cam.fov=72;cam.updateProjectionMatrix()}
   sun.position.set(WPOS.x+1,WPOS.y+10,WPOS.z+.6);sun.target.position.copy(WPOS);return}
  if(cam.fov!==55){cam.fov=55;cam.updateProjectionMatrix()}
  if(inp.ry&&!S.air&&!inp.RT&&!BIKE.on&&!(DPAD.on&&(S.aHold||S.yHeldNollie||inp.LT>.3||S.manual||S.revert||S.slide))){C.pitch=Math.max(-.2,Math.min(1.35,C.pitch+inp.ry*dt*1.2))}
