@@ -182,6 +182,7 @@ function resolveSeq(){
  const t=activeBook()[key];
  const lipLate=S.air&&S.lipT!=null&&S.t-S.lipT<=FEEL.lipGrace&&!S.trick&&S.vy>0;   // just rolled over the coping: still a pop
  if(S.air&&!lipLate){if(t&&(t.flip||t.spin))addFlip(key,t);return}
+ if(!S.air&&/^[XB]h?$/.test(key))return;   // a lone left / right that nothing followed: it was just a push
  if(!t){showTrick('',keyLabel(key)+' → nothing');return}
  if(t.coco){if(S.manual&&S.manual.type==='coco'&&!S.air){const m=S.manual;S.manual={...m,type:'primo',toe:null,flat:false,bal:0,bv:0};showTrick('Primo',keyLabel(key)+' again: over onto its side');return}   // up on the wheels, the same again tips it the rest of the way: primo
   if(S.air||S.manual||S.grind)return;if(S.vel.length()<.4){showTrick(t.name,'needs to be rolling');return}
@@ -324,7 +325,11 @@ function pressTok(b,inp,now,fromY){
  if(S.yHeldNollie)S.yUsed=true;
  const first=S.seq[0];
  if(b==='A'&&S.seq.length===1&&(first==='X'||first==='B')&&S.firstDown&&inp[first]&&now-S.firstDown>=FEEL.hold)S.seq[0]+='h';
- if(S.seq.length===0&&(b==='X'||b==='B'))S.firstDown=now;
+ if(S.seq.length===0&&(b==='X'||b==='B')){S.firstDown=now;
+  /* a tap of left / right on its own is a push: one kick straight away. It still sets up a trick for a moment
+     (FEEL.setupWin): left then the pop = a shove-it, left left quickly = fastplant, left right quickly = coconut wheelie.
+     Hold it and it waits as long as you like (the 360 / tre set-up). */
+  if(!S.air&&!S.manual&&!S.grind&&!S.aHold&&!BIKE.on)S.kickUntil=now+.35}
  S.seq.push(b);S.seqT=now;S.crouch=1;
  if(!S.air&&b==='A'){S.aHold={t:now,src:fromY?'Y':'A',q:[]};return}   // A crouches; the pop comes when you let go
  if(!prefixTokens(S.seq))resolveSeq()}
@@ -448,7 +453,7 @@ function buttons(inp,now){
  if(S.seq.length===1&&(S.seq[0]==='X'||S.seq[0]==='B')&&!inp[S.seq[0]]&&prev[S.seq[0]]&&S.firstDown){
   if(now-S.firstDown>=FEEL.hold)S.seq[0]+='h';S.seqT=now}
  if(S.seq.length&&!S.aHold){const first=S.seq[0],key=tokStr(S.seq);const holding=S.seq.length===1&&(first==='X'||first==='B')&&inp[first];
-  const win=activeBook()[key]?FEEL.seq:3;   // set-up (a lone X or B): no rush, it waits for the A
+  const win=activeBook()[key]?FEEL.seq:/h$/.test(key)?3:FEEL.setupWin;   // a lone tap waits a moment for the next press; a held set-up (X held …) has no rush
   if(!holding&&now-S.seqT>win)resolveSeq()}
  // revert: LT pressed near the landing
  triggers(inp,now);
