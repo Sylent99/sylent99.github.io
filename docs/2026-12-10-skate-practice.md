@@ -691,3 +691,9 @@ Headless (`st66`): A B + fast slam mid-flip → "Kickflip + stomp", driven down 
 |---|---|
 | "steer with right stick / or is something else better" | Confirmed right-stick steering is what the D-pad layout already does and the right fit (left thumb on the d-pad for tricks and the crouch, right thumb on the body incl. wind-up circles, triggers = feet, left stick = camera); offered to make it the default. |
 | "yes" | **D-pad layout is now on by default** (`store.get('dpadLay', true)`); anyone who has switched it off keeps their choice. |
+
+## On-screen controller updated
+
+| Beatrice's words | What was done |
+|---|---|
+| "Update the visual controller" | The on-screen pad (bottom left) now matches the layout: left stick top left, **d-pad** below and right of it, right stick bottom middle, face buttons top right, LT / RT bars above (wider pad, 310 × 170, lifted to clear the keys line). The d-pad shows its trick letters in the arms (up Y, down A, left X, right B) and lights in the button's colour when pressed (separately from the face buttons, which now light only for the face buttons themselves). Each stick is labelled with its job, following the D-pad layout setting: on (default) "look" under the left stick and "steer" under the right; off, the other way round. Checked with a screenshot (d-pad left + face B + right stick + LT half). |
