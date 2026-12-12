@@ -884,28 +884,33 @@ function pose(){
 /* ---------------------------------------------------------------- camera: chase, drag to orbit (grab-style), scroll to zoom */
 const CAMS={first:{name:'First person',yaw:0,pitch:0,dist:0,h:0},side:{name:'Side',yaw:Math.PI/2-.35,pitch:.12,dist:2.7,h:.75},over:{name:'Over the board',yaw:.15,pitch:1.2,dist:3.8,h:.3},chase:{name:'Chase',yaw:.25,pitch:.22,dist:3.4,h:.8}};
 let camMode=store.get('cam2','first');if(!CAMS[camMode])camMode='first';   // first person is the default now
-const C={yaw:CAMS[camMode].yaw,pitch:CAMS[camMode].pitch,dist:CAMS[camMode].dist,drag:null};
-function setCam(m){camMode=m;Object.assign(C,{yaw:CAMS[m].yaw,pitch:CAMS[m].pitch,dist:CAMS[m].dist});store.set('cam2',m);const el=$('camSel');if(el)el.value=m;showTrick('',CAMS[m].name+' camera')}
+/* first person glances with the right stick (or a drag) and springs straight back to the nose, like a first-person
+   GTA / Forza look: that swing round is what makes a 180 or a 360 read. LOOK = how far the glance goes. */
+const LOOK={yaw:1.6,pitch:.7};
+const C={yaw:CAMS[camMode].yaw,pitch:CAMS[camMode].pitch,dist:CAMS[camMode].dist,drag:null,lookYaw:0,lookPitch:0};
+function setCam(m){camMode=m;Object.assign(C,{yaw:CAMS[m].yaw,pitch:CAMS[m].pitch,dist:CAMS[m].dist,lookYaw:0,lookPitch:0});store.set('cam2',m);const el=$('camSel');if(el)el.value=m;showTrick('',CAMS[m].name+' camera')}
 addEventListener('keydown',e=>{if(e.code==='KeyC'&&e.target.tagName!=='INPUT'){const ks=Object.keys(CAMS);setCam(ks[(ks.indexOf(camMode)+1)%ks.length])}});
 R.domElement.addEventListener('pointerdown',e=>{C.drag={x:e.clientX,y:e.clientY};R.domElement.setPointerCapture(e.pointerId)});
-R.domElement.addEventListener('pointermove',e=>{if(!C.drag)return;const k=cam.fov*Math.PI/180/innerHeight;C.yaw-=(e.clientX-C.drag.x)*k*2;C.pitch=Math.max(-.2,Math.min(1.35,C.pitch+(e.clientY-C.drag.y)*k*2));C.drag={x:e.clientX,y:e.clientY}});
+R.domElement.addEventListener('pointermove',e=>{if(!C.drag)return;const k=cam.fov*Math.PI/180/innerHeight,dx=e.clientX-C.drag.x,dy=e.clientY-C.drag.y;
+ if(camMode==='first'){C.lookYaw=Math.max(-LOOK.yaw,Math.min(LOOK.yaw,C.lookYaw-dx*k*2));C.lookPitch=Math.max(-LOOK.pitch,Math.min(LOOK.pitch,C.lookPitch+dy*k*2))}   // a first-person glance: it springs back to the nose
+ else{C.yaw-=dx*k*2;C.pitch=Math.max(-.2,Math.min(1.35,C.pitch+dy*k*2))}
+ C.drag={x:e.clientX,y:e.clientY}});
 addEventListener('pointerup',()=>C.drag=null);
 R.domElement.addEventListener('wheel',e=>{e.preventDefault();C.dist=Math.max(.8,Math.min(30,C.dist*Math.exp(e.deltaY*.0015)))},{passive:false});
 const camPos=new THREE.Vector3(),look=new THREE.Vector3();let camYaw=0;
 function placeCam(dt,inp){
  if(camMode==='first'&&RIDER.eye){
-  /* your eyes: looking over the front shoulder toward the nose, tipped down so the shoes and board are in view;
-     the view dips with the pop and lifts a little to spot the landing. Drag / right stick look around. */
-  const spinning=DPAD.on&&(S.aHold||S.yHeldNollie||inp.LT>.3||S.manual||S.revert||S.slide);   // the right stick is busy spinning: no looking
-  if(inp.ry&&!inp.RT&&!BIKE.on&&!spinning)C.pitch=Math.max(-.9,Math.min(1.1,C.pitch+inp.ry*dt*1.2));
-  if(inp.rx&&!inp.RT&&!BIKE.on&&!spinning)C.yaw-=inp.rx*dt*1.5;
-  const tr=S.trick,dip=tr&&S.air?-.25*Math.sin(Math.PI*clamp01(S.tt/.35))+(S.vy<0?.12:0):0;
-  // aim at a spot just past the front foot, so the shoes and the nose are always in view; then the look offsets
-  const aim=WPOS.clone().addScaledVector(RIDER.wex,.62).addScaledVector(RIDER.facing,.12).add(new THREE.Vector3(0,.02+dip*1.2,0));
-  let dir=aim.sub(RIDER.eye).normalize();
-  dir.applyAxisAngle(new THREE.Vector3(0,1,0),C.yaw);
-  const side=new THREE.Vector3().crossVectors(dir,new THREE.Vector3(0,1,0)).normalize();
-  dir.applyAxisAngle(side,C.pitch-S.crouch*.05);
+  /* your eyes are locked to the nose of the board: they look on along it, dip a little as you set up and through the
+     pop, then lift to spot the landing. The right stick (or a drag) only glances, and springs straight back to the
+     nose the moment you let go. */
+  const spinning=DPAD.on&&(S.aHold||S.yHeldNollie||inp.LT>.3||S.manual||S.revert||S.slide);   // the right stick is busy spinning: no glancing
+  const looking=!spinning&&!inp.RT&&!BIKE.on;
+  if(looking&&inp.rx)C.lookYaw=Math.max(-LOOK.yaw,Math.min(LOOK.yaw,C.lookYaw-inp.rx*dt*1.6));
+  if(looking&&inp.ry)C.lookPitch=Math.max(-LOOK.pitch,Math.min(LOOK.pitch,C.lookPitch+inp.ry*dt*1.2));
+  if(!C.drag&&(!looking||!(inp.rx||inp.ry))){const k=1-Math.exp(-dt*4);C.lookYaw-=C.lookYaw*k;C.lookPitch-=C.lookPitch*k}   // back to the nose
+  const dip=(S.aHold||S.seq.length||S.prepShown?1:0)*(1-Math.min(1,S.air?S.tt/.5:0))+(S.air?clamp01(1-S.tt/.45):0);   // setting up, and the pop itself
+  const heading=Math.atan2(-RIDER.wex.z,RIDER.wex.x)+C.lookYaw,p=-.2-.24*dip+C.lookPitch+S.crouch*.04-(S.air&&S.vy<0?.06:0);
+  const dir=new THREE.Vector3(Math.cos(heading)*Math.cos(p),Math.sin(p),-Math.sin(heading)*Math.cos(p));
   camPos.lerp(RIDER.eye,Math.min(1,dt*20));cam.position.copy(camPos);cam.lookAt(camPos.clone().add(dir));
   if(cam.fov!==72){cam.fov=72;cam.updateProjectionMatrix()}
   sun.position.set(WPOS.x+1,WPOS.y+10,WPOS.z+.6);sun.target.position.copy(WPOS);return}
