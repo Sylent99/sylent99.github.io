@@ -183,7 +183,8 @@ function resolveSeq(){
  const lipLate=S.air&&S.lipT!=null&&S.t-S.lipT<=FEEL.lipGrace&&!S.trick&&S.vy>0;   // just rolled over the coping: still a pop
  if(S.air&&!lipLate){if(t&&(t.flip||t.spin))addFlip(key,t);return}
  if(!t){showTrick('',keyLabel(key)+' → nothing');return}
- if(t.coco){if(S.air||S.manual||S.grind)return;if(S.vel.length()<.4){showTrick(t.name,'needs to be rolling');return}
+ if(t.coco){if(S.manual&&S.manual.type==='coco'&&!S.air){const m=S.manual;S.manual={...m,type:'primo',toe:null,flat:false,bal:0,bv:0};showTrick('Primo',keyLabel(key)+' again: over onto its side');return}   // up on the wheels, the same again tips it the rest of the way: primo
+  if(S.air||S.manual||S.grind)return;if(S.vel.length()<.4){showTrick(t.name,'needs to be rolling');return}
   startManual('coco',t.coco);S.manual.flat=true;showTrick(t.name,keyLabel(key));return}
  if(t.needs){const lip=lipAhead();if(!lip){showTrick(t.name,'needs '+t.needs);return}   // on flat it does nothing
   // a ledge, step or kerb just ahead: the nose hits it and the board bumps up onto it, like a wallie
@@ -306,7 +307,7 @@ function pressTok(b,inp,now,fromY){
  if(S.air&&S.trick&&(b==='X'||b==='B')&&airXB(b,now))return;
  if(S.air&&S.trick&&S.trick.rollNext&&rollPress(S.trick.nollie&&b==='A'?'Y':b))return;
  if(S.air&&S.trick&&S.trick.caught&&S.trick.land&&(b==='B'||b==='X')){flickOut(b);return}
- if(S.manual&&S.manual.type==='primo'&&b==='X'&&!S.manual.toe){   // primo: X X = toe spin (the back foot comes off, like a fastplant)
+ if(S.manual&&(S.manual.type==='primo'||S.manual.type==='coco')&&b==='X'&&!S.manual.toe){   // primo (or up on the wheels): X X = toe spin (the back foot comes off, like a fastplant)
   if(now-(S.manual.lastX||-9)<.35){S.seq=[];S.firstTokT=null;startToeSpin(inp);return}S.manual.lastX=now}
  if(manAY()&&b==='A'&&!fromY&&!S.air&&!S.manual&&inp.Y&&S.yDown!==null){S.yDown=null;startManual('nose');return}   // Y held, then A: nose manual
  if(S.air&&b==='A'&&S.trick&&S.trick.nollie){if(!impossible())doubleIt();return}   // nollies swap A and Y, so A doubles them (or wraps a shove-it)
