@@ -31,7 +31,10 @@ skate game on them with their own controls.
 
 ## Third-party assets
 
-- **Fonts** (`fonts/`): Eskargot and Unitblock belong to their authors, under their own licenses.
+- **Fonts** (`fonts/`): **Eskargot** is freeware from Apostrophic Laboratory (© 2001 Graham Meade & Apostrophic Lab,
+  apostrophiclab.com): freeware, usable as it is in any context, personal or commercial, without permission. The
+  limits are on the font itself: it may not be modified, repackaged or re-released without written permission, and
+  the font may never be sold. The copy here is the original, unmodified `.ttf`. **Unitblock** is CC0 1.0.
 - **Michelle** (`skate/michelle.glb`): a placeholder character from Adobe Mixamo, used under Adobe's
   terms. Not covered by any license here; she will be replaced.
 - **Textures** (`forbidden-fields/textures/`): ambientCG and Poly Haven, CC0.
