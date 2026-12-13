@@ -915,8 +915,9 @@ const camMode='first';   // there is only one view now: over the deck, from the 
    holding sits at LOOK.yaw and never winds past it, and letting go eases home instead of snapping (stiff = how hard the
    neck pulls it back, damp = nearly critical, so it doesn't bounce; ease = how fast the stick itself comes in and out). */
 const LOOK={yaw:1.5,pitch:.62,drop:.06,stiff:36,damp:11,torque:54,torqueP:22,ease:14};   // drop = how far below the eyes the camera sits (your head isn't drawn, so your legs and the nose are below you)
-const C={yaw:.6,pitch:.9,dist:16,drag:null,lookYaw:0,lookPitch:0,lookV:0,lookPV:0,lookX:0,lookY:0,neck:null,neckT:0};   // yaw/pitch/dist are the park editor's camera; neck is how far your head is turned on your shoulders
+const C={yaw:.6,pitch:.9,dist:16,drag:null,lookYaw:0,lookPitch:0,lookV:0,lookPV:0,lookX:0,lookY:0,neck:null};   // yaw/pitch/dist are the park editor's camera; neck is how far your head is turned on your shoulders
 const NECK=5.2,NECK_RANGE=2;   // rad/s a neck can turn (a full look behind takes about 0.6 s, never a snap), and how far it turns before it runs out
+const COUNTER=1.15,LAND_EASE=.55;   // how far the head counters a backside spin on its own (a look over the shoulder, not the whole trick), and how long before touchdown it comes onto the landing
 R.domElement.addEventListener('pointerdown',e=>{C.drag={x:e.clientX,y:e.clientY};R.domElement.setPointerCapture(e.pointerId)});
 R.domElement.addEventListener('pointermove',e=>{if(!C.drag)return;const k=cam.fov*Math.PI/180/innerHeight,dx=e.clientX-C.drag.x,dy=e.clientY-C.drag.y;
  if(ED.on){C.yaw-=dx*k*2;C.pitch=Math.max(-.2,Math.min(1.35,C.pitch+dy*k*2))}                                            // the park editor: orbit
@@ -952,16 +953,16 @@ function placeCam(dt,inp){
   const nose=RIDER.wex?RIDER.wex.clone().setY(0):new THREE.Vector3();
   if(nose.lengthSq()<1e-4)nose.set(Math.cos(S.yaw),0,-Math.sin(S.yaw));
   const body=Math.atan2(-nose.z,nose.x);                                        // the way the board (and your shoulders) point
-  C.neckT=(!S.air&&isFakie())?(C.neckT||0)+dt:0;                                // how long you've been rolling fakie
-  let wantOff=C.neckT>.2?Math.PI:0;                                             // on the ground: look the way you're rolling
+  let wantOff=(!S.air&&isFakie())?Math.PI:0;                                     // on the ground: look the way you're rolling, from the moment you're rolling it
   /* in the air: frontside your head goes with your shoulders — you're already turning to face the way you're flying, so
      it needs no help; backside it counters the body's turn to keep your eyes on where you're going, until the neck runs
      out of travel (NECK_RANGE) and the rest of the spin drags you round with it. When the spin starts running out of
      height the head turns early onto the way you'll actually be rolling — regular or fakie — so it's already looking
      ahead when the wheels touch down instead of snapping round after. */
   if(S.air&&S.rot&&Math.abs(S.rot.a)>.001){
-   if(spinLeft()<.45)wantOff=landFakie()?Math.PI:0;
-   else wantOff=(Math.sign(S.rot.a)*S.rot.fsDot>0)?C.neck:-S.rot.a}
+   const R=S.rot,air=(Math.sign(R.a)*R.fsDot>0)?C.neck:Math.max(-COUNTER,Math.min(COUNTER,-R.a));   // the counter is a look over the shoulder, not a spin of the head
+   const k=(R.target||0)>0?clamp01(1-spinLeft()/LAND_EASE):1,s=k*k*(3-2*k);   // ease onto the landing from LAND_EASE out: no step for the neck to chase
+   wantOff=air+((landFakie()?Math.PI:0)-air)*s}
   wantOff=Math.max(-NECK_RANGE,Math.min(NECK_RANGE,wantOff));
   if(C.neck==null)C.neck=wantOff;
   {let d=wantOff-C.neck;d=Math.atan2(Math.sin(d),Math.cos(d));C.neck+=Math.sign(d)*Math.min(Math.abs(d),NECK*dt)}

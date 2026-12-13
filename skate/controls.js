@@ -213,11 +213,15 @@ function addFlip(key,t){
 const fwdOf=y=>new THREE.Vector3(Math.cos(y),0,-Math.sin(y));
 const isFakie=()=>S.vel.length()>.3&&S.vel.dot(fwdOf(S.yaw))<0;
 /* what the landing is going to do to your yaw (the round-and-stamp the sim does on touchdown), and how long the spin has
-   left, so the head can start turning onto the way you'll be rolling before the wheels touch */
-const landOff=()=>{const R=S.rot;if(!R)return 0;
- const want=R.target?Math.sign(R.v)*R.target:0,short=Math.abs(want-R.a)>.6,n=short?Math.round(want/Math.PI):Math.round(R.a/Math.PI);return n*Math.PI-R.a};
-const landFakie=()=>S.vel.length()>.3&&S.vel.dot(fwdOf(S.yaw+landOff()))<0;
-const spinLeft=()=>{const R=S.rot;if(!R)return 0;return Math.abs((R.target||0)-Math.abs(R.a))/Math.max(.001,Math.abs(R.v||0))};
+   left, so the head can start turning onto the way you'll be rolling before the wheels touch. Both are fixed by the
+   trick, not read off the live angle: the stance you land in is the one you took off in, flipped if the trick turns an
+   odd number of half turns, and the spin has no time left once it has gone all the way round — so neither flips halfway
+   through the trick and leaves the neck chasing a step. */
+const landFakie=()=>{const R=S.rot;if(!R)return isFakie();
+ return (!!R.fakie)!==(Math.abs(Math.round((R.target||0)/Math.PI))%2===1)};
+const spinLeft=()=>{const R=S.rot;if(!R)return 0;
+ const tgt=Math.PI*Math.max(1,Math.abs(Math.round((R.target||0)/Math.PI)));
+ return Math.max(0,tgt-Math.abs(R.a))/Math.max(.001,Math.abs(R.v||0))};
 const windTurns=()=>{const w=S.wind?Math.abs(S.wind.w):0;return w<Math.PI/2?0:Math.floor((w+Math.PI/2)/Math.PI)};
 /* the spin stick: the right stick in the d-pad layout (the left one leans the board), the left stick otherwise */
 const SX=i=>i.sx??i.lx,SY=i=>i.sy??i.ly;
