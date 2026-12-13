@@ -915,9 +915,8 @@ const camMode='first';   // there is only one view now: over the deck, from the 
    holding sits at LOOK.yaw and never winds past it, and letting go eases home instead of snapping (stiff = how hard the
    neck pulls it back, damp = nearly critical, so it doesn't bounce; ease = how fast the stick itself comes in and out). */
 const LOOK={yaw:1.5,pitch:.62,drop:.06,stiff:36,damp:11,torque:54,torqueP:22,ease:14};   // drop = how far below the eyes the camera sits (your head isn't drawn, so your legs and the nose are below you)
-const C={yaw:.6,pitch:.9,dist:16,drag:null,lookYaw:0,lookPitch:0,lookV:0,lookPV:0,lookX:0,lookY:0,neck:null};   // yaw/pitch/dist are the park editor's camera; neck is how far your head is turned on your shoulders
+const C={yaw:.6,pitch:.9,dist:16,drag:null,lookYaw:0,lookPitch:0,lookV:0,lookPV:0,lookX:0,lookY:0,neck:null,road:null};   // yaw/pitch/dist are the park editor's camera; neck is how far your head is turned on your shoulders
 const NECK=5.2,NECK_RANGE=2;   // rad/s a neck can turn (a full look behind takes about 0.6 s, never a snap), and how far it turns before it runs out
-const COUNTER=1.15,LAND_EASE=.55;   // how far the head counters a backside spin on its own (a look over the shoulder, not the whole trick), and how long before touchdown it comes onto the landing
 R.domElement.addEventListener('pointerdown',e=>{C.drag={x:e.clientX,y:e.clientY};R.domElement.setPointerCapture(e.pointerId)});
 R.domElement.addEventListener('pointermove',e=>{if(!C.drag)return;const k=cam.fov*Math.PI/180/innerHeight,dx=e.clientX-C.drag.x,dy=e.clientY-C.drag.y;
  if(ED.on){C.yaw-=dx*k*2;C.pitch=Math.max(-.2,Math.min(1.35,C.pitch+dy*k*2))}                                            // the park editor: orbit
@@ -946,26 +945,26 @@ function placeCam(dt,inp){
    if(Math.abs(C.lookYaw)>=LOOK.yaw){C.lookYaw=Math.sign(C.lookYaw)*LOOK.yaw;if(C.lookV*C.lookYaw>0)C.lookV=0}
    if(Math.abs(C.lookPitch)>=LOOK.pitch){C.lookPitch=Math.sign(C.lookPitch)*LOOK.pitch;if(C.lookPV*C.lookPitch>0)C.lookPV=0}}
   const dip=(S.aHold||S.seq.length||S.prepShown?1:0)*(1-Math.min(1,S.air?S.tt/.5:0))+(S.air?clamp01(1-S.tt/.45):0);   // setting up, and the pop itself
-  /* your head sits on a neck, not a swivel. It turns at the speed a neck turns (about half a second for a full look
-     behind you), so it never whips; and in the air it rides with your body instead of chasing anything, so a trick in
-     fakie can't send the camera spinning round — the board spins, your head goes with it, and the turn to look where
-     you're rolling starts just before the wheels come down. */
+  /* your head sits on a neck, not a swivel: it turns at the speed a neck turns (about half a second for a full look
+     behind you) and it only ever chases one thing, the road. */
   const nose=RIDER.wex?RIDER.wex.clone().setY(0):new THREE.Vector3();
   if(nose.lengthSq()<1e-4)nose.set(Math.cos(S.yaw),0,-Math.sin(S.yaw));
   const body=Math.atan2(-nose.z,nose.x);                                        // the way the board (and your shoulders) point
-  let wantOff=(!S.air&&isFakie())?Math.PI:0;                                     // on the ground: look the way you're rolling, from the moment you're rolling it
-  /* in the air: frontside your head goes with your shoulders — you're already turning to face the way you're flying, so
-     it needs no help; backside it counters the body's turn to keep your eyes on where you're going, until the neck runs
-     out of travel (NECK_RANGE) and the rest of the spin drags you round with it. When the spin starts running out of
-     height the head turns early onto the way you'll actually be rolling — regular or fakie — so it's already looking
-     ahead when the wheels touch down instead of snapping round after. */
-  if(S.air&&S.rot&&Math.abs(S.rot.a)>.001){
-   const R=S.rot,air=(Math.sign(R.a)*R.fsDot>0)?C.neck:Math.max(-COUNTER,Math.min(COUNTER,-R.a));   // the counter is a look over the shoulder, not a spin of the head
-   const k=(R.target||0)>0?clamp01(1-spinLeft()/LAND_EASE):1,s=k*k*(3-2*k);   // ease onto the landing from LAND_EASE out: no step for the neck to chase
-   wantOff=air+((landFakie()?Math.PI:0)-air)*s}
-  wantOff=Math.max(-NECK_RANGE,Math.min(NECK_RANGE,wantOff));
+  /* your head has one job and it never changes: look down the road. On the ground the road is the nose when you're
+     regular and the other end when you're fakie; in the air the road doesn't move, so the board spins under a steady
+     view until the neck runs out of travel (NECK_RANGE) and drags your eyes round with it. Because it's the same target
+     the whole way through, there is nothing to hand over at the landing — no step, no second opinion, nothing to bounce.
+     The road follows the way you're actually travelling, but slowly, so a powerslide can't swing your head about. */
+  let wantOff;
+  {const sp=Math.hypot(S.vel.x,S.vel.z),neck=C.neck||0;
+   if(sp<.6)C.road=null;                                                        // standing still: the nose is the road
+   else{const t=Math.atan2(-S.vel.z,S.vel.x);
+    C.road=C.road==null?t:C.road+Math.atan2(Math.sin(t-C.road),Math.cos(t-C.road))*Math.min(1,dt*6)}
+   const head=C.road==null?body:C.road;                                         // the road, as a heading
+   const d=Math.atan2(Math.sin(head-body-neck),Math.cos(head-body-neck));       // how far the head is from it, the short way
+   wantOff=Math.max(-NECK_RANGE,Math.min(NECK_RANGE,neck+d))}                   // as near to the road as a neck can get
   if(C.neck==null)C.neck=wantOff;
-  {let d=wantOff-C.neck;d=Math.atan2(Math.sin(d),Math.cos(d));C.neck+=Math.sign(d)*Math.min(Math.abs(d),NECK*dt)}
+  {const d=wantOff-C.neck;C.neck+=Math.sign(d)*Math.min(Math.abs(d),NECK*dt)}   // and it turns there at neck speed
   const heading=body+C.neck+C.lookYaw,p=-.70-.24*dip+C.lookPitch+S.crouch*.04-(S.air&&S.vy<0?.06:0);
   const dir=new THREE.Vector3(Math.cos(heading)*Math.cos(p),Math.sin(p),-Math.sin(heading)*Math.cos(p));
   /* your eyes, a hair below the top of the head (which isn't drawn): a wide lens and a good look down keep the nose of
