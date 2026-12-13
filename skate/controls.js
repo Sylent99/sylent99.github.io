@@ -158,10 +158,12 @@ function riderPose0(dt){
  const bt=RIDER.bodyTurn||0;   // the shoulders' share of the head's turn: the chest comes round, the hips and legs stay put
  const _q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),bt);
  const cfacing=bt?facing.clone().applyQuaternion(_q):facing,cwex=bt?wex.clone().applyQuaternion(_q):wex;
+ const chest0=hips.clone().add(new THREE.Vector3(0,.5-.08*crouch,0)).addScaledVector(facing,.07+.1*crouch).addScaledVector(wex,-.02);
  const chest=hips.clone().add(new THREE.Vector3(0,.5-.08*crouch,0)).addScaledVector(cfacing,.07+.1*crouch).addScaledVector(cwex,-.02);
  limb(M.torso,hips,chest);const neckTop=chest.clone().add(new THREE.Vector3(0,.09,0));limb(M.neck,chest,neckTop);
+ const head0=chest0.clone().add(new THREE.Vector3(0,.18,0)).addScaledVector(facing,.02);
  const head=neckTop.clone().add(new THREE.Vector3(0,.09,0)).addScaledVector(cfacing,.02);M.head.position.copy(head);const fpB=$('fpBody').checked;   // showing your body stands the eyes out in front of your chest, where a face is; from inside it you look at your own back
- RIDER.eye=head.clone().addScaledVector(facing,fpB?.30:.06).add(new THREE.Vector3(0,fpB?.05:.02,0));RIDER.wex=wex.clone();RIDER.facing=facing.clone();M.hair.position.copy(head).add(new THREE.Vector3(0,.035,0)).addScaledVector(facing,-.02);
+ RIDER.eye=(fpB?head:head0).clone().addScaledVector(facing,fpB?.30:.06).add(new THREE.Vector3(0,fpB?.05:.02,0));RIDER.wex=wex.clone();RIDER.facing=facing.clone();M.hair.position.copy(head).add(new THREE.Vector3(0,.035,0)).addScaledVector(facing,-.02);
  const fp=camMode==='first';
  const mich=SKIN.on&&SKIN.ready;
  for(const n of ['torso','neck','head','hair','pelvis','thighF','thighB','kneeF','kneeB','uarmF','uarmB','farmF','farmB','handF','handB'])M[n].visible=!fp&&!mich;
