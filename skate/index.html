@@ -974,8 +974,8 @@ function placeCam(dt,inp){
      body, so a 180 puts your chest round to face where you're going instead of leaving the camera beside your
      own back. The head still holds the whole offset and the shoulders only take their share, so what you see
      doesn't change at all — only which way your body is facing in it. */
-  RIDER.bodyTurn=Math.sign(C.neck)*Math.max(0,Math.abs(C.neck)-NECK_COZY);
-  const heading=body+C.neck-RIDER.bodyTurn+C.lookYaw,p=-.70-.24*dip+C.lookPitch+S.crouch*.04-(S.air&&S.vy<0?.06:0);
+  RIDER.bodyTurn=Math.sign(C.neck)*Math.max(0,Math.abs(C.neck)-NECK_COZY);   // the shoulders take the rest of the turn
+  const heading=body+C.neck+C.lookYaw,p=-.70-.24*dip+C.lookPitch+S.crouch*.04-(S.air&&S.vy<0?.06:0);
   const dir=new THREE.Vector3(Math.cos(heading)*Math.cos(p),Math.sin(p),-Math.sin(heading)*Math.cos(p));
   /* your eyes, a hair below the top of the head (which isn't drawn): a wide lens and a good look down keep the nose of
      the deck and your own legs in the bottom of the frame while the road ahead stays in view */

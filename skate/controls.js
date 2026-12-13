@@ -50,7 +50,7 @@ function riderPose0(dt){
  const onDeck=(x,z,lift=0)=>W(new THREE.Vector3(x,deckY(x)+.032+lift,z).applyMatrix4(trickRot.matrix));   // board frame → world
  // rider frame (in pivot frame): ex = toward the front foot, ez = toward the heels; turns with reverts, not with shoves
  const toeS=S.manual&&S.manual.toe;
- const rv=(S.wind&&!S.air?-Math.max(-1.1,Math.min(1.1,S.wind.w*.22)):0)+(S.revert?Math.PI*S.revert.dir*ease(S.revert.t/.35):0)+(S.slide?S.slide.off*.55:0)+(toeS?toeS.a:0),ry=RIDER.yawOff+rv+(RIDER.bodyTurn||0);   // plus the shoulders' share of the head's turn
+ const rv=(S.wind&&!S.air?-Math.max(-1.1,Math.min(1.1,S.wind.w*.22)):0)+(S.revert?Math.PI*S.revert.dir*ease(S.revert.t/.35):0)+(S.slide?S.slide.off*.55:0)+(toeS?toeS.a:0),ry=RIDER.yawOff+rv;
  const ex=new THREE.Vector3(Math.cos(ry),0,-Math.sin(ry)),ez=new THREE.Vector3(Math.sin(ry),0,Math.cos(ry));
  const rf=(x,y,z)=>new THREE.Vector3().addScaledVector(ex,x).addScaledVector(ez,z).add(new THREE.Vector3(0,y,0));   // rider-frame offset in pivot frame
  const tr=S.trick,tt=S.tt;let kt=0,trEnd=0;
@@ -155,9 +155,12 @@ function riderPose0(dt){
   f.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(),fwd,new THREE.Vector3(0,1,0)));
   if(!S.air||(side==='F'?wF:wB)<.5){f.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(wex,0))}}
  M.pelvis.position.copy(hips);J.hips=hips;J.facing=facing;J.wex=wex;J.nc=ncHold;
- const chest=hips.clone().add(new THREE.Vector3(0,.5-.08*crouch,0)).addScaledVector(facing,.07+.1*crouch).addScaledVector(wex,-.02);
+ const bt=RIDER.bodyTurn||0;   // the shoulders' share of the head's turn: the chest comes round, the hips and legs stay put
+ const _q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),bt);
+ const cfacing=bt?facing.clone().applyQuaternion(_q):facing,cwex=bt?wex.clone().applyQuaternion(_q):wex;
+ const chest=hips.clone().add(new THREE.Vector3(0,.5-.08*crouch,0)).addScaledVector(cfacing,.07+.1*crouch).addScaledVector(cwex,-.02);
  limb(M.torso,hips,chest);const neckTop=chest.clone().add(new THREE.Vector3(0,.09,0));limb(M.neck,chest,neckTop);
- const head=neckTop.clone().add(new THREE.Vector3(0,.09,0)).addScaledVector(facing,.02);M.head.position.copy(head);const fpB=$('fpBody').checked;   // showing your body stands the eyes out in front of your chest, where a face is; from inside it you look at your own back
+ const head=neckTop.clone().add(new THREE.Vector3(0,.09,0)).addScaledVector(cfacing,.02);M.head.position.copy(head);const fpB=$('fpBody').checked;   // showing your body stands the eyes out in front of your chest, where a face is; from inside it you look at your own back
  RIDER.eye=head.clone().addScaledVector(facing,fpB?.30:.06).add(new THREE.Vector3(0,fpB?.05:.02,0));RIDER.wex=wex.clone();RIDER.facing=facing.clone();M.hair.position.copy(head).add(new THREE.Vector3(0,.035,0)).addScaledVector(facing,-.02);
  const fp=camMode==='first';
  const mich=SKIN.on&&SKIN.ready;
@@ -173,10 +176,10 @@ function riderPose0(dt){
    SKIN.root.traverse(o=>{if(o.isMesh){const p=o.userData.part||'';o.visible=!fp||((body?!/head/i.test(p):/leg/i.test(p)))}})}}
  // arms: out for balance, or to the grab
  for(const [side,sx,grab] of [['F',1,handF],['B',-1,handB]]){
-  const sh=chest.clone().addScaledVector(wex,sx*.17).add(new THREE.Vector3(0,-.03,0));
-  const idle=sh.clone().addScaledVector(wex,sx*(.26+.08*airT)).add(new THREE.Vector3(0,-.3+.12*airT,0)).addScaledVector(facing,.06);
+  const sh=chest.clone().addScaledVector(cwex,sx*.17).add(new THREE.Vector3(0,-.03,0));
+  const idle=sh.clone().addScaledVector(cwex,sx*(.26+.08*airT)).add(new THREE.Vector3(0,-.3+.12*airT,0)).addScaledVector(cfacing,.06);
   const tgt=grab||idle;
-  const [el,wr]=ik2(sh,tgt,.28,.27,new THREE.Vector3(0,-1,0).addScaledVector(wex,sx).addScaledVector(facing,-.3).normalize());
+  const [el,wr]=ik2(sh,tgt,.28,.27,new THREE.Vector3(0,-1,0).addScaledVector(cwex,sx).addScaledVector(cfacing,-.3).normalize());
   limb(M['uarm'+side],sh,el);limb(M['farm'+side],el,wr);M['hand'+side].position.copy(wr);J['sh'+side]=sh;J['el'+side]=el;J['wr'+side]=wr}
  J.chest=chest;J.neck=neckTop;J.head=head;skinPose()}
 
