@@ -913,7 +913,7 @@ const camMode='first';   // there is only one view now: over the deck, from the 
    GTA / Forza look: that swing round is what makes a 180 or a 360 read. LOOK = how far the glance goes. */
 const LOOK={yaw:1.6,pitch:.7,drop:.06};   // drop = how far below the eyes the camera sits (your head isn't drawn, so your legs and the nose are below you)
 const C={yaw:.6,pitch:.9,dist:16,drag:null,lookYaw:0,lookPitch:0,neck:null,neckT:0};   // yaw/pitch/dist are the park editor's camera; neck is how far your head is turned on your shoulders
-const NECK=5.2;   // rad/s: how fast a neck can turn — a full look behind you takes about 0.6 s, never a snap
+const NECK=5.2,NECK_RANGE=2;   // rad/s a neck can turn (a full look behind takes about 0.6 s, never a snap), and how far it turns before it runs out
 R.domElement.addEventListener('pointerdown',e=>{C.drag={x:e.clientX,y:e.clientY};R.domElement.setPointerCapture(e.pointerId)});
 R.domElement.addEventListener('pointermove',e=>{if(!C.drag)return;const k=cam.fov*Math.PI/180/innerHeight,dx=e.clientX-C.drag.x,dy=e.clientY-C.drag.y;
  if(ED.on){C.yaw-=dx*k*2;C.pitch=Math.max(-.2,Math.min(1.35,C.pitch+dy*k*2))}                                            // the park editor: orbit
@@ -941,9 +941,14 @@ function placeCam(dt,inp){
   if(nose.lengthSq()<1e-4)nose.set(Math.cos(S.yaw),0,-Math.sin(S.yaw));
   const body=Math.atan2(-nose.z,nose.x);                                        // the way the board (and your shoulders) point
   C.neckT=(!S.air&&isFakie())?(C.neckT||0)+dt:0;                                // how long you've been rolling fakie
-  const wantOff=C.neckT>.2?Math.PI:0;                                           // the head wants to look the way you're going
+  let wantOff=C.neckT>.2?Math.PI:0;                                             // on the ground: look the way you're rolling
+  /* in the air: frontside your head goes with your shoulders — you're already turning to face the way you're flying, so
+     it needs no help; backside it counters the body's turn to keep your eyes on where you're going, until the neck runs
+     out of travel (NECK_RANGE) and the rest of the spin drags you round with it. */
+  if(S.air&&S.rot&&Math.abs(S.rot.a)>.001)wantOff=(Math.sign(S.rot.a)*S.rot.fsDot>0)?C.neck:-S.rot.a;
+  wantOff=Math.max(-NECK_RANGE,Math.min(NECK_RANGE,wantOff));
   if(C.neck==null)C.neck=wantOff;
-  if(!S.air){let d=wantOff-C.neck;d=Math.atan2(Math.sin(d),Math.cos(d));C.neck+=Math.sign(d)*Math.min(Math.abs(d),NECK*dt)}
+  {let d=wantOff-C.neck;d=Math.atan2(Math.sin(d),Math.cos(d));C.neck+=Math.sign(d)*Math.min(Math.abs(d),NECK*dt)}
   const heading=body+C.neck+C.lookYaw,p=-.70-.24*dip+C.lookPitch+S.crouch*.04-(S.air&&S.vy<0?.06:0);
   const dir=new THREE.Vector3(Math.cos(heading)*Math.cos(p),Math.sin(p),-Math.sin(heading)*Math.cos(p));
   /* your eyes, a hair below the top of the head (which isn't drawn): a wide lens and a good look down keep the nose of
