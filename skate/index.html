@@ -916,7 +916,7 @@ function pose(){
    neck pulls it back, damp = nearly critical, so it doesn't bounce; ease = how fast the stick itself comes in and out). */
 const LOOK={yaw:1.5,pitch:.62,drop:.06,stiff:36,damp:11,torque:54,torqueP:22,ease:14};   // drop = how far below the eyes the camera sits (your head isn't drawn, so your legs and the nose are below you)
 const C={yaw:.6,pitch:.9,dist:16,drag:null,lookYaw:0,lookPitch:0,lookV:0,lookPV:0,lookX:0,lookY:0,neck:null,road:null};   // yaw/pitch/dist are the park editor's camera; neck is how far your head is turned on your shoulders
-const NECK=5.2,NECK_RANGE=2,NECK_COZY=.62,BODY_A=.20;   // rad/s a neck can turn (a full look behind takes about 0.6 s, never a snap), how far it turns before it runs out, and how solid your own chest is in first person (the ghost; 0 = gone)
+const NECK=5.2,NECK_COZY=.62,BODY_A=.20;   // rad/s a neck can turn (a full look behind takes about 0.6 s, never a snap), how far a head turns before the shoulders take over, and how solid your own chest is in first person (the ghost; 0 = gone)
 R.domElement.addEventListener('pointerdown',e=>{C.drag={x:e.clientX,y:e.clientY};R.domElement.setPointerCapture(e.pointerId)});
 R.domElement.addEventListener('pointermove',e=>{if(!C.drag)return;const k=cam.fov*Math.PI/180/innerHeight,dx=e.clientX-C.drag.x,dy=e.clientY-C.drag.y;
  if(ED.on){C.yaw-=dx*k*2;C.pitch=Math.max(-.2,Math.min(1.35,C.pitch+dy*k*2))}                                            // the park editor: orbit
@@ -952,8 +952,10 @@ function placeCam(dt,inp){
   const body=Math.atan2(-nose.z,nose.x);                                        // the way the board (and your shoulders) point
   /* your head has one job and it never changes: look down the road. On the ground the road is the nose when you're
      regular and the other end when you're fakie; in the air the road doesn't move, so the board spins under a steady
-     view until the neck runs out of travel (NECK_RANGE) and drags your eyes round with it. Because it's the same target
-     the whole way through, there is nothing to hand over at the landing — no step, no second opinion, nothing to bounce.
+     view. There is no stop on it: a neck alone can't turn a 180, but a neck and a pair of shoulders can, so the head
+     takes a natural angle and the shoulders carry everything past it (see bodyTurn below). That way the turn always
+     finishes — no view parked 65° off the road with your head cranked over, whichever way you spun. Because it's the
+     same target the whole way through, there is nothing to hand over at the landing: no step, nothing to bounce.
      The road follows the way you're actually travelling, but slowly, so a powerslide can't swing your head about. */
   let wantOff;
   {const sp=Math.hypot(S.vel.x,S.vel.z),neck=C.neck||0;
@@ -962,14 +964,17 @@ function placeCam(dt,inp){
     C.road=C.road==null?t:C.road+Math.atan2(Math.sin(t-C.road),Math.cos(t-C.road))*Math.min(1,dt*6)}
    const head=C.road==null?body:C.road;                                         // the road, as a heading
    const d=Math.atan2(Math.sin(head-body-neck),Math.cos(head-body-neck));       // how far the head is from it, the short way
-   wantOff=Math.max(-NECK_RANGE,Math.min(NECK_RANGE,neck+d))}                   // as near to the road as a neck can get
+   wantOff=neck+d}                                                              // all the way to the road: the shoulders make up the rest
   if(C.neck==null)C.neck=wantOff;
   {const d=wantOff-C.neck;C.neck+=Math.sign(d)*Math.min(Math.abs(d),NECK*dt)}   // and it turns there at neck speed
-  /* a neck only goes so far before the shoulders come with it: everything past NECK_COZY is taken by turning the
-     body, so a 180 puts your chest round to face where you're going instead of leaving the camera beside your
-     own back. The head still holds the whole offset and the shoulders only take their share, so what you see
-     doesn't change at all — only which way your body is facing in it. */
-  RIDER.bodyTurn=Math.sign(C.neck)*Math.max(0,Math.abs(C.neck)-NECK_COZY);   // the shoulders take the rest of the turn
+  C.neck=Math.atan2(Math.sin(C.neck),Math.cos(C.neck));   // a head and a pair of shoulders hold half a turn, no more: keeping it
+                                                          // inside ±180 is what stops a 360 winding the body up to -36° for good
+  /* a neck only goes so far before the shoulders come with it: the head keeps a natural angle (NECK_COZY) and the
+     shoulders carry everything past it, however far round that is. A 180 therefore ends with your head straight
+     in front of you and your chest facing the way you're going, instead of the camera parked 65° short with your
+     head cranked over — backside or frontside, the view lands in the same place. The shoulders mirror, but the
+     chest is the part that is hidden in fakie, so you never see the mirror. */
+  RIDER.bodyTurn=C.neck-Math.max(-NECK_COZY,Math.min(NECK_COZY,C.neck));   // the shoulders take the rest of the turn
   /* your own chest and arms are drawn in first person as a ghost you can see the deck through, not as a body you
      have to look past: in this rig your eyes sit inside the chest, so at full weight it is the whole frame. In fakie
      it fades away completely — there the chest lies across the lens instead of in front of it. */
