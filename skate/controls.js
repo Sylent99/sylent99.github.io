@@ -157,16 +157,20 @@ function riderPose0(dt){
  M.pelvis.position.copy(hips);J.hips=hips;J.facing=facing;J.wex=wex;J.nc=ncHold;
  const chest=hips.clone().add(new THREE.Vector3(0,.5-.08*crouch,0)).addScaledVector(facing,.07+.1*crouch).addScaledVector(wex,-.02);
  limb(M.torso,hips,chest);const neckTop=chest.clone().add(new THREE.Vector3(0,.09,0));limb(M.neck,chest,neckTop);
- const head=neckTop.clone().add(new THREE.Vector3(0,.09,0)).addScaledVector(facing,.02);M.head.position.copy(head);RIDER.eye=head.clone().addScaledVector(facing,.06).add(new THREE.Vector3(0,.02,0));RIDER.wex=wex.clone();RIDER.facing=facing.clone();M.hair.position.copy(head).add(new THREE.Vector3(0,.035,0)).addScaledVector(facing,-.02);
+ const head=neckTop.clone().add(new THREE.Vector3(0,.09,0)).addScaledVector(facing,.02);M.head.position.copy(head);const fpB=$('fpBody').checked;   // showing your own chest means standing the eyes out at the face and up over the shoulders, or you are inside it
+ RIDER.eye=head.clone().addScaledVector(facing,fpB?.13:.06).add(new THREE.Vector3(0,fpB?.13:.02,0));RIDER.wex=wex.clone();RIDER.facing=facing.clone();M.hair.position.copy(head).add(new THREE.Vector3(0,.035,0)).addScaledVector(facing,-.02);
  const fp=camMode==='first';
  const mich=SKIN.on&&SKIN.ready;
  for(const n of ['torso','neck','head','hair','pelvis','thighF','thighB','kneeF','kneeB','uarmF','uarmB','farmF','farmB','handF','handB'])M[n].visible=!fp&&!mich;
  for(const n of ['footF','footB','shinF','shinB'])if(M[n])M[n].visible=!mich;   // the box skater is only for when the model is off
  if(SKIN.root){
   SKIN.root.visible=mich;
-  /* first person: keep the rider's own legs and feet (the mesh exported with the legs material) and drop the rest, so you
-     see your legs under you and the board between them — not your own chest in the way */
-  if(SKIN.fp!==fp){SKIN.fp=fp;SKIN.root.traverse(o=>{if(o.isMesh)o.visible=!fp||!!o.userData.lower})}}
+  /* first person: your own legs and feet, and with "show your chest and arms" on, the rest of the body but the head — the
+     head is where the camera is, so it is never drawn. Off is legs only: the chest and the upper arms sit right against
+     the lens and cover the deck. */
+  const body=$('fpBody').checked;
+  if(SKIN.fp!==fp||SKIN.fpBody!==body){SKIN.fp=fp;SKIN.fpBody=body;
+   SKIN.root.traverse(o=>{if(o.isMesh){const p=o.userData.part||'';o.visible=!fp||((body?!/head/i.test(p):/leg/i.test(p)))}})}}
  // arms: out for balance, or to the grab
  for(const [side,sx,grab] of [['F',1,handF],['B',-1,handB]]){
   const sh=chest.clone().addScaledVector(wex,sx*.17).add(new THREE.Vector3(0,-.03,0));

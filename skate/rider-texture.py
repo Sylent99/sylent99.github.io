@@ -91,8 +91,13 @@ for p in me.polygons:
         uvl.data[li].uv=(u/SIZE,v/SIZE)
 print('UVS written', len(me.uv_layers), [l.name for l in me.uv_layers])
 
+# four materials, because the game decides what to draw in first person by material name:
+#   rider_legs  the legs and feet - drawn in first person, so you see your legs under you and the board between them
+#   rider_body  the chest, waist and arms - drawn only with the "show your chest and arms" switch on
+#   rider_head  the head - never drawn: the camera sits inside it
 legs=[p for p in me.polygons if top(p).startswith(('Thigh','Shin','Foot'))]
-while len(me.materials)<2: me.materials.append(None)
+heads=[p for p in me.polygons if top(p)=='Head']
+while len(me.materials)<3: me.materials.append(None)
 def mat(name,mi):
     m=bpy.data.materials.get(name) or bpy.data.materials.new(name)
     m.use_nodes=True; nt=m.node_tree; nt.nodes.clear()
@@ -101,8 +106,9 @@ def mat(name,mi):
     bs.inputs['Roughness'].default_value=.86; bs.inputs['Metallic'].default_value=0
     nt.links.new(tex.outputs['Color'],bs.inputs['Base Color']); nt.links.new(bs.outputs['BSDF'],out.inputs['Surface'])
     me.materials[mi]=m
-mat('rider_body',0); mat('rider_legs',1)
-for p in me.polygons: p.material_index=1 if p in legs else 0
+mat('rider_body',0); mat('rider_legs',1); mat('rider_head',2)
+for p in me.polygons: p.material_index=2 if p in heads else 1 if p in legs else 0
+print('SPLIT legs',len(legs),'head',len(heads),'rest',len(me.polygons)-len(legs)-len(heads))
 print('LEGSFACES',len(legs),'TOTAL',len(me.polygons))
 for o in bpy.data.objects: o.select_set(False)
 for o in bpy.data.objects:

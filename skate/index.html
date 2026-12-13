@@ -70,6 +70,9 @@ a.back{position:fixed;left:14px;top:12px;color:var(--ink);opacity:.6;text-decora
  <label><input type="checkbox" id="dpadLay"> D-pad layout: the left stick is the motor and the lean, and it swaps with your stance — rolling normal you push it forward to drive off (a flick is one kick, hold it to keep kicking) and pull it back to foot brake; riding fakie that trades places, so the stick always drives the way the board is leading — and it steers (lean, balance); the right stick spins (wind-up circles, easy 180, revert / powerslide flicks, toe spins, pivots) and looks around when it isn't spinning. The d-pad always does the tricks too (down = A, right = B, left = X, up = Y).</label>
  <label><input type="checkbox" id="regular"> Regular (swaps X and B, mirrors every trick). Off = goofy, the book as designed.</label>
  <label><input type="checkbox" id="mirrorAll"> Mirror all tricks</label>
+ <label><input type="checkbox" id="fpBody"> First person: show your chest and arms. You sit inside your own body in this
+ rig (the eyes are only a few centimetres above your chest), so they fill the middle of the frame and hide the deck — off is
+ your legs only.</label>
  <h3>Manuals</h3>
  <label>Start with <select id="manSel" style="flex:1;font:inherit;background:#222;color:var(--ink);border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:3px"><option value="trig">Both triggers (the harder one picks the end, balance between them)</option><option value="ay">Hold A + Y / hold Y + A (harder)</option></select></label>
  <h3>Feel</h3>
@@ -244,7 +247,9 @@ const BONE={Hips:['Hips','Hip','Pelvis'],Spine:['Spine','Back'],Spine1:['Spine1'
      names are compared with everything but letters and digits taken out: Thigh.Left, ThighLeft and mixamorig:Thigh.Left
      all land on the same bone */
   const norm=n=>n.toLowerCase().replace(/[^a-z0-9]/g,'');
-  const by={};root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.userData.lower=/leg/i.test((o.material&&o.material.name)||'')}if(o.isBone)by[norm(o.name)]=o});
+  /* first person draws your legs and your hands; the head and the chest have the camera inside them, so drawing those
+     just fills the screen with the back of your own body */
+  const by={};root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.userData.part=((o.material&&o.material.name)||'')}if(o.isBone)by[norm(o.name)]=o});
   for(const n in BONE)for(const a of BONE[n])if(by[norm(a)]){SKIN.b[n]=by[norm(a)];break}
   const b=SKIN.b;if(!b.Hips||!b.LeftUpLeg||!b.LeftLeg||!b.LeftFoot||!b.LeftArm||!b.LeftForeArm)return;
   const P=n=>b[n].getWorldPosition(new THREE.Vector3());
@@ -1000,8 +1005,8 @@ function buildPanel(){
    b.onclick=()=>{MIR[k]=MIR[k]||{};MIR[k][kind]=!MIR[k][kind];store.set('mirror',MIR);buildPanel()};d.appendChild(b)}
   tl.appendChild(d)}}
 $('dpadLay').checked=DPAD.on=store.get('dpadLay',true);$('dpadLay').onchange=()=>{DPAD.on=$('dpadLay').checked;store.set('dpadLay',DPAD.on)};
-$('regular').checked=store.get('regular',false);$('mirrorAll').checked=store.get('mirrorAll',false);
-$('regular').onchange=()=>store.set('regular',$('regular').checked);$('mirrorAll').onchange=()=>store.set('mirrorAll',$('mirrorAll').checked);
+$('regular').checked=store.get('regular',false);$('mirrorAll').checked=store.get('mirrorAll',false);$('fpBody').checked=store.get('fpBody',false);
+$('regular').onchange=()=>store.set('regular',$('regular').checked);$('mirrorAll').onchange=()=>store.set('mirrorAll',$('mirrorAll').checked);$('fpBody').onchange=()=>store.set('fpBody',$('fpBody').checked);
 $('reset').onclick=()=>{FEEL=Object.assign({},FEEL_DEF);MIR={};store.set('feel',FEEL);store.set('mirror',MIR);buildPanel()};
 $('panelBtn').onclick=()=>{const o=$('panel').classList.toggle('open');$('panelBtn').setAttribute('aria-expanded',o)};
 buildPanel();
