@@ -934,9 +934,10 @@ function placeCam(dt,inp){
   const looking=!spinning&&!inp.RT&&!BIKE.on;
   /* the stick eases in and out (never a step), and the glance is a spring: it moves out while you hold, settles where
      you put it, and comes back to the nose on its own once you let go — no bounce, and holding can't wind it past
-     LOOK.yaw. */
-  C.lookX+=((looking?inp.rx:0)-C.lookX)*Math.min(1,dt*LOOK.ease);
-  C.lookY+=((looking?inp.ry:0)-C.lookY)*Math.min(1,dt*LOOK.ease);
+     LOOK.yaw. Right on the stick is right on screen: heading runs anticlockwise, so a right glance is a negative one. */
+  {const tx=looking?-inp.rx:0,ty=looking?inp.ry:0;
+   C.lookX+=(tx-C.lookX)*Math.min(1,dt*LOOK.ease);
+   C.lookY+=(ty-C.lookY)*Math.min(1,dt*LOOK.ease)}
   if(C.drag)C.lookV=C.lookPV=0;   // a drag steers the glance directly; the spring picks it up when the mouse lets go
   else{
    C.lookV+=(C.lookX*LOOK.torque-LOOK.stiff*C.lookYaw-LOOK.damp*C.lookV)*dt;C.lookYaw+=C.lookV*dt;
