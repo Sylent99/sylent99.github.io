@@ -70,9 +70,6 @@ a.back{position:fixed;left:14px;top:12px;color:var(--ink);opacity:.6;text-decora
  <label><input type="checkbox" id="dpadLay"> D-pad layout: the left stick is the motor and the lean, and it swaps with your stance — rolling normal you push it forward to drive off (a flick is one kick, hold it to keep kicking) and pull it back to foot brake; riding fakie that trades places, so the stick always drives the way the board is leading — and it steers (lean, balance); the right stick spins (wind-up circles, easy 180, revert / powerslide flicks, toe spins, pivots) and looks around when it isn't spinning. The d-pad always does the tricks too (down = A, right = B, left = X, up = Y).</label>
  <label><input type="checkbox" id="regular"> Regular (swaps X and B, mirrors every trick). Off = goofy, the book as designed.</label>
  <label><input type="checkbox" id="mirrorAll"> Mirror all tricks</label>
- <label><input type="checkbox" id="fpBody"> First person: show your chest and arms. You sit inside your own body in this
- rig (the eyes are only a few centimetres above your chest), so they fill the middle of the frame and hide the deck — off is
- your legs only.</label>
  <h3>Manuals</h3>
  <label>Start with <select id="manSel" style="flex:1;font:inherit;background:#222;color:var(--ink);border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:3px"><option value="trig">Both triggers (the harder one picks the end, balance between them)</option><option value="ay">Hold A + Y / hold Y + A (harder)</option></select></label>
  <h3>Feel</h3>
@@ -201,7 +198,7 @@ const trickRot=new THREE.Group();pivot.add(trickRot);trickRot.add(board);scene.a
    Every button is a foot: A = back foot pops the tail · B / X after A = front foot flicks (kick / heel side, the side the board turns to)
    · X / B before A = back foot scoops the tail (backside / frontside) · B B = front foot steps off, back foot scoops (no-comply)
    · X X = back foot plants (fastplant) · Y (nollie) = front foot pops the nose. Legs use two-bone IK onto the deck or their free targets. */
-const RIDER={yawOff:0,fakie:false,hipH:.84,meshes:{}};
+const RIDER={yawOff:0,fakie:false,hipH:.84,bodyAlpha:0,meshes:{}};
 (function buildRider(){
  const skin=new THREE.MeshStandardMaterial({color:0xe7c3a5,roughness:.8}),shirt=new THREE.MeshStandardMaterial({color:0xb7c9e8,roughness:.9}),
   pants=new THREE.MeshStandardMaterial({color:0x3a3f52,roughness:.95}),shoe=new THREE.MeshStandardMaterial({color:0xf2ede4,roughness:.8}),
@@ -921,7 +918,7 @@ const camMode='first';   // there is only one view now: over the deck, from the 
    neck pulls it back, damp = nearly critical, so it doesn't bounce; ease = how fast the stick itself comes in and out). */
 const LOOK={yaw:1.5,pitch:.62,drop:.06,stiff:36,damp:11,torque:54,torqueP:22,ease:14};   // drop = how far below the eyes the camera sits (your head isn't drawn, so your legs and the nose are below you)
 const C={yaw:.6,pitch:.9,dist:16,drag:null,lookYaw:0,lookPitch:0,lookV:0,lookPV:0,lookX:0,lookY:0,neck:null,road:null};   // yaw/pitch/dist are the park editor's camera; neck is how far your head is turned on your shoulders
-const NECK=5.2,NECK_RANGE=2,NECK_COZY=.62;   // rad/s a neck can turn (a full look behind takes about 0.6 s, never a snap), and how far it turns before it runs out
+const NECK=5.2,NECK_RANGE=2,NECK_COZY=.62,BODY_A=.20;   // rad/s a neck can turn (a full look behind takes about 0.6 s, never a snap), how far it turns before it runs out, and how solid your own chest is in first person (the ghost; 0 = gone)
 R.domElement.addEventListener('pointerdown',e=>{C.drag={x:e.clientX,y:e.clientY};R.domElement.setPointerCapture(e.pointerId)});
 R.domElement.addEventListener('pointermove',e=>{if(!C.drag)return;const k=cam.fov*Math.PI/180/innerHeight,dx=e.clientX-C.drag.x,dy=e.clientY-C.drag.y;
  if(ED.on){C.yaw-=dx*k*2;C.pitch=Math.max(-.2,Math.min(1.35,C.pitch+dy*k*2))}                                            // the park editor: orbit
@@ -975,6 +972,10 @@ function placeCam(dt,inp){
      own back. The head still holds the whole offset and the shoulders only take their share, so what you see
      doesn't change at all — only which way your body is facing in it. */
   RIDER.bodyTurn=Math.sign(C.neck)*Math.max(0,Math.abs(C.neck)-NECK_COZY);   // the shoulders take the rest of the turn
+  /* your own chest and arms are drawn in first person as a ghost you can see the deck through, not as a body you
+     have to look past: in this rig your eyes sit inside the chest, so at full weight it is the whole frame. In fakie
+     it fades away completely — there the chest lies across the lens instead of in front of it. */
+  {const t=Math.abs(C.neck)>NECK_COZY?0:BODY_A;RIDER.bodyAlpha+=(t-RIDER.bodyAlpha)*Math.min(1,dt*12)}
   const heading=body+C.neck+C.lookYaw,p=-.70-.24*dip+C.lookPitch+S.crouch*.04-(S.air&&S.vy<0?.06:0);
   const dir=new THREE.Vector3(Math.cos(heading)*Math.cos(p),Math.sin(p),-Math.sin(heading)*Math.cos(p));
   /* your eyes, a hair below the top of the head (which isn't drawn): a wide lens and a good look down keep the nose of
@@ -1010,9 +1011,8 @@ function buildPanel(){
    b.onclick=()=>{MIR[k]=MIR[k]||{};MIR[k][kind]=!MIR[k][kind];store.set('mirror',MIR);buildPanel()};d.appendChild(b)}
   tl.appendChild(d)}}
 $('dpadLay').checked=DPAD.on=store.get('dpadLay',true);$('dpadLay').onchange=()=>{DPAD.on=$('dpadLay').checked;store.set('dpadLay',DPAD.on)};
-if(store.get('fpBodyV',0)<1){store.set('fpBody',false);store.set('fpBodyV',1)}   // the body in first person isn't solved yet: back to legs only
-$('regular').checked=store.get('regular',false);$('mirrorAll').checked=store.get('mirrorAll',false);$('fpBody').checked=store.get('fpBody',false);
-$('regular').onchange=()=>store.set('regular',$('regular').checked);$('mirrorAll').onchange=()=>store.set('mirrorAll',$('mirrorAll').checked);$('fpBody').onchange=()=>store.set('fpBody',$('fpBody').checked);
+$('regular').checked=store.get('regular',false);$('mirrorAll').checked=store.get('mirrorAll',false);
+$('regular').onchange=()=>store.set('regular',$('regular').checked);$('mirrorAll').onchange=()=>store.set('mirrorAll',$('mirrorAll').checked);
 $('reset').onclick=()=>{FEEL=Object.assign({},FEEL_DEF);MIR={};store.set('feel',FEEL);store.set('mirror',MIR);buildPanel()};
 $('panelBtn').onclick=()=>{const o=$('panel').classList.toggle('open');$('panelBtn').setAttribute('aria-expanded',o)};
 buildPanel();

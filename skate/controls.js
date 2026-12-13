@@ -162,20 +162,26 @@ function riderPose0(dt){
  const chest=hips.clone().add(new THREE.Vector3(0,.5-.08*crouch,0)).addScaledVector(cfacing,.07+.1*crouch).addScaledVector(cwex,-.02);
  limb(M.torso,hips,chest);const neckTop=chest.clone().add(new THREE.Vector3(0,.09,0));limb(M.neck,chest,neckTop);
  const head0=chest0.clone().add(new THREE.Vector3(0,.18,0)).addScaledVector(facing,.02);
- const head=neckTop.clone().add(new THREE.Vector3(0,.09,0)).addScaledVector(cfacing,.02);M.head.position.copy(head);const fpB=$('fpBody').checked;   // showing your body stands the eyes out in front of your chest, where a face is; from inside it you look at your own back
- RIDER.eye=(fpB?head:head0).clone().addScaledVector(facing,fpB?.30:.06).add(new THREE.Vector3(0,fpB?.05:.02,0));RIDER.wex=wex.clone();RIDER.facing=facing.clone();M.hair.position.copy(head).add(new THREE.Vector3(0,.035,0)).addScaledVector(facing,-.02);
+ const head=neckTop.clone().add(new THREE.Vector3(0,.09,0)).addScaledVector(cfacing,.02);M.head.position.copy(head);
+ /* the eyes come from the chest as it would sit with the shoulders square to the road, never from the turned one: your
+    own body fading in or out can't move the camera by a millimetre — turning the chest changes what you see, not where
+    you see it from */
+ RIDER.eye=head0.clone().addScaledVector(facing,.06).add(new THREE.Vector3(0,.02,0));RIDER.wex=wex.clone();RIDER.facing=facing.clone();M.hair.position.copy(head).add(new THREE.Vector3(0,.035,0)).addScaledVector(facing,-.02);
  const fp=camMode==='first';
  const mich=SKIN.on&&SKIN.ready;
  for(const n of ['torso','neck','head','hair','pelvis','thighF','thighB','kneeF','kneeB','uarmF','uarmB','farmF','farmB','handF','handB'])M[n].visible=!fp&&!mich;
  for(const n of ['footF','footB','shinF','shinB'])if(M[n])M[n].visible=!mich;   // the box skater is only for when the model is off
  if(SKIN.root){
   SKIN.root.visible=mich;
-  /* first person: your own legs and feet, and with "show your chest and arms" on, the rest of the body but the head — the
-     head is where the camera is, so it is never drawn. Off is legs only: the chest and the upper arms sit right against
-     the lens and cover the deck. */
-  const body=$('fpBody').checked;
+  /* first person draws your own legs and feet solidly, your chest and arms as a ghost whose weight is RIDER.bodyAlpha
+     (so they tint the frame instead of blocking it, and vanish in fakie), and never the head — the head is where the
+     camera is. The ghost materials are cloned once each so their opacity is yours to set. */
+  if(!SKIN.ghost){SKIN.ghost=[];SKIN.root.traverse(o=>{if(o.isMesh&&o.material&&!Array.isArray(o.material)){const p=o.userData.part||'';
+   if(!/leg|head/i.test(p)){o.material=o.material.clone();o.material.transparent=true;o.material.depthWrite=false;SKIN.ghost.push(o.material)}}})}
+  const a=RIDER.bodyAlpha,body=a>.01;
   if(SKIN.fp!==fp||SKIN.fpBody!==body){SKIN.fp=fp;SKIN.fpBody=body;
-   SKIN.root.traverse(o=>{if(o.isMesh){const p=o.userData.part||'';o.visible=!fp||((body?!/head/i.test(p):/leg/i.test(p)))}})}}
+   SKIN.root.traverse(o=>{if(o.isMesh){const p=o.userData.part||'';o.visible=!fp||/leg/i.test(p)||(body&&!/head/i.test(p))}})}
+  if(fp)for(const m of SKIN.ghost)m.opacity=a}
  // arms: out for balance, or to the grab
  for(const [side,sx,grab] of [['F',1,handF],['B',-1,handB]]){
   const sh=chest.clone().addScaledVector(cwex,sx*.17).add(new THREE.Vector3(0,-.03,0));
