@@ -936,7 +936,7 @@ function placeCam(dt,inp){
   /* your head sits on a neck, not a swivel. It turns at the speed a neck turns (about half a second for a full look
      behind you), so it never whips; and in the air it rides with your body instead of chasing anything, so a trick in
      fakie can't send the camera spinning round — the board spins, your head goes with it, and the turn to look where
-     you're rolling happens once you're back on the ground. */
+     you're rolling starts just before the wheels come down. */
   const nose=RIDER.wex?RIDER.wex.clone().setY(0):new THREE.Vector3();
   if(nose.lengthSq()<1e-4)nose.set(Math.cos(S.yaw),0,-Math.sin(S.yaw));
   const body=Math.atan2(-nose.z,nose.x);                                        // the way the board (and your shoulders) point
@@ -944,8 +944,12 @@ function placeCam(dt,inp){
   let wantOff=C.neckT>.2?Math.PI:0;                                             // on the ground: look the way you're rolling
   /* in the air: frontside your head goes with your shoulders — you're already turning to face the way you're flying, so
      it needs no help; backside it counters the body's turn to keep your eyes on where you're going, until the neck runs
-     out of travel (NECK_RANGE) and the rest of the spin drags you round with it. */
-  if(S.air&&S.rot&&Math.abs(S.rot.a)>.001)wantOff=(Math.sign(S.rot.a)*S.rot.fsDot>0)?C.neck:-S.rot.a;
+     out of travel (NECK_RANGE) and the rest of the spin drags you round with it. When the spin starts running out of
+     height the head turns early onto the way you'll actually be rolling — regular or fakie — so it's already looking
+     ahead when the wheels touch down instead of snapping round after. */
+  if(S.air&&S.rot&&Math.abs(S.rot.a)>.001){
+   if(spinLeft()<.45)wantOff=landFakie()?Math.PI:0;
+   else wantOff=(Math.sign(S.rot.a)*S.rot.fsDot>0)?C.neck:-S.rot.a}
   wantOff=Math.max(-NECK_RANGE,Math.min(NECK_RANGE,wantOff));
   if(C.neck==null)C.neck=wantOff;
   {let d=wantOff-C.neck;d=Math.atan2(Math.sin(d),Math.cos(d));C.neck+=Math.sign(d)*Math.min(Math.abs(d),NECK*dt)}

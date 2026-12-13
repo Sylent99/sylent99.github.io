@@ -212,6 +212,12 @@ function addFlip(key,t){
    the way it was going). Names come at the landing: Frontside / Backside 180, Frontside flip, Half-cab, Full cab… */
 const fwdOf=y=>new THREE.Vector3(Math.cos(y),0,-Math.sin(y));
 const isFakie=()=>S.vel.length()>.3&&S.vel.dot(fwdOf(S.yaw))<0;
+/* what the landing is going to do to your yaw (the round-and-stamp the sim does on touchdown), and how long the spin has
+   left, so the head can start turning onto the way you'll be rolling before the wheels touch */
+const landOff=()=>{const R=S.rot;if(!R)return 0;
+ const want=R.target?Math.sign(R.v)*R.target:0,short=Math.abs(want-R.a)>.6,n=short?Math.round(want/Math.PI):Math.round(R.a/Math.PI);return n*Math.PI-R.a};
+const landFakie=()=>S.vel.length()>.3&&S.vel.dot(fwdOf(S.yaw+landOff()))<0;
+const spinLeft=()=>{const R=S.rot;if(!R)return 0;return Math.abs((R.target||0)-Math.abs(R.a))/Math.max(.001,Math.abs(R.v||0))};
 const windTurns=()=>{const w=S.wind?Math.abs(S.wind.w):0;return w<Math.PI/2?0:Math.floor((w+Math.PI/2)/Math.PI)};
 /* the spin stick: the right stick in the d-pad layout (the left one leans the board), the left stick otherwise */
 const SX=i=>i.sx??i.lx,SY=i=>i.sy??i.ly;
@@ -578,7 +584,7 @@ function triggers(inp,now){
   if(both&&!S.bothWas&&!S.swing)S.swing={t:now,dir:Math.sign(sx),lost:0};S.bothWas=both;
   if(S.swing&&(inp.A||inp.B||inp.X||inp.Y||S.aHold||S.seq.length))S.swing=null;   // a trick's coming (a spin wound up for a nollie): no swing
   if(S.swing){const w=S.swing,still=inp.LT>.2&&ax>.35&&Math.sign(sx)===w.dir;
-   w.lost=still?0:w.lost+dt;   // the stick can wobble around the middle without calling it off
+   w.relT=still?0:(w.relT||now);w.lost=w.relT?now-w.relT:0;   // the stick can wobble around the middle without calling it off
    if(w.lost>.06){S.swing=null;S.ffPend=null;
     if(now-w.t<SLIDE_HOLD&&!S.revert&&!S.slide){if(S.manual)S.manual=null;startRevert('LT · stick flick');S.revert.dir=-w.dir}}
    else if(now-w.t>=SLIDE_HOLD){S.swing=null;S.ffPend=null;
