@@ -912,7 +912,8 @@ const camMode='first';   // there is only one view now: over the deck, from the 
 /* first person glances with the right stick (or a drag) and springs straight back to the nose, like a first-person
    GTA / Forza look: that swing round is what makes a 180 or a 360 read. LOOK = how far the glance goes. */
 const LOOK={yaw:1.6,pitch:.7,drop:.06};   // drop = how far below the eyes the camera sits (your head isn't drawn, so your legs and the nose are below you)
-const C={yaw:.6,pitch:.9,dist:16,drag:null,lookYaw:0,lookPitch:0,head:null};   // yaw/pitch/dist are the park editor's camera; head is the way you're looking
+const C={yaw:.6,pitch:.9,dist:16,drag:null,lookYaw:0,lookPitch:0,neck:null,neckT:0};   // yaw/pitch/dist are the park editor's camera; neck is how far your head is turned on your shoulders
+const NECK=5.2;   // rad/s: how fast a neck can turn — a full look behind you takes about 0.6 s, never a snap
 R.domElement.addEventListener('pointerdown',e=>{C.drag={x:e.clientX,y:e.clientY};R.domElement.setPointerCapture(e.pointerId)});
 R.domElement.addEventListener('pointermove',e=>{if(!C.drag)return;const k=cam.fov*Math.PI/180/innerHeight,dx=e.clientX-C.drag.x,dy=e.clientY-C.drag.y;
  if(ED.on){C.yaw-=dx*k*2;C.pitch=Math.max(-.2,Math.min(1.35,C.pitch+dy*k*2))}                                            // the park editor: orbit
@@ -932,15 +933,18 @@ function placeCam(dt,inp){
   if(looking&&inp.ry)C.lookPitch=Math.max(-LOOK.pitch,Math.min(LOOK.pitch,C.lookPitch+inp.ry*dt*1.2));
   if(!C.drag&&(!looking||!(inp.rx||inp.ry))){const k=1-Math.exp(-dt*4);C.lookYaw-=C.lookYaw*k;C.lookPitch-=C.lookPitch*k}   // back to the nose
   const dip=(S.aHold||S.seq.length||S.prepShown?1:0)*(1-Math.min(1,S.air?S.tt/.5:0))+(S.air?clamp01(1-S.tt/.45):0);   // setting up, and the pop itself
-  /* look on down the nose — and rolling fakie, turn your head round to the way you're actually going, the way you would
-     on the board. The head turns over about a third of a second instead of snapping, so a 180 reads as a turn. */
+  /* your head sits on a neck, not a swivel. It turns at the speed a neck turns (about half a second for a full look
+     behind you), so it never whips; and in the air it rides with your body instead of chasing anything, so a trick in
+     fakie can't send the camera spinning round — the board spins, your head goes with it, and the turn to look where
+     you're rolling happens once you're back on the ground. */
   const nose=RIDER.wex?RIDER.wex.clone().setY(0):new THREE.Vector3();
   if(nose.lengthSq()<1e-4)nose.set(Math.cos(S.yaw),0,-Math.sin(S.yaw));
-  let want=Math.atan2(-nose.z,nose.x);
-  if(!S.air&&isFakie())want+=Math.PI;
-  if(C.head==null)C.head=want;
-  {let d=want-C.head;d=Math.atan2(Math.sin(d),Math.cos(d));C.head+=d*Math.min(1,dt*7)}
-  const heading=C.head+C.lookYaw,p=-.70-.24*dip+C.lookPitch+S.crouch*.04-(S.air&&S.vy<0?.06:0);
+  const body=Math.atan2(-nose.z,nose.x);                                        // the way the board (and your shoulders) point
+  C.neckT=(!S.air&&isFakie())?(C.neckT||0)+dt:0;                                // how long you've been rolling fakie
+  const wantOff=C.neckT>.2?Math.PI:0;                                           // the head wants to look the way you're going
+  if(C.neck==null)C.neck=wantOff;
+  if(!S.air){let d=wantOff-C.neck;d=Math.atan2(Math.sin(d),Math.cos(d));C.neck+=Math.sign(d)*Math.min(Math.abs(d),NECK*dt)}
+  const heading=body+C.neck+C.lookYaw,p=-.70-.24*dip+C.lookPitch+S.crouch*.04-(S.air&&S.vy<0?.06:0);
   const dir=new THREE.Vector3(Math.cos(heading)*Math.cos(p),Math.sin(p),-Math.sin(heading)*Math.cos(p));
   /* your eyes, a hair below the top of the head (which isn't drawn): a wide lens and a good look down keep the nose of
      the deck and your own legs in the bottom of the frame while the road ahead stays in view */
