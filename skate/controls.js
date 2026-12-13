@@ -43,7 +43,7 @@ function riderPose(dt){const tr=S.trick,lv=!BIKE.on&&S.air&&tr&&!tr.caught&&(tr.
  riderPose0(dt);
  if(lv){trickRot.quaternion.copy(_svQ);trickRot.updateMatrix()}}
 function riderPose0(dt){
- if(BIKE.on&&SKIN.ready){const MM=RIDER.meshes;for(const n in MM)if(MM[n]&&MM[n].isObject3D)MM[n].visible=false;if(SKIN.root)SKIN.root.visible=camMode!=='first';bikeRiderPose(dt);return}
+ if(BIKE.on&&SKIN.ready){const MM=RIDER.meshes;for(const n in MM)if(MM[n]&&MM[n].isObject3D)MM[n].visible=false;if(SKIN.root)SKIN.root.visible=false;bikeRiderPose(dt);return}
  const M=RIDER.meshes,toe=$('regular').checked?1:-1;   // goofy faces -z (its toe side), regular +z
  trickRot.updateMatrix();pivot.updateMatrixWorld(true);
  const W=v=>v.clone().applyMatrix4(pivot.matrixWorld);                       // pivot frame → world
@@ -167,9 +167,8 @@ function riderPose0(dt){
     own body fading in or out can't move the camera by a millimetre — turning the chest changes what you see, not where
     you see it from */
  RIDER.eye=head0.clone().addScaledVector(facing,.06).add(new THREE.Vector3(0,.02,0));RIDER.wex=wex.clone();RIDER.facing=facing.clone();M.hair.position.copy(head).add(new THREE.Vector3(0,.035,0)).addScaledVector(facing,-.02);
- const fp=camMode==='first';
  const mich=SKIN.on&&SKIN.ready;
- for(const n of ['torso','neck','head','hair','pelvis','thighF','thighB','kneeF','kneeB','uarmF','uarmB','farmF','farmB','handF','handB'])M[n].visible=!fp&&!mich;
+ for(const n of ['torso','neck','head','hair','pelvis','thighF','thighB','kneeF','kneeB','uarmF','uarmB','farmF','farmB','handF','handB'])M[n].visible=false;   // the camera is in your head: the box skater never stands in front of it
  for(const n of ['footF','footB','shinF','shinB'])if(M[n])M[n].visible=!mich;   // the box skater is only for when the model is off
  if(SKIN.root){
   SKIN.root.visible=mich;
@@ -179,9 +178,9 @@ function riderPose0(dt){
   if(!SKIN.ghost){SKIN.ghost=[];SKIN.root.traverse(o=>{if(o.isMesh&&o.material&&!Array.isArray(o.material)){const p=o.userData.part||'';
    if(!/leg|head/i.test(p)){o.material=o.material.clone();o.material.transparent=true;o.material.depthWrite=false;SKIN.ghost.push(o.material)}}})}
   const a=RIDER.bodyAlpha,body=a>.01;
-  if(SKIN.fp!==fp||SKIN.fpBody!==body){SKIN.fp=fp;SKIN.fpBody=body;
-   SKIN.root.traverse(o=>{if(o.isMesh){const p=o.userData.part||'';o.visible=!fp||/leg/i.test(p)||(body&&!/head/i.test(p))}})}
-  if(fp)for(const m of SKIN.ghost)m.opacity=a}
+  if(SKIN.fpBody!==body){SKIN.fpBody=body;
+   SKIN.root.traverse(o=>{if(o.isMesh){const p=o.userData.part||'';o.visible=/leg/i.test(p)||(body&&!/head/i.test(p))}})}
+  for(const m of SKIN.ghost)m.opacity=a}
  // arms: out for balance, or to the grab
  for(const [side,sx,grab] of [['F',1,handF],['B',-1,handB]]){
   const sh=chest.clone().addScaledVector(cwex,sx*.17).add(new THREE.Vector3(0,-.03,0));

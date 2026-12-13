@@ -28,17 +28,17 @@ a.back{position:fixed;left:14px;top:12px;color:var(--ink);opacity:.6;text-decora
 #ls{left:0;top:26px}#rs{left:150px;top:86px}
 .dp{position:absolute;width:22px;height:22px;border:2px solid rgba(255,255,255,.28);display:grid;place-items:center;font-size:15px;color:rgba(255,255,255,.4);box-sizing:border-box}
 .dp.dc{left:84px;top:104px;border-color:rgba(255,255,255,.12)}#dU{left:84px;top:82px;border-radius:5px 5px 0 0}#dD{left:84px;top:126px;border-radius:0 0 5px 5px}#dL{left:62px;top:104px;border-radius:5px 0 0 5px}#dR{left:106px;top:104px;border-radius:0 5px 5px 0}
+.dp{grid-auto-flow:row;line-height:1;padding:2px 0}.dp small{display:block;font-size:9px;letter-spacing:.02em}
 .dp.on{color:#111}#dD.on{background:#8fd27a}#dR.on{background:#e8746a}#dL.on{background:#6aa6e8}#dU.on{background:#e8d26a}
 .stkL{font-size:13px;width:60px;text-align:center}
 .lbl{position:absolute;font-size:14px;color:var(--mute)}
 #hist{position:fixed;right:16px;top:54px;width:270px;font-family:VT323,monospace;font-size:19px;line-height:1.15;pointer-events:none;text-align:right;color:var(--mute)}
 #hist div:first-child{color:var(--ink)}
 #hud{position:fixed;left:18px;top:44px;font-family:VT323,monospace;font-size:18px;color:var(--mute);pointer-events:none;white-space:pre}
-#panelBtn{position:fixed;right:14px;top:10px;z-index:4;font:inherit;font-size:14px;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:6px 14px;cursor:pointer}
-#panel{position:fixed;right:0;top:0;bottom:0;width:330px;background:rgba(20,22,27,.94);border-left:1px solid rgba(255,255,255,.1);padding:52px 16px 16px;overflow:auto;transform:translateX(100%);transition:transform .25s;z-index:3;font-size:14px}
-#panel.open{transform:none}
+#panel{font-size:14px;color:var(--ink)}
 #panel h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:16px 0 6px;font-weight:600}
-#panel label{display:flex;align-items:center;gap:8px;margin:5px 0}
+#panel label{display:flex;align-items:center;gap:8px;margin:5px 0;flex-wrap:wrap}
+#panel select{flex:1 1 100%;min-width:0;max-width:100%}
 #panel input[type=range]{flex:1}
 #panel output{width:44px;text-align:right;font-family:VT323,monospace;font-size:17px}
 .trow{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.05)}
@@ -51,7 +51,6 @@ a.back{position:fixed;left:14px;top:12px;color:var(--ink);opacity:.6;text-decora
 </head>
 <body>
 <a class="back" href="../">← Sylent99</a>
-<button id="panelBtn" aria-expanded="false" aria-controls="panel">Tune</button>
 <div id="trick"></div>
 <div id="hud"></div>
 <div id="hist" aria-live="polite"></div>
@@ -60,11 +59,11 @@ a.back{position:fixed;left:14px;top:12px;color:var(--ink);opacity:.6;text-decora
  <div class="lbl" style="left:64px;top:-4px">LT</div><div class="lbl" style="left:274px;top:-4px">RT</div>
  <div class="stk" id="ls"><i></i></div><div class="stk" id="rs"><i></i></div>
  <div class="lbl stkL" id="lsL" style="left:0;top:92px">look</div><div class="lbl stkL" id="rsL" style="left:150px;top:150px">steer</div>
- <div class="dp" id="dU">Y</div><div class="dp" id="dD">A</div><div class="dp" id="dL">X</div><div class="dp" id="dR">B</div><div class="dp dc"></div>
+ <div class="dp" id="dU">Y<small>up</small></div><div class="dp" id="dD">A<small>down</small></div><div class="dp" id="dL">X<small>left</small></div><div class="dp" id="dR">B<small>right</small></div><div class="dp dc"></div>
  <div class="btn" id="bA">A</div><div class="btn" id="bB">B</div><div class="btn" id="bX">X</div><div class="btn" id="bY">Y</div>
 </div>
-<div id="keys">Controller, or keys: W motor · S brake · A/D carve · K = A · L = B · J = X · I = Y · G / H = LT / RT part-way (G + H = manual, G + A/D = slide / revert) · T / U = LT / RT all the way (big / nollie prep) · Q / E = grabs (LB / RB, with the arrows)  C camera · drag to look · scroll to zoom</div>
-<aside id="panel" aria-label="Tuning">
+<div id="keys">Esc - Pause/Trick Book</div>
+<aside id="panel" aria-label="Settings">
  <h3>Stance</h3>
  <label><input type="checkbox" id="skater"> The skinned rider (skate/rider.glb: a low-poly human). Off = the built-in box skater.</label>
  <label><input type="checkbox" id="dpadLay"> D-pad layout: the left stick is the motor and the lean, and it swaps with your stance — rolling normal you push it forward to drive off (a flick is one kick, hold it to keep kicking) and pull it back to foot brake; riding fakie that trades places, so the stick always drives the way the board is leading — and it steers (lean, balance); the right stick spins (wind-up circles, easy 180, revert / powerslide flicks, toe spins, pivots) and looks around when it isn't spinning. The d-pad always does the tricks too (down = A, right = B, left = X, up = Y).</label>
@@ -910,7 +909,6 @@ function pose(){
  trickRot.rotation.set(RIG.lean+roll,yaw,pitch,'YZX');trickRot.position.set(wx+hospX,lift,hospZ)}
 
 /* ---------------------------------------------------------------- camera: first person, anchored to the board */
-const camMode='first';   // there is only one view now: over the deck, from the skater's own eyes
 /* first person glances with the right stick (or a drag) and springs straight back to the nose, like a first-person
    GTA / Forza look: that swing round is what makes a 180 or a 360 read. LOOK = how far the glance goes. */
 /* the glance is a head on a spring, not a value you wind up: the stick pushes it out and the spring brings it back, so
@@ -994,7 +992,7 @@ function drawPad(inp){
  {const sw=DPAD.on;$('lsL').textContent=sw?'motor · steer':'steer · spin';$('rsL').textContent=sw?'spin · look':'look'}
  $('lt').firstChild.style.width=inp.LT*100+'%';$('rt').firstChild.style.width=inp.RT*100+'%';
  $('ls').firstChild.style.transform=`translate(${inp.lx*22}px,${-inp.ly*22}px)`;$('rs').firstChild.style.transform=`translate(${inp.rx*22}px,${-inp.ry*22}px)`;
- anchorMeter();copyTick();
+ anchorMeter();copyTick();if(MENU.on)figLit(inp);
  $('hud').textContent=`${(S.vel.length()*3.6).toFixed(0)} km/h${S.air?'   air '+S.tt.toFixed(2)+' s':''}\n${inp.pad?'controller':'keyboard'} · ${$('regular').checked?'regular':'goofy'}${S.seq.length?'\nchain: '+S.seq.join(' · '):''}${S.manual?'\n'+BAL_NAME[S.manual.type].toLowerCase()+' '+bar(S.manual.bal/FEEL.manLimit):''}${!S.air&&nollieReady(S.t)?'\nnollie ready (Y = A) '+Math.max(0,S.nollieUntil-S.t).toFixed(1)+' s':''}`}
 
 /* ---------------------------------------------------------------- tuning panel */
@@ -1014,7 +1012,6 @@ $('dpadLay').checked=DPAD.on=store.get('dpadLay',true);$('dpadLay').onchange=()=
 $('regular').checked=store.get('regular',false);$('mirrorAll').checked=store.get('mirrorAll',false);
 $('regular').onchange=()=>store.set('regular',$('regular').checked);$('mirrorAll').onchange=()=>store.set('mirrorAll',$('mirrorAll').checked);
 $('reset').onclick=()=>{FEEL=Object.assign({},FEEL_DEF);MIR={};store.set('feel',FEEL);store.set('mirror',MIR);buildPanel()};
-$('panelBtn').onclick=()=>{const o=$('panel').classList.toggle('open');$('panelBtn').setAttribute('aria-expanded',o)};
 buildPanel();
 if(store.get('manStartV',0)<2){store.set('manStart','trig');store.set('manStartV',2)}   // manuals moved to both triggers: an old A + Y choice would switch them off
 $('manSel').value=store.get('manStart','trig');$('manSel').onchange=e=>store.set('manStart',e.target.value);
@@ -1022,7 +1019,7 @@ $('skater').checked=SKIN.on;$('skater').onchange=e=>{SKIN.on=e.target.checked;st
 
 /* ---------------------------------------------------------------- menu (in the style of the site's main menu)
    Opens first: pick Free skate or a challenge. Menu button (top left) or Start / Esc brings it back; the skater waits. */
-const MENU={on:true,i:0,pp:{}};
+const MENU={on:true,i:0,pp:{},tab:'settings',started:false};
 {const css=document.createElement('style');css.textContent=`
 @font-face{font-family:'Eskargot';src:url('../fonts/Eskargot-8LA.ttf') format('truetype');font-display:swap}
 #menu{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 90% at 50% 40%,rgba(42,3,6,.55),rgba(0,0,0,.85));font-family:'Space Mono',ui-monospace,monospace}
@@ -1046,30 +1043,113 @@ const MENU={on:true,i:0,pp:{}};
 #menu .alt small{font:400 12px 'Space Mono',monospace;letter-spacing:.04em;text-transform:none;color:#2a0306}
 #menu .alt.sel,#menu .alt:hover{border-color:#2ee6a8;color:#2ee6a8}#menu .alt.sel small,#menu .alt:hover small{color:#2ee6a8}
 #menu .hint{text-align:center;font:400 12px 'Space Mono',monospace;color:#a8a8b0;margin-top:2px}
+#menu .stack{width:min(470px,92vw);max-height:90vh;overflow-y:auto;overflow-x:hidden}
+#menu .pane{min-width:0}#panel{min-width:0}
+/* the pause screen: three tabs across the top, one pane under them */
+#menu .tabs{display:flex;gap:.2em;padding:0 .7em;border-bottom:1px solid #23232a}
+#menu .tab{all:unset;cursor:pointer;flex:1;text-align:center;padding:.6em 0;font:700 11px 'Space Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:#8d8d96;border-bottom:2px solid transparent;margin-bottom:-1px}
+#menu .tab.on{color:#ff4a56;border-bottom-color:#ff4a56}
+#menu .pane{padding:0 .8em}
+#menu .pane[hidden]{display:none}
+#menu .fk .t{font-size:1.15em}
+/* the pad, on the site's keycap look: the d-pad in the middle with up / down / left / right written on it and the trick
+   button each arm stands for underneath; the triggers and the sticks either side. A key you press sinks into itself and
+   turns red, the way the site's loading keyboard does. */
+#menu .fig{display:flex;align-items:center;justify-content:center;gap:1.3em;margin:.7em 0 .9em}
+#menu .fig .side{display:flex;flex-direction:column;gap:.5em;align-items:center}
+#menu .fig .row{display:flex;gap:.4em}
+#menu .fig .bar{display:block;width:3.6em;height:1.1em;border:2px solid #2a2a31;border-radius:.3em;background:#0b0b0e;color:#8d8d96;font:700 9px/1 'Space Mono',monospace;letter-spacing:.1em;text-align:center;padding-top:.2em;transition:background .06s,color .06s,border-color .06s}
+#menu .fig .bar.on{background:#ff4a56;border-color:#ff4a56;color:#000}
+#menu .fig .stick{display:grid;place-items:center;width:2em;height:2em;border-radius:50%;border:2px solid #2a2a31;color:#8d8d96;font:700 9px 'Space Mono',monospace;transition:background .06s,color .06s,border-color .06s}
+#menu .fig .stick.on{background:#c4161f;border-color:#c4161f;color:#000}
+#menu .fig .plus{display:grid;grid-template-columns:repeat(3,auto);gap:.3em;align-items:center;justify-items:center}
+#menu .fig .fk{transition:transform .06s}
+#menu .fig .fk.on{transform:scale(.9)}
+#menu .fig .fk .sub{display:block;font:700 9px 'Space Mono',monospace;letter-spacing:.06em;color:#3a3a42;margin-top:.1em}
+#menu .fig .fk.on .t{color:#ff4a56;text-shadow:0 0 6px rgba(210,31,44,.8)}
+#menu .fig .hole{width:1.2em;height:1.2em}
+#menu .legend{display:grid;gap:.25em;font:400 12px/1.35 'Space Mono',monospace;color:#c9c9d1;padding:0 .15em .5em}
+#menu .legend b{color:#ff4a56;font-weight:700}
+#menu .legend i{color:#8d8d96;font-style:normal}
+#menu .note{font:400 11px/1.45 'Space Mono',monospace;color:#7d7d86;margin:.1em 0 .7em}
+#menu .book{display:grid;grid-template-columns:1fr auto;gap:.22em .9em;font:400 12px/1.3 'Space Mono',monospace;padding:.5em .15em}
+#menu .book .nm{color:#e6e6ea}
+#menu .book .kk{color:#ff4a56;text-align:right;white-space:nowrap}
 #menuBtn{position:fixed;right:236px;top:10px;z-index:4;font:inherit;font-size:14px;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:6px 14px;cursor:pointer}`;document.head.appendChild(css);
  const m=document.createElement('div');m.id='menu';m.setAttribute('role','dialog');m.setAttribute('aria-label','Skate menu');
  m.innerHTML=`<div class="stack"><img class="logo" src="../logo.svg" alt="Sylent Interactive"><div class="sub">Skate</div><div class="rule"></div>
-  <button class="key" data-go="free"><span class="cap"><span class="face"><span class="t">Free skate</span></span></span></button>
-  <div class="head">Challenges</div>
-  <button class="alt" data-go="copy"><span>Copy</span><small>set a 5 s combo, then copy it</small></button>
-  <div class="hint">stick / d-pad to choose · A or Enter to start · Start or Esc for this menu</div></div>`;
+  <div class="tabs" role="tablist">
+   <button class="tab on" data-tab="settings" role="tab">Settings</button>
+   <button class="tab" data-tab="tricks" role="tab">Trick Book</button>
+   <button class="tab" data-tab="challenges" role="tab">Challenges</button>
+  </div>
+  <div class="pane" data-pane="settings">
+   <div class="fig">
+    <div class="side"><span class="bar" data-lit="LT">LT</span><span class="bar" data-lit="RT">RT</span>
+     <div class="row"><span class="stick" data-lit="ls">L</span><span class="stick" data-lit="rs">R</span></div></div>
+    <div class="plus">
+     <span class="hole"></span><span class="fk key" data-lit="dU"><span class="cap"><span class="face"><span class="t">up</span><span class="sub">Y</span></span></span></span><span class="hole"></span>
+     <span class="fk key" data-lit="dL"><span class="cap"><span class="face"><span class="t">left</span><span class="sub">X</span></span></span></span>
+     <span class="hole"></span>
+     <span class="fk key" data-lit="dR"><span class="cap"><span class="face"><span class="t">right</span><span class="sub">B</span></span></span></span>
+     <span class="hole"></span><span class="fk key" data-lit="dD"><span class="cap"><span class="face"><span class="t">down</span><span class="sub">A</span></span></span></span><span class="hole"></span>
+    </div>
+   </div>
+   <div class="legend">
+    <div><b>A</b> pop</div>
+    <div><b>left</b> then <b>A</b> - pop shove-it</div>
+    <div><b>right</b> then <b>A</b> - frontside pop shove-it</div>
+    <div><b>up</b> hold, let go, then the trick - nollie</div>
+    <div><b>RT</b> hold, then the trick - nollie</div>
+   </div>
+   <div class="note">Side then pop, or pop then side: both are a shuv. A B is a kickflip and A X a heelflip, so a pop first only makes a shuv if nothing was pressed after it.</div>
+   <div id="pane-settings"></div>
+  </div>
+  <div class="pane" data-pane="tricks" hidden><div class="book" id="book"></div>
+   <div class="note">Read left to right. Goofy, as designed; regular swaps X and B.</div></div>
+  <div class="pane" data-pane="challenges" hidden>
+   <button class="alt" data-go="copy"><span>Copy</span><small>set a 5 s combo, then copy it</small></button>
+  </div>
+  <button class="key" id="resumeBtn" data-go="free"><span class="cap"><span class="face"><span class="t">Free skate</span></span></span></button>
+  <div class="hint">Esc or Start · stick to choose · A to pick · LB / RB for the tabs</div></div>`;
  document.body.appendChild(m);
+ m.querySelector('[data-pane="settings"] #pane-settings').appendChild($('panel'));
  m.querySelectorAll('[data-go]').forEach((b,i)=>{b.onclick=()=>menuGo(b.dataset.go);b.onmouseenter=()=>{MENU.i=i;menuMark()}});
+ m.querySelectorAll('.tab').forEach(b=>b.onclick=()=>tabGo(b.dataset.tab));
+ {const bk=m.querySelector('#book');
+  for(const k of Object.keys(BOOK)){const d=document.createElement('div');d.className='nm';d.textContent=BOOK[k].name;
+   const c=document.createElement('div');c.className='kk';c.textContent=trickKeys(k);bk.append(d,c)}}
  const mb=document.createElement('button');mb.id='menuBtn';mb.textContent='Menu';mb.onclick=()=>menuOpen(true);document.body.appendChild(mb)}
 const menuItems=()=>[...document.querySelectorAll('#menu [data-go]')];
+/* the three tabs. LB / RB (or the arrows) walk them; the pane each one shows is the same three tabs in the DOM. */
+const TABS=['settings','tricks','challenges'];
+function tabGo(name){MENU.tab=TABS.includes(name)?name:'settings';
+ [...document.querySelectorAll('#menu .tab')].forEach(b=>b.classList.toggle('on',b.dataset.tab===MENU.tab));
+ [...document.querySelectorAll('#menu .pane')].forEach(p=>p.hidden=p.dataset.pane!==MENU.tab)}
+function tabStep(d){tabGo(TABS[(TABS.indexOf(MENU.tab)+d+TABS.length)%TABS.length])}
+/* the trick book reads a token string the way you press it: XhA is "X hold then A" */
+function trickKeys(t){const out=[];for(const c of t){if(c==='h'&&out.length)out[out.length-1]+=' hold';else out.push(c)}return out.join(' then ')}
+/* the pad in the pause screen answers you: press a button and its key sinks and goes red */
+function figLit(inp){const q=k=>document.querySelectorAll('#menu .fig [data-lit="'+k+'"]');
+ const on=(k,v)=>{for(const e of q(k))e.classList.toggle('on',!!v)};
+ on('dU',inp.dY);on('dD',inp.dA);on('dL',inp.dX);on('dR',inp.dB);
+ on('LT',inp.LT>.02);on('RT',inp.RT>.02);
+ on('ls',Math.hypot(inp.lx,inp.ly)>.2);on('rs',Math.hypot(inp.rx,inp.ry)>.2)}
 function menuMark(){menuItems().forEach((b,i)=>b.classList.toggle('sel',i===MENU.i))}
-function menuOpen(on){MENU.on=on;$('menu').hidden=!on;if(on){if(ED.on)edToggle(false);MENU.i=0;menuMark();MENU.pp={hold:1}}}
-function menuGo(what){menuOpen(false);MENU.swallow=true;if(what==='copy')copyStart();else if(COPY.phase!=='off'){COPY.phase='off';copyDraw()}}
+function menuOpen(on){MENU.on=on;$('menu').hidden=!on;if(on){if(ED.on)edToggle(false);MENU.i=0;menuMark();MENU.pp={hold:1};
+ $('resumeBtn').firstChild.firstChild.firstChild.textContent=MENU.started?'Resume':'Free skate'}}
+function menuGo(what){MENU.started=true;menuOpen(false);MENU.swallow=true;if(what==='copy')copyStart();else if(COPY.phase!=='off'){COPY.phase='off';copyDraw()}}
 function menuPad(){const pads=navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean):[],g=pads[0];
- const b=i=>!!(g&&g.buttons[i]&&g.buttons[i].pressed),ly=g?g.axes[1]||0:0,P=MENU.pp,cur={start:b(9),a:b(0),up:b(12)||ly<-.6,dn:b(13)||ly>.6};
+ const b=i=>!!(g&&g.buttons[i]&&g.buttons[i].pressed),ly=g?g.axes[1]||0:0,P=MENU.pp,cur={start:b(9),a:b(0),lb:b(4),rb:b(5),up:b(12)||ly<-.6,dn:b(13)||ly>.6};
  const edge=k=>cur[k]&&!P[k]&&!P.hold;
  if(edge('start'))menuOpen(!MENU.on);
- else if(MENU.on){const n=menuItems().length;if(edge('up')){MENU.i=(MENU.i+n-1)%n;menuMark()}if(edge('dn')){MENU.i=(MENU.i+1)%n;menuMark()}
+ else if(MENU.on){if(edge('lb'))tabStep(-1);if(edge('rb'))tabStep(1);const n=menuItems().length;if(edge('up')){MENU.i=(MENU.i+n-1)%n;menuMark()}if(edge('dn')){MENU.i=(MENU.i+1)%n;menuMark()}
   if(edge('a')){MENU.pp={...cur,hold:1};menuGo(menuItems()[MENU.i].dataset.go);return}}
  MENU.pp={...cur,hold:P.hold&&(cur.a||cur.start)?1:0}}
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
  if(e.key==='Escape'&&!ED.on){menuOpen(!MENU.on);e.preventDefault();return}
  if(!MENU.on)return;const n=menuItems().length;
+ if(e.key==='ArrowLeft'){tabStep(-1);e.preventDefault();return}else if(e.key==='ArrowRight'){tabStep(1);e.preventDefault();return}
  if(e.key==='ArrowUp'){MENU.i=(MENU.i+n-1)%n;menuMark();e.preventDefault()}else if(e.key==='ArrowDown'){MENU.i=(MENU.i+1)%n;menuMark();e.preventDefault()}
  else if(e.key==='Enter'||e.key===' '){menuGo(menuItems()[MENU.i].dataset.go);e.preventDefault()}},true);
 menuMark();
