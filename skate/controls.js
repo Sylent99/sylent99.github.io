@@ -176,7 +176,11 @@ function riderPose0(dt){
   limb(M['uarm'+side],sh,el);limb(M['farm'+side],el,wr);M['hand'+side].position.copy(wr);J['sh'+side]=sh;J['el'+side]=el;J['wr'+side]=wr}
  J.chest=chest;J.neck=neckTop;J.head=head;skinPose()}
 
-function dirMul(key,kind){let m=1;if($('regular').checked)m=-m;if($('mirrorAll').checked)m=-m;if(MIR[key]&&MIR[key][kind])m=-m;return m}
+/* which way a trick turns. A flip is named by the key you pressed (A B is a kickflip, A X a heelflip) and a name has to
+   describe what the board does, so stance and the mirror-all switch deliberately don't touch flips — they only mirror the
+   spins, whose names already come from the direction the board actually turned. The per-trick toggles in the tuning panel
+   do still flip one: they exist to correct a trick that rolls the wrong way. */
+function dirMul(key,kind){let m=1;if(kind!=='flip'){if($('regular').checked)m=-m;if($('mirrorAll').checked)m=-m}if(MIR[key]&&MIR[key][kind])m=-m;return m}
 
 // is there something to bump up onto just ahead (a step up of 5–70 cm within about a board's length)?
 function lipAhead(){if(S.air||S.rm)return null;const v=S.vel.clone();v.y=0;if(v.length()<.5)return null;v.normalize();const h0=groundH(S.pos.x,S.pos.z);
