@@ -921,7 +921,7 @@ const camMode='first';   // there is only one view now: over the deck, from the 
    neck pulls it back, damp = nearly critical, so it doesn't bounce; ease = how fast the stick itself comes in and out). */
 const LOOK={yaw:1.5,pitch:.62,drop:.06,stiff:36,damp:11,torque:54,torqueP:22,ease:14};   // drop = how far below the eyes the camera sits (your head isn't drawn, so your legs and the nose are below you)
 const C={yaw:.6,pitch:.9,dist:16,drag:null,lookYaw:0,lookPitch:0,lookV:0,lookPV:0,lookX:0,lookY:0,neck:null,road:null};   // yaw/pitch/dist are the park editor's camera; neck is how far your head is turned on your shoulders
-const NECK=5.2,NECK_RANGE=2;   // rad/s a neck can turn (a full look behind takes about 0.6 s, never a snap), and how far it turns before it runs out
+const NECK=5.2,NECK_RANGE=2,NECK_COZY=.62;   // rad/s a neck can turn (a full look behind takes about 0.6 s, never a snap), and how far it turns before it runs out
 R.domElement.addEventListener('pointerdown',e=>{C.drag={x:e.clientX,y:e.clientY};R.domElement.setPointerCapture(e.pointerId)});
 R.domElement.addEventListener('pointermove',e=>{if(!C.drag)return;const k=cam.fov*Math.PI/180/innerHeight,dx=e.clientX-C.drag.x,dy=e.clientY-C.drag.y;
  if(ED.on){C.yaw-=dx*k*2;C.pitch=Math.max(-.2,Math.min(1.35,C.pitch+dy*k*2))}                                            // the park editor: orbit
@@ -970,7 +970,12 @@ function placeCam(dt,inp){
    wantOff=Math.max(-NECK_RANGE,Math.min(NECK_RANGE,neck+d))}                   // as near to the road as a neck can get
   if(C.neck==null)C.neck=wantOff;
   {const d=wantOff-C.neck;C.neck+=Math.sign(d)*Math.min(Math.abs(d),NECK*dt)}   // and it turns there at neck speed
-  const heading=body+C.neck+C.lookYaw,p=-.70-.24*dip+C.lookPitch+S.crouch*.04-(S.air&&S.vy<0?.06:0);
+  /* a neck only goes so far before the shoulders come with it: everything past NECK_COZY is taken by turning the
+     body, so a 180 puts your chest round to face where you're going instead of leaving the camera beside your
+     own back. The head still holds the whole offset and the shoulders only take their share, so what you see
+     doesn't change at all — only which way your body is facing in it. */
+  RIDER.bodyTurn=Math.sign(C.neck)*Math.max(0,Math.abs(C.neck)-NECK_COZY);
+  const heading=body+C.neck-RIDER.bodyTurn+C.lookYaw,p=-.70-.24*dip+C.lookPitch+S.crouch*.04-(S.air&&S.vy<0?.06:0);
   const dir=new THREE.Vector3(Math.cos(heading)*Math.cos(p),Math.sin(p),-Math.sin(heading)*Math.cos(p));
   /* your eyes, a hair below the top of the head (which isn't drawn): a wide lens and a good look down keep the nose of
      the deck and your own legs in the bottom of the frame while the road ahead stays in view */
