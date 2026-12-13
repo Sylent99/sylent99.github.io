@@ -911,8 +911,11 @@ function pose(){
 const camMode='first';   // there is only one view now: over the deck, from the skater's own eyes
 /* first person glances with the right stick (or a drag) and springs straight back to the nose, like a first-person
    GTA / Forza look: that swing round is what makes a 180 or a 360 read. LOOK = how far the glance goes. */
-const LOOK={yaw:1.6,pitch:.7,drop:.06};   // drop = how far below the eyes the camera sits (your head isn't drawn, so your legs and the nose are below you)
-const C={yaw:.6,pitch:.9,dist:16,drag:null,lookYaw:0,lookPitch:0,neck:null,neckT:0};   // yaw/pitch/dist are the park editor's camera; neck is how far your head is turned on your shoulders
+/* the glance is a head on a spring, not a value you wind up: the stick pushes it out and the spring brings it back, so
+   holding sits at LOOK.yaw and never winds past it, and letting go eases home instead of snapping (stiff = how hard the
+   neck pulls it back, damp = nearly critical, so it doesn't bounce; ease = how fast the stick itself comes in and out). */
+const LOOK={yaw:1.5,pitch:.62,drop:.06,stiff:36,damp:11,torque:54,torqueP:22,ease:14};   // drop = how far below the eyes the camera sits (your head isn't drawn, so your legs and the nose are below you)
+const C={yaw:.6,pitch:.9,dist:16,drag:null,lookYaw:0,lookPitch:0,lookV:0,lookPV:0,lookX:0,lookY:0,neck:null,neckT:0};   // yaw/pitch/dist are the park editor's camera; neck is how far your head is turned on your shoulders
 const NECK=5.2,NECK_RANGE=2;   // rad/s a neck can turn (a full look behind takes about 0.6 s, never a snap), and how far it turns before it runs out
 R.domElement.addEventListener('pointerdown',e=>{C.drag={x:e.clientX,y:e.clientY};R.domElement.setPointerCapture(e.pointerId)});
 R.domElement.addEventListener('pointermove',e=>{if(!C.drag)return;const k=cam.fov*Math.PI/180/innerHeight,dx=e.clientX-C.drag.x,dy=e.clientY-C.drag.y;
@@ -929,9 +932,17 @@ function placeCam(dt,inp){
      nose the moment you let go. */
   const spinning=DPAD.on&&(S.aHold||S.yHeldNollie||inp.LT>.3||S.manual||S.revert||S.slide);   // the right stick is busy spinning: no glancing
   const looking=!spinning&&!inp.RT&&!BIKE.on;
-  if(looking&&inp.rx)C.lookYaw=Math.max(-LOOK.yaw,Math.min(LOOK.yaw,C.lookYaw-inp.rx*dt*1.6));
-  if(looking&&inp.ry)C.lookPitch=Math.max(-LOOK.pitch,Math.min(LOOK.pitch,C.lookPitch+inp.ry*dt*1.2));
-  if(!C.drag&&(!looking||!(inp.rx||inp.ry))){const k=1-Math.exp(-dt*4);C.lookYaw-=C.lookYaw*k;C.lookPitch-=C.lookPitch*k}   // back to the nose
+  /* the stick eases in and out (never a step), and the glance is a spring: it moves out while you hold, settles where
+     you put it, and comes back to the nose on its own once you let go — no bounce, and holding can't wind it past
+     LOOK.yaw. */
+  C.lookX+=((looking?inp.rx:0)-C.lookX)*Math.min(1,dt*LOOK.ease);
+  C.lookY+=((looking?inp.ry:0)-C.lookY)*Math.min(1,dt*LOOK.ease);
+  if(C.drag)C.lookV=C.lookPV=0;   // a drag steers the glance directly; the spring picks it up when the mouse lets go
+  else{
+   C.lookV+=(C.lookX*LOOK.torque-LOOK.stiff*C.lookYaw-LOOK.damp*C.lookV)*dt;C.lookYaw+=C.lookV*dt;
+   C.lookPV+=(C.lookY*LOOK.torqueP-LOOK.stiff*C.lookPitch-LOOK.damp*C.lookPV)*dt;C.lookPitch+=C.lookPV*dt;
+   if(Math.abs(C.lookYaw)>=LOOK.yaw){C.lookYaw=Math.sign(C.lookYaw)*LOOK.yaw;if(C.lookV*C.lookYaw>0)C.lookV=0}
+   if(Math.abs(C.lookPitch)>=LOOK.pitch){C.lookPitch=Math.sign(C.lookPitch)*LOOK.pitch;if(C.lookPV*C.lookPitch>0)C.lookPV=0}}
   const dip=(S.aHold||S.seq.length||S.prepShown?1:0)*(1-Math.min(1,S.air?S.tt/.5:0))+(S.air?clamp01(1-S.tt/.45):0);   // setting up, and the pop itself
   /* your head sits on a neck, not a swivel. It turns at the speed a neck turns (about half a second for a full look
      behind you), so it never whips; and in the air it rides with your body instead of chasing anything, so a trick in
