@@ -36,7 +36,9 @@ skate game on them with their own controls.
   limits are on the font itself: it may not be modified, repackaged or re-released without written permission, and
   the font may never be sold. The copy here is the original, unmodified `.ttf`. **Unitblock** is CC0 1.0.
 - **The skinned rider** (`skate/rider.glb`): a low-poly human exported from Blender (`human_low.blend`) for this
-  game, rigged so the game's IK drives it. It is an asset, not code: the MIT licence doesn't cover it.
+  game, rigged so the game's IK drives it. It is an asset, not code: the MIT licence doesn't cover it. Its texture is
+  painted by `skate/rider-texture.py` (cream tee with navy raglan sleeves, washed jeans, suede skate shoes), which
+  rebuilds the whole `.glb` from the shipped one, so the outfit is generated here rather than taken from anywhere.
 - **Textures** (`forbidden-fields/textures/`): ambientCG and Poly Haven, CC0.
 - **Map and sky** (`forbidden-fields/map/`): Poly Haven skies, CC0; the hero cloud atlas `map/cloud_wdas.png` is a
   derivative of the Walt Disney Animation Studios Cloud Data Set under **CC BY-SA 3.0** — see
