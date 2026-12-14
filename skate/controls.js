@@ -270,7 +270,9 @@ function pop(key,t){
  const name=!nol||t.nollie?t.name:key==='A'?'Nollie':nollieName(t.name);
  let bigName=null;if(S.chainBig&&!t.style&&!(t.pop>1)&&!t.needs){bigName=/^(Nollie )?Big /.test(name)?name:(nol?'Nollie big '+name.replace(/^Nollie /,'').replace(/^./,c=>c.toLowerCase()):'Big '+name[0].toLowerCase()+name.slice(1))}
  const bigMul=bigName?1.35:1;S.chainBig=false;
- const popV=FEEL.pop*(t.pop||1)*bigMul*(nol&&!t.nollie?.92:1);
+ const popV=FEEL.pop*(t.pop||1)*bigMul*(nol&&!t.nollie?.92:1)*(t.flip?1.18:1);   // a flip needs air under it to
+                                                                               // finish its turn before the wheels are back down
+
  if(lipLate)S.vy+=popV*.45;else{S.air=true;S.vy=popV+(S.rm?0:Math.max(0,S.vyG||0))}S.tt=0;   // popping going up a bank adds its rise
 S.lateSeq=[];const fk0=isFakie();if(S.rm)rampToWorld(S.vy),S.vel.y=0;startRot(fk0);
  const gap=S.firstTokT!=null?(S.popPressT!=null?S.popPressT:S.t)-S.firstTokT:0;S.popPressT=null;const _g=0,sd=t.spin&&gap>0?paceDur(gap):FEEL.flipT;S.firstTokT=null;
@@ -414,6 +416,9 @@ const TIMES=['','','Double ','Triple '];
 /* nollie names: a nollie kickflip is usually just a "nollie flip" */
 function nollieName(n){return 'Nollie '+n[0].toLowerCase()+n.slice(1)}
 const curveOut=k=>1-Math.pow(1-k,2.2);
+/* a flip turns at an even rate, unlike a spin: a strong ease-out puts 70% of the rotation in the first third of the
+   pop and then crawls, which reads as the board stalling three-quarters of the way round. Smoothstep is close to even
+   and still starts and stops gently. */
 function spinCurve(k,from){return from+(1-from)*curveOut(k)}   // progress 0..1, continuing from an earlier part
 /* doubles spell out what's flipping, no nicknames: Double kickflip, Varial double kickflip, Hard double kickflip,
    360 double flip (as Beatrice put it), Inward double heelflip, Laser double heelflip */
@@ -491,7 +496,9 @@ function fromTurns(tr){const f=tr.flip;if(!tr.from)return f;
  if(!f)return tr.spin?0:tr.from.type==='casper'?.5:-tr.from.side/4;   // pure shove-it: stays put · pop: rolls back over the short way
  if(tr.from.type==='casper')return f+.5*Math.sign(f);
  const b=tr.from.side/4;return Math.round(b+f)-b}   // primo: the flip's own direction decides whether it's ¾ or 1¼ turns
+const flipEase=k=>k*k*(3-2*k);
 const boardRoll=(tr,k)=>fromRoll(tr)+fromTurns(tr)*Math.PI*2*k;
+const boardRollNow=tr=>boardRoll(tr,tr.fFrom?spinCurve(clamp01((S.tt-tr.ft0)/tr.fd),tr.fFrom||0):flipEase(clamp01((S.tt-tr.ft0)/tr.fd)));
 function fromFix(){const tr=S.trick;if(!tr||!tr.from)return;const F=tr.from.dark?'Darkslide':tr.from.type==='casper'?'Casper':'Primo';
  const plain=tr.name.replace(/^Nollie /,''),low=plain[0].toLowerCase()+plain.slice(1);
  let nm;if(!tr.flip&&!tr.spin)nm=F+' pop out';

@@ -855,7 +855,7 @@ function pose(){
  const tr=S.trick;
  if(tr&&S.air){
   if(tr.caught){const k=ease(clamp01((S.tt-tr.caught.t)/(tr.caught.dur||.08)));roll=tr.caught.roll0+(tr.caught.roll-tr.caught.roll0)*k;yaw=tr.caught.yaw0+(tr.caught.yaw-tr.caught.yaw0)*k}
-  else{const k=clamp01((S.tt-tr.ft0)/tr.fd);roll=boardRoll(tr,spinCurve(k,tr.fFrom||0));
+  else{const k=clamp01((S.tt-tr.ft0)/tr.fd);roll=boardRollNow(tr);
    if(tr.under){const u=clamp01((S.tt-tr.under.t0)/tr.under.d);roll-=tr.under.sign*Math.PI*2*ease(u)}
    /* hospital flip (goofy A B X): it starts as a kickflip and gets caught on its side like a primo; the front foot scoops
       the griptape and the board wraps round that foot the opposite way to a front foot impossible (end over end, pivoting
