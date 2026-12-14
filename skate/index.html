@@ -976,8 +976,12 @@ function placeCam(dt,inp){
      round with the board — that sweep is the spin. Coming back the other way (a half cab, where the head is already on
      the road and the board is what has to come round to it) it moves at full neck speed, so there the view stays put and
      your body does the turning. */
-  {const d=wantOff-C.neck,wind=Math.abs(wantOff)>Math.abs(C.neck);
-   C.neck+=Math.sign(d)*Math.min(Math.abs(d),(S.air&&wind?NECK_AIR:NECK)*dt)}   // and it turns there at neck speed
+  /* when a whole turn is being asked for — two 180s the same way round before the head has unwound — the head stops
+     thinking about the road and rides with the board, so the second trick follows the first through instead of the view
+     parking somewhere in the middle of the two. It comes back to the road the moment it lands. */
+  {const d=wantOff-C.neck,turn=Math.abs(wantOff)>Math.PI-.05,wind=Math.abs(wantOff)>Math.abs(C.neck);
+   const rate=(S.air&&turn)?0:(S.air&&wind?NECK_AIR:NECK);
+   C.neck+=Math.sign(d)*Math.min(Math.abs(d),rate*dt)}   // and it turns there at neck speed
   /* a head and a pair of shoulders hold half a turn, so a whole turn is wound off when one accumulates — a 360 must not
      leave the body wound up for good. The band matters: riding fakie the head rests at exactly half a turn, and flipping
      it across the boundary there made a half cab unwind the long way round instead of through the near shoulder. */
