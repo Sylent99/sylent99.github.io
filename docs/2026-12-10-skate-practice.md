@@ -736,3 +736,15 @@ Between "Pushing on d-pad left / right" above and the next entry, 35 commits lan
 | Beatrice's words | What was done |
 |---|---|
 | "What else can you do for 30 minutes / I think you have a pretty good idea of what a polished game looks like, and as long everything we have can be polished / idk / on/off board and vaulting seem to work / Kind of looks like he's jerking off while walking but that's a simple animaton fix / I want to work on this while in my car, so I'll have my phone and the github / idk" | Told her the 30-minute list first, then: **Walking arms:** the hands no longer swing in front of the body. Walking, the arms hang and swing by the thighs (±16 cm); running, the elbows bend and the hands come up toward the chest on the forward swing and back past the hip, always out at the sides; the board hand hangs at your side, bobbing a little with the steps. **Idle:** standing still the chest breathes and the weight shifts slowly side to side; turning on the spot steps the feet round. **On-foot camera:** pulls in in front of anything between it and you (ramp, walls, boxes; never closer than 0.6 m) instead of going through it. **On-screen pad on foot:** face buttons read jump / crch / board, sticks move / look. Checked with headless screenshots of the actual low-poly rider (served over http so `rider.glb` loads): standing, walking, running from the side, front and behind. All free-run moves re-tested (vault, mantle, climb → hang → pull-up, wallrun, roll, slide). |
+
+## Ironclad notes archived + port manifest (14 Dec)
+
+Asked: "Can you actually port everything from Bevy to three js that shouldn't be rebuilt, then we can "disregard ironclad as long as we have all of the converted code and design notes"" and "Idk, there should be a lot of design notes inside of the github too, so double check yk / You might be able to make this about 20 minutes"
+
+Done:
+- GitHub: only `sylent99.github.io` and `bevy-texture-crate` are visible to this session, and there is no Ironclad repo among them. The notes were taken from her local `Downloads\Ironclad` instead.
+- Copied 122 notes into `docs/ironclad/`, keeping their folder layout: design (35), handovers (48), blueprints, the remaining specs, and the root and folder READMEs under `_root/`.
+- Left out 7 specs and research files that are written from THAW/reTHAWed/Skate 3. Never staged the retail files listed in the manifest.
+- In 30 files, removed only the lines naming retail games, Ghidra addresses or the converters. Each of those files has a comment at the top that says so.
+- `docs/ironclad/PORT_MANIFEST.md`: every `.rs` file marked PORT / REBUILD / DONE / SKIP with a reason, plus a suggested batch order: houses → town → sound → look → car.
+- No code ported yet: the actual porting is batches that each need discussing first (each is longer than 20 min).
