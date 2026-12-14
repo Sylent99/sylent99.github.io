@@ -915,12 +915,10 @@ function pose(){
    holding sits at LOOK.yaw and never winds past it, and letting go eases home instead of snapping (stiff = how hard the
    neck pulls it back, damp = nearly critical, so it doesn't bounce; ease = how fast the stick itself comes in and out). */
 const LOOK={yaw:1.5,pitch:.62,drop:.06,stiff:36,damp:11,torque:54,torqueP:22,ease:14};   // drop = how far below the eyes the camera sits (your head isn't drawn, so your legs and the nose are below you)
-const C={yaw:.6,pitch:.9,dist:16,drag:null,lookYaw:0,lookPitch:0,lookV:0,lookPV:0,lookX:0,lookY:0,neck:null,road:null,bodyPrev:null,headWay:0,spinT:0};   // yaw/pitch/dist are the park editor's camera; neck is how far your head is turned on your shoulders
+const C={yaw:.6,pitch:.9,dist:16,drag:null,lookYaw:0,lookPitch:0,lookV:0,lookPV:0,lookX:0,lookY:0,neck:null,road:null,spinWay:0};   // yaw/pitch/dist are the park editor's camera; neck is how far your head is turned on your shoulders, spinWay the way round the last spin went
 const CAM_BACK=.95,CAM_UP=.24;   // how far behind your head the camera sits, and how far above it
-const NECK=5.2,NECK_AIR=2.3,NECK_COZY=.62,BODY_A=1;   // rad/s a neck can turn (a full look behind takes about 0.6 s, never a snap),
-                                                        // slower in the air so a spin outruns it and the view sweeps with the board; how far a
-                                                        // head turns before the shoulders take over; and how solid your own chest is in first
-                                                        // person (the ghost; 0 = gone)
+const NECK=5.2,NECK_COZY=.62,BODY_A=1;   // rad/s a neck turns (a full look behind takes about 0.6 s, never a snap); how far a head
+                                          // turns before the shoulders take the rest; and how solid your own chest is (0 = gone)
 R.domElement.addEventListener('pointerdown',e=>{C.drag={x:e.clientX,y:e.clientY};R.domElement.setPointerCapture(e.pointerId)});
 R.domElement.addEventListener('pointermove',e=>{if(!C.drag)return;const k=cam.fov*Math.PI/180/innerHeight,dx=e.clientX-C.drag.x,dy=e.clientY-C.drag.y;
  if(ED.on){C.yaw-=dx*k*2;C.pitch=Math.max(-.2,Math.min(1.35,C.pitch+dy*k*2))}                                            // the park editor: orbit
@@ -955,8 +953,9 @@ function placeCam(dt,inp){
   if(nose.lengthSq()<1e-4)nose.set(Math.cos(S.yaw),0,-Math.sin(S.yaw));
   const body=Math.atan2(-nose.z,nose.x);                                        // the way the board (and your shoulders) point
   /* your head has one job and it never changes: look down the road. On the ground the road is the nose when you're
-     regular and the other end when you're fakie; in the air the road doesn't move, so the board spins under a steady
-     view. There is no stop on it: a neck alone can't turn a 180, but a neck and a pair of shoulders can, so the head
+     regular and the other end when you're fakie; in the air the road doesn't move, so a spin is the board turning
+     under it — except for the spins that go round with you, where the head rides with the shoulders instead (below).
+     There is no stop on it: a neck alone can't turn a 180, but a neck and a pair of shoulders can, so the head
      takes a natural angle and the shoulders carry everything past it (see bodyTurn below). That way the turn always
      finishes — no view parked 65° off the road with your head cranked over, whichever way you spun. Because it's the
      same target the whole way through, there is nothing to hand over at the landing: no step, nothing to bounce.
@@ -970,35 +969,32 @@ function placeCam(dt,inp){
    const d=Math.atan2(Math.sin(head-body-neck),Math.cos(head-body-neck));       // how far the head is from it, the short way
    wantOff=neck+d}                                                              // nothing is forbidden: the head may sit anywhere up to half a
                                                                                 // turn from the board, because a half cab needs all of it. Where a
-                                                                                // full turn would be asked for, the short way round wins — a cheat,
-                                                                                // and the reason a backside spin reads the way it does.
+                                                                                // full turn would be asked for, the short way round wins — a cheat.
+                                                                                // Which way the view travels is the next paragraph's business.
   if(C.neck==null)C.neck=wantOff;
-  /* how fast the head goes where it's told: it follows a spin slowly, so a fast 180 outruns it and the view travels
-     round with the board — that sweep is the spin. Coming back the other way (a half cab, where the head is already on
-     the road and the board is what has to come round to it) it moves at full neck speed, so there the view stays put and
-     your body does the turning. */
-  /* which way round the head goes is decided once, by the way the board turns under it, and it stays on that side until
-     it is back on the road. Two 180s the same way round then join up into one continuous turn of the view instead of
-     meeting each other head on and parking in the middle; a half cab is untouched, because there the head is already on
-     the road and has nothing to travel to. Sign-symmetric: backside and frontside run this same path with the sign
-     flipped, which is the whole of the difference between them in here. */
-  {const dBody=Math.atan2(Math.sin(body-(C.bodyPrev==null?body:C.bodyPrev)),Math.cos(body-(C.bodyPrev==null?body:C.bodyPrev)));
-   C.bodyPrev=body;
-   /* the board turning under you sets the way round, and it keeps the right to set it for a moment after it stops */
-   if(Math.abs(dBody)>3*dt){C.headWay=Math.sign(dBody)||C.headWay;C.spinT=.3}
-   else if(C.spinT>0)C.spinT=Math.max(0,C.spinT-dt);
-   let d=wantOff-C.neck;
-   /* homeward, once the board has stopped: go round the way the spin went rather than back the way the head came, so
-      a second trick joins a turn already in progress instead of meeting it head on */
-   if(!C.spinT&&C.headWay&&Math.sign(d)!==C.headWay&&Math.abs(d)>.05)d+=2*Math.PI*C.headWay;
-   const wind=Math.abs(wantOff)>Math.abs(C.neck);
-   const rate=S.air&&wind?NECK_AIR:NECK;
-   C.neck+=Math.sign(d)*Math.min(Math.abs(d),rate*dt);
-   if(!C.spinT&&Math.abs(wantOff-C.neck)<.02)C.headWay=0}   // home: pick the route afresh next time
-  /* the head is given a turn and a bit of room, because the route above carries it past half a turn on purpose — that is
-     what joins two 180s into one continuous turn. Only a whole accumulated extra turn is wound off, so a 360 can't leave
-     the body wound up for good; a wrap of 2π is the same direction, so the view doesn't move when it happens. */
-  if(C.neck>2*Math.PI+.15)C.neck-=2*Math.PI;else if(C.neck<-2*Math.PI-.15)C.neck+=2*Math.PI;
+  /* which of the two a spin gets is already written down: it is the name the trick comes out with, worked out the same
+     way the landing works it out (frontside = the turn went the way your chest opens, fakie = you were rolling
+     backwards when you popped). A frontside 180 off a forward roll and a backside 180 off a fakie are the ones where
+     the view goes round with you: the head rides with the shoulders and chases nothing while the board turns, so the
+     world turns with it, and afterwards it finishes that turn the same way round, back onto the road — the short way
+     home instead would swing the view out with the spin and then unwind it back the way it came, which is the bounce.
+     The other two — a backside 180 rolling forward, a half-cab — keep the head exactly on the road while the body turns
+     under it, so the camera doesn't move at all. Both finish on the road, so there is still nothing to hand over at
+     the landing. */
+  let rate=NECK,d=0;
+  {const spin=S.rot&&Math.abs(S.rot.v)>1e-3?S.rot:null,
+         goRound=spin?((Math.sign(spin.v)*Math.sign(spin.fsDot)>0)===spin.fakie):true;
+   if(spin&&goRound)C.spinWay=Math.sign(spin.v);                        // riding with the shoulders: nothing to chase
+   else{if(spin)C.spinWay=0;                                            // the other sort: the head holds the road
+    d=wantOff-C.neck;
+    if(C.spinWay&&Math.abs(d)>1&&Math.sign(d)!==C.spinWay)d+=2*Math.PI*C.spinWay;   // finish the turn the way it went
+    else if(Math.abs(d)<.05)C.spinWay=0;
+    rate=spin?1e3:NECK}                                                 // 1e3 = the head keeps up exactly, so the camera holds still
+   C.neck+=Math.sign(d)*Math.min(Math.abs(d),rate*dt)}
+  /* a head and a pair of shoulders hold half a turn, and a whole turn is wound off when one accumulates. The band stops a
+     head resting at exactly half a turn (riding fakie) from flipping across that boundary; a wrap of 2π is the same
+     direction, so the view doesn't move when it happens. */
+  if(C.neck>Math.PI+.15)C.neck-=2*Math.PI;else if(C.neck<-Math.PI-.15)C.neck+=2*Math.PI;
   /* a neck only goes so far before the shoulders come with it: the head keeps a natural angle (NECK_COZY) and the
      shoulders carry everything past it, however far round that is. A 180 therefore ends with your head straight
      in front of you and your chest facing the way you're going, instead of the camera parked 65° short with your
