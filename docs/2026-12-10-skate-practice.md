@@ -758,3 +758,15 @@ Done:
 - `skate/index.html`: new `pickPad()`, used by both `readInput` and `menuPad`. It takes the connected pad that was used most recently, instead of always slot 0. Phones can list an empty or stale entry ahead of the real controller.
 - Browsers (Safari on iOS especially) hide a controller from the page until a button is pressed with the page open. A small hint, "Controller connected? Press any button on it.", now shows until a pad appears.
 - Checked headless with a fake stale pad plus a real pad: the real one gets picked, the hint goes away, and both home-page buttons display at 390 px wide. Not checked on a real iPhone.
+
+## Controller debug readout (14 Dec)
+
+Asked: "still not working unfortunately / but maybe there is other stuff we can do if we can't get it to work"
+
+Done:
+- When the controller is found, the hint now reads "Controller found: <name>" for 4 s before going away. Before, it simply disappeared.
+- `skate/?pads` (sylent99.github.io/skate/?pads) keeps a live readout on screen showing:
+  - whether `getGamepads` exists, and whether the page is a secure context;
+  - for every pad slot: its name, its mapping, the buttons being held, and the stick values.
+- Purpose: on her iPhone, see whether Safari reports the pad at all, and in which slot and mapping, before changing anything else.
+- Checked headless: the readout lists both fake pads, including the held button.

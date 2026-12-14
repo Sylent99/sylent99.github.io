@@ -309,9 +309,18 @@ function skinPose(){if(!SKIN.ready||!SKIN.on||!J.hips)return;const b=SKIN.b,R0=S
    a button is pressed with the page open, so a hint says so until one appears. */
 let PAD_SEEN=false;
 function pickPad(){let best=null;try{for(const p of (navigator.getGamepads?navigator.getGamepads():[]))if(p&&p.connected!==false&&(!best||(p.timestamp||0)>(best.timestamp||0)))best=p}catch(e){}
- if(best&&!PAD_SEEN){PAD_SEEN=true;const h=document.getElementById('padHint');if(h)h.remove()}return best}
+ if(best&&!PAD_SEEN){PAD_SEEN=true;const h=document.getElementById('padHint');if(h){h.textContent='Controller found: '+best.id;setTimeout(()=>{if(!PAD_DBG)h.remove()},4000)}}
+ if(PAD_DBG)padDebug();return best}
+/* sylent99.github.io/skate/?pads shows what the browser reports, live: every pad entry, its buttons held and its sticks */
+const PAD_DBG=/[?&]pads/.test(location.search);let PAD_DBG_T=0;
+function padDebug(){const now=performance.now();if(now-PAD_DBG_T<150)return;PAD_DBG_T=now;const h=document.getElementById('padHint');if(!h)return;
+ let L=['getGamepads: '+(navigator.getGamepads?'yes':'missing')+' · secure: '+isSecureContext];
+ try{[...(navigator.getGamepads?navigator.getGamepads():[])].forEach((p,i)=>{if(!p){L.push(i+': empty');return}
+  L.push(i+': '+p.id+' ['+(p.mapping||'no mapping')+'] held: '+p.buttons.map((b,j)=>b.pressed?j:null).filter(x=>x!==null).join(',')+' sticks: '+p.axes.map(a=>a.toFixed(1)).join(' '))})}catch(e){L.push('error: '+e.message)}
+ h.style.whiteSpace='pre';h.style.textAlign='left';h.textContent=L.join('\n')}
+if(PAD_DBG)setInterval(pickPad,200);
 addEventListener('gamepadconnected',()=>pickPad());
-addEventListener('DOMContentLoaded',()=>{if(PAD_SEEN)return;const h=document.createElement('div');h.id='padHint';
+addEventListener('DOMContentLoaded',()=>{if(PAD_SEEN&&!PAD_DBG)return;const h=document.createElement('div');h.id='padHint';
  h.textContent='Controller connected? Press any button on it.';
  h.style.cssText='position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:99;background:rgba(0,0,0,.7);color:#fff;font:13px system-ui,sans-serif;padding:7px 12px;border-radius:6px;pointer-events:none';
  document.body.appendChild(h)});
