@@ -179,8 +179,8 @@ function riderPose0(dt){
    if(!/leg|head/i.test(p)){o.material=o.material.clone();o.material.transparent=true;o.material.depthWrite=false;SKIN.ghost.push(o.material)}}})}
   const a=RIDER.bodyAlpha,body=a>.01;
   if(SKIN.fpBody!==body){SKIN.fpBody=body;
-   SKIN.root.traverse(o=>{if(o.isMesh){const p=o.userData.part||'';o.visible=/leg/i.test(p)||(body&&!/head/i.test(p))}})}
-  for(const m of SKIN.ghost)m.opacity=a}
+   SKIN.root.traverse(o=>{if(o.isMesh)o.visible=true})}
+  for(const m of SKIN.ghost){m.opacity=a;m.transparent=a<1;m.depthWrite=a>=1}}
  // arms: out for balance, or to the grab
  for(const [side,sx,grab] of [['F',1,handF],['B',-1,handB]]){
   const sh=chest.clone().addScaledVector(cwex,sx*.17).add(new THREE.Vector3(0,-.03,0));

@@ -916,7 +916,8 @@ function pose(){
    neck pulls it back, damp = nearly critical, so it doesn't bounce; ease = how fast the stick itself comes in and out). */
 const LOOK={yaw:1.5,pitch:.62,drop:.06,stiff:36,damp:11,torque:54,torqueP:22,ease:14};   // drop = how far below the eyes the camera sits (your head isn't drawn, so your legs and the nose are below you)
 const C={yaw:.6,pitch:.9,dist:16,drag:null,lookYaw:0,lookPitch:0,lookV:0,lookPV:0,lookX:0,lookY:0,neck:null,road:null,bodyPrev:null,headWay:0,spinT:0};   // yaw/pitch/dist are the park editor's camera; neck is how far your head is turned on your shoulders
-const NECK=5.2,NECK_AIR=2.3,NECK_COZY=.62,BODY_A=.20;   // rad/s a neck can turn (a full look behind takes about 0.6 s, never a snap),
+const CAM_BACK=.95,CAM_UP=.24;   // how far behind your head the camera sits, and how far above it
+const NECK=5.2,NECK_AIR=2.3,NECK_COZY=.62,BODY_A=1;   // rad/s a neck can turn (a full look behind takes about 0.6 s, never a snap),
                                                         // slower in the air so a spin outruns it and the view sweeps with the board; how far a
                                                         // head turns before the shoulders take over; and how solid your own chest is in first
                                                         // person (the ghost; 0 = gone)
@@ -1007,12 +1008,14 @@ function placeCam(dt,inp){
   /* your own chest and arms are drawn in first person as a ghost you can see the deck through, not as a body you
      have to look past: in this rig your eyes sit inside the chest, so at full weight it is the whole frame. It goes
      entirely once your head is turned onto fakie, where the chest lies across the lens instead of in front of it. */
-  {const t=Math.abs(C.neck)>NECK_COZY?0:BODY_A;RIDER.bodyAlpha+=(t-RIDER.bodyAlpha)*Math.min(1,dt*12)}
+  RIDER.bodyAlpha=BODY_A;   // the camera is outside the body now, so your chest and arms are simply solid
   const heading=body+C.neck+C.lookYaw,p=-.70-.24*dip+C.lookPitch+S.crouch*.04-(S.air&&S.vy<0?.06:0);
   const dir=new THREE.Vector3(Math.cos(heading)*Math.cos(p),Math.sin(p),-Math.sin(heading)*Math.cos(p));
-  /* your eyes, a hair below the top of the head (which isn't drawn): a wide lens and a good look down keep the nose of
-     the deck and your own legs in the bottom of the frame while the road ahead stays in view */
+  /* an intimate third person rather than a first: the camera sits back along the way you're facing and a little above
+     your head, so you look at your own head, shoulders and board from just behind your ear instead of out of your own
+     face. Where it points is untouched — the head still turns, still sweeps, still settles — only where it sits moved. */
   eyeAt.copy(RIDER.eye);eyeAt.y-=LOOK.drop;
+  eyeAt.x-=Math.cos(heading)*CAM_BACK;eyeAt.z+=Math.sin(heading)*CAM_BACK;eyeAt.y+=CAM_UP;
   camPos.lerp(eyeAt,Math.min(1,dt*20));cam.position.copy(camPos);cam.lookAt(camPos.clone().add(dir));
   if(cam.fov!==86){cam.fov=86;cam.updateProjectionMatrix()}
   sun.position.set(WPOS.x+1,WPOS.y+10,WPOS.z+.6);sun.target.position.copy(WPOS)}}
