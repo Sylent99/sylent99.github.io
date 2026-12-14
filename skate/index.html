@@ -915,7 +915,7 @@ function pose(){
    holding sits at LOOK.yaw and never winds past it, and letting go eases home instead of snapping (stiff = how hard the
    neck pulls it back, damp = nearly critical, so it doesn't bounce; ease = how fast the stick itself comes in and out). */
 const LOOK={yaw:1.5,pitch:.62,drop:.06,stiff:36,damp:11,torque:54,torqueP:22,ease:14};   // drop = how far below the eyes the camera sits (your head isn't drawn, so your legs and the nose are below you)
-const C={yaw:.6,pitch:.9,dist:16,drag:null,lookYaw:0,lookPitch:0,lookV:0,lookPV:0,lookX:0,lookY:0,neck:null,road:null};   // yaw/pitch/dist are the park editor's camera; neck is how far your head is turned on your shoulders
+const C={yaw:.6,pitch:.9,dist:16,drag:null,lookYaw:0,lookPitch:0,lookV:0,lookPV:0,lookX:0,lookY:0,neck:null,road:null,bodyPrev:null,headWay:0,spinT:0};   // yaw/pitch/dist are the park editor's camera; neck is how far your head is turned on your shoulders
 const NECK=5.2,NECK_AIR=2.3,NECK_COZY=.62,BODY_A=.20;   // rad/s a neck can turn (a full look behind takes about 0.6 s, never a snap),
                                                         // slower in the air so a spin outruns it and the view sweeps with the board; how far a
                                                         // head turns before the shoulders take over; and how solid your own chest is in first
@@ -976,16 +976,28 @@ function placeCam(dt,inp){
      round with the board — that sweep is the spin. Coming back the other way (a half cab, where the head is already on
      the road and the board is what has to come round to it) it moves at full neck speed, so there the view stays put and
      your body does the turning. */
-  /* when a whole turn is being asked for — two 180s the same way round before the head has unwound — the head stops
-     thinking about the road and rides with the board, so the second trick follows the first through instead of the view
-     parking somewhere in the middle of the two. It comes back to the road the moment it lands. */
-  {const d=wantOff-C.neck,turn=Math.abs(wantOff)>Math.PI-.05,wind=Math.abs(wantOff)>Math.abs(C.neck);
-   const rate=(S.air&&turn)?0:(S.air&&wind?NECK_AIR:NECK);
-   C.neck+=Math.sign(d)*Math.min(Math.abs(d),rate*dt)}   // and it turns there at neck speed
-  /* a head and a pair of shoulders hold half a turn, so a whole turn is wound off when one accumulates — a 360 must not
-     leave the body wound up for good. The band matters: riding fakie the head rests at exactly half a turn, and flipping
-     it across the boundary there made a half cab unwind the long way round instead of through the near shoulder. */
-  if(C.neck>Math.PI+.15)C.neck-=2*Math.PI;else if(C.neck<-Math.PI-.15)C.neck+=2*Math.PI;
+  /* which way round the head goes is decided once, by the way the board turns under it, and it stays on that side until
+     it is back on the road. Two 180s the same way round then join up into one continuous turn of the view instead of
+     meeting each other head on and parking in the middle; a half cab is untouched, because there the head is already on
+     the road and has nothing to travel to. Sign-symmetric: backside and frontside run this same path with the sign
+     flipped, which is the whole of the difference between them in here. */
+  {const dBody=Math.atan2(Math.sin(body-(C.bodyPrev==null?body:C.bodyPrev)),Math.cos(body-(C.bodyPrev==null?body:C.bodyPrev)));
+   C.bodyPrev=body;
+   /* the board turning under you sets the way round, and it keeps the right to set it for a moment after it stops */
+   if(Math.abs(dBody)>3*dt){C.headWay=Math.sign(dBody)||C.headWay;C.spinT=.3}
+   else if(C.spinT>0)C.spinT=Math.max(0,C.spinT-dt);
+   let d=wantOff-C.neck;
+   /* homeward, once the board has stopped: go round the way the spin went rather than back the way the head came, so
+      a second trick joins a turn already in progress instead of meeting it head on */
+   if(!C.spinT&&C.headWay&&Math.sign(d)!==C.headWay&&Math.abs(d)>.05)d+=2*Math.PI*C.headWay;
+   const wind=Math.abs(wantOff)>Math.abs(C.neck);
+   const rate=S.air&&wind?NECK_AIR:NECK;
+   C.neck+=Math.sign(d)*Math.min(Math.abs(d),rate*dt);
+   if(!C.spinT&&Math.abs(wantOff-C.neck)<.02)C.headWay=0}   // home: pick the route afresh next time
+  /* the head is given a turn and a bit of room, because the route above carries it past half a turn on purpose — that is
+     what joins two 180s into one continuous turn. Only a whole accumulated extra turn is wound off, so a 360 can't leave
+     the body wound up for good; a wrap of 2π is the same direction, so the view doesn't move when it happens. */
+  if(C.neck>2*Math.PI+.15)C.neck-=2*Math.PI;else if(C.neck<-2*Math.PI-.15)C.neck+=2*Math.PI;
   /* a neck only goes so far before the shoulders come with it: the head keeps a natural angle (NECK_COZY) and the
      shoulders carry everything past it, however far round that is. A 180 therefore ends with your head straight
      in front of you and your chest facing the way you're going, instead of the camera parked 65° short with your
