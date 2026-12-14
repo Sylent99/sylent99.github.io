@@ -1026,6 +1026,7 @@ function drawPad(inp){
  {const L=DPAD.on;$('bA').textContent=L?'·':'A';$('bB').textContent=L?'·':'B';$('bX').textContent=L?'·':'X';$('bY').textContent=L?'·':'Y';$('pad').classList.toggle('lay',L)}
  for(const [id,k] of [['dU','dY'],['dD','dA'],['dL','dX'],['dR','dB']])$(id).classList.toggle('on',!!inp[k]);
  {const sw=DPAD.on;$('lsL').textContent=sw?'motor · steer':'steer · spin';$('rsL').textContent=sw?'spin · look':'look'}
+ if(FOOT.on){$('bA').textContent='jump';$('bB').textContent='crch';$('bX').textContent='board';$('bY').textContent='·';$('pad').classList.add('lay');$('lsL').textContent='move';$('rsL').textContent='look'}   // on foot
  $('lt').firstChild.style.width=inp.LT*100+'%';$('rt').firstChild.style.width=inp.RT*100+'%';
  $('ls').firstChild.style.transform=`translate(${inp.lx*22}px,${-inp.ly*22}px)`;$('rs').firstChild.style.transform=`translate(${inp.rx*22}px,${-inp.ry*22}px)`;
  anchorMeter();copyTick();if(MENU.on)figLit(inp);

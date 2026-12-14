@@ -107,7 +107,7 @@ function footWalk(dt,now,wish){const F=FOOT;
  // turn toward the stick (wider arcs at a run); turning hard at a run is a skid
  if(F.stick>0){const want=headingOf(wish);let d=Math.atan2(Math.sin(want-F.yaw),Math.cos(want-F.yaw));
   if(Math.abs(d)>2.1&&F.speed>WK.SKID_MIN){F.speed=Math.max(0,F.speed-WK.SKID*dt)}
-  const rate=WK.TURN*(F.speed>WK.WALK+.3?WK.RUN_TURN:1);F.yaw+=Math.sign(d)*Math.min(Math.abs(d),rate*dt)}
+  const rate=WK.TURN*(F.speed>WK.WALK+.3?WK.RUN_TURN:1),turned=Math.min(Math.abs(d),rate*dt);F.yaw+=Math.sign(d)*turned;F.turn=(F.turn||0)+turned/dt}
  // sprint: running straight at full tilt builds past the run
  const straight=F.stick>.9&&Math.abs(Math.atan2(Math.sin(headingOf(wish)-F.yaw),Math.cos(headingOf(wish)-F.yaw)))<=FR.SPRINT_STRAIGHT;
  if(straight&&F.speed>=WK.RUN-.05)F.sprint=Math.min(FR.SPRINT_DELAY+FR.SPRINT_BUILD,F.sprint+dt);else if(!straight)F.sprint=0;
@@ -244,14 +244,16 @@ function footPose(dt){const F=FOOT,m=F.mv,k=m&&m.k,P=F.p.clone();
  const sp=k==='hang'||k==='climb'?0:Math.hypot(F.v.x,F.v.z),s=Math.min(1.4,sp/WK.RUN);
  // the stride: a full step cycle every two strides, stride lengthens with speed
  const stride=.55+.55*Math.min(1,sp/WK.RUN);if(!F.air||k==='wallrun')F.phase+=sp*dt/stride*Math.PI;
+ if(!F.air&&!m&&sp<.3&&F.turn)F.phase+=Math.min(6,F.turn)*dt*1.2;   // turning on the spot: small steps round
+ F.turn=0;
  F.land=Math.max(0,F.land-dt*3);
  let crouch=F.land*.6,hipsUp=.95-.06*s,lean=.04+.14*s,legs=1,armUp=0;
  if(k==='slide'){hipsUp=.42;lean=-.25;legs=0}else if(k==='roll'){hipsUp=.38;lean=.45;legs=0}else if(k==='hard'){hipsUp=.55;lean=.35;legs=0}
  else if(F.air&&!m){hipsUp=.9;legs=0;armUp=.4}
  else if(k==='climb'||k==='hang'){armUp=1}
- const bob=(!F.air&&!m)?.035*s*Math.abs(Math.sin(F.phase)):0;
- const hips=P.clone().addScaledVector(up,hipsUp-.2*crouch+bob).addScaledVector(fw,.02*s);
- const chest=hips.clone().addScaledVector(up,.5-.05*crouch).addScaledVector(fw,lean*.5);
+ const bob=(!F.air&&!m)?.035*s*Math.abs(Math.sin(F.phase)):0,still=!F.air&&!m&&sp<.15,breathe=still?.008*Math.sin(S.t*2):0,shift=still?.025*Math.sin(S.t*.6):0;
+ const hips=P.clone().addScaledVector(up,hipsUp-.2*crouch+bob).addScaledVector(fw,.02*s).addScaledVector(r,shift);
+ const chest=hips.clone().addScaledVector(up,.5-.05*crouch+breathe).addScaledVector(fw,lean*.5).addScaledVector(r,-shift*.5);
  const neck=chest.clone().addScaledVector(up,.09),head=neck.clone().addScaledVector(up,.09).addScaledVector(fw,.02);
  J.hips=hips;J.chest=chest;J.neck=neck;J.head=head;J.facing=fw;J.wex=r;J.nc=0;J.pole=fw.clone().addScaledVector(up,.15).normalize();
  // feet
@@ -270,8 +272,12 @@ function footPose(dt){const F=FOOT,m=F.mv,k=m&&m.k,P=F.p.clone();
   if(k==='hang'||(k==='mantle'&&m.hand)||(k==='vault'&&m.hand&&m.t<m.time*.6)){const top=k==='hang'?new THREE.Vector3(m.face.x,m.top,m.face.z).addScaledVector(fw,.06):m.hand;wr=top.clone().addScaledVector(r,sx*.2)}
   else if(k==='climb'){wr=chest.clone().addScaledVector(up,.45+.15*Math.sin(S.t*9+ph)).addScaledVector(r,sx*.2).addScaledVector(fw,.25)}
   else if(armUp>0){wr=sh.clone().addScaledVector(up,-.25+.4*armUp).addScaledVector(r,sx*.28).addScaledVector(fw,.1)}
-  else{const sw=Math.sin(F.phase+ph)*(.12+.25*Math.min(1,s));wr=sh.clone().addScaledVector(up,-.5+.1*s).addScaledVector(fw,sw+.05).addScaledVector(r,sx*.06)}
-  if(side==='B'&&!k&&!F.air)wr=sh.clone().addScaledVector(up,-.48).addScaledVector(r,-.1).addScaledVector(fw,.02);   // the board hand hangs at your side
+  else{// walking: arms hang and swing by the thighs; running: elbows bent, hands coming up to the chest on the forward
+   // swing and back past the hip, always out at the sides (never across the front)
+   const sw=Math.sin(F.phase+ph),run=Math.min(1,Math.max(0,(sp-WK.WALK)/(WK.RUN-WK.WALK))),idle=sp<.15?1:0;
+   const fwd=sw*(.16+.14*run)+.04*run,upd=-.56+.22*run+.14*run*Math.max(0,sw)+idle*.02*Math.sin(S.t*2),out=.07-.04*run;
+   wr=sh.clone().addScaledVector(up,upd).addScaledVector(fw,fwd).addScaledVector(r,sx*out)}
+  if(side==='B'&&!k&&!F.air)wr=sh.clone().addScaledVector(up,-.5+.02*Math.sin(F.phase)).addScaledVector(r,-.13).addScaledVector(fw,.02+.03*Math.sin(F.phase));   // the board hand hangs at your side, carrying it
   const [el]=ik2(sh,wr,.28,.27,up.clone().negate().addScaledVector(r,sx).addScaledVector(fw,-.3).normalize());
   J['sh'+side]=sh;J['el'+side]=el;J['wr'+side]=wr}
  const mich=SKIN.on&&SKIN.ready,M=RIDER.meshes;
@@ -296,7 +302,8 @@ function footCam(dt,inp){const F=FOOT;
  if(Math.abs(rx)<.1&&F.speed>.8&&!F.mv){const d=Math.atan2(Math.sin(F.yaw-F.camYaw),Math.cos(F.yaw-F.camYaw));F.camYaw+=d*Math.min(1,dt*1.4)}
  if(F.mv&&(F.mv.k==='hang'||F.mv.k==='climb')){const d=Math.atan2(Math.sin(F.yaw-F.camYaw),Math.cos(F.yaw-F.camYaw));F.camYaw+=d*Math.min(1,dt*2.5)}
  const tgt=F.p.clone().add(new THREE.Vector3(0,1.5,0)),cp=Math.cos(F.camPitch),dir=new THREE.Vector3(Math.cos(F.camYaw)*cp,Math.sin(F.camPitch),-Math.sin(F.camYaw)*cp);
- const want=tgt.clone().addScaledVector(dir,-2.8);want.y=Math.max(want.y,solidH(want.x,want.z)+.3);
+ let dist=2.8;for(let d=.3;d<=2.8;d+=.1){const q=tgt.clone().addScaledVector(dir,-d);if(solidH(q.x,q.z)>q.y-.2){dist=Math.max(.6,d-.25);break}}   // something in the way: come in in front of it
+ const want=tgt.clone().addScaledVector(dir,-dist);want.y=Math.max(want.y,solidH(want.x,want.z)+.3);
  if(!F.camPos)F.camPos=want.clone();F.camPos.lerp(want,Math.min(1,dt*10));
  cam.position.copy(F.camPos);cam.lookAt(tgt);if(cam.fov!==72){cam.fov=72;cam.updateProjectionMatrix()}
  sun.position.set(F.p.x+1,F.p.y+10,F.p.z+.6);sun.target.position.copy(F.p)}
