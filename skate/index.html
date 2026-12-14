@@ -324,7 +324,8 @@ function readInput(){const K=c=>!!(KEYS[c]||LATCH[c]);
     goes toward whichever end leads (see step), so a fakie push never throws you the wrong way. W / S always drive / brake. */
  const fakie=isFakie(),mot=Math.max(fakie?-fy:fy,ky),brk=Math.max(fakie?fy:-fy,-ky);
  return{lx:L[0]||kx,ly:fy,rx:Rr[0]||rx,ry:Rr[1]||ry,sx:spin[0],sy:spin[1],
-  motor:mot,brake:brk,   // a flick of the motor is one kick; holding it keeps kicking
+  motor:mot,brake:brk,
+  stepBtn:!!((b(2)&&(sw||(typeof FOOT!=='undefined'&&FOOT.on)))||K('KeyF')),   // step off / back on the board (X in the d-pad layout, F on the keys)   // a flick of the motor is one kick; holding it keeps kicking
   A:!!((!sw&&b(0))||b(13)||K('KeyK')||K('Space')),B:!!((!sw&&b(1))||b(15)||K('KeyL')),X:!!((!sw&&b(2))||b(14)||K('KeyJ')),Y:!!((!sw&&b(3))||b(12)||K('KeyI')),
   fA:!!(b(0)||K('KeyK')||K('Space')),fB:!!(b(1)||K('KeyL')),fX:!!(b(2)||K('KeyJ')),fY:!!(b(3)||K('KeyI')),dA:!!b(13),dB:!!b(15),dX:!!b(14),dY:!!b(12),   // which was pressed where (for the on-screen pad)
   LT:Math.max(bv(6),K('KeyT')?1:K('KeyG')?.6:0),RT:Math.max(bv(7),K('KeyU')?1:K('KeyH')?.6:0),LB:!!(b(4)||K('KeyQ')),RB:!!(b(5)||K('KeyE')),V:!!(b(8)||K('KeyV')),pad:!!g}}
@@ -335,7 +336,7 @@ const S={pos:new THREE.Vector3(0,FEEL.hover,0),vel:new THREE.Vector3(),yaw:0,vy:
  roll:0,spin:0,pitch:0,bob:0};
 let prev={};
 </script>
-<script>document.write('<script src="controls.js?v='+Date.now()+'"><\/script>')   /* always the newest controls (the site host caches files for ~10 min) */</script>
+<script>document.write('<script src="controls.js?v='+Date.now()+'"><\/script><script src="foot.js?v='+Date.now()+'"><\/script>')   /* always the newest controls (the site host caches files for ~10 min) */</script>
 <script>
 
 /* ---------------------------------------------------------------- physics: airy momentum, carving, no car grip */
@@ -716,6 +717,8 @@ function bikeRiderPose(dt){const inner=BIKE.inner;pivot.updateMatrixWorld(true);
  skinPose()}
 
 function step(dt,inp){
+ if(FOOT.on){S.t+=dt;inp0=inp;footStep(dt,inp,S.t);return}   // on foot (foot.js)
+ if(inp.stepBtn&&!prev.stepBtn&&footCanStepOff()){footOff();return}
  const now=S.t+=dt;inp0=inp;
  if(inp.V&&!prev.V)toggleBike();
  if(BIKE.on){BIKE.crash=Math.max(0,BIKE.crash-dt);bikeButtons(inp,now)}else buttons(inp,now);
@@ -1194,7 +1197,7 @@ let last=performance.now(),acc=0;
  menuPad();if(MENU.swallow){prev={...li};MENU.swallow=false}   // the button that picked from the menu isn't a trick press
  let ran=false;if(ED.on||MENU.on)acc=0;while(acc>=1/120){step(1/120,li);prev={...li};acc-=1/120;ran=true}   // building: the skater waits
  if(ran)for(const k in LATCH)delete LATCH[k];   // only once a step has seen the tap
- rigTrucks(dt);pose();riderPose(dt);if(ED.on)edCam(dt);else placeCam(dt,inp);drawPad(inp);R.render(scene,cam)})(last);
+ rigTrucks(dt);pose();if(FOOT.on){footPose(dt);footBoard()}else riderPose(dt);if(ED.on)edCam(dt);else if(FOOT.on)footCam(dt,inp);else placeCam(dt,inp);drawPad(inp);R.render(scene,cam)})(last);
 </script>
 </body>
 </html>

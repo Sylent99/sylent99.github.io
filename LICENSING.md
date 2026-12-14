@@ -5,7 +5,7 @@ the physics are free for anyone; the skate control scheme is mine.**
 
 | Part | Files | License | What that means |
 |---|---|---|---|
-| Everything not listed below | `index.html`, `forbidden-fields/` (Manca), `architect/`, `drive/`, `engine/`, `skate/index.html` (the park, park editor, board and e-BMX physics, ramps, grinds, slopes, collisions, camera, rendering) | **MIT** ([LICENSE](LICENSE)) | Use it, change it, ship it, sell it. Keep the copyright notice. |
+| Everything not listed below | `index.html`, `forbidden-fields/` (Manca), `architect/`, `drive/`, `engine/`, `skate/foot.js` (walking and free running), `skate/index.html` (the park, park editor, board and e-BMX physics, ramps, grinds, slopes, collisions, camera, rendering) | **MIT** ([LICENSE](LICENSE)) | Use it, change it, ship it, sell it. Keep the copyright notice. |
 | The skate controls | `skate/controls.js` | **All rights reserved, source visible** | You can read it and play it here. You may not copy, modify, reuse or redistribute it, in whole or in part, without written permission. |
 | Docs | `docs/`, `README.md`, `LICENSING.md` | **CC BY 4.0** ([summary](https://creativecommons.org/licenses/by/4.0/)) | Share and adapt them, with credit to Sylent99. |
 | Name and logos | "Forbidden Fields", "Manca", "Sylent99", "Sylent Interactive", "Anarchy", `logo.svg`, `logo-phone.svg`, `media/` | **Reserved** | The code licenses don't include them. Don't use them to name or brand your own project. |
