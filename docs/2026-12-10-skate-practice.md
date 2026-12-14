@@ -748,3 +748,13 @@ Done:
 - In 30 files, removed only the lines naming retail games, Ghidra addresses or the converters. Each of those files has a comment at the top that says so.
 - `docs/ironclad/PORT_MANIFEST.md`: every `.rs` file marked PORT / REBUILD / DONE / SKIP with a reason, plus a suggested batch order: houses → town → sound → look → car.
 - No code ported yet: the actual porting is batches that each need discussing first (each is longer than 20 min).
+
+## Phone: skate button + controller detection (14 Dec)
+
+Asked: "I went sylent99.github.io/skate because there isn't a button for that on mobile yet and it doesn't recognize a controller even though I have one connected"
+
+Done:
+- Home page: below 820 px the CSS rule `.btn.alt{display:none}` hid the Architect and Skate practice buttons. They now show full width under the main button.
+- `skate/index.html`: new `pickPad()`, used by both `readInput` and `menuPad`. It takes the connected pad that was used most recently, instead of always slot 0. Phones can list an empty or stale entry ahead of the real controller.
+- Browsers (Safari on iOS especially) hide a controller from the page until a button is pressed with the page open. A small hint, "Controller connected? Press any button on it.", now shows until a pad appears.
+- Checked headless with a fake stale pad plus a real pad: the real one gets picked, the hint goes away, and both home-page buttons display at 390 px wide. Not checked on a real iPhone.

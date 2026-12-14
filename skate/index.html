@@ -304,12 +304,23 @@ function skinPose(){if(!SKIN.ready||!SKIN.on||!J.hips)return;const b=SKIN.b,R0=S
 })();
 
 /* ---------------------------------------------------------------- input: gamepad + keyboard */
+/* pick the controller you're actually using: phones and tablets (iOS especially) can list more than one entry, or an
+   empty one in slot 0, so take the connected pad that changed most recently. Browsers only show a pad to the page after
+   a button is pressed with the page open, so a hint says so until one appears. */
+let PAD_SEEN=false;
+function pickPad(){let best=null;try{for(const p of (navigator.getGamepads?navigator.getGamepads():[]))if(p&&p.connected!==false&&(!best||(p.timestamp||0)>(best.timestamp||0)))best=p}catch(e){}
+ if(best&&!PAD_SEEN){PAD_SEEN=true;const h=document.getElementById('padHint');if(h)h.remove()}return best}
+addEventListener('gamepadconnected',()=>pickPad());
+addEventListener('DOMContentLoaded',()=>{if(PAD_SEEN)return;const h=document.createElement('div');h.id='padHint';
+ h.textContent='Controller connected? Press any button on it.';
+ h.style.cssText='position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:99;background:rgba(0,0,0,.7);color:#fff;font:13px system-ui,sans-serif;padding:7px 12px;border-radius:6px;pointer-events:none';
+ document.body.appendChild(h)});
 const KEYS={},LATCH={};   /* LATCH keeps a quick tap alive until the next frame reads it, so no press is ever missed */
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;KEYS[e.code]=true;LATCH[e.code]=true;if(['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault()});
 addEventListener('keyup',e=>{KEYS[e.code]=false});addEventListener('blur',()=>{for(const k in KEYS)KEYS[k]=false});
 const DPAD={on:false};
 function readInput(){const K=c=>!!(KEYS[c]||LATCH[c]);
- const pads=navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean):[];const g=pads[0];
+ const g=pickPad();
  const dz=v=>Math.abs(v)<.15?0:v;
  const kx=(KEYS.KeyD?1:0)-(KEYS.KeyA?1:0),ky=(KEYS.KeyW?1:0)-(KEYS.KeyS?1:0),rx=(KEYS.ArrowRight?1:0)-(KEYS.ArrowLeft?1:0),ry=(KEYS.ArrowUp?1:0)-(KEYS.ArrowDown?1:0);
  const b=i=>g&&g.buttons[i]&&g.buttons[i].pressed,bv=i=>g&&g.buttons[i]?g.buttons[i].value:0;
@@ -1176,7 +1187,7 @@ function menuMark(){menuItems().forEach((b,i)=>b.classList.toggle('sel',i===MENU
 function menuOpen(on){MENU.on=on;$('menu').hidden=!on;if(on){if(ED.on)edToggle(false);MENU.i=0;menuMark();MENU.pp={hold:1};
  $('resumeBtn').firstChild.firstChild.firstChild.textContent=MENU.started?'Resume':'Free skate'}}
 function menuGo(what){MENU.started=true;menuOpen(false);MENU.swallow=true;if(what==='copy')copyStart();else if(COPY.phase!=='off'){COPY.phase='off';copyDraw()}}
-function menuPad(){const pads=navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean):[],g=pads[0];
+function menuPad(){const g=pickPad();
  const b=i=>!!(g&&g.buttons[i]&&g.buttons[i].pressed),ly=g?g.axes[1]||0:0,P=MENU.pp,cur={start:b(9),a:b(0),lb:b(4),rb:b(5),up:b(12)||ly<-.6,dn:b(13)||ly>.6};
  const edge=k=>cur[k]&&!P[k]&&!P.hold;
  if(edge('start'))menuOpen(!MENU.on);
