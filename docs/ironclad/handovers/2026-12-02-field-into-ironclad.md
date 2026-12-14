@@ -76,7 +76,7 @@ back on its own hard rule: no game-derived map data in the repo.
 ## Next
 
 - She wants the natural world first, one town kept for later, hand-designed places after. The disc is
-  now that natural world; the town in the mountains (Gwinn, MI layout) is still to do.
+  now that natural world; the town in the mountains is still to do.
 - Nothing is built or played on the new Manca yet: `DISC.bat` is the check (it rebuilds `tiles.bin`
   and prints `0 roads, 0 buildings`), and it opens the game window, so it is hers to run when she is
   at the machine.

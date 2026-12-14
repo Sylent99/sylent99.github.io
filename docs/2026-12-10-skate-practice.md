@@ -770,3 +770,12 @@ Done:
   - for every pad slot: its name, its mapping, the buttons being held, and the stick values.
 - Purpose: on her iPhone, see whether Safari reports the pad at all, and in which slot and mapping, before changing anything else.
 - Checked headless: the readout lists both fake pads, including the held button.
+
+## Town name removed from the repo (14 Dec)
+
+Asked: "remove all notes of [town name] from the Github if there are any". Her message named the town. The name is replaced here so that this entry doesn't put it back.
+
+Done:
+- Six files mentioned the town by name: two of the site's own handovers, two archived Ironclad handovers, the Ironclad TASKS file and PORT_MANIFEST.
+- Each mention is now "the mountain town" or "in the mountains". In her quoted words, the name became "[a real town, name removed]".
+- The current files now have no mentions. Older commits in git history still contain the name. Removing it from history means rewriting history and force-pushing; that has not been done and needs her yes first.

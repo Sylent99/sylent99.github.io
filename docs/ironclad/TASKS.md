@@ -35,7 +35,7 @@ its 1,169 `road` and 22,886 `bld` lines (`features.pre_field.jsonl` keeps the or
 reads `0 roads, 0 buildings, 4209 areas` against `104 / 1084 / 9471` before), The Field's newer
 textures are in `tools/the_field/`, and the Leonida map data is deleted from the repo. So the v1
 target above no longer describes the map she is building: the natural world comes first, one town
-stays for later (Gwinn, MI, in the mountains), hand-designed places after. Her re-statement of the
+stays for later (in the mountains), hand-designed places after. Her re-statement of the
 target is the next thing this section needs. Handover: `docs/handovers/2026-12-02-field-into-ironclad.md`.*
 
 ## IDEA BOX (kept for later, in rough order; each moves into a lane only when its turn comes)

@@ -93,7 +93,7 @@ Then she chose to make Manca its own project built on The Field.
 
 | Her words | What was done |
 |---|---|
-| "What else can we port?" | Listed candidates: camcorder, night, grass and trees by land cover, the other houses and their three lives, room lights, doors, surface sounds, painted air, Gwinn. |
+| "What else can we port?" | Listed candidates: camcorder, night, grass and trees by land cover, the other houses and their three lives, room lights, doors, surface sounds, painted air, the mountain town. |
 | "Okay, go for it" | Done in this order: **camcorder and night** → **grass and trees by land cover** → **the six abandoned houses**. |
 | "Can you make all of the trees the right kind then add nice foamy crashing sea" | The distant trees became the same two kinds as the near ones; the sea now has waves that break into foam on the shore, with surf sound. |
 

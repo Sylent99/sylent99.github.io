@@ -119,7 +119,7 @@ another name or account, it still needs to be compared against this archive.
 ## Batch order (suggested; to be agreed with her before each long job)
 
 1. **Houses:** port `house_plan` logic → `architect/` + game. Then rebuild the meshes and interiors.
-2. **Town:** port `city_layout` streets/lots/clutter → three.js views (Gwinn first, per the Dec refocus).
+2. **Town:** port `city_layout` streets/lots/clutter → three.js views (the mountain town first, per the Dec refocus).
 3. **Sound:** WebAudio mixer from `mixer_core` / `echoes` / `music_pulse` + the skating sound overhaul.
 4. **Look:** painted fog / pixel post / panini as post passes.
 5. **Car:** parked in Free skate, enter/drive; new physics + damage from her notes; low-poly Blender model.
