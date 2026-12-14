@@ -197,7 +197,7 @@ const trickRot=new THREE.Group();pivot.add(trickRot);trickRot.add(board);scene.a
    Every button is a foot: A = back foot pops the tail · B / X after A = front foot flicks (kick / heel side, the side the board turns to)
    · X / B before A = back foot scoops the tail (backside / frontside) · B B = front foot steps off, back foot scoops (no-comply)
    · X X = back foot plants (fastplant) · Y (nollie) = front foot pops the nose. Legs use two-bone IK onto the deck or their free targets. */
-const RIDER={yawOff:0,fakie:false,hipH:.84,bodyAlpha:0,spinLock:0,meshes:{}};
+const RIDER={yawOff:0,fakie:false,hipH:.84,bodyAlpha:0,meshes:{}};
 (function buildRider(){
  const skin=new THREE.MeshStandardMaterial({color:0xe7c3a5,roughness:.8}),shirt=new THREE.MeshStandardMaterial({color:0xb7c9e8,roughness:.9}),
   pants=new THREE.MeshStandardMaterial({color:0x3a3f52,roughness:.95}),shoe=new THREE.MeshStandardMaterial({color:0xf2ede4,roughness:.8}),
@@ -916,7 +916,7 @@ function pose(){
    neck pulls it back, damp = nearly critical, so it doesn't bounce; ease = how fast the stick itself comes in and out). */
 const LOOK={yaw:1.5,pitch:.62,drop:.06,stiff:36,damp:11,torque:54,torqueP:22,ease:14};   // drop = how far below the eyes the camera sits (your head isn't drawn, so your legs and the nose are below you)
 const C={yaw:.6,pitch:.9,dist:16,drag:null,lookYaw:0,lookPitch:0,lookV:0,lookPV:0,lookX:0,lookY:0,neck:null,road:null};   // yaw/pitch/dist are the park editor's camera; neck is how far your head is turned on your shoulders
-const NECK=5.2,NECK_COZY=.62,BODY_A=.20;   // rad/s a neck can turn (a full look behind takes about 0.6 s, never a snap), how far a head turns before the shoulders take over, and how solid your own chest is in first person (the ghost; 0 = gone)
+const NECK=5.2,NECK_RANGE=2,NECK_COZY=.62,BODY_A=.20;   // rad/s a neck can turn (a full look behind takes about 0.6 s, never a snap), how far it turns on its own in the air, how far it turns before the shoulders take over on the ground, and how solid your own chest is in first person (the ghost; 0 = gone)
 R.domElement.addEventListener('pointerdown',e=>{C.drag={x:e.clientX,y:e.clientY};R.domElement.setPointerCapture(e.pointerId)});
 R.domElement.addEventListener('pointermove',e=>{if(!C.drag)return;const k=cam.fov*Math.PI/180/innerHeight,dx=e.clientX-C.drag.x,dy=e.clientY-C.drag.y;
  if(ED.on){C.yaw-=dx*k*2;C.pitch=Math.max(-.2,Math.min(1.35,C.pitch+dy*k*2))}                                            // the park editor: orbit
@@ -964,15 +964,11 @@ function placeCam(dt,inp){
     C.road=C.road==null?t:C.road+Math.atan2(Math.sin(t-C.road),Math.cos(t-C.road))*Math.min(1,dt*6)}
    const head=C.road==null?body:C.road;                                         // the road, as a heading
    const d=Math.atan2(Math.sin(head-body-neck),Math.cos(head-body-neck));       // how far the head is from it, the short way
-   wantOff=neck+d}                                                              // all the way to the road: the shoulders make up the rest
+   wantOff=S.air?Math.max(-NECK_RANGE,Math.min(NECK_RANGE,neck+d)):neck+d}      // in the air only as far as a neck turns: the rest of the
+                                                                                // turn drags the view round with the board, which is what a spin
+                                                                                // is. On the ground the head finishes the turn and rests.
   if(C.neck==null)C.neck=wantOff;
-  /* while you're in the air your head goes with you and stops chasing the road: the world sweeps past because the camera
-     is bolted to you, which is the whole first-person read of a spin (a chase cam would hold the road in the middle of
-     the screen instead). The board still spins under a steady view when the trick turns the deck and not you, because
-     then your body isn't turning: this only follows your body. Once you land, the head comes round to the road at neck
-     speed, so the view settles on where you're going — the same spot whichever way you spun. */
-  {const spinNow=!!S.air;RIDER.spinLock=spinNow?1:0;
-   const rate=spinNow?0:NECK,d=wantOff-C.neck;C.neck+=Math.sign(d)*Math.min(Math.abs(d),rate*dt)}   // it turns there at neck speed
+  {const d=wantOff-C.neck;C.neck+=Math.sign(d)*Math.min(Math.abs(d),NECK*dt)}   // and it turns there at neck speed
   C.neck=Math.atan2(Math.sin(C.neck),Math.cos(C.neck));   // a head and a pair of shoulders hold half a turn, no more: keeping it
                                                           // inside ±180 is what stops a 360 winding the body up to -36° for good
   /* a neck only goes so far before the shoulders come with it: the head keeps a natural angle (NECK_COZY) and the
@@ -983,9 +979,8 @@ function placeCam(dt,inp){
   RIDER.bodyTurn=C.neck-Math.max(-NECK_COZY,Math.min(NECK_COZY,C.neck));   // the shoulders take the rest of the turn
   /* your own chest and arms are drawn in first person as a ghost you can see the deck through, not as a body you
      have to look past: in this rig your eyes sit inside the chest, so at full weight it is the whole frame. It goes
-     entirely in fakie, where the chest lies across the lens instead of in front of it, and while the board is turning
-     under you in a spin, which is the same thing happening fast. */
-  {const t=(RIDER.spinLock||Math.abs(C.neck)>NECK_COZY)?0:BODY_A;RIDER.bodyAlpha+=(t-RIDER.bodyAlpha)*Math.min(1,dt*12)}
+     entirely once your head is turned onto fakie, where the chest lies across the lens instead of in front of it. */
+  {const t=Math.abs(C.neck)>NECK_COZY?0:BODY_A;RIDER.bodyAlpha+=(t-RIDER.bodyAlpha)*Math.min(1,dt*12)}
   const heading=body+C.neck+C.lookYaw,p=-.70-.24*dip+C.lookPitch+S.crouch*.04-(S.air&&S.vy<0?.06:0);
   const dir=new THREE.Vector3(Math.cos(heading)*Math.cos(p),Math.sin(p),-Math.sin(heading)*Math.cos(p));
   /* your eyes, a hair below the top of the head (which isn't drawn): a wide lens and a good look down keep the nose of
