@@ -839,3 +839,25 @@ Done, in `architect/plan.js` (the plan data is unchanged except for one draft wi
     - Back stair: the back passage by the kitchen (0) → the servants' stair room upstairs (319). It ends 35 cm from the back wall; you step sideways through the 61 cm door into the servant's bedroom (centre 1050), as the plan says.
     - Attic stair: from the small upstairs hall, through the narrow door at its foot (centre 380, marked tight in the plan), up over the back stair to the attic (608).
 - Still open, for step 3: railings around the stairwells and landing (right now you could walk off the edge), the attic and cellar, and the roof.
+
+## Magnolia outside checked against the catalog page (14 Dec)
+
+Asked: "look at all of the inaccuracies / The individual components look great, but just about every part of the house has some kind of sizing or placement issue" (with a screenshot of the portico). She then sent the 1921 catalog page (page 10: elevation, first- and second-floor plans) and a photo of a real built Magnolia.
+
+Findings:
+- The plan's measured layout matches the catalog drawing:
+  - three giant columns per side in an L (front pair plus one by the terrace);
+  - the brick piers flanking the steps;
+  - the balcony over the front door;
+  - the porte cochere on columns over brick pedestals, and the flat-roofed sun room with a railed deck;
+  - the hip roof with a railed top deck, and the pedimented dormer.
+- The errors were in how `plan.js` drew the parts the plan only names (column, pier, rail, cornice, pilaster). Fixed in `architect/plan.js`:
+  - **Columns**: square plinth, round torus base, the shaft, a neck, then a flared Corinthian capital (three stacked drums) under a thin abacus. Ionic columns (the porte cochere) get a low volute block. Before, the base and capital were plain boxes far wider than the shaft.
+  - **Balustrades**: square pedestal posts with caps and ball finials, a heavy moulded top rail, a bottom rail, and fat turned balusters (square foot, round belly, thin neck) at about 15 cm centres. Before, they were thin pickets 12 cm apart, which read as a fence.
+  - **Piers** at the steps: 74 cm square brick, a stone cap at railing height, a planter urn with a plant on top (the catalog shows urns with clipped shrubs). Before: 50 cm, too tall, no cap.
+  - **Main cornice**: a frieze band (12 cm proud), then a cornice projecting the full eave overhang. The hip roof now starts at the cornice's outer edge, so nothing pokes through the roof.
+  - **Portico entablature**: carries the main cornice straight across, so its top now lines up with the house cornice (640 cm rather than the plan's 672), as the catalog draws it. It is split into a set-back architrave and a projecting cornice. The rail sits on top, and the dormer is now visible above it.
+  - **Corner pilasters**: an L of two boards wrapping each corner, with a capital. Before, they were mis-sized. Front pilasters behind the columns got a base and a capital.
+  - **Dormer** (it was missing): built from the plan's dormer entry. A front wall around the window, glass, a sill, mullions per light group, side cheeks back into the roof slope, the cornice, a gable roof and the front pediment.
+- Doors are re-checked: 40 leaves, all opening into their room.
+- Not done: modillions and dentils, fluting, the door surround (fanlight and pilasters), the lanterns, window cornice heads. The game still loads the old baked Magnolia; loading from the plan is written but not pushed until checked in-game.

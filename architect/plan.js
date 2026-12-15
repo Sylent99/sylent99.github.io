@@ -12,7 +12,7 @@ export const PALETTE={
  'cladding.siding':'#d8cdbb','cladding.foundation':'#8d8a92','cladding.brick':'#8a5a4e','plaster':'#e3d9cc',
  'floor.oak':'#a8774f','floor.pine':'#c99a63','floor.wet':'#cfd3d2','floor.concrete':'#8d8a92','floor.slab':'#6f6672',
  'trim.paint':'#efe8da','trim.birch':'#d9b98c','door':'#6a3f4a','stair':'#9b6a45','chimney':'#7c4a42',
- 'porch.deck':'#9a8f86','roof.main':'#5a4a52','roof.flashing':'#7d7480','glass':{color:'#9db9d6',opacity:0.45}
+ 'porch.deck':'#9a8f86','foliage.leaves':'#3f5a33','roof.main':'#5a4a52','roof.flashing':'#7d7480','glass':{color:'#9db9d6',opacity:0.45}
 };
 const M=v=>Math.round(v)/100; // cm -> m, to the cm
 
@@ -223,11 +223,16 @@ export function planToParts(plan){
  const tri=(mat,a,b,c)=>tris.push({mat,p:[a,b,c].flatMap(([x,y,z])=>[M(x),M(z-G),M(-y)])});
  const quad=(mat,a,b,c,d)=>{tri(mat,a,b,c);tri(mat,a,c,d)};
  // a turned balustrade, as a top rail, a bottom rail and balusters every 12 cm, from (x0,y0) to (x1,y1)
+ // a turned balustrade as the catalog draws it: square pedestal posts with ball finials at the ends, a heavy moulded top
+ // rail, a bottom rail, and fat turned balusters (a square foot and neck with a round belly) at about 15 cm centres
  const rail=(id,x0,y0,x1,y1,z,h)=>{const L=Math.hypot(x1-x0,y1-y0);if(L<1)return;const ax=Math.abs(x1-x0)>=Math.abs(y1-y0);
-  const seg=(k,a,b,zz0,zz1,t)=>ax?add(id+k,'trim.paint',Math.min(x0,x1)+a,y0-t,zz0,Math.min(x0,x1)+b,y0+t,zz1):add(id+k,'trim.paint',x0-t,Math.min(y0,y1)+a,zz0,x0+t,Math.min(y0,y1)+b,zz1);
-  seg('_top',0,L,z+h-6,z+h,5);seg('_bot',0,L,z+4,z+10,4);
-  const n=Math.max(1,Math.round(L/12));for(let k=1;k<n;k++){const c=L*k/n;seg('_b'+k,c-1.8,c+1.8,z+10,z+h-6,1.8)}
-  [0,L].forEach((c,k)=>seg('_post'+k,c-5,c+5,z,z+h+8,5))};
+  const seg=(k,a,b,zz0,zz1,t,ex)=>ax?add(id+k,'trim.paint',Math.min(x0,x1)+a,y0-t,zz0,Math.min(x0,x1)+b,y0+t,zz1,ex):add(id+k,'trim.paint',x0-t,Math.min(y0,y1)+a,zz0,x0+t,Math.min(y0,y1)+b,zz1,ex);
+  const P=11; // half a post
+  seg('_top',0,L,z+h-9,z+h,7.5);seg('_cap',0,L,z+h-3,z+h,8.5);seg('_bot',P,L-P,z,z+9,6.5);
+  const n=Math.max(1,Math.round((L-2*P)/15));
+  for(let k=0;k<n;k++){const c=P+(L-2*P)*(k+0.5)/n,b0=z+9,b1=z+h-9,bh=b1-b0;
+   seg('_bf'+k,c-3.6,c+3.6,b0,b0+bh*0.14,3.6);seg('_bb'+k,c-4.6,c+4.6,b0+bh*0.14,b0+bh*0.62,4.6,{shape:'cyl'});seg('_bn'+k,c-2.6,c+2.6,b0+bh*0.62,b1,2.6,{shape:'cyl'})}
+  [P,L-P].forEach((c,k)=>{seg('_post'+k,c-P,c+P,z,z+h+4,P);seg('_postcap'+k,c-P-2,c+P+2,z+h+4,z+h+8,P+2);seg('_ball'+k,c-7,c+7,z+h+8,z+h+22,7,{shape:'cyl'})})};
  const railRect=(id,r,z,h,sides,skip)=>{const [x0,y0,x1,y1]=r,S=sides||['front','back','left','right'];
   const runs={front:[[x0,y0],[x1,y0]],back:[[x0,y1],[x1,y1]],left:[[x0,y0],[x0,y1]],right:[[x1,y0],[x1,y1]]};
   S.forEach(sd=>{const [[ax,ay],[bx,by]]=runs[sd];
@@ -241,11 +246,17 @@ export function planToParts(plan){
    else if(side==='endfront')add(id+side+k,'porch.deck',x0,y0-(k+1)*run,st.to_z,x1,y0-k*run,zt);
    else if(side==='endback')add(id+side+k,'porch.deck',x0,y1+k*run,st.to_z,x1,y1+(k+1)*run,zt)}};
   if(st.side==='ends'){one('endfront');one('endback')}else one(st.side)};
- const col=(id,x,y,z0,z1,d,mat)=>{add(id,mat||'trim.paint',x-d/2,y-d/2,z0,x+d/2,y+d/2,z1,{shape:'cyl'});
-  add(id+'_base',mat||'trim.paint',x-d*0.65,y-d*0.65,z0,x+d*0.65,y+d*0.65,z0+d*0.4);add(id+'_cap',mat||'trim.paint',x-d*0.7,y-d*0.7,z1-d*0.5,x+d*0.7,y+d*0.7,z1)};
+ // a column: square plinth, round torus base, the shaft, a flared capital (three stacked drums for the bell) and a thin abacus
+ const col=(id,x,y,z0,z1,d,mat,order)=>{const m=mat||'trim.paint',C=(k,r,a,b,ex)=>add(id+k,m,x-r,y-r,a,x+r,y+r,b,ex),cy={shape:'cyl'};
+  const ci=order!=='ionic',capH=ci?d*0.95:d*0.45;
+  C('_plinth',d*0.62,z0,z0+d*0.16);C('_torus',d*0.58,z0+d*0.16,z0+d*0.3,cy);C('_shaft',d*0.5,z0+d*0.3,z1-capH-d*0.12,cy);
+  C('_neck',d*0.54,z1-capH-d*0.12,z1-capH,cy);
+  if(ci){C('_bell1',d*0.52,z1-capH,z1-capH*0.66,cy);C('_bell2',d*0.6,z1-capH*0.66,z1-capH*0.33,cy);C('_bell3',d*0.68,z1-capH*0.33,z1-d*0.12,cy)}
+  else{C('_volutes',d*0.72,z1-capH,z1-d*0.1)}
+  C('_abacus',d*(ci?0.74:0.68),z1-d*0.12,z1)};
 
  (plan.roofs||[]).forEach(rf=>{
-  if(rf.kind==='hip_deck'){const [x0,y0,x1,y1]=rf.rect,o=rf.overhang||0,pt=(rf.pitch?rf.pitch[0]/rf.pitch[1]:0.6),ze=rf.base_z-o*pt;
+  if(rf.kind==='hip_deck'){const [x0,y0,x1,y1]=rf.rect,o=rf.overhang||0,pt=(rf.pitch?rf.pitch[0]/rf.pitch[1]:0.6),ze=rf.base_z; // the eave sits on the cornice's outer edge
    const E=[x0-o,y0-o,x1+o,y1+o],D=rf.deck_rect||[(x0+x1)/2,(y0+y1)/2,(x0+x1)/2,(y0+y1)/2],zd=rf.deck_z||rf.base_z+((D[0]-x0)*pt);
    const e=[[E[0],E[1],ze],[E[2],E[1],ze],[E[2],E[3],ze],[E[0],E[3],ze]],d=[[D[0],D[1],zd],[D[2],D[1],zd],[D[2],D[3],zd],[D[0],D[3],zd]];
    const cov=rf.covering||'roof.main';
@@ -254,15 +265,16 @@ export function planToParts(plan){
    quad('trim.paint',e[0],e[1],e[2],e[3]); // the soffit under the eaves
    add('fascia_'+rf.id+'_f','trim.paint',E[0],E[1],ze-15,E[2],E[1]+3,ze);add('fascia_'+rf.id+'_b','trim.paint',E[0],E[3]-3,ze-15,E[2],E[3],ze);
    add('fascia_'+rf.id+'_l','trim.paint',E[0],E[1],ze-15,E[0]+3,E[3],ze);add('fascia_'+rf.id+'_r','trim.paint',E[2]-3,E[1],ze-15,E[2],E[3],ze);
-   if(rf.cornice){const c=rf.cornice,t=18;add('cornice_f','trim.paint',x0-t,y0-t,c.z0,x1+t,y0,c.z1);add('cornice_b','trim.paint',x0-t,y1,c.z0,x1+t,y1+t,c.z1);
-    add('cornice_l','trim.paint',x0-t,y0,c.z0,x0,y1,c.z1);add('cornice_r','trim.paint',x1,y0,c.z0,x1+t,y1,c.z1)}
+   if(rf.cornice){const c=rf.cornice,zm=(c.z0+c.z1)/2;   // frieze band, then the projecting cornice up to the eave
+    [[12,c.z0,zm],[o,zm,c.z1]].forEach(([t,a,b],q)=>{add('cornice'+q+'_f','trim.paint',x0-t,y0-t,a,x1+t,y0,b);add('cornice'+q+'_b','trim.paint',x0-t,y1,a,x1+t,y1+t,b);
+     add('cornice'+q+'_l','trim.paint',x0-t,y0,a,x0,y1,b);add('cornice'+q+'_r','trim.paint',x1,y0,a,x1+t,y1,b)})}
    if(rf.rail)railRect('roofrail_',D,zd,rf.rail.height||70);
   }else if(rf.kind==='flat_deck'){const [x0,y0,x1,y1]=rf.rect;if(rf.rail)railRect('deckrail_'+rf.id,rf.rect,rf.top_z,rf.rail.height||80,rf.rail.sides||['back'])}
  });
  (plan.wings||[]).forEach(w=>{const o=w.overhang||0,[x0,y0,x1,y1]=w.rect;
   add('wingroof_'+w.id,'trim.paint',x0-(x0<0?o:0),y0-o,w.z0,x1+(x0<0?0:o),y1+o,w.z1);add('wingdeck_'+w.id,'roof.flashing',x0,y0,w.z1,x1,y1,w.z1+2);
   if(w.rail)railRect('wingrail_'+w.id+'_',w.rect,w.z1,w.rail.height||80,w.rail.sides);
-  (w.columns||[]).forEach(([cx,cy],k)=>{const c=w.column||{},z0=c.z0??G;add('wingped_'+w.id+k,'cladding.brick',cx-30,cy-30,z0,cx+30,cy+30,z0+(c.pedestal||0));col('wingcol_'+w.id+k,cx,cy,z0+(c.pedestal||0),w.z0,c.diameter||30)});
+  (w.columns||[]).forEach(([cx,cy],k)=>{const c=w.column||{},z0=c.z0??G;add('wingped_'+w.id+k,'cladding.brick',cx-30,cy-30,z0,cx+30,cy+30,z0+(c.pedestal||0));col('wingcol_'+w.id+k,cx,cy,z0+(c.pedestal||0),w.z0,c.diameter||30,null,(c.part||'').includes('ionic')?'ionic':'corinthian')});
  });
  (plan.porches||[]).forEach(pc=>{const r=pc.rect,top=pc.floor_z;
   if(r[2]-r[0]>1&&r[3]-r[1]>1){add('porchbase_'+pc.id,PALETTE[pc.base]?pc.base:'cladding.brick',r[0],r[1],G,r[2],r[3],top-3);add('porchfloor_'+pc.id,'porch.deck',r[0],r[1],top-3,r[2],r[3],top)}
@@ -270,18 +282,46 @@ export function planToParts(plan){
   if(pc.rail){let sk=(pc.rail.skip||[]).slice();if(pc.steps&&pc.steps.side==='front'&&!pc.rail.keep_ends){const cx=(r[0]+r[2])/2;sk.push([cx-pc.steps.width/2,cx+pc.steps.width/2])}
    if(pc.rail.keep_ends){sk=[[r[0]+pc.rail.keep_ends,r[2]-pc.rail.keep_ends]]}
    railRect('porchrail_'+pc.id+'_',r,top,pc.rail.height||80,pc.rail.sides,sk)}
-  (pc.cheeks||[]).forEach((c,k)=>add('pier_'+pc.id+k,'cladding.brick',c.at[0]-25,c.at[1]-25,G,c.at[0]+25,c.at[1]+25,top+90));
+  // brick piers at the foot of the steps: about 75 cm square, a stone cap at railing height, a planter urn on top
+  (pc.cheeks||[]).forEach((c,k)=>{const [x,y]=c.at,h=top+(pc.rail?pc.rail.height:80);add('pier_'+pc.id+k,'cladding.brick',x-37,y-37,G,x+37,y+37,h-8);
+   add('piercap_'+pc.id+k,'trim.paint',x-43,y-43,h-8,x+43,y+43,h);if(/urn/.test(c.part||'')){add('urnfoot_'+pc.id+k,'trim.paint',x-14,y-14,h,x+14,y+14,h+12,{shape:'cyl'});add('urn_'+pc.id+k,'trim.paint',x-26,y-26,h+12,x+26,y+26,h+42,{shape:'cyl'});add('urnplant_'+pc.id+k,'foliage.leaves',x-30,y-30,h+42,x+30,y+30,h+80,{shape:'cyl'})}});
  });
  (plan.parts||[]).forEach((pt,k)=>{const id=pt.part+'_'+k;
   if(pt.part.startsWith('column_')&&pt.at)col(id,pt.at[0],pt.at[1],pt.z0,pt.z1,pt.diameter||40);
-  else if(pt.part==='pilaster'&&pt.side==='front')add(id,'trim.paint',pt.along-pt.width/2,-6,pt.z0,pt.along+pt.width/2,0,pt.z1);
-  else if(pt.part==='pilaster_corner'){const [x,y]=pt.at,w=pt.width,sx=x<1?-1:1,sy=y<1?-1:1;add(id,'trim.paint',Math.min(x,x+sx*6),y-(sy<0?0:w)+(sy<0?0:0),pt.z0,Math.max(x,x+sx*6),y+(sy<0?w:0),pt.z1);add(id+'b','trim.paint',x-(sx<0?0:w),Math.min(y,y+sy*6),pt.z0,x+(sx<0?w:0),Math.max(y,y+sy*6),pt.z1)}
-  else if(pt.part==='entablature'){const r=pt.rect;add(id,'trim.paint',r[0],r[1],pt.z0,r[2],r[3],pt.z1);add(id+'_deck','roof.flashing',r[0],r[1],pt.z1,r[2],r[3],pt.z1+2);if(pt.rail)railRect(id+'_rail',r,pt.z1,pt.rail.height||76,pt.rail.sides)}
+  else if(pt.part==='pilaster'&&pt.side==='front'){add(id,'trim.paint',pt.along-pt.width/2,-7,pt.z0,pt.along+pt.width/2,0,pt.z1);add(id+'_base','trim.paint',pt.along-pt.width*0.62,-10,pt.z0,pt.along+pt.width*0.62,0,pt.z0+16);add(id+'_capital','trim.paint',pt.along-pt.width*0.68,-14,pt.z1-50,pt.along+pt.width*0.68,0,pt.z1)}
+  else if(pt.part==='pilaster_corner'){const [x,y]=pt.at,w=pt.width,t=7,sx=x<1?-1:1,sy=y<1?-1:1;   // sx/sy: which way is outside
+   const bx=[Math.min(x,x+sx*t),Math.max(x,x+sx*t)],by=[Math.min(y,y+sy*t),Math.max(y,y+sy*t)];
+   add(id+'_side','trim.paint',bx[0],sy<0?y+sy*t:y-w,pt.z0,bx[1],sy<0?y+w:y+sy*t,pt.z1);   // on the side wall, wrapping the corner
+   add(id+'_face','trim.paint',sx<0?x+sx*t:x-w,by[0],pt.z0,sx<0?x+w:x+sx*t,by[1],pt.z1);   // on the front or back wall
+   add(id+'_capital','trim.paint',Math.min(x-sx*w,x+sx*(t+4)),Math.min(y-sy*w,y+sy*(t+4)),pt.z1-30,Math.max(x-sx*w,x+sx*(t+4)),Math.max(y-sy*w,y+sy*(t+4)),pt.z1)}
+  else if(pt.part==='entablature'){const r=pt.rect,mc=((plan.roofs||[])[0]||{}).cornice;
+   // the portico's entablature carries the main cornice straight across (as the catalog draws it), so its top lines up with it
+   const z1=mc&&Math.abs(pt.z1-mc.z1)<60?mc.z1:pt.z1,zm=z1-(z1-pt.z0)*0.45;
+   add(id+'_architrave','trim.paint',r[0]+8,r[1]+8,pt.z0,r[2]-8,r[3],zm);add(id+'_cornice','trim.paint',r[0],r[1],zm,r[2],r[3],z1);
+   add(id+'_deck','roof.flashing',r[0],r[1],z1,r[2],r[3],z1+2);if(pt.rail)railRect(id+'_rail',[r[0]+6,r[1]+6,r[2]-6,r[3]],z1,pt.rail.height||76,pt.rail.sides)}
   else if(pt.part==='balcony'){const r=pt.rect;add(id,'trim.paint',r[0],r[1],pt.z-22,r[2],r[3],pt.z);if(pt.rail)railRect(id+'_rail',r,pt.z,pt.rail.height||76,pt.rail.sides)}
   else if(pt.part==='door_hood'&&pt.side==='front')add(id,'trim.paint',pt.along-pt.width/2,-pt.depth,pt.z1-40,pt.along+pt.width/2,0,pt.z1-22);
   else if(pt.part==='belt_course'){const m=(plan.masses||[])[0];if(m){const [x0,y0,x1,y1]=m.rect,t=5;add(id+'f','trim.paint',x0-t,y0-t,pt.z0,x1+t,y0,pt.z1);add(id+'b','trim.paint',x0-t,y1,pt.z0,x1+t,y1+t,pt.z1);add(id+'l','trim.paint',x0-t,y0,pt.z0,x0,y1,pt.z1);add(id+'r','trim.paint',x1,y0,pt.z0,x1+t,y1,pt.z1)}}
   else if(pt.part==='cellar_hatchway'){const r=pt.rect;add(id,'cladding.foundation',r[0],r[1],pt.z0,r[2],r[3],pt.z1)}
   else if(pt.part==='well_rail'&&pt.points){for(let i=1;i<pt.points.length;i++){const [a,b]=[pt.points[i-1],pt.points[i]];rail(id+'_'+i,a[0],a[1],b[0],b[1],pt.z,pt.height||86)}}
+ });
+ // dormers: a front wall with the window, side cheeks, a gable roof and a pediment, set into the roof slope
+ (plan.dormers||[]).forEach((dm,k)=>{const rf=(plan.roofs||[])[0];if(!rf||dm.side!=='front')return;
+  const o=rf.overhang||0,pt=rf.pitch?rf.pitch[0]/rf.pitch[1]:0.6,roofZ=y=>rf.base_z+(y+o)*pt;   // the main roof's height above plan y
+  const x0=dm.centre-dm.width/2,x1=dm.centre+dm.width/2,yf=dm.face_y,zs=dm.sill_z,win=dm.window||{width:dm.width*0.6,height:90};
+  const ze=zs+win.height+22,zr=ze+(dm.pediment_rise||50),yb=yf+(zr-roofZ(yf))/pt+20,zb=roofZ(yf)-10,id='dormer_'+k;
+  // front wall around the window
+  const wx0=dm.centre-win.width/2,wx1=dm.centre+win.width/2;
+  add(id+'_l','cladding.siding',x0,yf,zb,wx0,yf+12,ze,{lv:'attic'});add(id+'_r','cladding.siding',wx1,yf,zb,x1,yf+12,ze,{lv:'attic'});
+  add(id+'_below','cladding.siding',wx0,yf,zb,wx1,yf+12,zs,{lv:'attic'});add(id+'_above','cladding.siding',wx0,yf,zs+win.height,wx1,yf+12,ze,{lv:'attic'});
+  add(id+'_glass','glass',wx0,yf+5,zs,wx1,yf+7,zs+win.height,{lv:'attic'});add(id+'_sill','trim.paint',wx0-8,yf-6,zs-5,wx1+8,yf+12,zs,{lv:'attic'});
+  (win.lights||[]).forEach(([c],q,arr)=>{const n=arr.length,ua=wx0+(wx1-wx0)*q/n;if(q>0)add(id+'_mull'+q,'trim.paint',ua-2,yf+3,zs,ua+2,yf+9,zs+win.height,{lv:'attic'})});
+  // side cheeks back into the roof, the cornice, and the gable roof with its pediment
+  add(id+'_cheekL','cladding.siding',x0,yf,zb,x0+10,yb,ze,{lv:'attic'});add(id+'_cheekR','cladding.siding',x1-10,yf,zb,x1,yb,ze,{lv:'attic'});
+  add(id+'_cornice','trim.paint',x0-12,yf-14,ze-10,x1+12,yf+12,ze,{lv:'attic'});
+  const A=[x0-12,yf-14,ze],B=[x1+12,yf-14,ze],Cp=[dm.centre,yf-14,zr],A2=[x0-12,yb,ze],B2=[x1+12,yb,ze],C2=[dm.centre,yb,zr];
+  tri('trim.paint',A,B,Cp);quad('roof.main',A,Cp,C2,A2);quad('roof.main',Cp,B,B2,C2);
+  add(id+'_tympanum','cladding.siding',dm.centre-2,yf-4,ze,dm.centre+2,yf,ze+1,{lv:'attic'});
  });
  // chimneys up through the roof
  (plan.chimneys||[]).forEach(c=>{const r=c.narrow_above?c.narrow_above.rect:c.rect,z0=c.narrow_above?c.narrow_above.z:c.z0;add('chimney_'+c.id,'chimney',r[0],r[1],Math.max(z0,600),r[2],r[3],c.z1)});
