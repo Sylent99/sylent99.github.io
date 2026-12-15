@@ -779,3 +779,33 @@ Done:
 - Six files mentioned the town by name: two of the site's own handovers, two archived Ironclad handovers, the Ironclad TASKS file and PORT_MANIFEST.
 - Each mention is now "the mountain town" or "in the mountains". In her quoted words, the name became "[a real town, name removed]".
 - The current files now have no mentions. Older commits in git history still contain the name. Removing it from history means rewriting history and force-pushing; that has not been done and needs her yes first.
+
+## Architect: the Magnolia rebuilt from its plan, step 2 of 4 (14 Dec)
+
+Asked: "I have a different idea / I have the architect open / we need to remake the magnolia from the ground up". When asked whether that meant inside the Architect or in the game, she answered: "rebuilding it inside the architect" and "I don't think the architect has been changed in a good minute".
+
+The agreed plan, 4 steps, each pushed:
+1. Gather the source.
+2. Shell and rooms.
+3. Upstairs, stairs and roof.
+4. The face: portico, door, cornice, balustrades.
+
+Done for steps 1 and 2:
+- `architect/plans/magnolia-2089.plan.json`: Ironclad's measured plan, copied unchanged from `WORLD/domestic/tracts/sears-honor-bilt-1921/` on her PC.
+  - Contents: 36 rooms, 94 openings, 4 stairs, plus masses, cuts, porches, wings, roofs, a dormer and 50 parts. Units are cm.
+  - Source: the 1921 Sears catalog, which is public domain. A note was added to LICENSING.md.
+- `architect/plan.js` (MIT): `planToParts(plan)` builds a house plan into House Maker boxes by rules. Nothing is placed by hand.
+  - Walls: each storey's masses minus its rooms, porch cuts and stairwells. Whatever is not a room is wall: exterior walls (siding), partitions (plaster) and chimneys (brick colour).
+  - Openings: each one cuts a hole through the walls, using 3D box subtraction.
+    - Openings with `side` go through the outside wall of their room.
+    - Openings with `between` go through the gap between the two rooms' rectangles.
+    - Windows get glass and a sill. Doors get swinging leaves (French pairs get two) that work with "doors open". A colonnade gets its two columns.
+  - Floors: a structural slab under each storey, plus one finished floor per room in the room's floor material (oak, pine or wet).
+  - The half-landing sits where its flight ends (243.9 cm), not at the storey floor.
+  - Stairs: one box per riser (main, back and attic stairs; the cellar is skipped for now). Foundation from grade to the first floor.
+- `architect/index.html`:
+  - Reads `"kind": "house_plan"` JSON and builds it with `plan.js`. The plan stays the editable source, so editing a room's rect rebuilds the house live.
+  - New "House" picker: The Magnolia (the default) or the Starter box. New "Show" cutaway: whole house, first floor, or up to the second floor.
+  - Download saves `<id>.plan.json`. Arrow-key moving stays box-models only. `window.HM` exposes the camera and orbit controls for the console.
+- Checked headless (three 0.160 served locally): 574 parts, no warnings, no page errors. Screenshots of the whole house and top-down views of both floors look right: rooms, stairs, the rear porch cut, the sun room, windows and doors in place.
+- Not done yet: roof, porches and portico, front ornament, cellar, attic. Some door leaves swing outward or the wrong way; that is to be fixed in a later step.

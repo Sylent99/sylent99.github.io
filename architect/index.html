@@ -24,7 +24,9 @@ button:focus-visible,textarea:focus-visible{outline:2px solid var(--acc)}
 <div id="view"></div>
 <div id="side">
 <h1>House Maker <small>format housebox-1</small></h1>
-<small>Edit the JSON (you or Claude). The 3D view updates as you type. Click a part, then arrow keys move it (PageUp/PageDown = up/down, Alt = fine).</small>
+<small>Edit the JSON (you or Claude). The 3D view updates as you type. Box models: click a part, then arrow keys move it (PageUp/PageDown = up/down, Alt = fine). House plans (<code>"kind": "house_plan"</code>, centimetres) are built by rules: walls from the rooms, doors and windows cut in, floors by room type.</small>
+<div class="row"><label>House <select id="pick"><option value="plans/magnolia-2089.plan.json">The Magnolia (Sears No. 2089, 1921)</option><option value="">Starter box</option></select></label>
+<label>Show <select id="cut"><option value="all">whole house</option><option value="first">first floor</option><option value="second">up to second floor</option></select></label></div>
 <textarea id="src" spellcheck="false" aria-label="House model JSON"></textarea>
 <div class="row">
 <label><input type="checkbox" id="doors"> doors open</label>
@@ -37,6 +39,7 @@ button:focus-visible,textarea:focus-visible{outline:2px solid var(--acc)}
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {planToParts,PALETTE} from './plan.js';
 const $=id=>document.getElementById(id);
 // Starter house. x = right, y = up, z = toward the front. Units: metres. door.open = degrees of rotation.y.
 const SAMPLE={format:'housebox-1',units:'m',
@@ -65,11 +68,12 @@ const renderer=new THREE.WebGLRenderer({antialias:true});view.appendChild(render
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x1a1620);
 const camera=new THREE.PerspectiveCamera(50,1,0.1,200);camera.position.set(14,9,17);
 const orbit=new OrbitControls(camera,renderer.domElement);orbit.target.set(4,2,3);orbit.update();
+window.HM={camera,orbit}; // handy from the console
 scene.add(new THREE.HemisphereLight(0xfff0e0,0x4a3a5a,1.5));
 const sun=new THREE.DirectionalLight(0xffe2b8,1.6);sun.position.set(10,16,12);scene.add(sun);
 scene.add(new THREE.GridHelper(40,40,0x554466,0x2c2535));
 const root=new THREE.Group();scene.add(root);
-let model=SAMPLE,meshes=[],doors=[],selIdx=-1,helper=null;
+let model=SAMPLE,shown=SAMPLE,plan=null,meshes=[],doors=[],selIdx=-1,helper=null;
 const loader=new THREE.TextureLoader();
 function makeMat(d,name,warns){
  if(d===undefined){warns.push('unknown material: '+name);return new THREE.MeshLambertMaterial({color:0xff00ff})}
@@ -113,17 +117,17 @@ function geo(p,tile){
  else{g=new THREE.BoxGeometry(...p.size).toNonIndexed();g.translate(p.from[0]+p.size[0]/2,p.from[1]+p.size[1]/2,p.from[2]+p.size[2]/2)}
  planarUV(g,tile);return g;
 }
-function build(m){
- const warns=[],mats={};
+function build(m,pre){
+ const warns=(pre||[]).slice(),mats={};
  root.clear();meshes=[];doors=[];
  const tileOf=n=>{const d=m.materials&&m.materials[n];return d&&d.tile||1};
  (m.parts||[]).forEach((p,i)=>{
   const id=p.id||('part '+i);
   if(!Array.isArray(p.from)||!Array.isArray(p.size)||p.from.length!==3||p.size.length!==3||p.size.some(v=>!(v>0))){warns.push(id+': needs from [x,y,z] and positive size [x,y,z]');meshes.push(null);return}
   if(!mats[p.mat])mats[p.mat]=makeMat(m.materials&&m.materials[p.mat],p.mat,warns);
-  const mesh=new THREE.Mesh(geo(p,tileOf(p.mat)),mats[p.mat]);mesh.userData.i=i;
+  const mesh=new THREE.Mesh(geo(p,tileOf(p.mat)),mats[p.mat]);mesh.userData.i=i;mesh.userData.lv=p.lv;
   if(p.door&&Array.isArray(p.door.hinge)){
-   const [hx,hz]=p.door.hinge,g=new THREE.Group();g.position.set(hx,0,hz);mesh.position.set(-hx,0,-hz);g.add(mesh);g.userData.open=p.door.open||0;root.add(g);doors.push(g);
+   const [hx,hz]=p.door.hinge,g=new THREE.Group();g.position.set(hx,0,hz);mesh.position.set(-hx,0,-hz);g.add(mesh);g.userData.open=p.door.open||0;g.userData.lv=p.lv;root.add(g);doors.push(g);
   }else root.add(mesh);
   meshes.push(mesh);
  });
@@ -137,23 +141,32 @@ function build(m){
   const touch=bs.some((o,j)=>j!==i&&o&&[0,1,2].every(k=>b[0][k]<=o[1][k]+E&&o[0][k]<=b[1][k]+E));
   if(!grounded&&!touch)warns.push(id+': floating (touches nothing)');
  });
- $('warn').textContent=warns.join('\n');
- setDoors();select(selIdx);
+ $('warn').textContent=warns.slice(0,40).join('\n')+(warns.length>40?'\n... '+(warns.length-40)+' more':'');
+ setDoors();setCut();select(selIdx);
 }
+// cutaway: hide the storeys above the one you're looking at
+const LV={first:1,second:2};
+function setCut(){const c=$('cut').value,lim=c==='all'?9:LV[c];root.children.forEach(o=>{const lv=o.userData.lv;o.visible=!lv||(LV[lv]||0)<=lim});}
 function setDoors(){doors.forEach(g=>g.rotation.y=$('doors').checked?THREE.MathUtils.degToRad(g.userData.open):0)}
 function select(i){
  if(helper){scene.remove(helper);helper=null}
  selIdx=i;const mesh=meshes[i];
- if(mesh){helper=new THREE.BoxHelper(mesh,0xffd35c);scene.add(helper);const p=model.parts[i];$('status').textContent=(p.id||'part '+i)+'  from '+JSON.stringify(p.from)+'  size '+JSON.stringify(p.size)}
+ if(mesh){helper=new THREE.BoxHelper(mesh,0xffd35c);scene.add(helper);const p=shown.parts[i];$('status').textContent=(p.room?p.room+' · ':'')+(p.id||'part '+i)+'  from '+JSON.stringify(p.from)+'  size '+JSON.stringify(p.size)}
  else $('status').textContent='Click a part to select it.';
 }
 function apply(){
- try{const m=JSON.parse($('src').value);if(!Array.isArray(m.parts))throw new Error('"parts" must be a list');model=m;build(m)}
+ try{const m=JSON.parse($('src').value);
+  if(m.kind==='house_plan'){const r=planToParts(m);plan=model=m;shown={materials:PALETTE,parts:r.parts};build(shown,r.warns);$('status').textContent=(m.name||'House plan')+': '+r.parts.length+' parts built from '+(m.rooms||[]).length+' rooms and '+(m.openings||[]).length+' openings. Click a part.';return}
+  if(!Array.isArray(m.parts))throw new Error('"parts" must be a list');plan=null;model=shown=m;build(m)}
  catch(e){$('warn').textContent='JSON problem (view not updated): '+e.message}
 }
 let t;$('src').addEventListener('input',()=>{clearTimeout(t);t=setTimeout(apply,300)});
-$('doors').addEventListener('change',setDoors);
-$('dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('src').value],{type:'application/json'}));a.download='house.json';a.click()};
+$('doors').addEventListener('change',setDoors);$('cut').addEventListener('change',setCut);
+const showText=m=>m.kind==='house_plan'?JSON.stringify(m,null,1):fmt(m);
+async function load(url){if(!url){model=SAMPLE}else{try{model=await (await fetch(url)).json()}catch(e){model=SAMPLE;$('warn').textContent='could not load '+url}}
+ $('src').value=showText(model);apply();if(model.kind==='house_plan'){orbit.target.set(8,3,-6);camera.position.set(26,16,18);orbit.update()}}
+$('pick').addEventListener('change',e=>load(e.target.value));
+$('dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('src').value],{type:'application/json'}));a.download=plan?(plan.id||'house')+'.plan.json':'house.json';a.click()};
 $('open').onchange=async e=>{const f=e.target.files[0];if(f){$('src').value=await f.text();apply()}};
 // click to select
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let down=null;
@@ -165,19 +178,18 @@ renderer.domElement.addEventListener('pointerup',e=>{
 });
 // arrow keys move the selected part and rewrite the JSON
 addEventListener('keydown',e=>{
- if(e.target.tagName==='TEXTAREA'||selIdx<0)return;
+ if(e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT'||selIdx<0||plan)return;
  const s=e.altKey?0.05:0.25,d={ArrowLeft:[0,-s],ArrowRight:[0,s],ArrowUp:[2,-s],ArrowDown:[2,s],PageUp:[1,s],PageDown:[1,-s]}[e.key];
  if(!d)return;e.preventDefault();
  const p=model.parts[selIdx];p.from[d[0]]=Math.round((p.from[d[0]]+d[1])*100)/100;
  if(p.door&&p.door.hinge&&d[0]!==1)p.door.hinge[d[0]===0?0:1]=Math.round((p.door.hinge[d[0]===0?0:1]+d[1])*100)/100;
- $('src').value=fmt(model);build(model);
+ $('src').value=fmt(model);shown=model;build(model);
 });
 function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 (async()=>{
  const q=new URLSearchParams(location.search).get('model');
- if(q){try{model=await (await fetch(q)).json()}catch(e){model=SAMPLE}}
- $('src').value=fmt(model);apply();
+ await load(q!==null?q:$('pick').value);
  (function loop(){orbit.update();if(helper)helper.update();renderer.render(scene,camera);requestAnimationFrame(loop)})();
 })();
 </script>

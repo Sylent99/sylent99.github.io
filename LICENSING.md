@@ -46,6 +46,7 @@ skate game on them with their own controls.
   not to the rest of the game.
 - **Sounds** (`forbidden-fields/audio/`): CC0 / CC-BY sounds only; each file's source and license is
   in `forbidden-fields/audio/CREDITS.md`.
+- **`architect/plans/magnolia-2089.plan.json`** is our own data (MIT), measured off the Sears, Roebuck "Honor Bilt" catalog of 1921, page 10. The catalog was published in the US before 1930, so it is public domain.
 - **three.js** is loaded from a CDN under its own MIT license.
 
 ## Asking

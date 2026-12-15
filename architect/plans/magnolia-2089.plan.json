@@ -1,0 +1,3206 @@
+{
+ "format": 1,
+ "kind": "house_plan",
+ "id": "sears-magnolia-2089",
+ "name": "The Magnolia",
+ "catalog": {
+  "maker": "Sears, Roebuck and Co.",
+  "line": "Honor Bilt",
+  "number": "2089",
+  "page": 10,
+  "price_usd": 6488,
+  "source": "sears-1921",
+  "licence": "public domain (US, published before 1930)"
+ },
+ "status": "rooms, walls and stairs measured from the catalog plan (scale: the 40'-0\" and 36'-0\" dimensions); entries marked draft are read or inferred",
+ "units": "cm",
+ "frame": "x along the front, left to right facing the house; y from the outer face of the front wall toward the back; z up from the first floor",
+ "style": "colonial-revival-1895-1940",
+ "years": [
+  1918,
+  1929
+ ],
+ "facts": {
+  "rooms": 10,
+  "ceilings": {
+   "first": "9'-6\"",
+   "second": "9'-0\"",
+   "cellar": "7'-0\" floor to joists"
+  },
+  "overall": "40'-0\" x 36'-0\", porch 10'-0\"",
+  "framing": "No. 1 yellow pine, frame on concrete and brick",
+  "outside": "painted three coats",
+  "roof": "Oriental asphalt shingles"
+ },
+ "grade_z": -91.0,
+ "walls": {
+  "exterior": 16.5,
+  "partition": 14.0
+ },
+ "levels": [
+  {
+   "id": "cellar",
+   "floor_z": -241.0,
+   "ceiling": 213.0
+  },
+  {
+   "id": "first",
+   "floor_z": 0.0,
+   "ceiling": 289.6
+  },
+  {
+   "id": "second",
+   "floor_z": 319.0,
+   "ceiling": 274.3
+  },
+  {
+   "id": "attic",
+   "floor_z": 608.0,
+   "ceiling": 0.0
+  }
+ ],
+ "masses": [
+  {
+   "id": "main",
+   "rect": [
+    0.0,
+    0.0,
+    1219.2,
+    1097.3
+   ],
+   "z0": -256.0,
+   "z1": 608.0
+  },
+  {
+   "id": "sun_room",
+   "rect": [
+    1219.2,
+    45.7,
+    1557.0,
+    505.4
+   ],
+   "z0": -91.0,
+   "z1": 266.0
+  }
+ ],
+ "cuts": [
+  {
+   "id": "rear_porch",
+   "rect": [
+    335.3,
+    936.0,
+    548.0,
+    1097.3
+   ],
+   "z0": -7.0,
+   "z1": 219.0,
+   "floor": "porch.deck"
+  },
+  {
+   "id": "rear_deck",
+   "rect": [
+    442.0,
+    969.0,
+    723.3,
+    1097.3
+   ],
+   "z0": 241.0,
+   "z1": 593.3,
+   "floor": "roof.flashing"
+  }
+ ],
+ "rooms": [
+  {
+   "id": "cellar",
+   "level": "cellar",
+   "kind": "cellar",
+   "name": "Basement",
+   "rect": [
+    16.5,
+    16.5,
+    1202.7,
+    1080.8
+   ],
+   "floor": "floor.concrete",
+   "wall": "cladding.foundation",
+   "note": "excavated under the whole house, 7'-0\" floor to joists, basement sash"
+  },
+  {
+   "id": "dining",
+   "level": "first",
+   "kind": "dining",
+   "name": "Dining Room",
+   "rect": [
+    16.5,
+    16.5,
+    488.9,
+    405.1
+   ],
+   "size": "15'-6\" x 12'-9\"",
+   "floor": "floor.oak",
+   "trim": "trim.birch"
+  },
+  {
+   "id": "reception_hall",
+   "level": "first",
+   "kind": "hall",
+   "name": "Recpt Hall",
+   "rect": [
+    502.9,
+    16.5,
+    716.3,
+    405.1
+   ],
+   "size": "7'-0\" x 12'-9\"",
+   "floor": "floor.oak",
+   "trim": "trim.birch"
+  },
+  {
+   "id": "living",
+   "level": "first",
+   "kind": "living",
+   "name": "Living Room",
+   "rect": [
+    730.3,
+    16.5,
+    1202.7,
+    649.0
+   ],
+   "size": "15'-6\" x 20'-9\"",
+   "floor": "floor.oak",
+   "trim": "trim.birch"
+  },
+  {
+   "id": "nook",
+   "level": "first",
+   "kind": "nook",
+   "name": "Nook",
+   "rect": [
+    730.3,
+    663.0,
+    1202.7,
+    800.0
+   ],
+   "note": "inglenook: a seat at each end, fireplace on the back wall, opens to the living room through a colonnade",
+   "floor": "floor.oak",
+   "trim": "trim.birch"
+  },
+  {
+   "id": "den",
+   "level": "first",
+   "kind": "den",
+   "name": "Den",
+   "rect": [
+    730.3,
+    814.1,
+    1202.7,
+    1080.8
+   ],
+   "size": "15'-6\" x 8'-9\"",
+   "note": "mantel and bookshelves on the chimney side",
+   "floor": "floor.pine",
+   "trim": "trim.pine"
+  },
+  {
+   "id": "pantry",
+   "level": "first",
+   "kind": "pantry",
+   "name": "Pantry",
+   "rect": [
+    16.5,
+    419.1,
+    310.0,
+    557.0
+   ],
+   "note": "butler's sink under the side window, 4-12\" shelves, 1-18\" shelf",
+   "floor": "floor.pine",
+   "trim": "trim.pine"
+  },
+  {
+   "id": "hall_closet",
+   "level": "first",
+   "kind": "closet",
+   "name": "Clos",
+   "rect": [
+    340.0,
+    419.1,
+    427.0,
+    557.0
+   ],
+   "note": "shelf closet",
+   "floor": "floor.pine",
+   "trim": "trim.pine"
+  },
+  {
+   "id": "kitchen",
+   "level": "first",
+   "kind": "kitchen",
+   "name": "Kitchen",
+   "rect": [
+    16.5,
+    571.0,
+    321.3,
+    936.8
+   ],
+   "size": "10'-0\" x 12'-0\"",
+   "note": "sink on the inside wall, range against the chimney",
+   "floor": "floor.pine",
+   "trim": "trim.pine"
+  },
+  {
+   "id": "breakfast_alcove",
+   "level": "first",
+   "kind": "alcove",
+   "name": "Breakfast Alcove",
+   "rect": [
+    16.5,
+    950.8,
+    204.0,
+    1080.8
+   ],
+   "note": "table between two seats, a china case over each seat, three fancy windows",
+   "floor": "floor.pine",
+   "trim": "trim.pine"
+  },
+  {
+   "id": "refrigerator",
+   "level": "first",
+   "kind": "closet",
+   "name": "Refrig",
+   "rect": [
+    218.0,
+    950.8,
+    321.3,
+    1080.8
+   ],
+   "note": "ice box, filled through the outside ice door",
+   "floor": "floor.pine",
+   "trim": "trim.pine"
+  },
+  {
+   "id": "back_passage",
+   "level": "first",
+   "kind": "passage",
+   "name": "Back Stair",
+   "rect": [
+    335.3,
+    571.0,
+    427.0,
+    922.0
+   ],
+   "note": "foot of the servants' stair; closet under its upper run",
+   "floor": "floor.pine",
+   "trim": "trim.pine"
+  },
+  {
+   "id": "stair_hall",
+   "level": "first",
+   "kind": "hall",
+   "name": "Stair Hall",
+   "rect": [
+    441.0,
+    419.1,
+    716.3,
+    796.0
+   ],
+   "note": "main stair on the right, newel at the front",
+   "floor": "floor.oak",
+   "trim": "trim.birch"
+  },
+  {
+   "id": "rear_hall",
+   "level": "first",
+   "kind": "hall",
+   "name": "Rear Hall",
+   "rect": [
+    441.0,
+    810.0,
+    716.3,
+    922.0
+   ],
+   "ceiling": 219.0,
+   "note": "behind the stair; low ceiling under the stair landing",
+   "floor": "floor.pine",
+   "trim": "trim.pine"
+  },
+  {
+   "id": "lavatory",
+   "level": "first",
+   "kind": "bath",
+   "name": "Lav.",
+   "rect": [
+    562.0,
+    936.0,
+    716.3,
+    1080.8
+   ],
+   "ceiling": 219.0,
+   "floor": "floor.wet",
+   "trim": "trim.pine",
+   "wall": "wall.wet"
+  },
+  {
+   "id": "sun_room",
+   "level": "first",
+   "kind": "sun_room",
+   "name": "Sun Room",
+   "rect": [
+    1235.7,
+    62.2,
+    1540.5,
+    488.9
+   ],
+   "size": "10'-0\" x 14'-0\"",
+   "ceiling": 259.1,
+   "note": "one-storey wing, walls nearly all sash",
+   "floor": "floor.oak",
+   "trim": "trim.birch"
+  },
+  {
+   "id": "bedroom_servant",
+   "level": "second",
+   "kind": "bedroom",
+   "name": "Bedroom",
+   "rect": [
+    16.5,
+    814.1,
+    321.3,
+    1080.8
+   ],
+   "size": "10'-0\" x 8'-9\"",
+   "note": "servant's room, reached only by the back stair",
+   "floor": "floor.pine",
+   "trim": "trim.pine"
+  },
+  {
+   "id": "bath_1",
+   "level": "second",
+   "kind": "bath",
+   "name": "Bath",
+   "rect": [
+    16.5,
+    645.0,
+    235.0,
+    800.1
+   ],
+   "note": "the servant's bath",
+   "floor": "floor.wet",
+   "trim": "trim.pine",
+   "wall": "wall.wet"
+  },
+  {
+   "id": "bath_1_closet",
+   "level": "second",
+   "kind": "closet",
+   "name": "Clos",
+   "rect": [
+    249.0,
+    645.0,
+    321.3,
+    800.1
+   ],
+   "note": "shelf at the front",
+   "floor": "floor.pine",
+   "trim": "trim.pine"
+  },
+  {
+   "id": "bath_2",
+   "level": "second",
+   "kind": "bath",
+   "name": "Bath",
+   "rect": [
+    109.0,
+    402.0,
+    235.0,
+    631.0
+   ],
+   "floor": "floor.wet",
+   "trim": "trim.pine",
+   "wall": "wall.wet"
+  },
+  {
+   "id": "bath_2_tub",
+   "level": "second",
+   "kind": "bath",
+   "name": "Bath (tub)",
+   "rect": [
+    16.5,
+    402.0,
+    95.0,
+    540.0
+   ],
+   "floor": "floor.wet",
+   "trim": "trim.pine",
+   "wall": "wall.wet"
+  },
+  {
+   "id": "linen",
+   "level": "second",
+   "kind": "closet",
+   "name": "Lin. Clos",
+   "rect": [
+    256.0,
+    524.0,
+    321.3,
+    631.0
+   ],
+   "note": "5 shelves",
+   "floor": "floor.pine",
+   "trim": "trim.pine"
+  },
+  {
+   "id": "small_hall",
+   "level": "second",
+   "kind": "hall",
+   "name": "Hall",
+   "rect": [
+    256.0,
+    396.3,
+    427.0,
+    510.0
+   ],
+   "floor": "floor.pine",
+   "trim": "trim.pine"
+  },
+  {
+   "id": "back_stair_2",
+   "level": "second",
+   "kind": "passage",
+   "name": "Back Stair",
+   "rect": [
+    335.3,
+    524.0,
+    427.0,
+    1080.8
+   ],
+   "note": "the servants' stair arrives at the back; the attic stair climbs over it from the front",
+   "floor": "floor.pine",
+   "trim": "trim.pine"
+  },
+  {
+   "id": "bedroom_front_left",
+   "level": "second",
+   "kind": "bedroom",
+   "name": "Bedroom",
+   "rect": [
+    16.5,
+    16.5,
+    382.3,
+    382.3
+   ],
+   "size": "12'-0\" x 12'-0\"",
+   "note": "door out to the deck over the porte cochere",
+   "floor": "floor.pine",
+   "trim": "trim.pine"
+  },
+  {
+   "id": "closet_front_left",
+   "level": "second",
+   "kind": "closet",
+   "name": "Clos",
+   "rect": [
+    396.0,
+    16.5,
+    490.0,
+    212.0
+   ],
+   "floor": "floor.pine",
+   "trim": "trim.pine"
+  },
+  {
+   "id": "hat_closet",
+   "level": "second",
+   "kind": "closet",
+   "name": "Hat Clos",
+   "rect": [
+    399.0,
+    226.0,
+    490.0,
+    258.0
+   ],
+   "floor": "floor.pine",
+   "trim": "trim.pine"
+  },
+  {
+   "id": "brooms",
+   "level": "second",
+   "kind": "closet",
+   "name": "Brooms",
+   "rect": [
+    399.0,
+    272.0,
+    434.0,
+    373.0
+   ],
+   "floor": "floor.pine",
+   "trim": "trim.pine"
+  },
+  {
+   "id": "dresses_front",
+   "level": "second",
+   "kind": "closet",
+   "name": "Dresses / Hats",
+   "rect": [
+    504.0,
+    16.5,
+    550.0,
+    258.0
+   ],
+   "note": "a small basin at the front end",
+   "floor": "floor.pine",
+   "trim": "trim.pine"
+  },
+  {
+   "id": "dressing_front",
+   "level": "second",
+   "kind": "dressing",
+   "name": "Dressing Room",
+   "rect": [
+    564.0,
+    16.5,
+    716.3,
+    258.0
+   ],
+   "note": "French door to the balcony over the front door",
+   "floor": "floor.pine",
+   "trim": "trim.pine"
+  },
+  {
+   "id": "hall_2",
+   "level": "second",
+   "kind": "hall",
+   "name": "Hall",
+   "rect": [
+    448.0,
+    272.0,
+    716.3,
+    735.2
+   ],
+   "note": "stair well on the right; three steps down to the landing at the back",
+   "floor": "floor.pine",
+   "trim": "trim.pine"
+  },
+  {
+   "id": "landing",
+   "level": "second",
+   "kind": "landing",
+   "name": "Landing",
+   "rect": [
+    448.0,
+    802.4,
+    716.3,
+    952.5
+   ],
+   "floor_z": 243.9,
+   "ceiling": 349.4,
+   "note": "half-landing of the main stair; French doors to the deck",
+   "floor": "floor.pine",
+   "trim": "trim.pine"
+  },
+  {
+   "id": "bedroom_front_right",
+   "level": "second",
+   "kind": "bedroom",
+   "name": "Bedroom",
+   "rect": [
+    730.3,
+    16.5,
+    1202.7,
+    412.7
+   ],
+   "size": "15'-6\" x 13'-0\"",
+   "floor": "floor.pine",
+   "trim": "trim.pine"
+  },
+  {
+   "id": "bedroom_rear_right",
+   "level": "second",
+   "kind": "bedroom",
+   "name": "Bedroom",
+   "rect": [
+    730.3,
+    426.7,
+    1202.7,
+    822.9
+   ],
+   "size": "15'-6\" x 13'-0\"",
+   "floor": "floor.pine",
+   "trim": "trim.pine"
+  },
+  {
+   "id": "sleeping_porch",
+   "level": "second",
+   "kind": "sleeping_porch",
+   "name": "Sleeping Porch",
+   "rect": [
+    872.5,
+    837.0,
+    1202.7,
+    1080.8
+   ],
+   "size": "10'-10\" x 8'-0\"",
+   "note": "sash on both outside walls",
+   "floor": "floor.pine",
+   "trim": "trim.pine"
+  },
+  {
+   "id": "dressing_rear",
+   "level": "second",
+   "kind": "dressing",
+   "name": "Dressing Room",
+   "rect": [
+    741.0,
+    837.0,
+    858.0,
+    1080.8
+   ],
+   "note": "dresses along the back, hats in the corner",
+   "floor": "floor.pine",
+   "trim": "trim.pine"
+  }
+ ],
+ "openings": [
+  {
+   "kind": "door",
+   "level": "first",
+   "centre": 250.0,
+   "width": 81.3,
+   "height": 203.2,
+   "between": [
+    "dining",
+    "pantry"
+   ],
+   "note": "swing door"
+  },
+  {
+   "kind": "french_door_pair",
+   "level": "first",
+   "centre": 209.5,
+   "width": 152.4,
+   "height": 213.4,
+   "between": [
+    "dining",
+    "reception_hall"
+   ]
+  },
+  {
+   "kind": "french_door_pair",
+   "level": "first",
+   "centre": 209.5,
+   "width": 152.4,
+   "height": 213.4,
+   "between": [
+    "reception_hall",
+    "living"
+   ]
+  },
+  {
+   "kind": "cased_opening",
+   "level": "first",
+   "centre": 609.6,
+   "width": 152.4,
+   "height": 213.4,
+   "between": [
+    "reception_hall",
+    "stair_hall"
+   ]
+  },
+  {
+   "kind": "colonnade",
+   "level": "first",
+   "centre": 966.5,
+   "width": 472.4,
+   "height": 228.6,
+   "between": [
+    "living",
+    "nook"
+   ],
+   "columns": [
+    823.0,
+    1101.0
+   ],
+   "note": "beam on two columns on pedestals"
+  },
+  {
+   "kind": "french_door_pair",
+   "level": "first",
+   "centre": 275.6,
+   "width": 152.4,
+   "height": 213.4,
+   "between": [
+    "living",
+    "sun_room"
+   ]
+  },
+  {
+   "kind": "door",
+   "level": "first",
+   "centre": 115.0,
+   "width": 81.3,
+   "height": 203.2,
+   "between": [
+    "kitchen",
+    "pantry"
+   ]
+  },
+  {
+   "kind": "door",
+   "level": "first",
+   "centre": 612.0,
+   "width": 76.2,
+   "height": 203.2,
+   "between": [
+    "kitchen",
+    "back_passage"
+   ]
+  },
+  {
+   "kind": "cased_opening",
+   "level": "first",
+   "centre": 110.0,
+   "width": 91.4,
+   "height": 203.2,
+   "between": [
+    "kitchen",
+    "breakfast_alcove"
+   ]
+  },
+  {
+   "kind": "door",
+   "level": "first",
+   "centre": 270.0,
+   "width": 61.0,
+   "height": 203.2,
+   "between": [
+    "kitchen",
+    "refrigerator"
+   ]
+  },
+  {
+   "kind": "door",
+   "level": "first",
+   "centre": 500.0,
+   "width": 76.2,
+   "height": 203.2,
+   "between": [
+    "stair_hall",
+    "hall_closet"
+   ]
+  },
+  {
+   "kind": "door",
+   "level": "first",
+   "centre": 607.0,
+   "width": 71.1,
+   "height": 203.2,
+   "between": [
+    "back_passage",
+    "stair_hall"
+   ],
+   "status": "draft",
+   "note": "the plan's route from the kitchen to the halls"
+  },
+  {
+   "kind": "cased_opening",
+   "level": "first",
+   "centre": 515.0,
+   "width": 86.4,
+   "height": 203.2,
+   "between": [
+    "stair_hall",
+    "rear_hall"
+   ]
+  },
+  {
+   "kind": "door",
+   "level": "first",
+   "centre": 640.0,
+   "width": 76.2,
+   "height": 203.2,
+   "between": [
+    "rear_hall",
+    "lavatory"
+   ]
+  },
+  {
+   "kind": "door",
+   "level": "first",
+   "centre": 868.0,
+   "width": 81.3,
+   "height": 203.2,
+   "between": [
+    "rear_hall",
+    "den"
+   ]
+  },
+  {
+   "kind": "door",
+   "level": "second",
+   "centre": 330.0,
+   "width": 81.3,
+   "height": 203.2,
+   "between": [
+    "bedroom_front_left",
+    "small_hall"
+   ]
+  },
+  {
+   "kind": "door",
+   "level": "second",
+   "centre": 120.0,
+   "width": 76.2,
+   "height": 203.2,
+   "between": [
+    "bedroom_front_left",
+    "closet_front_left"
+   ]
+  },
+  {
+   "kind": "door",
+   "level": "second",
+   "centre": 469.0,
+   "width": 40.0,
+   "height": 203.2,
+   "between": [
+    "hat_closet",
+    "hall_2"
+   ]
+  },
+  {
+   "kind": "door",
+   "level": "second",
+   "centre": 322.0,
+   "width": 61.0,
+   "height": 203.2,
+   "between": [
+    "brooms",
+    "hall_2"
+   ]
+  },
+  {
+   "kind": "door",
+   "level": "second",
+   "centre": 130.0,
+   "width": 61.0,
+   "height": 203.2,
+   "between": [
+    "dresses_front",
+    "dressing_front"
+   ]
+  },
+  {
+   "kind": "door",
+   "level": "second",
+   "centre": 150.0,
+   "width": 81.3,
+   "height": 203.2,
+   "between": [
+    "dressing_front",
+    "bedroom_front_right"
+   ]
+  },
+  {
+   "kind": "door",
+   "level": "second",
+   "centre": 342.0,
+   "width": 81.3,
+   "height": 203.2,
+   "between": [
+    "hall_2",
+    "bedroom_front_right"
+   ]
+  },
+  {
+   "kind": "door",
+   "level": "second",
+   "centre": 470.0,
+   "width": 81.3,
+   "height": 203.2,
+   "between": [
+    "hall_2",
+    "bedroom_rear_right"
+   ]
+  },
+  {
+   "kind": "cased_opening",
+   "level": "second",
+   "centre": 455.0,
+   "width": 91.4,
+   "height": 203.2,
+   "between": [
+    "small_hall",
+    "hall_2"
+   ]
+  },
+  {
+   "kind": "door",
+   "level": "second",
+   "centre": 455.0,
+   "width": 76.2,
+   "height": 203.2,
+   "between": [
+    "small_hall",
+    "bath_2"
+   ]
+  },
+  {
+   "kind": "door",
+   "level": "second",
+   "centre": 290.0,
+   "width": 61.0,
+   "height": 203.2,
+   "between": [
+    "small_hall",
+    "linen"
+   ]
+  },
+  {
+   "kind": "door",
+   "level": "second",
+   "centre": 380.0,
+   "width": 76.2,
+   "height": 203.2,
+   "between": [
+    "small_hall",
+    "back_stair_2"
+   ],
+   "note": "opens at the foot of the attic stair, as built",
+   "tight": true
+  },
+  {
+   "kind": "open",
+   "level": "second",
+   "centre": 471.0,
+   "width": 138.0,
+   "height": 274.3,
+   "between": [
+    "bath_2",
+    "bath_2_tub"
+   ],
+   "note": "tub alcove"
+  },
+  {
+   "kind": "door",
+   "level": "second",
+   "centre": 170.0,
+   "width": 76.2,
+   "height": 203.2,
+   "between": [
+    "bath_1",
+    "bedroom_servant"
+   ]
+  },
+  {
+   "kind": "door",
+   "level": "second",
+   "centre": 1050.0,
+   "width": 61.0,
+   "height": 203.2,
+   "between": [
+    "bedroom_servant",
+    "back_stair_2"
+   ]
+  },
+  {
+   "kind": "door",
+   "level": "second",
+   "centre": 285.0,
+   "width": 61.0,
+   "height": 203.2,
+   "between": [
+    "bath_1_closet",
+    "bedroom_servant"
+   ]
+  },
+  {
+   "kind": "door",
+   "level": "second",
+   "centre": 800.0,
+   "width": 81.3,
+   "height": 203.2,
+   "between": [
+    "dressing_rear",
+    "bedroom_rear_right"
+   ]
+  },
+  {
+   "kind": "door",
+   "level": "second",
+   "centre": 900.0,
+   "width": 81.3,
+   "height": 203.2,
+   "between": [
+    "dressing_rear",
+    "sleeping_porch"
+   ]
+  },
+  {
+   "kind": "door",
+   "level": "second",
+   "centre": 1100.0,
+   "width": 81.3,
+   "height": 203.2,
+   "between": [
+    "bedroom_rear_right",
+    "sleeping_porch"
+   ]
+  },
+  {
+   "kind": "window_group",
+   "level": "first",
+   "centre": 252.7,
+   "width": 251.5,
+   "height": 152.0,
+   "room": "dining",
+   "side": "front",
+   "part": "window_triple_transom",
+   "sill": 61.0,
+   "units": [
+    {
+     "width": 56.0,
+     "lights": [
+      [
+       3,
+       3
+      ],
+      [
+       1,
+       1
+      ]
+     ]
+    },
+    {
+     "width": 122.0,
+     "lights": [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ]
+     ]
+    },
+    {
+     "width": 56.0,
+     "lights": [
+      [
+       3,
+       3
+      ],
+      [
+       1,
+       1
+      ]
+     ]
+    }
+   ],
+   "transom": {
+    "height": 30.0,
+    "lights": [
+     14,
+     1
+    ]
+   }
+  },
+  {
+   "kind": "window_group",
+   "level": "first",
+   "centre": 966.5,
+   "width": 251.5,
+   "height": 152.0,
+   "room": "living",
+   "side": "front",
+   "part": "window_triple_transom",
+   "sill": 61.0,
+   "units": [
+    {
+     "width": 56.0,
+     "lights": [
+      [
+       3,
+       3
+      ],
+      [
+       1,
+       1
+      ]
+     ]
+    },
+    {
+     "width": 122.0,
+     "lights": [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ]
+     ]
+    },
+    {
+     "width": 56.0,
+     "lights": [
+      [
+       3,
+       3
+      ],
+      [
+       1,
+       1
+      ]
+     ]
+    }
+   ],
+   "transom": {
+    "height": 30.0,
+    "lights": [
+     14,
+     1
+    ]
+   }
+  },
+  {
+   "kind": "front_door",
+   "level": "first",
+   "centre": 609.6,
+   "width": 177.8,
+   "height": 213.4,
+   "room": "reception_hall",
+   "side": "front",
+   "part": "door_colonial_fanlight",
+   "leaf": {
+    "width": 91.4,
+    "lights": [
+     3,
+     5
+    ]
+   },
+   "sidelight": {
+    "lights": [
+     1,
+     4
+    ]
+   },
+   "fanlight": {
+    "rise": 46.0
+   }
+  },
+  {
+   "kind": "window",
+   "level": "second",
+   "centre": 104.1,
+   "width": 81.3,
+   "height": 157.5,
+   "room": "bedroom_front_left",
+   "side": "front",
+   "part": "window_double_hung",
+   "sill": 66.0,
+   "lights": [
+    [
+     3,
+     3
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "second",
+   "centre": 271.8,
+   "width": 81.3,
+   "height": 157.5,
+   "room": "bedroom_front_left",
+   "side": "front",
+   "part": "window_double_hung",
+   "sill": 66.0,
+   "lights": [
+    [
+     3,
+     3
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "second",
+   "centre": 947.4,
+   "width": 81.3,
+   "height": 157.5,
+   "room": "bedroom_front_right",
+   "side": "front",
+   "part": "window_double_hung",
+   "sill": 66.0,
+   "lights": [
+    [
+     3,
+     3
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "second",
+   "centre": 1115.1,
+   "width": 81.3,
+   "height": 157.5,
+   "room": "bedroom_front_right",
+   "side": "front",
+   "part": "window_double_hung",
+   "sill": 66.0,
+   "lights": [
+    [
+     3,
+     3
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "second",
+   "centre": 762.0,
+   "width": 45.7,
+   "height": 137.2,
+   "room": "bedroom_front_right",
+   "side": "front",
+   "part": "window_double_hung",
+   "sill": 86.4,
+   "lights": [
+    [
+     2,
+     3
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "second",
+   "centre": 454.7,
+   "width": 45.7,
+   "height": 137.2,
+   "room": "closet_front_left",
+   "side": "front",
+   "part": "window_double_hung",
+   "sill": 86.4,
+   "lights": [
+    [
+     2,
+     3
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "kind": "french_door",
+   "level": "second",
+   "centre": 609.6,
+   "width": 81.3,
+   "height": 213.4,
+   "room": "dressing_front",
+   "side": "front",
+   "part": "door_glazed",
+   "lights": [
+    2,
+    6
+   ],
+   "to": "balcony"
+  },
+  {
+   "kind": "french_door_pair",
+   "level": "first",
+   "centre": 222.2,
+   "width": 152.4,
+   "height": 213.4,
+   "room": "dining",
+   "side": "left",
+   "status": "draft",
+   "note": "side entrance from the stoop under the porte cochere"
+  },
+  {
+   "kind": "window",
+   "level": "first",
+   "centre": 488.1,
+   "width": 81.3,
+   "height": 106.7,
+   "room": "pantry",
+   "side": "left",
+   "part": "window_double_hung",
+   "sill": 106.7,
+   "lights": [
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "first",
+   "centre": 784.4,
+   "width": 81.3,
+   "height": 152.4,
+   "room": "kitchen",
+   "side": "left",
+   "part": "window_double_hung",
+   "sill": 101.6,
+   "lights": [
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "status": "draft"
+  },
+  {
+   "kind": "window",
+   "level": "second",
+   "centre": 130.0,
+   "width": 81.3,
+   "height": 157.5,
+   "room": "bedroom_front_left",
+   "side": "left",
+   "status": "draft",
+   "part": "window_double_hung",
+   "sill": 66.0,
+   "lights": [
+    [
+     3,
+     3
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "kind": "door",
+   "level": "second",
+   "centre": 275.6,
+   "width": 81.3,
+   "height": 213.4,
+   "room": "bedroom_front_left",
+   "side": "left",
+   "part": "door_glazed",
+   "lights": [
+    2,
+    5
+   ],
+   "to": "porte_cochere"
+  },
+  {
+   "kind": "window",
+   "level": "second",
+   "centre": 470.0,
+   "width": 61.0,
+   "height": 106.7,
+   "room": "bath_2_tub",
+   "side": "left",
+   "part": "window_double_hung",
+   "sill": 121.9,
+   "lights": [
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "second",
+   "centre": 722.0,
+   "width": 61.0,
+   "height": 106.7,
+   "room": "bath_1",
+   "side": "left",
+   "part": "window_double_hung",
+   "sill": 121.9,
+   "lights": [
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "second",
+   "centre": 948.7,
+   "width": 81.3,
+   "height": 157.5,
+   "room": "bedroom_servant",
+   "side": "left",
+   "part": "window_double_hung",
+   "sill": 66.0,
+   "lights": [
+    [
+     3,
+     3
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "first",
+   "centre": 738.0,
+   "width": 91.4,
+   "height": 121.9,
+   "room": "nook",
+   "side": "right",
+   "part": "window_double_hung",
+   "sill": 91.4,
+   "lights": [
+    [
+     3,
+     3
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "note": "over the seat"
+  },
+  {
+   "kind": "window",
+   "level": "first",
+   "centre": 947.4,
+   "width": 81.3,
+   "height": 152.4,
+   "room": "den",
+   "side": "right",
+   "part": "window_double_hung",
+   "sill": 71.1,
+   "lights": [
+    [
+     3,
+     3
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "first",
+   "centre": 565.1,
+   "width": 81.3,
+   "height": 152.4,
+   "room": "living",
+   "side": "right",
+   "part": "window_double_hung",
+   "sill": 71.1,
+   "lights": [
+    [
+     3,
+     3
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "status": "draft"
+  },
+  {
+   "kind": "window",
+   "level": "second",
+   "centre": 137.2,
+   "width": 81.3,
+   "height": 157.5,
+   "room": "bedroom_front_right",
+   "side": "right",
+   "part": "window_double_hung",
+   "sill": 66.0,
+   "lights": [
+    [
+     3,
+     3
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "kind": "door",
+   "level": "second",
+   "centre": 336.5,
+   "width": 81.3,
+   "height": 213.4,
+   "room": "bedroom_front_right",
+   "side": "right",
+   "part": "door_glazed",
+   "lights": [
+    2,
+    5
+   ],
+   "to": "sun_room"
+  },
+  {
+   "kind": "window",
+   "level": "second",
+   "centre": 548.6,
+   "width": 81.3,
+   "height": 157.5,
+   "room": "bedroom_rear_right",
+   "side": "right",
+   "part": "window_double_hung",
+   "sill": 66.0,
+   "lights": [
+    [
+     3,
+     3
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "second",
+   "centre": 701.0,
+   "width": 81.3,
+   "height": 157.5,
+   "room": "bedroom_rear_right",
+   "side": "right",
+   "part": "window_double_hung",
+   "sill": 66.0,
+   "lights": [
+    [
+     3,
+     3
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "second",
+   "centre": 882.0,
+   "width": 71.1,
+   "height": 137.2,
+   "room": "sleeping_porch",
+   "side": "right",
+   "part": "window_casement",
+   "sill": 76.2,
+   "lights": [
+    [
+     2,
+     4
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "second",
+   "centre": 959.0,
+   "width": 71.1,
+   "height": 137.2,
+   "room": "sleeping_porch",
+   "side": "right",
+   "part": "window_casement",
+   "sill": 76.2,
+   "lights": [
+    [
+     2,
+     4
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "second",
+   "centre": 1036.0,
+   "width": 71.1,
+   "height": 137.2,
+   "room": "sleeping_porch",
+   "side": "right",
+   "part": "window_casement",
+   "sill": 76.2,
+   "lights": [
+    [
+     2,
+     4
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "first",
+   "centre": 52.0,
+   "width": 45.7,
+   "height": 91.4,
+   "room": "breakfast_alcove",
+   "side": "back",
+   "part": "window_fancy",
+   "sill": 106.7,
+   "lights": [
+    [
+     3,
+     4
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "first",
+   "centre": 110.0,
+   "width": 45.7,
+   "height": 91.4,
+   "room": "breakfast_alcove",
+   "side": "back",
+   "part": "window_fancy",
+   "sill": 106.7,
+   "lights": [
+    [
+     3,
+     4
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "first",
+   "centre": 168.0,
+   "width": 45.7,
+   "height": 91.4,
+   "room": "breakfast_alcove",
+   "side": "back",
+   "part": "window_fancy",
+   "sill": 106.7,
+   "lights": [
+    [
+     3,
+     4
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "first",
+   "centre": 640.0,
+   "width": 55.9,
+   "height": 76.2,
+   "room": "lavatory",
+   "side": "back",
+   "part": "window_double_hung",
+   "sill": 137.2,
+   "lights": [
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "first",
+   "centre": 867.5,
+   "width": 81.3,
+   "height": 152.4,
+   "room": "den",
+   "side": "back",
+   "part": "window_double_hung",
+   "sill": 71.1,
+   "lights": [
+    [
+     3,
+     3
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "first",
+   "centre": 1065.5,
+   "width": 81.3,
+   "height": 152.4,
+   "room": "den",
+   "side": "back",
+   "part": "window_double_hung",
+   "sill": 71.1,
+   "lights": [
+    [
+     3,
+     3
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "kind": "door",
+   "level": "first",
+   "centre": 495.0,
+   "width": 86.4,
+   "height": 213.4,
+   "room": "rear_hall",
+   "side": "back",
+   "part": "door_glazed",
+   "lights": [
+    2,
+    3
+   ],
+   "to": "rear_porch",
+   "note": "height kept under the low ceiling",
+   "height_cap": 210.0
+  },
+  {
+   "kind": "window",
+   "level": "second",
+   "centre": 123.2,
+   "width": 71.1,
+   "height": 152.4,
+   "room": "bedroom_servant",
+   "side": "back",
+   "part": "window_double_hung",
+   "sill": 66.0,
+   "lights": [
+    [
+     3,
+     3
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "second",
+   "centre": 245.1,
+   "width": 71.1,
+   "height": 152.4,
+   "room": "bedroom_servant",
+   "side": "back",
+   "part": "window_double_hung",
+   "sill": 66.0,
+   "lights": [
+    [
+     3,
+     3
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "kind": "french_door_pair",
+   "level": "second",
+   "centre": 582.1,
+   "width": 121.9,
+   "height": 213.4,
+   "room": "landing",
+   "side": "back",
+   "part": "door_glazed",
+   "lights": [
+    2,
+    5
+   ],
+   "to": "rear_deck",
+   "note": "pair of French doors from the stair landing to the deck"
+  },
+  {
+   "kind": "window",
+   "level": "second",
+   "centre": 800.0,
+   "width": 61.0,
+   "height": 121.9,
+   "room": "dressing_rear",
+   "side": "back",
+   "part": "window_double_hung",
+   "sill": 91.4,
+   "lights": [
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "second",
+   "centre": 924.5,
+   "width": 86.4,
+   "height": 137.2,
+   "room": "sleeping_porch",
+   "side": "back",
+   "part": "window_casement",
+   "sill": 76.2,
+   "lights": [
+    [
+     2,
+     4
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "second",
+   "centre": 1037.5,
+   "width": 86.4,
+   "height": 137.2,
+   "room": "sleeping_porch",
+   "side": "back",
+   "part": "window_casement",
+   "sill": 76.2,
+   "lights": [
+    [
+     2,
+     4
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "second",
+   "centre": 1150.7,
+   "width": 86.4,
+   "height": 137.2,
+   "room": "sleeping_porch",
+   "side": "back",
+   "part": "window_casement",
+   "sill": 76.2,
+   "lights": [
+    [
+     2,
+     4
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "first",
+   "centre": 1291.7,
+   "width": 76.2,
+   "height": 167.6,
+   "room": "sun_room",
+   "side": "front",
+   "part": "window_casement",
+   "sill": 50.8,
+   "lights": [
+    [
+     3,
+     5
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "first",
+   "centre": 1388.1,
+   "width": 76.2,
+   "height": 167.6,
+   "room": "sun_room",
+   "side": "front",
+   "part": "window_casement",
+   "sill": 50.8,
+   "lights": [
+    [
+     3,
+     5
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "first",
+   "centre": 1484.5,
+   "width": 76.2,
+   "height": 167.6,
+   "room": "sun_room",
+   "side": "front",
+   "part": "window_casement",
+   "sill": 50.8,
+   "lights": [
+    [
+     3,
+     5
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "first",
+   "centre": 124.2,
+   "width": 76.2,
+   "height": 167.6,
+   "room": "sun_room",
+   "side": "right",
+   "part": "window_casement",
+   "sill": 50.8,
+   "lights": [
+    [
+     3,
+     5
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "first",
+   "centre": 225.2,
+   "width": 76.2,
+   "height": 167.6,
+   "room": "sun_room",
+   "side": "right",
+   "part": "window_casement",
+   "sill": 50.8,
+   "lights": [
+    [
+     3,
+     5
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "first",
+   "centre": 326.2,
+   "width": 76.2,
+   "height": 167.6,
+   "room": "sun_room",
+   "side": "right",
+   "part": "window_casement",
+   "sill": 50.8,
+   "lights": [
+    [
+     3,
+     5
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "first",
+   "centre": 427.2,
+   "width": 76.2,
+   "height": 167.6,
+   "room": "sun_room",
+   "side": "right",
+   "part": "window_casement",
+   "sill": 50.8,
+   "lights": [
+    [
+     3,
+     5
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "first",
+   "centre": 1291.7,
+   "width": 76.2,
+   "height": 167.6,
+   "room": "sun_room",
+   "side": "back",
+   "part": "window_casement",
+   "sill": 50.8,
+   "lights": [
+    [
+     3,
+     5
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "first",
+   "centre": 1388.1,
+   "width": 76.2,
+   "height": 167.6,
+   "room": "sun_room",
+   "side": "back",
+   "part": "window_casement",
+   "sill": 50.8,
+   "lights": [
+    [
+     3,
+     5
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "first",
+   "centre": 1484.5,
+   "width": 76.2,
+   "height": 167.6,
+   "room": "sun_room",
+   "side": "back",
+   "part": "window_casement",
+   "sill": 50.8,
+   "lights": [
+    [
+     3,
+     5
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "cellar",
+   "centre": 180.0,
+   "width": 76.2,
+   "height": 40.6,
+   "room": "cellar",
+   "side": "left",
+   "part": "window_basement_sash",
+   "sill": 170.0,
+   "lights": [
+    [
+     3,
+     1
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "cellar",
+   "centre": 920.0,
+   "width": 76.2,
+   "height": 40.6,
+   "room": "cellar",
+   "side": "left",
+   "part": "window_basement_sash",
+   "sill": 170.0,
+   "lights": [
+    [
+     3,
+     1
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "cellar",
+   "centre": 180.0,
+   "width": 76.2,
+   "height": 40.6,
+   "room": "cellar",
+   "side": "right",
+   "part": "window_basement_sash",
+   "sill": 170.0,
+   "lights": [
+    [
+     3,
+     1
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "cellar",
+   "centre": 920.0,
+   "width": 76.2,
+   "height": 40.6,
+   "room": "cellar",
+   "side": "right",
+   "part": "window_basement_sash",
+   "sill": 170.0,
+   "lights": [
+    [
+     3,
+     1
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "cellar",
+   "centre": 150.0,
+   "width": 76.2,
+   "height": 40.6,
+   "room": "cellar",
+   "side": "front",
+   "part": "window_basement_sash",
+   "sill": 170.0,
+   "lights": [
+    [
+     3,
+     1
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "cellar",
+   "centre": 1070.0,
+   "width": 76.2,
+   "height": 40.6,
+   "room": "cellar",
+   "side": "front",
+   "part": "window_basement_sash",
+   "sill": 170.0,
+   "lights": [
+    [
+     3,
+     1
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "cellar",
+   "centre": 150.0,
+   "width": 76.2,
+   "height": 40.6,
+   "room": "cellar",
+   "side": "back",
+   "part": "window_basement_sash",
+   "sill": 170.0,
+   "lights": [
+    [
+     3,
+     1
+    ]
+   ]
+  },
+  {
+   "kind": "window",
+   "level": "cellar",
+   "centre": 1070.0,
+   "width": 76.2,
+   "height": 40.6,
+   "room": "cellar",
+   "side": "back",
+   "part": "window_basement_sash",
+   "sill": 170.0,
+   "lights": [
+    [
+     3,
+     1
+    ]
+   ]
+  }
+ ],
+ "stairs": [
+  {
+   "id": "main",
+   "rail": "left",
+   "note": "dog-leg: 13 risers up toward the back to the half-landing, 4 up toward the front to the hall",
+   "flights": [
+    {
+     "x0": 595.0,
+     "x1": 716.3,
+     "y_start": 548.0,
+     "dir": "+y",
+     "risers": 13,
+     "rise": 18.76,
+     "run": 21.2,
+     "base_z": 0.0,
+     "newel": true
+    },
+    {
+     "x0": 454.0,
+     "x1": 549.0,
+     "y_start": 802.4,
+     "dir": "-y",
+     "risers": 4,
+     "rise": 18.76,
+     "run": 22.4,
+     "base_z": 243.9
+    }
+   ]
+  },
+  {
+   "id": "back",
+   "rail": "none",
+   "note": "servants' stair, kitchen to the servant's room",
+   "flights": [
+    {
+     "x0": 335.3,
+     "x1": 427.0,
+     "y_start": 640.0,
+     "dir": "+y",
+     "risers": 16,
+     "rise": 19.94,
+     "run": 25.4,
+     "base_z": 0.0
+    }
+   ]
+  },
+  {
+   "id": "attic",
+   "rail": "none",
+   "note": "climbs over the back stair",
+   "flights": [
+    {
+     "x0": 335.3,
+     "x1": 427.0,
+     "y_start": 530.0,
+     "dir": "+y",
+     "risers": 15,
+     "rise": 19.27,
+     "run": 26.0,
+     "base_z": 319.0
+    }
+   ]
+  },
+  {
+   "id": "cellar",
+   "rail": "right",
+   "note": "under the main stair; you go down from the rear hall",
+   "flights": [
+    {
+     "x0": 597.0,
+     "x1": 716.3,
+     "y_start": 535.0,
+     "dir": "+y",
+     "risers": 13,
+     "rise": 18.54,
+     "run": 23.0,
+     "base_z": -241.0
+    }
+   ]
+  }
+ ],
+ "chimneys": [
+  {
+   "id": "kitchen",
+   "rect": [
+    0.0,
+    540.0,
+    64.0,
+    636.0
+   ],
+   "z0": -241.0,
+   "z1": 1060.0,
+   "flues": 2,
+   "note": "range and furnace flues; its outside face is in the left wall"
+  },
+  {
+   "id": "living",
+   "rect": [
+    870.0,
+    780.0,
+    1055.0,
+    895.0
+   ],
+   "z0": -241.0,
+   "z1": 1060.0,
+   "narrow_above": {
+    "z": 319.0,
+    "rect": [
+     905.0,
+     780.0,
+     1035.0,
+     830.0
+    ]
+   },
+   "flues": 3,
+   "fireplace": {
+    "level": "first",
+    "face": "front",
+    "centre": 962.5,
+    "width": 91.0,
+    "height": 76.0
+   },
+   "note": "fireplace faces the nook"
+  }
+ ],
+ "porches": [
+  {
+   "id": "front_terrace",
+   "kind": "terrace",
+   "rect": [
+    0.0,
+    -304.8,
+    1219.2,
+    0.0
+   ],
+   "floor_z": -18.0,
+   "floor": "porch.deck",
+   "base": "cladding.brick",
+   "rail": {
+    "height": 81.3,
+    "sides": [
+     "front",
+     "left",
+     "right"
+    ],
+    "skip": [
+     [
+      332.7,
+      886.5
+     ]
+    ],
+    "part": "balustrade_turned",
+    "posts": "pedestal_ball_finial"
+   },
+   "note": "open terrace, cement floor, turned balustrade on a brick base"
+  },
+  {
+   "id": "portico",
+   "kind": "portico",
+   "rect": [
+    332.7,
+    -388.6,
+    886.5,
+    -304.8
+   ],
+   "floor_z": -18.0,
+   "floor": "porch.deck",
+   "base": "cladding.brick",
+   "steps": {
+    "side": "front",
+    "width": 274.3,
+    "to_z": -91.0,
+    "risers": 4
+   },
+   "rail": {
+    "height": 81.3,
+    "sides": [
+     "front"
+    ],
+    "keep_ends": 76.2,
+    "part": "balustrade_turned"
+   },
+   "cheeks": [
+    {
+     "part": "pier_with_urn",
+     "at": [
+      442.0,
+      -411.5
+     ]
+    },
+    {
+     "part": "pier_with_urn",
+     "at": [
+      777.2,
+      -411.5
+     ]
+    }
+   ]
+  },
+  {
+   "id": "side_stoop",
+   "kind": "stoop",
+   "rect": [
+    -99.1,
+    90.2,
+    0.0,
+    354.3
+   ],
+   "floor_z": -18.0,
+   "floor": "porch.deck",
+   "base": "cladding.brick",
+   "steps": {
+    "side": "ends",
+    "width": 99.1,
+    "to_z": -91.0,
+    "risers": 4
+   },
+   "rail": {
+    "height": 81.3,
+    "sides": [
+     "left"
+    ],
+    "part": "balustrade_turned"
+   },
+   "note": "under the porte cochere, at the dining room side door"
+  },
+  {
+   "id": "rear_porch_steps",
+   "kind": "steps_only",
+   "rect": [
+    335.3,
+    1097.3,
+    427.0,
+    1097.3
+   ],
+   "floor_z": -7.0,
+   "steps": {
+    "side": "back",
+    "width": 91.7,
+    "to_z": -91.0,
+    "risers": 5
+   },
+   "note": "ice door beside them"
+  }
+ ],
+ "wings": [
+  {
+   "id": "sun_room",
+   "kind": "flat_roof",
+   "rect": [
+    1219.2,
+    45.7,
+    1557.0,
+    505.4
+   ],
+   "z0": 266.0,
+   "z1": 312.0,
+   "overhang": 30.0,
+   "rail": {
+    "part": "balustrade_turned",
+    "height": 81.3,
+    "posts": "pedestal_ball_finial",
+    "sides": [
+     "front",
+     "right",
+     "back"
+    ]
+   },
+   "note": "a deck, reached from the front right bedroom"
+  },
+  {
+   "id": "porte_cochere",
+   "kind": "porte_cochere",
+   "rect": [
+    -442.0,
+    0.0,
+    0.0,
+    580.4
+   ],
+   "z0": 266.0,
+   "z1": 312.0,
+   "overhang": 30.0,
+   "columns": [
+    [
+     -365.8,
+     66.0
+    ],
+    [
+     -365.8,
+     513.1
+    ]
+   ],
+   "column": {
+    "part": "column_ionic",
+    "z0": -91.0,
+    "pedestal": 76.0,
+    "diameter": 30.5
+   },
+   "rail": {
+    "part": "balustrade_turned",
+    "height": 81.3,
+    "posts": "pedestal_ball_finial",
+    "sides": [
+     "front",
+     "left",
+     "back"
+    ]
+   },
+   "note": "drive-through; deck reached from the front left bedroom"
+  }
+ ],
+ "roofs": [
+  {
+   "id": "main",
+   "kind": "hip_deck",
+   "rect": [
+    0.0,
+    0.0,
+    1219.2,
+    1097.3
+   ],
+   "base_z": 640.0,
+   "pitch": [
+    7.5,
+    12
+   ],
+   "overhang": 61.0,
+   "deck_rect": [
+    401.3,
+    401.3,
+    817.9,
+    696.0
+   ],
+   "deck_z": 928.9,
+   "covering": "roof.main",
+   "deck_floor": "roof.flashing",
+   "rail": {
+    "part": "balustrade_turned",
+    "height": 71.1,
+    "posts": "pedestal_urn_finial"
+   },
+   "cornice": {
+    "part": "cornice_modillion_dentil",
+    "z0": 560.0,
+    "z1": 640.0
+   },
+   "note": "hip roof cut off flat at the top into a railed deck"
+  },
+  {
+   "id": "rear_deck",
+   "kind": "flat_deck",
+   "rect": [
+    442.0,
+    969.0,
+    723.3,
+    1097.3
+   ],
+   "top_z": 241.0,
+   "rail": {
+    "part": "balustrade_turned",
+    "height": 81.3,
+    "sides": [
+     "back"
+    ],
+    "posts": "post_ball_finial"
+   },
+   "note": "set into the back wall, off the stair landing"
+  }
+ ],
+ "dormers": [
+  {
+   "id": "front",
+   "part": "dormer_pediment",
+   "side": "front",
+   "centre": 609.6,
+   "width": 259.1,
+   "face_y": 100.0,
+   "sill_z": 750.0,
+   "window": {
+    "width": 167.6,
+    "height": 91.4,
+    "lights": [
+     [
+      3,
+      2
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      2
+     ]
+    ]
+   },
+   "pediment_rise": 52.0
+  }
+ ],
+ "parts": [
+  {
+   "part": "column_corinthian",
+   "at": [
+    355.6,
+    -284.5
+   ],
+   "z0": -18.0,
+   "z1": 548.0,
+   "diameter": 53.3,
+   "fluted": true
+  },
+  {
+   "part": "column_corinthian",
+   "at": [
+    355.6,
+    -365.8
+   ],
+   "z0": -18.0,
+   "z1": 548.0,
+   "diameter": 53.3,
+   "fluted": true
+  },
+  {
+   "part": "column_corinthian",
+   "at": [
+    431.8,
+    -365.8
+   ],
+   "z0": -18.0,
+   "z1": 548.0,
+   "diameter": 53.3,
+   "fluted": true
+  },
+  {
+   "part": "column_corinthian",
+   "at": [
+    787.4,
+    -365.8
+   ],
+   "z0": -18.0,
+   "z1": 548.0,
+   "diameter": 53.3,
+   "fluted": true
+  },
+  {
+   "part": "column_corinthian",
+   "at": [
+    863.6,
+    -365.8
+   ],
+   "z0": -18.0,
+   "z1": 548.0,
+   "diameter": 53.3,
+   "fluted": true
+  },
+  {
+   "part": "column_corinthian",
+   "at": [
+    863.6,
+    -284.5
+   ],
+   "z0": -18.0,
+   "z1": 548.0,
+   "diameter": 53.3,
+   "fluted": true
+  },
+  {
+   "part": "pilaster",
+   "side": "front",
+   "along": 355.6,
+   "z0": 0.0,
+   "z1": 548.0,
+   "width": 53.3,
+   "capital": "corinthian"
+  },
+  {
+   "part": "pilaster",
+   "side": "front",
+   "along": 863.6,
+   "z0": 0.0,
+   "z1": 548.0,
+   "width": 53.3,
+   "capital": "corinthian"
+  },
+  {
+   "part": "pilaster_corner",
+   "at": [
+    0.0,
+    0.0
+   ],
+   "z0": 0.0,
+   "z1": 560.0,
+   "width": 50.8
+  },
+  {
+   "part": "pilaster_corner",
+   "at": [
+    1219.2,
+    0.0
+   ],
+   "z0": 0.0,
+   "z1": 560.0,
+   "width": 50.8
+  },
+  {
+   "part": "pilaster_corner",
+   "at": [
+    0.0,
+    1097.3
+   ],
+   "z0": 0.0,
+   "z1": 560.0,
+   "width": 50.8
+  },
+  {
+   "part": "pilaster_corner",
+   "at": [
+    1219.2,
+    1097.3
+   ],
+   "z0": 0.0,
+   "z1": 560.0,
+   "width": 50.8
+  },
+  {
+   "part": "entablature",
+   "rect": [
+    320.0,
+    -401.3,
+    899.2,
+    0.0
+   ],
+   "z0": 548.0,
+   "z1": 672.0,
+   "rail": {
+    "part": "balustrade_turned",
+    "height": 76.2,
+    "posts": "pedestal_urn_finial",
+    "sides": [
+     "front",
+     "left",
+     "right"
+    ],
+    "post_every": 4
+   },
+   "note": "the portico's entablature; railed deck on top"
+  },
+  {
+   "part": "balcony",
+   "rect": [
+    487.7,
+    -86.4,
+    731.5,
+    0.0
+   ],
+   "z": 319.0,
+   "rail": {
+    "part": "balustrade_turned",
+    "height": 76.2,
+    "posts": "post_ball_finial",
+    "sides": [
+     "front",
+     "left",
+     "right"
+    ]
+   },
+   "note": "on the front door's hood"
+  },
+  {
+   "part": "door_hood",
+   "side": "front",
+   "along": 609.6,
+   "width": 243.8,
+   "z0": 0.0,
+   "z1": 319.0,
+   "depth": 86.4,
+   "lanterns": true
+  },
+  {
+   "part": "well_rail",
+   "points": [
+    [
+     716.3,
+     650.0
+    ],
+    [
+     595.0,
+     650.0
+    ],
+    [
+     595.0,
+     735.2
+    ],
+    [
+     549.0,
+     735.2
+    ]
+   ],
+   "z": 319.0,
+   "height": 86.4,
+   "note": "guard round the stair well on the second floor"
+  },
+  {
+   "part": "builtin",
+   "kind": "bench_seat",
+   "room": "nook",
+   "width": 120.0,
+   "depth": 48.0,
+   "height": 95.0,
+   "side": "left",
+   "along": 731.5,
+   "note": "inglenook seat"
+  },
+  {
+   "part": "builtin",
+   "kind": "bench_seat",
+   "room": "nook",
+   "width": 120.0,
+   "depth": 48.0,
+   "height": 95.0,
+   "side": "right",
+   "along": 731.5,
+   "note": "inglenook seat"
+  },
+  {
+   "part": "builtin",
+   "kind": "mantel",
+   "chimney": "living",
+   "role": "trim.birch",
+   "note": "fireplace front facing the nook"
+  },
+  {
+   "part": "builtin",
+   "kind": "bookcase",
+   "room": "den",
+   "width": 137.2,
+   "depth": 30.0,
+   "height": 120.0,
+   "side": "front",
+   "along": 1128.8,
+   "note": "bookshelves beside the chimney"
+  },
+  {
+   "part": "builtin",
+   "kind": "bench_seat",
+   "room": "breakfast_alcove",
+   "width": 125.0,
+   "depth": 42.0,
+   "height": 90.0,
+   "side": "left",
+   "along": 1015.8
+  },
+  {
+   "part": "builtin",
+   "kind": "bench_seat",
+   "room": "breakfast_alcove",
+   "width": 125.0,
+   "depth": 42.0,
+   "height": 90.0,
+   "side": "right",
+   "along": 1015.8
+  },
+  {
+   "part": "builtin",
+   "kind": "china_case",
+   "room": "breakfast_alcove",
+   "width": 110.0,
+   "depth": 30.0,
+   "height": 80.0,
+   "side": "left",
+   "along": 1015.8,
+   "z": 140.0,
+   "note": "china case over the seat"
+  },
+  {
+   "part": "builtin",
+   "kind": "china_case",
+   "room": "breakfast_alcove",
+   "width": 110.0,
+   "depth": 30.0,
+   "height": 80.0,
+   "side": "right",
+   "along": 1015.8,
+   "z": 140.0,
+   "note": "china case over the seat"
+  },
+  {
+   "part": "builtin",
+   "kind": "table",
+   "room": "breakfast_alcove",
+   "width": 70.0,
+   "depth": 76.0,
+   "height": 76.0,
+   "at": [
+    110.2,
+    1040.8
+   ]
+  },
+  {
+   "part": "builtin",
+   "kind": "sink_counter",
+   "room": "kitchen",
+   "width": 106.7,
+   "depth": 55.0,
+   "height": 90.0,
+   "side": "right",
+   "along": 778.0,
+   "note": "sink on the inside wall"
+  },
+  {
+   "part": "builtin",
+   "kind": "range",
+   "room": "kitchen",
+   "width": 91.4,
+   "depth": 65.0,
+   "height": 155.0,
+   "side": "left",
+   "along": 690.0,
+   "note": "against the chimney side"
+  },
+  {
+   "part": "builtin",
+   "kind": "icebox",
+   "room": "refrigerator",
+   "width": 75.0,
+   "depth": 55.0,
+   "height": 150.0,
+   "side": "back",
+   "along": 270.0
+  },
+  {
+   "part": "builtin",
+   "kind": "sink_counter",
+   "room": "pantry",
+   "width": 91.4,
+   "depth": 55.0,
+   "height": 90.0,
+   "side": "left",
+   "along": 488.1,
+   "note": "butler's sink"
+  },
+  {
+   "part": "builtin",
+   "kind": "shelves",
+   "room": "pantry",
+   "width": 121.9,
+   "depth": 30.5,
+   "height": 200.0,
+   "side": "back",
+   "along": 245.0,
+   "note": "4-12\" shelves"
+  },
+  {
+   "part": "builtin",
+   "kind": "shelves",
+   "room": "pantry",
+   "width": 70.0,
+   "depth": 45.7,
+   "height": 90.0,
+   "side": "front",
+   "along": 120.0,
+   "note": "1-18\" shelf"
+  },
+  {
+   "part": "builtin",
+   "kind": "shelves",
+   "room": "hall_closet",
+   "width": 120.0,
+   "depth": 28.0,
+   "height": 200.0,
+   "side": "left",
+   "along": 488.0
+  },
+  {
+   "part": "builtin",
+   "kind": "toilet",
+   "room": "lavatory",
+   "width": 50.0,
+   "depth": 70.0,
+   "height": 80.0,
+   "side": "back",
+   "along": 600.0
+  },
+  {
+   "part": "builtin",
+   "kind": "basin",
+   "room": "lavatory",
+   "width": 50.0,
+   "depth": 40.0,
+   "height": 82.0,
+   "side": "right",
+   "along": 1045.0
+  },
+  {
+   "part": "builtin",
+   "kind": "tub",
+   "room": "bath_1",
+   "width": 147.3,
+   "depth": 76.0,
+   "height": 60.0,
+   "side": "left",
+   "along": 722.0
+  },
+  {
+   "part": "builtin",
+   "kind": "toilet",
+   "room": "bath_1",
+   "width": 50.0,
+   "depth": 70.0,
+   "height": 80.0,
+   "side": "front",
+   "along": 130.0
+  },
+  {
+   "part": "builtin",
+   "kind": "basin",
+   "room": "bath_1",
+   "width": 50.0,
+   "depth": 40.0,
+   "height": 82.0,
+   "side": "front",
+   "along": 200.0
+  },
+  {
+   "part": "builtin",
+   "kind": "tub",
+   "room": "bath_2_tub",
+   "width": 137.2,
+   "depth": 74.0,
+   "height": 60.0,
+   "side": "left",
+   "along": 471.0
+  },
+  {
+   "part": "builtin",
+   "kind": "toilet",
+   "room": "bath_2",
+   "width": 50.0,
+   "depth": 70.0,
+   "height": 80.0,
+   "side": "back",
+   "along": 150.0
+  },
+  {
+   "part": "builtin",
+   "kind": "basin",
+   "room": "bath_2",
+   "width": 50.0,
+   "depth": 40.0,
+   "height": 82.0,
+   "side": "back",
+   "along": 205.0,
+   "note": "with the medicine cabinet over it"
+  },
+  {
+   "part": "builtin",
+   "kind": "basin",
+   "room": "dresses_front",
+   "width": 40.0,
+   "depth": 32.0,
+   "height": 82.0,
+   "side": "front",
+   "along": 527.0,
+   "note": "small basin at the front end"
+  },
+  {
+   "part": "builtin",
+   "kind": "shelves",
+   "room": "linen",
+   "width": 61.0,
+   "depth": 40.0,
+   "height": 200.0,
+   "side": "back",
+   "along": 290.0,
+   "note": "5 shelves"
+  },
+  {
+   "part": "builtin",
+   "kind": "shelves",
+   "room": "bath_1_closet",
+   "width": 71.1,
+   "depth": 30.0,
+   "height": 200.0,
+   "side": "front",
+   "along": 285.0,
+   "note": "shelf"
+  },
+  {
+   "part": "builtin",
+   "kind": "closet_rod",
+   "room": "closet_front_left",
+   "width": 152.4,
+   "depth": 40.0,
+   "height": 17.0,
+   "side": "right",
+   "along": 114.0,
+   "z": 158.0
+  },
+  {
+   "part": "builtin",
+   "kind": "closet_rod",
+   "room": "hat_closet",
+   "width": 80.0,
+   "depth": 28.0,
+   "height": 17.0,
+   "side": "front",
+   "along": 445.0,
+   "z": 158.0
+  },
+  {
+   "part": "builtin",
+   "kind": "closet_rod",
+   "room": "dresses_front",
+   "width": 152.4,
+   "depth": 40.0,
+   "height": 17.0,
+   "side": "left",
+   "along": 150.0,
+   "z": 158.0
+  },
+  {
+   "part": "builtin",
+   "kind": "closet_rod",
+   "room": "dressing_rear",
+   "width": 100.0,
+   "depth": 55.0,
+   "height": 17.0,
+   "side": "back",
+   "along": 800.0,
+   "z": 158.0
+  },
+  {
+   "part": "belt_course",
+   "z0": 295.0,
+   "z1": 318.0
+  },
+  {
+   "part": "cellar_hatchway",
+   "rect": [
+    442.0,
+    1097.3,
+    548.0,
+    1280.2
+   ],
+   "z0": -91.0,
+   "z1": -7.0
+  },
+  {
+   "part": "ice_door",
+   "side": "back",
+   "along": 160.0,
+   "z0": 60.0,
+   "width": 61.0,
+   "height": 61.0,
+   "room": "refrigerator"
+  }
+ ]
+}
