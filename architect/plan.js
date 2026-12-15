@@ -199,9 +199,11 @@ export function planToParts(plan){
    pcs.forEach((p,k)=>add('slab_'+lid+'_'+m.id+'_'+k,'floor.slab',p[0],p[1],L.floor_z-25,p[2],p[3],L.floor_z,{lv:lid}));
   });
  });
- rooms.forEach(r=>{if(r.level==='cellar'||r.level==='attic')return;const z=roomFloor(r),R=r.rect;
+ rooms.forEach(r=>{if(r.level==='cellar'||r.level==='attic')return;const z=roomFloor(r);
   const mat=PALETTE[r.floor]?r.floor:'floor.pine';
-  add('floor_'+r.id,mat,R[0],R[1],z-(r.kind==='landing'?25:0),R[2],R[3],z+2,{lv:r.level,room:r.name||r.id});
+  // a room's floor stops at a stairwell coming up through it (the back stair rises inside the servants' stair room)
+  let pcs=[r.rect];if(r.kind!=='landing')wells.forEach(w=>{if(w.zb<z-1&&w.zt>=z-80)pcs=pcs.flatMap(p=>sub2(p,w.rect))});
+  pcs.forEach((R,k)=>add('floor_'+r.id+(k?'_'+k:''),mat,R[0],R[1],z-(r.kind==='landing'?25:0),R[2],R[3],z+2,{lv:r.level,room:r.name||r.id}));
  });
 
  // ---- stairs

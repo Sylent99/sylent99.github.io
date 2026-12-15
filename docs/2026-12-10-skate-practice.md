@@ -882,3 +882,30 @@ Done, in `forbidden-fields/index.html`:
   - From the front, the whole house stands in the field with its portico, porte cochere, sun room, roof deck and chimneys.
   - Inside the hall, the stair, the floors and the plaster walls are in place.
   - Not yet walked through with real input; she should try it on the home page.
+
+## Magnolia in the game: walking fixes (14 Dec, late)
+
+Asked: "None of this is working right". When asked what was wrong, she picked all three: "you get stuck, fall through, or can't get inside", "the house looks wrong in the game or in the Architect", "the layout or proportions still feel off". Then: "Well, I guess this was the necessary taken step for what we're trying to do anyway, so it just means that we're working out the flaws / so logically we should pursue that".
+
+Found with a scripted walk test. `/tmp/walk.py` drives `forbidden-fields/?dbgtick` and probes the game's own house collision (`HOUSE_COLL.floor` / `.blocked`) at:
+- the middle of every room;
+- every doorway between rooms, plus 40 cm either side of it;
+- the front path from the steps to the hall;
+- every step of every stair.
+
+`__dbg` now also exposes `HOUSE_COLL`, `HOUSES` and `HOUSE_BUILT` for this.
+
+Fixes:
+1. **Falling through every doorway.** The structural slab was given the role `ceiling.main`, and the game leaves ceilings out of walking. The room floors stop at the room edges, so the 14–16 cm wall gap under every doorway had no floor, and you dropped to the ground there.
+   - The slab is now role `floor.slab`: walkable, but drawn with the ceiling colour, which is what you see from below.
+2. **Back stair top blocked.** The servants' stair room's floor ran over the top of the back stair (floor at 3.21 where steps 13–14 should be 2.79 and 2.99).
+   - Room floors now stop at any stairwell coming up through them (`plan.js`), the same rule the slabs already used.
+
+After the fixes:
+- Every room and every doorway on both floors is walkable at the right height.
+- The front path (portico → terrace → front door → hall) works.
+- Every step of the main, back and attic stairs is at its right height.
+- Still blocked, as expected: the tiny closets (hat 32 cm, brooms 35 cm, dresses 46 cm, refrigerator alcove, linen). They are narrower than the player (0.22 m radius), so their doors can't be entered. These are the closets the layout simplification is meant to merge.
+- Doors re-checked: 40 leaves, all opening into their room.
+
+Still open: "looks wrong" and "layout/proportions feel off". She needs to point at specific spots (screenshots) before more changes.
