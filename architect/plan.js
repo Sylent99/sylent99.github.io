@@ -12,7 +12,7 @@ export const PALETTE={
  'cladding.siding':'#d8cdbb','cladding.foundation':'#8d8a92','cladding.brick':'#8a5a4e','plaster':'#e3d9cc',
  'floor.oak':'#a8774f','floor.pine':'#c99a63','floor.wet':'#cfd3d2','floor.concrete':'#8d8a92','floor.slab':'#6f6672',
  'trim.paint':'#efe8da','trim.birch':'#d9b98c','door':'#6a3f4a','stair':'#9b6a45','chimney':'#7c4a42',
- 'porch.deck':'#9a8f86','roof.flashing':'#7d7480','glass':{color:'#9db9d6',opacity:0.45}
+ 'porch.deck':'#9a8f86','roof.main':'#5a4a52','roof.flashing':'#7d7480','glass':{color:'#9db9d6',opacity:0.45}
 };
 const M=v=>Math.round(v)/100; // cm -> m, to the cm
 
@@ -22,7 +22,8 @@ export function planToParts(plan){
  // a plan-space box (cm) -> a House Maker part
  const add=(id,mat,x0,y0,z0,x1,y1,z1,extra)=>{
   if(x1-x0<0.5||y1-y0<0.5||z1-z0<0.5)return;
-  parts.push(Object.assign({id,mat,from:[M(x0),M(z0-G),M(-y1)],size:[M(x1-x0)||0.01,M(z1-z0)||0.01,M(y1-y0)||0.01]},extra||{}));
+  const ex=Object.assign({},extra||{});if(!ex.lv&&z0>=540)ex.lv='attic';   // roof-level pieces hide with the attic in the cutaway
+  parts.push(Object.assign({id,mat,from:[M(x0),M(z0-G),M(-y1)],size:[M(x1-x0)||0.01,M(z1-z0)||0.01,M(y1-y0)||0.01]},ex));
  };
  const levels={};(plan.levels||[]).forEach(l=>levels[l.id]=l);
  const lvOrder=(plan.levels||[]).map(l=>l.id);
@@ -188,9 +189,9 @@ export function planToParts(plan){
 
  // ---- floors: a structural slab under each storey, a finished floor per room
  lvOrder.forEach(lid=>{
-  if(lid==='cellar'||lid==='attic')return;const L=levels[lid];
+  if(lid==='cellar')return;const L=levels[lid];
   (plan.masses||[]).forEach(m=>{
-   if(m.z1<=L.floor_z+1)return;
+   if(lid==='attic'?m.z1<L.floor_z-1:m.z1<=L.floor_z+1)return;   // the attic floor is the second storey's ceiling
    let pcs=[m.rect];
    (plan.cuts||[]).forEach(c=>{if(L.floor_z>=c.z0-10&&L.floor_z<=c.z1)pcs=pcs.flatMap(p=>sub2(p,c.rect))});
    wells.forEach(w=>{if(w.zb<L.floor_z-1&&w.zt>=L.floor_z-80)pcs=pcs.flatMap(p=>sub2(p,w.rect))});
@@ -217,5 +218,73 @@ export function planToParts(plan){
  // ---- foundation, from grade to the first floor
  (plan.masses||[]).forEach(m=>{const R=m.rect;add('foundation_'+m.id,'cladding.foundation',R[0],R[1],G,R[2],R[3],-25)});
 
- return {parts,warns};
+ // ---- outside: the roof, wings, porches, steps, columns, railings and the rest of the plan's parts
+ const tris=[]; // raw triangles in House Maker metres, for shapes that aren't boxes (the hip roof)
+ const tri=(mat,a,b,c)=>tris.push({mat,p:[a,b,c].flatMap(([x,y,z])=>[M(x),M(z-G),M(-y)])});
+ const quad=(mat,a,b,c,d)=>{tri(mat,a,b,c);tri(mat,a,c,d)};
+ // a turned balustrade, as a top rail, a bottom rail and balusters every 12 cm, from (x0,y0) to (x1,y1)
+ const rail=(id,x0,y0,x1,y1,z,h)=>{const L=Math.hypot(x1-x0,y1-y0);if(L<1)return;const ax=Math.abs(x1-x0)>=Math.abs(y1-y0);
+  const seg=(k,a,b,zz0,zz1,t)=>ax?add(id+k,'trim.paint',Math.min(x0,x1)+a,y0-t,zz0,Math.min(x0,x1)+b,y0+t,zz1):add(id+k,'trim.paint',x0-t,Math.min(y0,y1)+a,zz0,x0+t,Math.min(y0,y1)+b,zz1);
+  seg('_top',0,L,z+h-6,z+h,5);seg('_bot',0,L,z+4,z+10,4);
+  const n=Math.max(1,Math.round(L/12));for(let k=1;k<n;k++){const c=L*k/n;seg('_b'+k,c-1.8,c+1.8,z+10,z+h-6,1.8)}
+  [0,L].forEach((c,k)=>seg('_post'+k,c-5,c+5,z,z+h+8,5))};
+ const railRect=(id,r,z,h,sides,skip)=>{const [x0,y0,x1,y1]=r,S=sides||['front','back','left','right'];
+  const runs={front:[[x0,y0],[x1,y0]],back:[[x0,y1],[x1,y1]],left:[[x0,y0],[x0,y1]],right:[[x1,y0],[x1,y1]]};
+  S.forEach(sd=>{const [[ax,ay],[bx,by]]=runs[sd];
+   if(skip&&sd==='front'){let a=ax;skip.slice().sort((p,q)=>p[0]-q[0]).forEach(([s0,s1])=>{rail(id+sd+a,a,ay,s0,ay,z,h);a=s1});rail(id+sd+a,a,ay,bx,by,z,h)}
+   else rail(id+sd,ax,ay,bx,by,z,h)})};
+ // steps down from a floor to the ground, centred on a rect's side
+ const steps=(id,r,st,top)=>{const n=st.risers,rise=(top-st.to_z)/n,run=28,w=st.width,[x0,y0,x1,y1]=r;
+  const one=(side)=>{for(let k=0;k<n;k++){const zt=top-(k+1)*rise;
+   if(side==='front'){const cx=(x0+x1)/2;add(id+side+k,'porch.deck',cx-w/2,y0-(k+1)*run,st.to_z,cx+w/2,y0-k*run,zt)}
+   else if(side==='back'){const cx=(x0+x1)/2;add(id+side+k,'porch.deck',cx-w/2,y1+k*run,st.to_z,cx+w/2,y1+(k+1)*run,zt)}
+   else if(side==='endfront')add(id+side+k,'porch.deck',x0,y0-(k+1)*run,st.to_z,x1,y0-k*run,zt);
+   else if(side==='endback')add(id+side+k,'porch.deck',x0,y1+k*run,st.to_z,x1,y1+(k+1)*run,zt)}};
+  if(st.side==='ends'){one('endfront');one('endback')}else one(st.side)};
+ const col=(id,x,y,z0,z1,d,mat)=>{add(id,mat||'trim.paint',x-d/2,y-d/2,z0,x+d/2,y+d/2,z1,{shape:'cyl'});
+  add(id+'_base',mat||'trim.paint',x-d*0.65,y-d*0.65,z0,x+d*0.65,y+d*0.65,z0+d*0.4);add(id+'_cap',mat||'trim.paint',x-d*0.7,y-d*0.7,z1-d*0.5,x+d*0.7,y+d*0.7,z1)};
+
+ (plan.roofs||[]).forEach(rf=>{
+  if(rf.kind==='hip_deck'){const [x0,y0,x1,y1]=rf.rect,o=rf.overhang||0,pt=(rf.pitch?rf.pitch[0]/rf.pitch[1]:0.6),ze=rf.base_z-o*pt;
+   const E=[x0-o,y0-o,x1+o,y1+o],D=rf.deck_rect||[(x0+x1)/2,(y0+y1)/2,(x0+x1)/2,(y0+y1)/2],zd=rf.deck_z||rf.base_z+((D[0]-x0)*pt);
+   const e=[[E[0],E[1],ze],[E[2],E[1],ze],[E[2],E[3],ze],[E[0],E[3],ze]],d=[[D[0],D[1],zd],[D[2],D[1],zd],[D[2],D[3],zd],[D[0],D[3],zd]];
+   const cov=rf.covering||'roof.main';
+   for(let k=0;k<4;k++){const k2=(k+1)%4;quad(cov,e[k],e[k2],d[k2],d[k])}
+   quad(rf.deck_floor||'roof.flashing',d[0],d[1],d[2],d[3]);
+   quad('trim.paint',e[0],e[1],e[2],e[3]); // the soffit under the eaves
+   add('fascia_'+rf.id+'_f','trim.paint',E[0],E[1],ze-15,E[2],E[1]+3,ze);add('fascia_'+rf.id+'_b','trim.paint',E[0],E[3]-3,ze-15,E[2],E[3],ze);
+   add('fascia_'+rf.id+'_l','trim.paint',E[0],E[1],ze-15,E[0]+3,E[3],ze);add('fascia_'+rf.id+'_r','trim.paint',E[2]-3,E[1],ze-15,E[2],E[3],ze);
+   if(rf.cornice){const c=rf.cornice,t=18;add('cornice_f','trim.paint',x0-t,y0-t,c.z0,x1+t,y0,c.z1);add('cornice_b','trim.paint',x0-t,y1,c.z0,x1+t,y1+t,c.z1);
+    add('cornice_l','trim.paint',x0-t,y0,c.z0,x0,y1,c.z1);add('cornice_r','trim.paint',x1,y0,c.z0,x1+t,y1,c.z1)}
+   if(rf.rail)railRect('roofrail_',D,zd,rf.rail.height||70);
+  }else if(rf.kind==='flat_deck'){const [x0,y0,x1,y1]=rf.rect;if(rf.rail)railRect('deckrail_'+rf.id,rf.rect,rf.top_z,rf.rail.height||80,rf.rail.sides||['back'])}
+ });
+ (plan.wings||[]).forEach(w=>{const o=w.overhang||0,[x0,y0,x1,y1]=w.rect;
+  add('wingroof_'+w.id,'trim.paint',x0-(x0<0?o:0),y0-o,w.z0,x1+(x0<0?0:o),y1+o,w.z1);add('wingdeck_'+w.id,'roof.flashing',x0,y0,w.z1,x1,y1,w.z1+2);
+  if(w.rail)railRect('wingrail_'+w.id+'_',w.rect,w.z1,w.rail.height||80,w.rail.sides);
+  (w.columns||[]).forEach(([cx,cy],k)=>{const c=w.column||{},z0=c.z0??G;add('wingped_'+w.id+k,'cladding.brick',cx-30,cy-30,z0,cx+30,cy+30,z0+(c.pedestal||0));col('wingcol_'+w.id+k,cx,cy,z0+(c.pedestal||0),w.z0,c.diameter||30)});
+ });
+ (plan.porches||[]).forEach(pc=>{const r=pc.rect,top=pc.floor_z;
+  if(r[2]-r[0]>1&&r[3]-r[1]>1){add('porchbase_'+pc.id,PALETTE[pc.base]?pc.base:'cladding.brick',r[0],r[1],G,r[2],r[3],top-3);add('porchfloor_'+pc.id,'porch.deck',r[0],r[1],top-3,r[2],r[3],top)}
+  if(pc.steps)steps('steps_'+pc.id,r,pc.steps,top);
+  if(pc.rail){let sk=(pc.rail.skip||[]).slice();if(pc.steps&&pc.steps.side==='front'&&!pc.rail.keep_ends){const cx=(r[0]+r[2])/2;sk.push([cx-pc.steps.width/2,cx+pc.steps.width/2])}
+   if(pc.rail.keep_ends){sk=[[r[0]+pc.rail.keep_ends,r[2]-pc.rail.keep_ends]]}
+   railRect('porchrail_'+pc.id+'_',r,top,pc.rail.height||80,pc.rail.sides,sk)}
+  (pc.cheeks||[]).forEach((c,k)=>add('pier_'+pc.id+k,'cladding.brick',c.at[0]-25,c.at[1]-25,G,c.at[0]+25,c.at[1]+25,top+90));
+ });
+ (plan.parts||[]).forEach((pt,k)=>{const id=pt.part+'_'+k;
+  if(pt.part.startsWith('column_')&&pt.at)col(id,pt.at[0],pt.at[1],pt.z0,pt.z1,pt.diameter||40);
+  else if(pt.part==='pilaster'&&pt.side==='front')add(id,'trim.paint',pt.along-pt.width/2,-6,pt.z0,pt.along+pt.width/2,0,pt.z1);
+  else if(pt.part==='pilaster_corner'){const [x,y]=pt.at,w=pt.width,sx=x<1?-1:1,sy=y<1?-1:1;add(id,'trim.paint',Math.min(x,x+sx*6),y-(sy<0?0:w)+(sy<0?0:0),pt.z0,Math.max(x,x+sx*6),y+(sy<0?w:0),pt.z1);add(id+'b','trim.paint',x-(sx<0?0:w),Math.min(y,y+sy*6),pt.z0,x+(sx<0?w:0),Math.max(y,y+sy*6),pt.z1)}
+  else if(pt.part==='entablature'){const r=pt.rect;add(id,'trim.paint',r[0],r[1],pt.z0,r[2],r[3],pt.z1);add(id+'_deck','roof.flashing',r[0],r[1],pt.z1,r[2],r[3],pt.z1+2);if(pt.rail)railRect(id+'_rail',r,pt.z1,pt.rail.height||76,pt.rail.sides)}
+  else if(pt.part==='balcony'){const r=pt.rect;add(id,'trim.paint',r[0],r[1],pt.z-22,r[2],r[3],pt.z);if(pt.rail)railRect(id+'_rail',r,pt.z,pt.rail.height||76,pt.rail.sides)}
+  else if(pt.part==='door_hood'&&pt.side==='front')add(id,'trim.paint',pt.along-pt.width/2,-pt.depth,pt.z1-40,pt.along+pt.width/2,0,pt.z1-22);
+  else if(pt.part==='belt_course'){const m=(plan.masses||[])[0];if(m){const [x0,y0,x1,y1]=m.rect,t=5;add(id+'f','trim.paint',x0-t,y0-t,pt.z0,x1+t,y0,pt.z1);add(id+'b','trim.paint',x0-t,y1,pt.z0,x1+t,y1+t,pt.z1);add(id+'l','trim.paint',x0-t,y0,pt.z0,x0,y1,pt.z1);add(id+'r','trim.paint',x1,y0,pt.z0,x1+t,y1,pt.z1)}}
+  else if(pt.part==='cellar_hatchway'){const r=pt.rect;add(id,'cladding.foundation',r[0],r[1],pt.z0,r[2],r[3],pt.z1)}
+  else if(pt.part==='well_rail'&&pt.points){for(let i=1;i<pt.points.length;i++){const [a,b]=[pt.points[i-1],pt.points[i]];rail(id+'_'+i,a[0],a[1],b[0],b[1],pt.z,pt.height||86)}}
+ });
+ // chimneys up through the roof
+ (plan.chimneys||[]).forEach(c=>{const r=c.narrow_above?c.narrow_above.rect:c.rect,z0=c.narrow_above?c.narrow_above.z:c.z0;add('chimney_'+c.id,'chimney',r[0],r[1],Math.max(z0,600),r[2],r[3],c.z1)});
+
+ return {parts,warns,tris};
 }
