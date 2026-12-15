@@ -1367,7 +1367,7 @@
    "level": "first",
    "centre": 784.4,
    "width": 81.3,
-   "height": 152.4,
+   "height": 111.8,
    "room": "kitchen",
    "side": "left",
    "part": "window_double_hung",
@@ -1382,7 +1382,8 @@
      1
     ]
    ],
-   "status": "draft"
+   "status": "draft",
+   "note": "height trimmed from 152.4 so its head lines up with the other first-floor windows (213 cm)"
   },
   {
    "kind": "window",

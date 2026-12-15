@@ -809,3 +809,33 @@ Done for steps 1 and 2:
   - Download saves `<id>.plan.json`. Arrow-key moving stays box-models only. `window.HM` exposes the camera and orbit controls for the console.
 - Checked headless (three 0.160 served locally): 574 parts, no warnings, no page errors. Screenshots of the whole house and top-down views of both floors look right: rooms, stairs, the rear porch cut, the sun room, windows and doors in place.
 - Not done yet: roof, porches and portico, front ornament, cellar, attic. Some door leaves swing outward or the wrong way; that is to be fixed in a later step.
+
+## Architect Magnolia: windows, stairs, door swings checked and fixed (14 Dec)
+
+Asked: "Put attention to where the windows are placed and how the stairs lead to what and which way the doors open"
+
+Done, in `architect/plan.js` (the plan data is unchanged except for one draft window):
+- **Door swings** now follow house rules instead of a fixed angle.
+  - Outside doors swing in.
+  - Between two rooms, the door swings into the room you're entering, never into a hall, passage or landing. A bath always takes the swing. A closet never does; its door swings out into the room. Ties go to the bigger room.
+  - The hinge goes at the end nearer that room's corner, so the open door folds back against the wall.
+  - French pairs hinge at both ends.
+  - Each leaf records which room it opens into; clicking a door shows "door into ...".
+  - Checked in node: all 40 leaves, opened, land inside the room they open into.
+  - Results: bath doors swing into the baths, closet doors out into the bedroom or hall, the front door into the reception hall, the rear door into the rear hall, the landing's French pair inward, the dining/pantry swing door into the dining room.
+- **Front door**: one 91 cm leaf in the middle, glass sidelights either side.
+- **Windows** now show what they are: a casing, a sill, a frame between units (the dining and living triples read as three windows), a meeting rail between the two sashes, and the muntins from the plan's lights. So 9-over-1 shows as nine panes over one.
+  - Every outside window and door was checked against its room's wall. All sit inside their room's wall, and every door between rooms sits on the wall the two rooms share.
+  - Heads line up per storey (213–224 cm), except the kitchen window, which was a draft at 254 cm. Its height is trimmed to 111.8 cm, so the head is at 213. A note is in the plan.
+  - The small front window at x 762 sits 9 cm from the bedroom's corner. It mirrors the closet window across the centre bay, which is how the facade is drawn, so it was kept.
+  - The landing's French doors to the rear deck now start at the landing's real height (243.9 cm), not the storey floor (319). Same for any opening in a room that sits off its storey's floor.
+- **Stairs**
+  - Walls are cleared wherever a stair passes: under each pair of treads and 2.1 m of headroom above them, plus the half-landing from its underside up.
+    - Before this, the wall between the stair hall and the rear hall cut through the top of the main flight. Walls over the rear porch also blocked the back stair.
+  - Steps are now treads with a stringer under them, open below, so you can walk under a stair. Before, they were solid blocks to the floor, which filled the space under the attic stair.
+  - Porch cuts are now 3D: the rear porch takes the walls out only from its floor to its ceiling (-7 to 219), and the rear deck from 241 up. The porch and deck get floors.
+  - Checked where each flight starts and ends:
+    - Main stair: the stair hall (z 0) → half-landing over the rear hall (243.9) → 4 risers back toward the front → the upstairs hall (319).
+    - Back stair: the back passage by the kitchen (0) → the servants' stair room upstairs (319). It ends 35 cm from the back wall; you step sideways through the 61 cm door into the servant's bedroom (centre 1050), as the plan says.
+    - Attic stair: from the small upstairs hall, through the narrow door at its foot (centre 380, marked tight in the plan), up over the back stair to the attic (608).
+- Still open, for step 3: railings around the stairwells and landing (right now you could walk off the edge), the attic and cellar, and the roof.
