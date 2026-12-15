@@ -222,7 +222,10 @@ async function housePlanMeshes(url){
   let T=v=>v,TN=n=>n;
   if(p.door){const [hx,hz]=p.door.hinge,t=p.door.open*Math.PI/180,c=Math.cos(t),sn=Math.sin(t);
    T=v=>[hx+(v[0]-hx)*c+(v[2]-hz)*sn,v[1],hz-(v[0]-hx)*sn+(v[2]-hz)*c];TN=n=>[n[0]*c+n[2]*sn,n[1],-n[0]*sn+n[2]*c]}
-  const F=(V,n)=>poly(role,V.map(T),TN(n));
+  // an outside wall is one box: its faces toward a room are plaster, only the faces to the open air are siding
+  const out=(V,n)=>{let cx=0,cz=0;for(const v of V){cx+=v[0];cz+=v[2]}cx=cx/V.length+n[0]*.25;cz=cz/V.length+n[2]*.25;const px=cx*100,py=-cz*100;
+   return !(plan.masses||[]).some(m=>px>m.rect[0]&&px<m.rect[2]&&py>m.rect[1]&&py<m.rect[3])};
+  const F=(V,n)=>poly(role==='cladding.siding'&&n[1]===0&&!out(V,n)?'wall.main':role,V.map(T),TN(n));
   if(p.shape==='cyl'){const cx=(x0+x1)/2,cz=(z0+z1)/2,r=Math.min(sx,sz)/2,S=12;
    for(let k=0;k<S;k++){const a0=k/S*Math.PI*2,a1=(k+1)/S*Math.PI*2,am=(a0+a1)/2;
     F([[cx+r*Math.cos(a0),y0,cz+r*Math.sin(a0)],[cx+r*Math.cos(a1),y0,cz+r*Math.sin(a1)],[cx+r*Math.cos(a1),y1,cz+r*Math.sin(a1)],[cx+r*Math.cos(a0),y1,cz+r*Math.sin(a0)]],[Math.cos(am),0,Math.sin(am)])}
@@ -233,8 +236,9 @@ async function housePlanMeshes(url){
  for(const t of tris){const q=t.p,A=[q[0],q[1],q[2]],B=[q[3],q[4],q[5]],C=[q[6],q[7],q[8]];
   const u=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],v=[C[0]-A[0],C[1]-A[1],C[2]-A[2]],n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...n)||1;
   let N=n.map(x=>x/l);if(t.mat.startsWith('roof')&&N[1]<0)N=N.map(x=>-x);poly(PLAN_ROLE[t.mat]||t.mat,[A,B,C],N)}
- return {meta:{lo,hi,meshes:[]},direct:Object.values(acc).map(a=>({role:a.role,P:new Float32Array(a.P),N:new Float32Array(a.N),I:new Uint32Array(a.I)}))}}
-const HOUSES_P=Promise.all(HOUSE_DEFS.map(async d=>{const {meta,bytes,direct}=d.plan?await housePlanMeshes(d.plan):await decodeHouse(d.file);const h={...d,meta,bytes,direct,lo:[meta.lo[0],meta.lo[2]],hi:[meta.hi[0],meta.hi[2]]};
+ const mr=(plan.masses||[])[0];
+ return {footprint:mr?mr.rect.map(v=>v/100):null,meta:{lo,hi,meshes:[]},direct:Object.values(acc).map(a=>({role:a.role,P:new Float32Array(a.P),N:new Float32Array(a.N),I:new Uint32Array(a.I)}))}}
+const HOUSES_P=Promise.all(HOUSE_DEFS.map(async d=>{const {meta,bytes,direct,footprint}=d.plan?await housePlanMeshes(d.plan):await decodeHouse(d.file);const h={...d,meta,bytes,direct,footprint,lo:[meta.lo[0],meta.lo[2]],hi:[meta.hi[0],meta.hi[2]]};
  if(h.sx!==undefined){h.rot=Math.atan2(-h.sx,-h.sz);const cx=(h.lo[0]+h.hi[0])/2,cz=(h.lo[1]+h.hi[1])/2,c=Math.cos(h.rot),sn=Math.sin(h.rot);h.x=h.sx-(c*cx+sn*cz);h.z=h.sz-(-sn*cx+c*cz)}
  return h}));
 const MAP_P=(async()=>{const card=document.querySelector('.card p');card&&(card.textContent='Loading Manca…');
@@ -1330,8 +1334,11 @@ function buildHouse(H){const {meta,bytes}=H;const lo=meta.lo,hi=meta.hi,grp=new 
   const m=new THREE.Mesh(g,e.role==='glass'?glassM:houseM(HOUSE_COL[e.role]||[.7,.7,.7,.6,0],HB,H.age));m.frustumCulled=false;if(e.role==='glass')m.renderOrder=5;grp.add(m);
   tris.push([e.role,P,I])}
  /* a foundation skirt down to the low side of the slope */
- if(gradeY-low>.5){const top=H.yoff+.3,bot=H.yoff-(gradeY-low)-1.1,fg=new THREE.BoxGeometry(H.hi[0]-H.lo[0]-.6,top-bot+1.,H.hi[1]-H.lo[1]-1.);const fm=new THREE.Mesh(fg,houseM(HOUSE_COL["cladding.foundation"],HB,H.age));
-  fm.position.set((H.lo[0]+H.hi[0])/2,(top+bot)/2,(H.lo[1]+H.hi[1])/2-2.4);grp.add(fm)}   /* foundation skirt down a slope */
+ if(gradeY-low>.5){
+  /* a plan house: the skirt is the main block's own footprint, topped just under grade (porches and steps stay clear of it) */
+  const mr=H.footprint,top=mr?.1:H.yoff+.3,bot=H.yoff-(gradeY-low)-1.1;
+  const fg=mr?new THREE.BoxGeometry(mr[2]-mr[0],top-bot,mr[3]-mr[1]):new THREE.BoxGeometry(H.hi[0]-H.lo[0]-.6,top-bot+1.,H.hi[1]-H.lo[1]-1.);const fm=new THREE.Mesh(fg,houseM(HOUSE_COL["cladding.foundation"],HB,H.age));
+  if(mr)fm.position.set((mr[0]+mr[2])/2,(top+bot)/2,-(mr[1]+mr[3])/2);else fm.position.set((H.lo[0]+H.hi[0])/2,(top+bot)/2,(H.lo[1]+H.hi[1])/2-2.4);grp.add(fm)}   /* foundation skirt down a slope */
  scene.add(grp);
  /* walking: floors you can stand on and walls you bump into, rasterised on a 10 cm grid in house space */
  const C=.1,X0=H.lo[0]-.5,Z0=H.lo[1]-.5,NX=Math.ceil((H.hi[0]-H.lo[0]+1)/C),NZ=Math.ceil((H.hi[1]-H.lo[1]+1)/C);

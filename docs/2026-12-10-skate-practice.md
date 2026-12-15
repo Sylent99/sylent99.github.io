@@ -861,3 +861,24 @@ Findings:
   - **Dormer** (it was missing): built from the plan's dormer entry. A front wall around the window, glass, a sill, mullions per light group, side cheeks back into the roof slope, the cornice, a gable roof and the front pediment.
 - Doors are re-checked: 40 leaves, all opening into their room.
 - Not done: modillions and dentils, fluting, the door surround (fanlight and pilasters), the lanterns, window cornice heads. The game still loads the old baked Magnolia; loading from the plan is written but not pushed until checked in-game.
+
+## The game's Magnolia now comes from the plan (14 Dec)
+
+Asked (earlier tonight): "Why would we waste 45 minutes making a walk mode in architect when we have the game that loads the house right there?" and "yes, I need something seriously playable by tonight".
+
+Done, in `forbidden-fields/index.html`:
+- `HOUSE_DEFS` magnolia now has `plan:'../architect/plans/magnolia-2089.plan.json'` instead of the baked Ironclad mesh (`houses/magnolia.*` is no longer loaded; the files are left in place).
+- New `housePlanMeshes(url)` imports `architect/plan.js` with cache-busting and builds the plan into the game's house meshes, using the same roles, colours and shaders as the other houses:
+  - boxes become 6 faces;
+  - columns and balusters become 12-sided prisms;
+  - the roof's raw triangles have their normals turned up.
+  - So editing the plan in the Architect changes the game's house too.
+- Role mapping: plaster → `wall.main`, slab → `ceiling.main`, door → `door.leaf`, stair → `stair.tread`, chimney → `cladding.brick`. The rest keep their names.
+- Doors are built standing at their open angle, so you can walk through. Door leaves stay out of collision, as before.
+- An outside wall is one box, so its faces toward a room are made plaster and only the faces to the open air keep the siding.
+- The foundation skirt down a slope now uses the main block's own footprint (`H.footprint`), with its top at local y 0.1, under the first floor. The old version was sized from the whole bounding box including the porches; for this house it would have been a big dark slab across the front.
+- `buildHouse` takes either baked meshes (the six abandoned houses) or `H.direct` (plan houses). Floors and walls for walking are rasterised from them the same way as before.
+- Checked headless with `?dbgtick` (three r128 served locally): no page errors.
+  - From the front, the whole house stands in the field with its portico, porte cochere, sun room, roof deck and chimneys.
+  - Inside the hall, the stair, the floors and the plaster walls are in place.
+  - Not yet walked through with real input; she should try it on the home page.
