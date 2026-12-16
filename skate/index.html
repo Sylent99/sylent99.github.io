@@ -62,7 +62,7 @@ a.back{position:fixed;left:14px;top:12px;color:var(--ink);opacity:.6;text-decora
  <div class="dp" id="dU">Y<small>up</small></div><div class="dp" id="dD">A<small>down</small></div><div class="dp" id="dL">X<small>left</small></div><div class="dp" id="dR">B<small>right</small></div><div class="dp dc"></div>
  <div class="btn" id="bA">A</div><div class="btn" id="bB">B</div><div class="btn" id="bX">X</div><div class="btn" id="bY">Y</div>
 </div>
-<div id="keys">Esc - Pause/Trick Book</div>
+<div id="keys">Esc - Pause/Trick Book  ·  M - Sound</div>
 <aside id="panel" aria-label="Settings">
  <h3>Stance</h3>
  <label><input type="checkbox" id="skater"> The skinned rider (skate/rider.glb: a low-poly human). Off = the built-in box skater.</label>
@@ -356,7 +356,7 @@ const S={pos:new THREE.Vector3(0,FEEL.hover,0),vel:new THREE.Vector3(),yaw:0,vy:
  roll:0,spin:0,pitch:0,bob:0};
 let prev={};
 </script>
-<script>document.write('<script src="controls.js?v='+Date.now()+'"><\/script><script src="foot.js?v='+Date.now()+'"><\/script>')   /* always the newest controls (the site host caches files for ~10 min) */</script>
+<script>document.write('<script src="controls.js?v='+Date.now()+'"><\/script><script src="foot.js?v='+Date.now()+'"><\/script><script src="sound.js?v='+Date.now()+'"><\/script>')   /* always the newest controls (the site host caches files for ~10 min) */</script>
 <script>
 
 /* ---------------------------------------------------------------- physics: airy momentum, carving, no car grip */
@@ -1218,7 +1218,22 @@ let last=performance.now(),acc=0;
  menuPad();if(MENU.swallow){prev={...li};MENU.swallow=false}   // the button that picked from the menu isn't a trick press
  let ran=false;if(ED.on||MENU.on)acc=0;while(acc>=1/120){step(1/120,li);prev={...li};acc-=1/120;ran=true}   // building: the skater waits
  if(ran)for(const k in LATCH)delete LATCH[k];   // only once a step has seen the tap
- rigTrucks(dt);pose();if(FOOT.on){footPose(dt);footBoard()}else riderPose(dt);if(ED.on)edCam(dt);else if(FOOT.on)footCam(dt,inp);else placeCam(dt,inp);drawPad(inp);R.render(scene,cam)})(last);
+ rigTrucks(dt);pose();if(FOOT.on){footPose(dt);footBoard()}else riderPose(dt);if(ED.on)edCam(dt);else if(FOOT.on)footCam(dt,inp);else placeCam(dt,inp);drawPad(inp);sndTick(dt);R.render(scene,cam)})(last);
+</script>
+
+<script>
+/* ---------------------------------------------------------------- sound: wind, birds, footsteps (sound.js) */
+/* browsers only start an AudioContext from a gesture, so the first key or click begins it; M mutes it after that */
+function sndBegin(){try{SND.start()}catch(_){}}
+addEventListener('pointerdown',sndBegin);addEventListener('keydown',sndBegin);
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;if(e.code==='KeyM')SND.toggle()});
+/* a stride only means something on foot: on the board the wheels are silent for now */
+function sndTick(dt){
+ const sp=FOOT.on?(FOOT.speed||0):0;
+ let role='floor.concrete';                                  // the park is concrete, its decks and ramps are boards
+ if(sp>.05){const gh=groundH(FOOT.p.x,FOOT.p.z),sh=(typeof solidH==='function')?solidH(FOOT.p.x,FOOT.p.z):gh;if(sh>gh+.05)role='porch.deck'}
+ SND.update({dt,speed:sp,role,hour:16.5,night:0});
+}
 </script>
 </body>
 </html>
