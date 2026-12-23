@@ -1,0 +1,26 @@
+# Sylent Interactive
+
+## License
+
+Each part of this repository is licensed separately. The terms for each part are listed below.
+
+- Source code, except the control scheme: MIT
+- Control scheme: all rights reserved
+- Documentation: CC BY 4.0
+- Names and logos: reserved
+
+### Third-party assets
+
+| Asset | Files | License | Credit |
+|---|---|---|---|
+| Eskargot font | `ui/fonts/` | Freeware (Apostrophic Laboratory) | © 2001 Graham Meade & Apostrophic Lab, apostrophiclab.com. Not to be modified, repackaged or sold. |
+| Unitblock font | `ui/fonts/` | CC0 1.0 | None required |
+| Textures | `textures/field/` | CC0 1.0 | ambientCG and Poly Haven |
+| Skies and map textures | `game/world/map/` (except the cloud atlas) | CC0 1.0 | Poly Haven |
+| Hero cloud atlas | `game/world/map/cloud_wdas.png` | CC BY-SA 3.0 | Walt Disney Animation Studios Cloud Data Set. See `docs/credits/map.md`. |
+| Sounds | `audio/field/` | CC0 1.0 or CC BY | See `docs/credits/audio.md` for each file's source and license |
+| Victorian house model | `models/victorian.glb` | CC0 1.0 | Source to be confirmed before release |
+| Magnolia house plan | `game/homes/architect/plans/magnolia-2089.plan.json` | Public domain | Measured from the Sears, Roebuck "Honor Bilt" catalog (1921), page 10 |
+| three.js | Loaded from a CDN | MIT | three.js contributors |
+
+CC BY-SA 3.0 applies to the cloud atlas only. The rest of the game is not affected.

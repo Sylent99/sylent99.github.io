@@ -1,0 +1,1239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skate practice · Sylent99</title>
+<meta name="description" content="A practice space for the board: Beatrice's trick book, airy momentum, no world.">
+<link rel="icon" type="image/png" href="../world/map/manca_cover.png">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=VT323&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#f2ede4;--mute:#a9a39a;--acc:#e8b86a;--bg:#14161b}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.4 Fraunces,Georgia,serif;-webkit-user-select:none;user-select:none}
+canvas{display:block;touch-action:none}
+a.back{position:fixed;left:14px;top:12px;color:var(--ink);opacity:.6;text-decoration:none;font-size:14px;z-index:3}
+#trick{position:fixed;left:0;right:0;top:9vh;text-align:center;font-family:VT323,monospace;font-size:clamp(30px,5vw,58px);letter-spacing:.04em;text-shadow:0 2px 0 rgba(0,0,0,.5);pointer-events:none;transition:opacity .5s}
+#trick small{display:block;font-size:.42em;color:var(--mute)}
+#pad{position:fixed;left:18px;bottom:52px;width:310px;height:170px;pointer-events:none;font-family:VT323,monospace}
+.btn{position:absolute;width:38px;height:38px;border-radius:50%;border:2px solid rgba(255,255,255,.28);display:grid;place-items:center;font-size:22px;color:rgba(255,255,255,.55);transition:background .06s}
+.btn.on{color:#111}
+#bA{left:232px;top:108px}#bB{left:270px;top:70px}#bX{left:194px;top:70px}#bY{left:232px;top:32px}
+#pad.lay .btn{font-size:14px}
+#bA.on{background:#8fd27a}#bB.on{background:#e8746a}#bX.on{background:#6aa6e8}#bY.on{background:#e8d26a}
+.trig{position:absolute;top:0;width:60px;height:10px;border:1px solid rgba(255,255,255,.28);border-radius:3px;overflow:hidden}
+.trig i{display:block;height:100%;width:0;background:var(--acc)}
+#lt{left:0}#rt{left:210px}
+.stk{position:absolute;width:60px;height:60px;border-radius:50%;border:2px solid rgba(255,255,255,.28)}
+.stk i{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;border-radius:50%;background:var(--ink)}
+#ls{left:0;top:26px}#rs{left:150px;top:86px}
+.dp{position:absolute;width:22px;height:22px;border:2px solid rgba(255,255,255,.28);display:grid;place-items:center;font-size:15px;color:rgba(255,255,255,.4);box-sizing:border-box}
+.dp.dc{left:84px;top:104px;border-color:rgba(255,255,255,.12)}#dU{left:84px;top:82px;border-radius:5px 5px 0 0}#dD{left:84px;top:126px;border-radius:0 0 5px 5px}#dL{left:62px;top:104px;border-radius:5px 0 0 5px}#dR{left:106px;top:104px;border-radius:0 5px 5px 0}
+.dp{grid-auto-flow:row;line-height:1;padding:2px 0}.dp small{display:block;font-size:9px;letter-spacing:.02em}
+.dp.on{color:#111}#dD.on{background:#8fd27a}#dR.on{background:#e8746a}#dL.on{background:#6aa6e8}#dU.on{background:#e8d26a}
+.stkL{font-size:13px;width:60px;text-align:center}
+.lbl{position:absolute;font-size:14px;color:var(--mute)}
+#hist{position:fixed;right:16px;top:54px;width:270px;font-family:VT323,monospace;font-size:19px;line-height:1.15;pointer-events:none;text-align:right;color:var(--mute)}
+#hist div:first-child{color:var(--ink)}
+#hud{position:fixed;left:18px;top:44px;font-family:VT323,monospace;font-size:18px;color:var(--mute);pointer-events:none;white-space:pre}
+#panel{font-size:14px;color:var(--ink)}
+#panel h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:16px 0 6px;font-weight:600}
+#panel label{display:flex;align-items:center;gap:8px;margin:5px 0;flex-wrap:wrap}
+#panel select{flex:1 1 100%;min-width:0;max-width:100%}
+#panel input[type=range]{flex:1}
+#panel output{width:44px;text-align:right;font-family:VT323,monospace;font-size:17px}
+.trow{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.trow span{font-size:13px}
+.trow button{font:12px system-ui;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);border-radius:6px;padding:3px 7px;cursor:pointer;min-width:62px}
+.trow button.flip{border-color:var(--acc);color:var(--acc)}
+#keys{position:fixed;left:0;right:0;bottom:14px;text-align:center;font-size:13px;color:var(--mute);pointer-events:none}
+@media (max-width:700px){#hist{display:none}#keys{display:none}}
+</style>
+</head>
+<body>
+<a class="back" href="../../">← Sylent99</a>
+<div id="trick"></div>
+<div id="hud"></div>
+<div id="hist" aria-live="polite"></div>
+<div id="pad" aria-hidden="true">
+ <div class="trig" id="lt"><i></i></div><div class="trig" id="rt"><i></i></div>
+ <div class="lbl" style="left:64px;top:-4px">LT</div><div class="lbl" style="left:274px;top:-4px">RT</div>
+ <div class="stk" id="ls"><i></i></div><div class="stk" id="rs"><i></i></div>
+ <div class="lbl stkL" id="lsL" style="left:0;top:92px">look</div><div class="lbl stkL" id="rsL" style="left:150px;top:150px">steer</div>
+ <div class="dp" id="dU">Y<small>up</small></div><div class="dp" id="dD">A<small>down</small></div><div class="dp" id="dL">X<small>left</small></div><div class="dp" id="dR">B<small>right</small></div><div class="dp dc"></div>
+ <div class="btn" id="bA">A</div><div class="btn" id="bB">B</div><div class="btn" id="bX">X</div><div class="btn" id="bY">Y</div>
+</div>
+<div id="keys">Esc - Pause/Trick Book  ·  M - Sound</div>
+<aside id="panel" aria-label="Settings">
+ <h3>Stance</h3>
+ <label><input type="checkbox" id="skater"> The skinned rider (models/rider.glb: a low-poly human). Off = the built-in box skater.</label>
+ <label><input type="checkbox" id="dpadLay"> D-pad layout: the left stick is the motor and the lean, and it swaps with your stance — rolling normal you push it forward to drive off (a flick is one kick, hold it to keep kicking) and pull it back to foot brake; riding fakie that trades places, so the stick always drives the way the board is leading — and it steers (lean, balance); the right stick spins (wind-up circles, easy 180, revert / powerslide flicks, toe spins, pivots) and looks around when it isn't spinning. The d-pad always does the tricks too (down = A, right = B, left = X, up = Y).</label>
+ <label><input type="checkbox" id="regular"> Regular (swaps X and B, mirrors every trick). Off = goofy, the book as designed.</label>
+ <label><input type="checkbox" id="mirrorAll"> Mirror all tricks</label>
+ <h3>Manuals</h3>
+ <label>Start with <select id="manSel" style="flex:1;font:inherit;background:#222;color:var(--ink);border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:3px"><option value="trig">Both triggers (the harder one picks the end, balance between them)</option><option value="ay">Hold A + Y / hold Y + A (harder)</option></select></label>
+ <h3>Feel</h3>
+ <div id="sliders"></div>
+ <h3>Trick directions</h3>
+ <p style="color:var(--mute);margin:0 0 6px;font-size:13px">If a trick spins the wrong way, flip its flip or its spin here. Saved in this browser.</p>
+ <div id="tricks"></div>
+ <h3>Reset</h3>
+ <button id="reset" class="trow" style="display:block;font:13px system-ui;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);border-radius:6px;padding:6px 10px;cursor:pointer">Back to defaults</button>
+</aside>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>
+/* Skate practice: a board in an empty space for trying inputs and tricks (like a practice mode).
+   Everything here is original: the trick book is Beatrice's own control scheme; the numbers are tuned by feel.
+   Units: metres, seconds. Board frame: +x = nose, +y = up, +z = toe side for a regular rider. */
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('skate.'+k);return v===null?d:JSON.parse(v)}catch(_){return d}},set(k,v){try{localStorage.setItem('skate.'+k,JSON.stringify(v))}catch(_){}}};
+
+/* ---------------------------------------------------------------- tuning */
+const FEEL_DEF={push:14,accel:8,coast:1.01,grip:8,turn:3,pop:1.5,grav:11.1,hang:1,hover:.0814,flipT:0.45,seq:0.1,hold:0.14,addWin:.3,nollieWin:.5,trigFull:1,setupWin:.35,spinMax:12.6,stompWin:.15,lipGrace:.15,magnet:1,kick:1.6,ticTac:.35,vertDeg:50,sketchyKeep:.6,buffer:.22,fit:1,bikePower:18,bikeTop:25,bikeHop:6,pump:1.3,wobbleAt:12,grindFric:.6,slideFric:1.5,airSpin:7,popSpin:1.3,primoDrag:2.2,toeSpin:18,pivotSpin:9.5,slideDecel:1.5,manTip:1.6,manPush:1.4,manLimit:.2,popWin:.6,upWin:.9,apexGrace:0.12,pace:1.1,rocket:0.65,rocketT:0.15,levelT:0.3};
+const FEEL_UI=[['push','Push speed (m/s)',2,24,.5],['accel','Push strength',1,16,.1],['coast','Rolling loss',0,2.5,.01],['grip','Carve grip (low = slidey)',.4,16,.1],
+ ['turn','Turn rate',.5,4,.1],['pop','Pop height',.6,10,.1],['grav','Gravity (low = airy)',2,24,.1],['hang','Float at the top',0,1.5,.05],
+ ['kick','Slow-speed kickturn boost',0,4,.1],['magnet','Grind magnet (assist)',0,3,.1],['ticTac','Tic-tac push (m/s per swing)',0,1,.05],['flipT','Flip time (s)',.2,.9,.01],['seq','Button chain window (s)',.08,.4,.01],['rocket','Rocket angle at the pop (rad)',.2,1.4,.05],['rocketT','Pop snap time (s)',.03,.2,.01],['levelT','Level-out time (s)',.08,1,.01],['slideDecel','Powerslide: how fast it scrubs speed',.2,12,.1],['bikePower','e-BMX: power at the top of the powerband',3,40,.5],['bikeTop','e-BMX: top speed (m/s)',6,45,.5],['bikeHop','e-BMX: bunny hop',1.5,10,.1],['pump','Pumping: speed gained standing up through a transition',0,2,.05],['wobbleAt','Speed wobble starts at (m/s)',4,14,.5],['grindFric','Grinds: how fast they slow you (m/s²)',0,3,.1],['slideFric','Slides: how fast they slow you (m/s²)',0,4,.1],['primoDrag','Primo slide: how fast it scrubs speed',0,8,.2],['toeSpin','Toe spin: start speed (rad/s)',3,36,.5],['pivotSpin','Pivot: how fast it turns (rad/s)',3,18,.5],['manTip','Manual: how tippy',.2,4,.1],['manPush','Manual: trigger strength',.3,4,.1],['manLimit','Manual: how far it can tip (rad)',.08,.4,.01],['sketchyKeep','Sketchy landings: how much speed you keep',0,1,.05],['vertDeg','Vert: faces steeper than this (°) launch you straight up and back in',30,89,1],['trigFull','Trigger pulled past this = pop prep (big / nollie) instead of a manual',.6,1,.01],['buffer','Rapid combos: presses this long before landing carry into the next trick (s)',0,.5,.01],['fit','Rapid combos: tricks always finish before you land (1 = on)',0,1,1],['apexGrace','Flick grace after the top of the jump (s)',0,.4,.01],['pace','How much your pace sets the trick speed',0,2.5,.05],['addWin','Add a flip after a no-comply / fastplant (s)',.1,.6,.01],['nollieWin','Nollie window after letting go of Y (s)',.2,1.2,.05],['hold','Hold for 360 (s)',.08,.4,.01]];
+let FEEL=Object.assign({},FEEL_DEF,(()=>{const o=store.get('feel',{});if(!store.get('feelV',0)){delete o.grav;delete o.hang;delete o.pop;delete o.flipT;store.set('feelV',2)}return o})());   // v2: faster landing replaces old saved air settings
+FEEL.hover=.0814;
+
+/* ---------------------------------------------------------------- scene */
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.outputEncoding=THREE.sRGBEncoding;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+document.body.prepend(R.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x14161b);scene.fog=new THREE.Fog(0x14161b,25,140);
+const cam=new THREE.PerspectiveCamera(55,1,.03,400);
+const resize=()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',resize);resize();
+scene.add(new THREE.HemisphereLight(0xdfe6f2,0x2a2620,.75));
+const sun=new THREE.DirectionalLight(0xfff2dc,1.1);sun.position.set(1,10,.6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-3,right:3,top:3,bottom:-3,near:.5,far:30});scene.add(sun,sun.target);
+/* the grid floor: 1 m lines, 10 m lines brighter, fading out */
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(600,600),new THREE.ShaderMaterial({transparent:false,fog:true,
+ uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{shadowCol:{value:new THREE.Color(0x000000)}}]),
+ vertexShader:`varying vec3 wp;
+#include <fog_pars_vertex>
+void main(){vec4 w=modelMatrix*vec4(position,1.);wp=w.xyz;vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;
+#include <fog_vertex>
+}`,
+ fragmentShader:`varying vec3 wp;
+#include <fog_pars_fragment>
+float line(float w){vec2 g=abs(fract(wp.xz/w-.5)-.5)/fwidth(wp.xz/w);return 1.-min(min(g.x,g.y),1.);}
+void main(){vec3 c=vec3(.085,.09,.105);c+=vec3(.09)*line(1.);c+=vec3(.16,.14,.1)*line(10.);
+ gl_FragColor=vec4(c,1.);
+#include <fog_fragment>
+}`}));
+floor.rotation.x=-Math.PI/2;scene.add(floor);
+const shadowCatch=new THREE.Mesh(new THREE.PlaneGeometry(600,600),new THREE.ShadowMaterial({opacity:.45}));shadowCatch.rotation.x=-Math.PI/2;shadowCatch.position.y=.002;shadowCatch.receiveShadow=true;scene.add(shadowCatch);
+
+/* ---------------------------------------------------------------- the board (built here, no imported model) */
+function makeBoard(){
+ const L=.8,W=.205,KICK=.15,KH=.052,TH=.012;
+ const half=L/2,r=W/2,s=new THREE.Shape();
+ // top-view outline: straight sides, round nose and tail
+ // points every ~1.5 cm so the kicks can bend smoothly (the shape's triangles only have its outline points)
+ const pts=[],N=40;
+ for(let i=0;i<=N;i++)pts.push(new THREE.Vector2(-half+r+(L-2*r)*i/N,-r));
+ for(let i=1;i<24;i++){const a=-Math.PI/2+Math.PI*i/24;pts.push(new THREE.Vector2(half-r+r*Math.cos(a),r*Math.sin(a)))}
+ for(let i=0;i<=N;i++)pts.push(new THREE.Vector2(half-r-(L-2*r)*i/N,r));
+ for(let i=1;i<24;i++){const a=Math.PI/2+Math.PI*i/24;pts.push(new THREE.Vector2(-half+r+r*Math.cos(a),r*Math.sin(a)))}
+ s.setFromPoints(pts);
+ const bend=g=>{const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i);const k=Math.max(0,Math.abs(x)-(half-KICK))/KICK;
+  const lift=KH*k*k*(3-2*k)+.004*(y/r)*(y/r)*(1-k);p.setZ(i,p.getZ(i)+lift)}g.computeVertexNormals();return g};
+ const deckG=bend(new THREE.ExtrudeGeometry(s,{depth:TH,bevelEnabled:true,bevelThickness:.002,bevelSize:.002,bevelSegments:2,curveSegments:24,steps:1}));
+ // more length segments so the kicks bend smoothly: re-tessellate by subdividing the shape points
+ const gripG=bend(new THREE.ShapeGeometry(s,24));gripG.translate(0,0,TH+.0026);
+ const grp=new THREE.Group();
+ const wood=new THREE.MeshStandardMaterial({color:0xc9a57a,roughness:.7});
+ const grip=new THREE.MeshStandardMaterial({color:0x1d1d20,roughness:.95});
+ const deck=new THREE.Mesh(deckG,wood),top=new THREE.Mesh(gripG,grip);
+ const deckRot=new THREE.Group();deckRot.rotation.x=-Math.PI/2;deckRot.add(deck,top);   // shape x→x, shape y→-z, extrude z→y
+ deck.castShadow=top.castShadow=true;grp.add(deckRot);
+ // a stripe on the bottom so flips read
+ const stripe=new THREE.Mesh(new THREE.PlaneGeometry(.5,.06),new THREE.MeshStandardMaterial({color:0xe8b86a,roughness:.6}));stripe.rotation.x=Math.PI/2;stripe.position.y=-.0025;grp.add(stripe);
+ const metal=new THREE.MeshStandardMaterial({color:0xb9bcc2,metalness:.85,roughness:.35}),ure=new THREE.MeshStandardMaterial({color:0xf1ead8,roughness:.55});
+ // trucks: the baseplate, kingpin and bushings stay with the deck; the hanger (with its axle and wheels) is its own part,
+ // so it can turn about the pivot while the deck leans. Wheels are their own parts so they can spin.
+ const bush=new THREE.MeshStandardMaterial({color:0xd8a24a,roughness:.8}),core=new THREE.MeshStandardMaterial({color:0x2b2b30,roughness:.6,metalness:.4});
+ const hangers=[],wheels=[];
+ for(const sx of [-1,1]){const x=sx*.235;
+  const base=new THREE.Mesh(new THREE.BoxGeometry(.07,.01,.056),metal);base.position.set(x,-.007,0);
+  const king=new THREE.Mesh(new THREE.CylinderGeometry(.005,.005,.04,8),metal);king.position.set(x-sx*.012,-.026,0);king.rotation.z=sx*.55;
+  const b1=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.009,12),bush);b1.position.set(x-sx*.009,-.02,0);b1.rotation.z=sx*.55;
+  const b2=b1.clone();b2.position.set(x-sx*.015,-.036,0);
+  grp.add(base,king,b1,b2);
+  const h=new THREE.Group();h.position.set(x+sx*.006,-.03,0);grp.add(h);   // the hanger: origin near the pivot
+  const neck=new THREE.Mesh(new THREE.BoxGeometry(.03,.026,.032),metal);neck.position.set(0,-.004,0);
+  const bar=new THREE.Mesh(new THREE.CylinderGeometry(.011,.013,.15,12),metal);bar.rotation.x=Math.PI/2;bar.position.set(sx*.004,-.013,0);
+  const axle=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.205,8),metal);axle.rotation.x=Math.PI/2;axle.position.set(sx*.004,-.013,0);
+  h.add(neck,bar,axle);hangers.push({g:h,front:sx});
+  for(const sz of [-1,1]){const w=new THREE.Group();w.position.set(sx*.004,-.013,sz*.088);h.add(w);
+   const tire=new THREE.Mesh(new THREE.CylinderGeometry(.027,.027,.033,24),ure);tire.rotation.x=Math.PI/2;w.add(tire);
+   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.011,.011,.0345,14),core);hub.rotation.x=Math.PI/2;w.add(hub);
+   const mark=new THREE.Mesh(new THREE.BoxGeometry(.014,.005,.0348),core);mark.position.set(.017,0,0);w.add(mark);   // so you can see it spin
+   wheels.push(w)}}
+ grp.traverse(o=>{if(o.isMesh)o.castShadow=true});
+ grp.userData={hangers,wheels};
+ return grp}
+const board=makeBoard();
+/* working trucks (Ironclad's truck rule, written fresh here): a carve asks each truck to steer by atan(wheelbase·yawRate/(2·speed));
+   that needs a deck lean of atan(tan(steer)/tan(pivot)); the deck rolls by it, each hanger stays level on the ground and its axle steers,
+   front one way, back the other. In the air the bushings push everything back to centre. */
+const TRUCK={WB:.47,PIVOT:33*Math.PI/180,MAX_LEAN:16*Math.PI/180,WHEEL_R:.027};
+const RIG={lean:0,steer:0,spin:0,spinV:0,lastYaw:0};
+function rigTrucks(dt){
+ const yawRate=dt>0?Math.atan2(Math.sin(S.yaw-RIG.lastYaw),Math.cos(S.yaw-RIG.lastYaw))/dt:0;RIG.lastYaw=S.yaw;
+ const speed=S.vel.length();let steer=0,lean=0;
+ if(!S.air&&!S.revert){steer=Math.atan(TRUCK.WB*-yawRate/(2*Math.max(speed,.6)));   // + = turning right
+  lean=Math.atan(Math.tan(steer)/Math.tan(TRUCK.PIVOT));lean=Math.max(-TRUCK.MAX_LEAN,Math.min(TRUCK.MAX_LEAN,lean));
+  steer=Math.atan(Math.tan(lean)*Math.tan(TRUCK.PIVOT))}   // what the bushings allow
+ const k=Math.min(1,dt*(S.air?6:12));RIG.lean+=(lean-RIG.lean)*k;RIG.steer+=(steer-RIG.steer)*k;
+ const bc=Math.cos(board.rotation.y)>=0?1:-1;   // the model may be turned round after a shove-it
+ for(const h of board.userData.hangers){h.g.rotation.set(-RIG.lean*bc,-h.front*bc*RIG.steer,0,'XYZ')}   // level on the ground, axle turned
+ // wheels: roll at the board's speed on the ground; spin down slowly in the air
+ if(!S.air){const fwd=Math.cos(S.yaw)*S.vel.x-Math.sin(S.yaw)*S.vel.z;RIG.spinV=-fwd/TRUCK.WHEEL_R}else RIG.spinV*=Math.exp(-dt*.6);
+ RIG.spin+=RIG.spinV*dt*bc;for(const w of board.userData.wheels)w.rotation.z=RIG.spin}
+const pivot=new THREE.Group();   // heading + position; the board turns inside it for tricks
+const trickRot=new THREE.Group();pivot.add(trickRot);trickRot.add(board);scene.add(pivot);
+
+/* ---------------------------------------------------------------- the skater (a simple original figure; feet follow the trick book)
+   Every button is a foot: A = back foot pops the tail · B / X after A = front foot flicks (kick / heel side, the side the board turns to)
+   · X / B before A = back foot scoops the tail (backside / frontside) · B B = front foot steps off, back foot scoops (no-comply)
+   · X X = back foot plants (fastplant) · Y (nollie) = front foot pops the nose. Legs use two-bone IK onto the deck or their free targets. */
+const RIDER={yawOff:0,fakie:false,hipH:.84,bodyAlpha:0,meshes:{}};
+(function buildRider(){
+ const skin=new THREE.MeshStandardMaterial({color:0xe7c3a5,roughness:.8}),shirt=new THREE.MeshStandardMaterial({color:0xb7c9e8,roughness:.9}),
+  pants=new THREE.MeshStandardMaterial({color:0x3a3f52,roughness:.95}),shoe=new THREE.MeshStandardMaterial({color:0xf2ede4,roughness:.8}),
+  sole=new THREE.MeshStandardMaterial({color:0x2a2a2e,roughness:.9}),hair=new THREE.MeshStandardMaterial({color:0x3b2a22,roughness:.9});
+ const cyl=(r,m)=>{const g=new THREE.CylinderGeometry(r,r*.9,1,12);g.translate(0,.5,0);const o=new THREE.Mesh(g,m);o.castShadow=true;scene.add(o);return o};
+ const ball=(r,m)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),m);o.castShadow=true;scene.add(o);return o};
+ const M=RIDER.meshes;
+ for(const side of ['F','B']){M['thigh'+side]=cyl(.062,pants);M['shin'+side]=cyl(.05,pants);M['knee'+side]=ball(.058,pants);
+  const f=new THREE.Group();const up=new THREE.Mesh(new THREE.BoxGeometry(.105,.05,.27),shoe);up.position.y=.012;
+  const so=new THREE.Mesh(new THREE.BoxGeometry(.11,.018,.28),sole);so.position.y=-.02;f.add(up,so);f.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(f);M['foot'+side]=f;
+  M['uarm'+side]=cyl(.042,shirt);M['farm'+side]=cyl(.034,skin);M['hand'+side]=ball(.042,skin)}
+ M.pelvis=ball(.12,pants);M.torso=cyl(.13,shirt);M.neck=cyl(.04,skin);M.head=ball(.1,skin);M.hair=ball(.104,hair);
+ M.hair.scale.set(1,.75,1)})();
+const _q=new THREE.Quaternion(),_up=new THREE.Vector3(0,1,0);
+function limb(m,a,b){const d=new THREE.Vector3().subVectors(b,a);const L=d.length();m.position.copy(a);m.scale.set(1,Math.max(L,1e-4),1);m.quaternion.setFromUnitVectors(_up,d.normalize())}
+// two-bone IK: hip → knee → ankle, knee bends toward pole
+function ik2(h,t,l1,l2,pole){const d=new THREE.Vector3().subVectors(t,h);let L=d.length();L=Math.min(L,l1+l2-1e-3);d.normalize();
+ const a=(l1*l1-l2*l2+L*L)/(2*L),hh=Math.sqrt(Math.max(0,l1*l1-a*a));
+ const pp=pole.clone().sub(d.clone().multiplyScalar(pole.dot(d))).normalize();
+ const knee=h.clone().addScaledVector(d,a).addScaledVector(pp,hh);const end=h.clone().addScaledVector(d,L);return[knee,end]}
+const ease=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,clamp01=v=>Math.max(0,Math.min(1,v)),bump=(k,a,b,c,d)=>k<a?0:k<b?ease((k-a)/(b-a)):k<c?1:k<d?1-ease((k-c)/(d-c)):0;
+function deckY(x){const half=.4,KICK=.15,KH=.052,k=Math.max(0,Math.abs(x)-(half-KICK))/KICK;return .0146+KH*k*k*(3-2*k)}
+const J={};
+
+/* ---------------------------------------------------------------- the skinned rider (models/rider.glb)
+   Any rigged humanoid glTF will do: the bones are found by name, so a Mixamo rig (Hips, LeftUpLeg, Spine…) and a
+   little hand-made one (Hip, Thigh.Left, Shin.Left…) both drive the same IK. Its bones are aimed at the joints the box
+   skater uses every frame (hips, knees, ankles, shoulders, elbows, wrists, chest, head), so every pose and trick
+   drives it too. Without the file the box skater stays. */
+const SKIN={on:store.get('skater',store.get('michelle',true)),ready:false,root:null,b:{},rest:{}};
+const BONE={Hips:['Hips','Hip','Pelvis'],Spine:['Spine','Back'],Spine1:['Spine1'],Spine2:['Spine2'],Neck:['Neck'],Head:['Head'],
+ LeftUpLeg:['LeftUpLeg','Thigh.Left','UpperLeg.Left'],RightUpLeg:['RightUpLeg','Thigh.Right','UpperLeg.Right'],
+ LeftLeg:['LeftLeg','Shin.Left','Calf.Left'],RightLeg:['RightLeg','Shin.Right','Calf.Right'],
+ LeftFoot:['LeftFoot','Foot.Left'],RightFoot:['RightFoot','Foot.Right'],
+ LeftToeBase:['LeftToeBase','Toe.Left','LeftToe'],RightToeBase:['RightToeBase','Toe.Right','RightToe'],
+ LeftArm:['LeftArm','Upperarm.Left','Arm.Left'],RightArm:['RightArm','Upperarm.Right','Arm.Right'],
+ LeftForeArm:['LeftForeArm','Forearm.Left'],RightForeArm:['RightForeArm','Forearm.Right'],
+ LeftHand:['LeftHand','Hand.Left'],RightHand:['RightHand','Hand.Right'],
+ LeftShoulder:['LeftShoulder','Shoulder.Left'],RightShoulder:['RightShoulder','Shoulder.Right']};
+(function loadRider(){if(!THREE.GLTFLoader)return;
+ new THREE.GLTFLoader().load('../../assets/models/rider.glb',g=>{const root=g.scene;root.updateMatrixWorld(true);
+  /* three.js strips the dots out of node names (Thigh.Left → ThighLeft) and a Mixamo rig prefixes its bones, so the
+     names are compared with everything but letters and digits taken out: Thigh.Left, ThighLeft and mixamorig:Thigh.Left
+     all land on the same bone */
+  const norm=n=>n.toLowerCase().replace(/[^a-z0-9]/g,'');
+  /* first person draws your legs and your hands; the head and the chest have the camera inside them, so drawing those
+     just fills the screen with the back of your own body */
+  const by={};root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.userData.part=((o.material&&o.material.name)||'')}if(o.isBone)by[norm(o.name)]=o});
+  for(const n in BONE)for(const a of BONE[n])if(by[norm(a)]){SKIN.b[n]=by[norm(a)];break}
+  const b=SKIN.b;if(!b.Hips||!b.LeftUpLeg||!b.LeftLeg||!b.LeftFoot||!b.LeftArm||!b.LeftForeArm)return;
+  const P=n=>b[n].getWorldPosition(new THREE.Vector3());
+  // size it so its legs match the IK legs (0.88 m hip to ankle)
+  const leg=P('LeftUpLeg').distanceTo(P('LeftLeg'))+P('LeftLeg').distanceTo(P('LeftFoot'));root.scale.multiplyScalar(.88/leg);root.updateMatrixWorld(true);
+  for(const n in b)SKIN.rest[n]={q:b[n].getWorldQuaternion(new THREE.Quaternion())};
+  SKIN.l1=P('LeftUpLeg').distanceTo(P('LeftLeg'));SKIN.l2=P('LeftLeg').distanceTo(P('LeftFoot'));
+  if(b.LeftFoot&&b.LeftToeBase){const a=P('LeftFoot'),t=P('LeftToeBase');SKIN.ankH=a.y-t.y+.03;SKIN.halfL=Math.hypot(t.x-a.x,t.z-a.z)/2}   // ankle height over the sole; half the ankle-to-ball length
+  else{SKIN.ankH=.075;SKIN.halfL=.11}   // no toe bone in the rig: use a foot-sized default
+  const aim=(n,c)=>{if(b[n]&&b[c])SKIN.rest[n].dir=P(c).sub(P(n)).normalize()};
+  for(const s2 of ['Left','Right']){aim(s2+'UpLeg',s2+'Leg');aim(s2+'Leg',s2+'Foot');aim(s2+'Foot',s2+'ToeBase');aim(s2+'Arm',s2+'ForeArm');aim(s2+'ForeArm',s2+'Hand')}
+  scene.add(root);SKIN.root=root;SKIN.ready=true},undefined,()=>{})})();
+const _mq=new THREE.Quaternion(),_m=new THREE.Matrix4();
+function setWorldQ(bone,qw){bone.parent.getWorldQuaternion(_mq);bone.quaternion.copy(_mq.invert().multiply(qw));bone.updateMatrixWorld(true)}
+/* aim a limb bone: first turn its rest pose with the body (qb), then swing it onto the target direction. Without the body
+   turn, the limb kept its rest twist (facing +z) and the skin around the hips collapsed when she faced other ways */
+function aimBone(n,dir,qb){const r=SKIN.rest[n],rd=r.dir.clone().applyQuaternion(qb);
+ setWorldQ(SKIN.b[n],new THREE.Quaternion().setFromUnitVectors(rd,dir.clone().normalize()).multiply(qb).multiply(r.q))}
+function bodyQ(up,fwd){up=up.clone().normalize();const f=fwd.clone().addScaledVector(up,-fwd.dot(up)).normalize(),l=new THREE.Vector3().crossVectors(up,f);
+ return new THREE.Quaternion().setFromRotationMatrix(_m.makeBasis(l,up,f))}   // her rest pose faces +z with +y up, so this turns her to face fwd
+function skinPose(){if(!SKIN.ready||!SKIN.on||!J.hips)return;const b=SKIN.b,R0=SKIN.rest,root=SKIN.root;
+ const tw=.3*(J.nc||0),cf=J.facing.clone().multiplyScalar(Math.cos(tw)).addScaledVector(J.wex,Math.sin(tw));   // no-comply: shoulders open further toward the nose than the hips
+ const qh=bodyQ(J.chest.clone().sub(J.hips),J.facing),qc=bodyQ(J.neck.clone().sub(J.chest),cf);
+ root.position.set(0,0,0);root.updateMatrixWorld(true);
+ setWorldQ(b.Hips,qh.clone().multiply(R0.Hips.q));
+ const hp=b.Hips.getWorldPosition(new THREE.Vector3());root.position.add(J.hips.clone().sub(hp));root.updateMatrixWorld(true);   // her pelvis on the IK hips
+ for(const [n,t] of [['Spine',.35],['Spine1',.7],['Spine2',1]])if(b[n])setWorldQ(b[n],qh.clone().slerp(qc,t).multiply(R0[n].q));
+ for(const n of ['Neck','Head'])if(b[n])setWorldQ(b[n],qc.clone().multiply(R0[n].q));
+ // which of her sides is toward the nose: goofy = right foot forward
+ const right=new THREE.Vector3().crossVectors(J.facing,new THREE.Vector3(0,1,0)),fr=right.dot(J.wex)>0?'Right':'Left',bk=fr==='Right'?'Left':'Right';
+ for(const [s2,k] of [[fr,'F'],[bk,'B']]){
+  if(b[s2+'Shoulder'])setWorldQ(b[s2+'Shoulder'],qc.clone().multiply(R0[s2+'Shoulder'].q));
+  aimBone(s2+'Arm',J['el'+k].clone().sub(J['sh'+k]),qc);aimBone(s2+'ForeArm',J['wr'+k].clone().sub(J['el'+k]),qc);
+  const fa=b[s2+'ForeArm'].getWorldQuaternion(new THREE.Quaternion());
+  if(b[s2+'Hand'])setWorldQ(b[s2+'Hand'],fa.multiply(R0[s2+'ForeArm'].q.clone().invert()).multiply(R0[s2+'Hand'].q));
+  // her own legs: solve from her real hip joint to the foot target with her bone lengths, so the feet land exactly there
+  const hw=b[s2+'UpLeg'].getWorldPosition(new THREE.Vector3()),[kn,an]=ik2(hw,J['foot'+k],SKIN.l1,SKIN.l2,J.pole);
+  aimBone(s2+'UpLeg',kn.clone().sub(hw),qh);aimBone(s2+'Leg',an.clone().sub(kn),qh);
+  aimBone(s2+'Foot',J['toe'+k].clone().addScaledVector(new THREE.Vector3(0,-1,0),.35),qh)}}
+
+/* a real sneaker, if one is dropped in as models/shoe.glb (one shoe; the other foot gets a mirrored copy). It's sized to
+   28 cm long, its longest flat side is turned to point at the toes, and its sole sits where the box shoe's did.
+   Without the file the simple box shoes stay. */
+(function loadShoe(){
+ if(!THREE.GLTFLoader)return;
+ new THREE.GLTFLoader().load("../../assets/models/shoe.glb",g=>{
+  const src=g.scene;src.updateMatrixWorld(true);
+  const box=new THREE.Box3().setFromObject(src),size=box.getSize(new THREE.Vector3()),ctr=box.getCenter(new THREE.Vector3());
+  const longX=size.x>size.z,len=Math.max(size.x,size.z),k=.28/len;
+  for(const [side,mir] of [['F',1],['B',-1]]){const f=RIDER.meshes['foot'+side];
+   while(f.children.length)f.remove(f.children[0]);
+   const holder=new THREE.Group(),c=src.clone(true);c.position.set(-ctr.x,-box.min.y,-ctr.z);holder.add(c);
+   if(longX)holder.rotation.y=Math.PI/2;holder.scale.set(k*mir,k,k);holder.position.y=-.029;
+   holder.traverse(o=>{if(o.isMesh)o.castShadow=true});f.add(holder)}
+ },undefined,()=>{});   // no shoe.glb yet: fine
+})();
+
+/* ---------------------------------------------------------------- input: gamepad + keyboard */
+/* pick the controller you're actually using: phones and tablets (iOS especially) can list more than one entry, or an
+   empty one in slot 0, so take the connected pad that changed most recently. Browsers only show a pad to the page after
+   a button is pressed with the page open, so a hint says so until one appears. */
+let PAD_SEEN=false;
+function pickPad(){let best=null;try{for(const p of (navigator.getGamepads?navigator.getGamepads():[]))if(p&&p.connected!==false&&(!best||(p.timestamp||0)>(best.timestamp||0)))best=p}catch(e){}
+ if(best&&!PAD_SEEN){PAD_SEEN=true;const h=document.getElementById('padHint');if(h){h.textContent='Controller found: '+best.id;setTimeout(()=>{if(!PAD_DBG)h.remove()},4000)}}
+ if(PAD_DBG)padDebug();return best}
+/* sylent99.github.io/vehicle/?pads shows what the browser reports, live: every pad entry, its buttons held and its sticks */
+const PAD_DBG=/[?&]pads/.test(location.search);let PAD_DBG_T=0;
+function padDebug(){const now=performance.now();if(now-PAD_DBG_T<150)return;PAD_DBG_T=now;const h=document.getElementById('padHint');if(!h)return;
+ let L=['getGamepads: '+(navigator.getGamepads?'yes':'missing')+' · secure: '+isSecureContext];
+ try{[...(navigator.getGamepads?navigator.getGamepads():[])].forEach((p,i)=>{if(!p){L.push(i+': empty');return}
+  L.push(i+': '+p.id+' ['+(p.mapping||'no mapping')+'] held: '+p.buttons.map((b,j)=>b.pressed?j:null).filter(x=>x!==null).join(',')+' sticks: '+p.axes.map(a=>a.toFixed(1)).join(' '))})}catch(e){L.push('error: '+e.message)}
+ h.style.whiteSpace='pre';h.style.textAlign='left';h.textContent=L.join('\n')}
+if(PAD_DBG)setInterval(pickPad,200);
+addEventListener('gamepadconnected',()=>pickPad());
+addEventListener('DOMContentLoaded',()=>{if(PAD_SEEN&&!PAD_DBG)return;const h=document.createElement('div');h.id='padHint';
+ h.textContent='Controller connected? Press any button on it.';
+ h.style.cssText='position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:99;background:rgba(0,0,0,.7);color:#fff;font:13px system-ui,sans-serif;padding:7px 12px;border-radius:6px;pointer-events:none';
+ document.body.appendChild(h)});
+const KEYS={},LATCH={};   /* LATCH keeps a quick tap alive until the next frame reads it, so no press is ever missed */
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;KEYS[e.code]=true;LATCH[e.code]=true;if(['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault()});
+addEventListener('keyup',e=>{KEYS[e.code]=false});addEventListener('blur',()=>{for(const k in KEYS)KEYS[k]=false});
+const DPAD={on:false};
+function readInput(){const K=c=>!!(KEYS[c]||LATCH[c]);
+ const g=pickPad();
+ const dz=v=>Math.abs(v)<.15?0:v;
+ const kx=(KEYS.KeyD?1:0)-(KEYS.KeyA?1:0),ky=(KEYS.KeyW?1:0)-(KEYS.KeyS?1:0),rx=(KEYS.ArrowRight?1:0)-(KEYS.ArrowLeft?1:0),ry=(KEYS.ArrowUp?1:0)-(KEYS.ArrowDown?1:0);
+ const b=i=>g&&g.buttons[i]&&g.buttons[i].pressed,bv=i=>g&&g.buttons[i]?g.buttons[i].value:0;
+ /* the d-pad does the tricks too, in the face buttons' diamond (down A, right B, left X, up Y); with the d-pad layout on,
+    the sticks swap: the right stick is the body (steer, wind-up, balance), the left one the camera (and its other jobs). */
+ const sw=g&&DPAD.on,L=[g?dz(g.axes[0]):0,g?-dz(g.axes[1]):0],Rr=[g?dz(g.axes[2]):0,g?-dz(g.axes[3]):0];
+ // d-pad layout: left stick leans the board (steer, balance), right stick spins (wind-up, easy 180, revert / powerslide
+ // flicks, toe spins, pivots) and looks around when it isn't spinning. Otherwise the left stick does both lean and spin.
+ const spin=sw?Rr:[L[0]||kx,L[1]||ky],fy=(L[1]||ky)||0;
+ /* the motor follows your stance (normal or fakie): riding normal you push the stick forward to drive off and pull it
+    back to brake; rolling fakie it swaps, so the stick drives the way the board is leading either way. The drive itself
+    goes toward whichever end leads (see step), so a fakie push never throws you the wrong way. W / S always drive / brake. */
+ const fakie=isFakie(),mot=Math.max(fakie?-fy:fy,ky),brk=Math.max(fakie?fy:-fy,-ky);
+ return{lx:L[0]||kx,ly:fy,rx:Rr[0]||rx,ry:Rr[1]||ry,sx:spin[0],sy:spin[1],
+  motor:mot,brake:brk,
+  stepBtn:!!((b(2)&&(sw||(typeof FOOT!=='undefined'&&FOOT.on)))||K('KeyF')),   // step off / back on the board (X in the d-pad layout, F on the keys)   // a flick of the motor is one kick; holding it keeps kicking
+  A:!!((!sw&&b(0))||b(13)||K('KeyK')||K('Space')),B:!!((!sw&&b(1))||b(15)||K('KeyL')),X:!!((!sw&&b(2))||b(14)||K('KeyJ')),Y:!!((!sw&&b(3))||b(12)||K('KeyI')),
+  fA:!!(b(0)||K('KeyK')||K('Space')),fB:!!(b(1)||K('KeyL')),fX:!!(b(2)||K('KeyJ')),fY:!!(b(3)||K('KeyI')),dA:!!b(13),dB:!!b(15),dX:!!b(14),dY:!!b(12),   // which was pressed where (for the on-screen pad)
+  LT:Math.max(bv(6),K('KeyT')?1:K('KeyG')?.6:0),RT:Math.max(bv(7),K('KeyU')?1:K('KeyH')?.6:0),LB:!!(b(4)||K('KeyQ')),RB:!!(b(5)||K('KeyE')),V:!!(b(8)||K('KeyV')),pad:!!g}}
+
+/* ---------------------------------------------------------------- the board's state */
+const S={pos:new THREE.Vector3(0,FEEL.hover,0),vel:new THREE.Vector3(),yaw:0,vy:0,air:false,crouch:0,
+ trick:null,rot:null,grind:null,buf:[],rm:false,tilt:0,tt:0,landT:-9,grab:null,revert:null,revertBuf:-9,t:0,apexT:-9,manual:null,slide:null,flipOut:null,slap:null,trigPend:null,ffPend:null,aHold:null,forceDouble:false,yDown:null,nollieUntil:-9,chainNollie:false,chainInWin:false,seq:[],seqT:0,firstDown:null,pending:null,lean:0,
+ roll:0,spin:0,pitch:0,bob:0};
+let prev={};
+</script>
+<script>document.write('<script src="../physics/controls.js?v='+Date.now()+'"><\/script><script src="../physics/foot.js?v='+Date.now()+'"><\/script><script src="../../assets/audio/sound.js?v='+Date.now()+'"><\/script>')   /* always the newest controls (the site host caches files for ~10 min) */</script>
+<script>
+
+/* ---------------------------------------------------------------- physics: airy momentum, carving, no car grip */
+/* ---------------------------------------------------------------- the spot: a concrete slab, a ledge and a flat rail
+   The board floats (hover) above the grid, so the spot is a slab at wheel height (WL); heights below are above the slab. */
+/* ---------------------------------------------------------------- the park
+   Everything is data: BOXES are flat-topped blocks (ledges, manual pad, platform, stair steps; grind:true makes their top
+   edges grindable), BANKS are flat slopes (banks, kickers), RAILS are bars (flat or sloped, like a handrail). The ground's
+   height anywhere is the highest of them (sloped ground included), and you bump off anything more than a step higher than
+   where you're rolling. Heights are above the slab (WL). */
+const WL=FEEL.hover-.0814;   // where the wheels touch
+const BOXES=[],BANKS=[],RAILS=[];   // filled from the park (see the editor below)                      // rail over the funbox
+function bankH(b,x,z){if(x<b.x0||x>b.x1||z<b.z0||z>b.z1)return -1;const u=b.axis==='x'?x:z,t=clamp01((u-b.lo)/(b.hi-b.lo));return b.h0+(b.h1-b.h0)*t}
+function groundH(x,z){let h=0;for(const b of BOXES)if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&b.h>h)h=b.h;for(const b of BANKS){const v=bankH(b,x,z);if(v>h)h=v}return h}
+function groundGrad(x,z){const e=.05;return{x:(groundH(x+e,z)-groundH(x-e,z))/(2*e),z:(groundH(x,z+e)-groundH(x,z-e))/(2*e)}}
+function buildSpot(G){
+ const conc=new THREE.MeshStandardMaterial({color:0x8a8780,roughness:.92}),edge=new THREE.MeshStandardMaterial({color:0x6d7178,roughness:.35,metalness:.85}),
+  bankM=new THREE.MeshStandardMaterial({color:0x7d7a74,roughness:.95,side:THREE.DoubleSide});
+ for(const b of BOXES){const w=b.x1-b.x0,d=b.z1-b.z0,m=new THREE.Mesh(new THREE.BoxGeometry(w,b.h,d),conc);m.position.set((b.x0+b.x1)/2,WL+b.h/2,(b.z0+b.z1)/2);m.castShadow=m.receiveShadow=true;G.add(m);
+  if(b.grind){for(const z of [b.z0,b.z1]){const a=new THREE.Mesh(new THREE.BoxGeometry(w,.02,.02),edge);a.position.set((b.x0+b.x1)/2,WL+b.h-.01,z);G.add(a)}for(const x of [b.x0,b.x1]){const a=new THREE.Mesh(new THREE.BoxGeometry(.02,.02,d),edge);a.position.set(x,WL+b.h-.01,(b.z0+b.z1)/2);G.add(a)}}
+  m.userData.src=b.src}
+ for(const b of BANKS){   // a wedge: low edge on the slab, high edge at h1
+  const g=new THREE.BufferGeometry(),P=[],X=[b.x0,b.x1],Z=[b.z0,b.z1],top=(x,z)=>WL+bankH(b,x,z)+.002,v=(x,y,z)=>P.push(x,y,z);
+  const c=[[X[0],Z[0]],[X[1],Z[0]],[X[1],Z[1]],[X[0],Z[1]]];
+  v(...[c[0][0],top(c[0][0],c[0][1]),c[0][1]]);v(c[2][0],top(c[2][0],c[2][1]),c[2][1]);v(c[1][0],top(c[1][0],c[1][1]),c[1][1]);
+  v(c[0][0],top(c[0][0],c[0][1]),c[0][1]);v(c[3][0],top(c[3][0],c[3][1]),c[3][1]);v(c[2][0],top(c[2][0],c[2][1]),c[2][1]);
+  for(let i=0;i<4;i++){const p=c[i],q=c[(i+1)%4],tp=top(p[0],p[1]),tq=top(q[0],q[1]);v(p[0],WL,p[1]);v(q[0],WL,q[1]);v(q[0],tq,q[1]);v(p[0],WL,p[1]);v(q[0],tq,q[1]);v(p[0],tp,p[1])}
+  g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.computeVertexNormals();const m=new THREE.Mesh(g,bankM);m.castShadow=m.receiveShadow=true;G.add(m)}
+ for(const r of RAILS){const A=new THREE.Vector3(r.a[0],WL+r.a[1],r.a[2]),B=new THREE.Vector3(r.b[0],WL+r.b[1],r.b[2]),d=B.clone().sub(A),L=d.length();
+  const bar=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,L,12),edge);bar.position.copy(A).add(B).multiplyScalar(.5);bar.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize());bar.castShadow=true;G.add(bar);
+  const n=Math.max(2,Math.round(L/3)+1);for(let i=0;i<n;i++){const t=(i+.5)/n,p=A.clone().lerp(B,t),gh=WL+groundH(p.x,p.z),post=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,p.y-gh,8),edge);post.position.set(p.x,(p.y+gh)/2,p.z);post.castShadow=true;G.add(post)}}}
+{const slab=new THREE.Mesh(new THREE.BoxGeometry(80,.06,60),new THREE.MeshStandardMaterial({color:0x5d5b57,roughness:.95}));slab.position.set(4,WL-.027,0);slab.receiveShadow=true;scene.add(slab)}
+// grindable lines: ledge / box top edges (side = into the box) and rails
+const LINES=[];
+function buildLines(){
+for(const b of BOXES)if(b.grind){LINES.push({name:'ledge',a:new THREE.Vector3(b.x0,WL+b.h,b.z1),b:new THREE.Vector3(b.x1,WL+b.h,b.z1),obs:new THREE.Vector3(0,0,-1)});
+ LINES.push({name:'ledge',a:new THREE.Vector3(b.x0,WL+b.h,b.z0),b:new THREE.Vector3(b.x1,WL+b.h,b.z0),obs:new THREE.Vector3(0,0,1)});
+ LINES.push({name:'ledge',a:new THREE.Vector3(b.x0,WL+b.h,b.z0),b:new THREE.Vector3(b.x0,WL+b.h,b.z1),obs:new THREE.Vector3(1,0,0)});LINES.push({name:'ledge',a:new THREE.Vector3(b.x1,WL+b.h,b.z0),b:new THREE.Vector3(b.x1,WL+b.h,b.z1),obs:new THREE.Vector3(-1,0,0)})}
+for(const r of RAILS)LINES.push({name:'rail',a:new THREE.Vector3(r.a[0],WL+r.a[1],r.a[2]),b:new THREE.Vector3(r.b[0],WL+r.b[1],r.b[2]),obs:null});
+for(const l of LINES){l.dir=l.b.clone().sub(l.a);l.len=l.dir.length();l.dir.normalize();const hd=new THREE.Vector3(l.dir.x,0,l.dir.z).normalize();l.perp=new THREE.Vector3(-hd.z,0,hd.x);l.hd=hd;l.hlen=Math.hypot(l.b.x-l.a.x,l.b.z-l.a.z)}}
+// what the wheels ride on
+function groundAt(x,z){if(S.rm)return FEEL.hover;const dk=rampDeckAt(x,z);if(dk!=null)return dk;return FEEL.hover+groundH(x,z)}
+// bumping: anything more than a step higher than where you're rolling blocks you (box sides, bank sides, stairs going up);
+// rails block below their bar
+let _prevG=null;
+function collide(){if(S.grind||S.air||S.rm){_prevG=null;return}const p=S.pos;
+ if(_prevG){const hNow=groundH(p.x,p.z),hWas=_prevG.h;
+  if(hNow>hWas+.09){const tryX=groundH(p.x,_prevG.z)>hWas+.09,tryZ=groundH(_prevG.x,p.z)>hWas+.09;
+   if(tryX){p.x=_prevG.x;S.vel.x*=-.25}if(tryZ){p.z=_prevG.z;S.vel.z*=-.25}if(!tryX&&!tryZ){p.x=_prevG.x;p.z=_prevG.z;S.vel.multiplyScalar(-.25)}}}
+ for(const r of RAILS){const A=new THREE.Vector3(r.a[0],0,r.a[2]),B=new THREE.Vector3(r.b[0],0,r.b[2]),d=B.clone().sub(A),L=d.length();d.normalize();
+  const rel=new THREE.Vector3(p.x-A.x,0,p.z-A.z),t=rel.dot(d);if(t<-.1||t>L+.1)continue;const barY=WL+r.a[1]+(r.b[1]-r.a[1])*clamp01(t/L);if(p.y-R_OFF>barY-.03)continue;
+  const n=new THREE.Vector3(-d.z,0,d.x),off=rel.dot(n);if(Math.abs(off)<.2){const s=Math.sign(off)||1;p.x+=n.x*(s*.2-off);p.z+=n.z*(s*.2-off);const vn=S.vel.dot(n)*s;if(vn<0)S.vel.addScaledVector(n,-vn*1.25*s)}}
+ _prevG={x:p.x,z:p.z,h:groundH(p.x,p.z)}}
+
+/* ---------------------------------------------------------------- minigame: Copy
+   One combo, then the copy. Press Copy, and the tricks you land in the 5 seconds from your first pop are the combo. Then
+   you (the opponent) copy it in order: one card at a time shows the trick and its controls until you land it, then the next. */
+const COPY={phase:'off',list:[],t0:null,idx:0,tStart:0,miss:0};
+const copyBase=n=>n.replace(/ \(sketchy\)$/,'').replace(/ \+ stomp$/,'');
+const copySame=(a,b)=>a.toLowerCase().replace(/\s+/g,' ').trim()===b.toLowerCase().replace(/\s+/g,' ').trim();
+function copyControls(tr){let c=tr.ctl||keyLabel(tr.key||'A');const n=tr.name,reg=$('regular').checked;   // the buttons you actually pressed for it (RT + X held · Y · B …)
+ const m=n.match(/(Frontside|Backside) (180|360|540|720|900|1080)/);
+ if(m){const d=+m[2],turns=d/180,fs=m[1]==='Frontside',cw=reg?!fs:fs,arrow=cw?'↻':'↺';
+  c+=d===180?` · stick to the side (${arrow})`:` · circle the stick ${arrow} ${['','','¾','1¼','1¾','2¼','2¾'][turns]||turns/2} while crouched`}
+ if(/ \+ stomp/.test(n))c+=' · slam both triggers';if(/rail catch/.test(n))c+=' · then X · B / B · X';
+ return c}
+function copyOnLand(tr,now){if(COPY.phase==='rec'){const popT=now-S.tt;if(COPY.t0==null)COPY.t0=popT;
+  if(popT<=COPY.t0+5){COPY.list.push({name:copyBase(tr.name),ctl:copyControls(tr)});copyDraw()}}
+ else if(COPY.phase==='play'){const want=COPY.list[COPY.idx];if(!want)return;
+  if(copySame(copyBase(tr.name),want.name)){COPY.idx++;if(COPY.idx>=COPY.list.length){COPY.phase='done';COPY.time=now-COPY.tStart}}else{COPY.miss++;COPY.wrong={t:now,name:copyBase(tr.name)}}
+  copyDraw()}}
+function copyTick(){if(COPY.phase==='rec'&&COPY.t0!=null){const left=COPY.t0+5-S.t;
+  if(left<=0&&!S.air){if(COPY.list.length){COPY.phase='play';COPY.idx=0;COPY.tStart=S.t;COPY.miss=0}copyDraw()}else{const el=$('copyClock');if(el)el.textContent=Math.max(0,left).toFixed(1)+' s'}}}
+function copyDraw(){const B=$('copyBox');B.hidden=COPY.phase==='off';$('copyBtn').textContent=COPY.phase==='off'?'Copy':'Stop';
+ const esc=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+ if(COPY.phase==='rec')B.innerHTML=`<div class="cpHead">Set the combo <span id="copyClock">${COPY.t0==null?'5 s from your first pop':'5.0 s'}</span></div><div class="cpList">${COPY.list.map(x=>'<span>'+esc(x.name)+'</span>').join(' → ')||'Land some tricks'}</div>`;
+ else if(COPY.phase==='play'){const c=COPY.list[COPY.idx],w=COPY.wrong&&S.t-COPY.wrong.t<1.5?`<div class="cpWrong">That was ${esc(COPY.wrong.name)}</div>`:'';
+  B.innerHTML=`<div class="cpHead">Copy it · ${COPY.idx+1} of ${COPY.list.length}</div><div class="cpCards">${COPY.list.map((x,i)=>`<span class="${i<COPY.idx?'done':i===COPY.idx?'now':''}">${esc(x.name)}${i<COPY.idx?' ✓':''}</span>`).join('')}</div><div class="cpCard"><b>${esc(c.name)}</b><div class="cpCtl">${esc(btnText(c.ctl))}</div></div>${w}`}
+ else if(COPY.phase==='done')B.innerHTML=`<div class="cpHead">Copied it ✓</div><div class="cpList">${COPY.list.length} tricks in ${COPY.time.toFixed(1)} s${COPY.miss?` · ${COPY.miss} wrong`:''}</div><div class="cpBtns"><button id="cpAgain">Again</button><button id="cpNew">New combo</button></div>`;
+ const a=$('cpAgain'),n=$('cpNew');if(a)a.onclick=()=>{COPY.phase='play';COPY.idx=0;COPY.tStart=S.t;COPY.miss=0;copyDraw()};if(n)n.onclick=()=>copyStart()}
+function copyStart(){Object.assign(COPY,{phase:'rec',list:[],t0:null,idx:0,miss:0,wrong:null});copyDraw()}
+{const b=document.createElement('button');b.id='copyBtn';b.textContent='Copy';b.onclick=()=>{if(COPY.phase==='off')copyStart();else{COPY.phase='off';copyDraw()}};document.body.appendChild(b);
+ const d=document.createElement('div');d.id='copyBox';d.hidden=true;d.setAttribute('aria-live','polite');document.body.appendChild(d)}
+/* ---------------------------------------------------------------- park editor ("Build")
+   The park is a list of pieces you place yourself, saved on this device (skate.park). Each piece: a type, a spot (x, z),
+   a turn (0–3 quarter turns) and its size: L (length), W (width), H (height). Pieces expand into the BOXES / BANKS / RAILS
+   the physics uses. Build mode: pick a piece and click/tap the ground to drop it; click a piece to select it; drag a selected
+   piece to move it; R or ⟳ turns it; Delete removes it; WASD / arrows move the view, drag elsewhere orbits, scroll zooms. */
+const PIECE={
+ ledge:{name:'Ledge',L:5,W:.5,H:.45},box:{name:'Box',L:3,W:2,H:.6},pad:{name:'Manual pad',L:4,W:2,H:.16},
+ platform:{name:'Platform',L:6,W:6,H:1.2},rail:{name:'Rail',L:6,W:.05,H:.36},bank:{name:'Bank',L:4,W:5,H:1.4},
+ kicker:{name:'Kicker',L:1.5,W:2,H:.45},stairs:{name:'Stairs',L:2,W:4,H:1.2}};
+const DEFAULT_PARK=[
+ {t:'ledge',x:6.5,z:-2.65,r:0,L:5,W:.5,H:.42},{t:'ledge',x:17,z:-5.7,r:0,L:10,W:.6,H:.5},{t:'pad',x:14,z:5,r:0,L:4,W:2,H:.16},
+ {t:'ledge',x:19.5,z:2.25,r:0,L:3,W:.5,H:.3},{t:'platform',x:29,z:0,r:0,L:6,W:8,H:1.2},{t:'stairs',x:25,z:0,r:2,L:2,W:4,H:1.2,hand:1},
+ {t:'bank',x:29,z:7,r:3,L:6,W:6,H:1.2},{t:'kicker',x:8.75,z:9,r:0,L:1.5,W:2,H:.45},{t:'bank',x:-3,z:16,r:1,L:4,W:6,H:1.6},
+ {t:'box',x:-3,z:19,r:0,L:6,W:2,H:1.6},{t:'box',x:-2,z:-10.5,r:0,L:4,W:3,H:.6},{t:'bank',x:-5,z:-10.5,r:0,L:2,W:3,H:.6},
+ {t:'bank',x:1,z:-10.5,r:2,L:2,W:3,H:.6},{t:'rail',x:7,z:2.6,r:0,L:6,W:.05,H:.36},{t:'rail',x:18,z:10,r:0,L:8,W:.05,H:.4},{t:'rail',x:-2,z:-9.1,r:0,L:8,W:.05,H:.6}];
+let PARK=store.get('park',null)||JSON.parse(JSON.stringify(DEFAULT_PARK));
+// a piece's footprint: along = the axis its length runs (x for r 0/2, z for r 1/3); "up" for banks/stairs = which way it rises
+function expandPark(){BOXES.length=0;BANKS.length=0;RAILS.length=0;
+ for(const p of PARK){const alongX=p.r%2===0,hl=p.L/2,hw=p.W/2,x0=p.x-(alongX?hl:hw),x1=p.x+(alongX?hl:hw),z0=p.z-(alongX?hw:hl),z1=p.z+(alongX?hw:hl);
+  if(p.t==='ledge'||p.t==='box'||p.t==='pad'||p.t==='platform')BOXES.push({x0,x1,z0,z1,h:p.H,grind:true,src:p});
+  else if(p.t==='bank'||p.t==='kicker'){const s=p.r<2?1:-1,axis=alongX?'x':'z',lo=alongX?(s>0?x0:x1):(s>0?z0:z1),hi=alongX?(s>0?x1:x0):(s>0?z1:z0);BANKS.push({x0,x1,z0,z1,axis,lo,hi,h0:0,h1:p.H,src:p})}
+  else if(p.t==='rail'){const a=alongX?[x0,p.H,p.z]:[p.x,p.H,z0],b=alongX?[x1,p.H,p.z]:[p.x,p.H,z1];RAILS.push({a,b,src:p})}
+  else if(p.t==='stairs'){const n=Math.max(1,Math.round(p.H/.2)),s=p.r<2?1:-1;   // steps rising toward +along (r 0/1) or −along (r 2/3)
+   for(let i=0;i<n;i++){const u0=-hl+p.L*i/n,u1=-hl+p.L*(i+1)/n,h=p.H*(i+1)/n,ua=s>0?u0:-u1,ub=s>0?u1:-u0;
+    if(alongX)BOXES.push({x0:p.x+ua,x1:p.x+ub,z0,z1,h,src:p});else BOXES.push({x0,x1,z0:p.z+ua,z1:p.z+ub,h,src:p})}
+   if(p.hand){const lo=-hl*s,hi=hl*s,side=hw+.35;   // handrail along one side, ~0.55 m over the step noses
+    if(alongX)RAILS.push({a:[p.x+lo,.55,p.z+side],b:[p.x+hi+(s*.2),p.H+.55,p.z+side],src:p});else RAILS.push({a:[p.x+side,.55,p.z+lo],b:[p.x+side,p.H+.55,p.z+hi+(s*.2)],src:p})}}}}
+const PARKG=new THREE.Group();scene.add(PARKG);
+function rebuildPark(){expandPark();while(PARKG.children.length){const c=PARKG.children.pop();c.geometry&&c.geometry.dispose()}
+ buildSpot(PARKG);LINES.length=0;buildLines();_prevG=null}
+rebuildPark();
+const ED={on:false,tool:'select',sel:null,focus:new THREE.Vector3(5,0,0),drag:null,down:null};
+const _ray=new THREE.Raycaster(),_ndc=new THREE.Vector2(),_plane=new THREE.Plane(new THREE.Vector3(0,1,0),-WL);
+const snap=v=>Math.round(v*4)/4;
+function groundPoint(e){const r=R.domElement.getBoundingClientRect();_ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);_ray.setFromCamera(_ndc,cam);
+ const p=new THREE.Vector3();return _ray.ray.intersectPlane(_plane,p)?p:null}
+function pieceAt(x,z){for(let i=PARK.length-1;i>=0;i--){const p=PARK[i],ax=p.r%2===0,hl=p.L/2+(p.t==='rail'?.15:0),hw=Math.max(p.W/2,.2)+(p.t==='stairs'&&p.hand?.4:0);
+  if(Math.abs(x-p.x)<=(ax?hl:hw)&&Math.abs(z-p.z)<=(ax?hw:hl))return p}return null}
+function saveP(){store.set('park',PARK);rebuildPark();edMark();edPanel()}
+// selection highlight: a glowing outline box round the selected piece's footprint
+const SELBOX=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0x4fd1ff,wireframe:true,transparent:true,opacity:.9}));SELBOX.visible=false;scene.add(SELBOX);
+function edMark(){const p=ED.sel;SELBOX.visible=!!(ED.on&&p);if(!p)return;const ax=p.r%2===0,h=Math.max(.1,p.H+(p.t==='stairs'&&p.hand?.6:0));
+ SELBOX.scale.set((ax?p.L:Math.max(p.W,.3))+.1,h+.1,(ax?Math.max(p.W,.3):p.L)+.1);SELBOX.position.set(p.x,WL+h/2,p.z)}
+function edPanel(){const p=ED.sel,el=$('edSel');if(!el)return;
+ if(!p){el.innerHTML='<span class="edHint">'+(ED.tool==='select'?'Click a piece to select it, or pick a piece above and click the ground.':'Click the ground to place a '+PIECE[ED.tool].name.toLowerCase()+'.')+'</span>';return}
+ const f=(k,lab,min,max,st)=>`<label>${lab}<input type="number" step="${st}" min="${min}" max="${max}" value="${+p[k].toFixed(2)}" data-k="${k}"></label>`;
+ el.innerHTML=`<b>${PIECE[p.t].name}</b>${f('L','Length',.25,60,.25)}${p.t==='rail'?'':f('W','Width',.25,30,.25)}${f('H','Height',.05,6,.05)}`+
+  (p.t==='stairs'?`<label class="edChk"><input type="checkbox" data-k="hand" ${p.hand?'checked':''}>Handrail</label>`:'')+
+  `<button data-a="rot">⟳ Turn</button><button data-a="dup">Copy</button><button data-a="del">Delete</button>`;
+ el.querySelectorAll('input[type=number]').forEach(i=>i.onchange=()=>{p[i.dataset.k]=Math.max(+i.min,Math.min(+i.max,+i.value||0));saveP()});
+ el.querySelectorAll('input[type=checkbox]').forEach(i=>i.onchange=()=>{p[i.dataset.k]=i.checked?1:0;saveP()});
+ el.querySelectorAll('button').forEach(b=>b.onclick=()=>edAct(b.dataset.a))}
+function edAct(a){const p=ED.sel;
+ if(a==='rot'&&p){p.r=(p.r+1)%4;saveP()}
+ else if(a==='del'&&p){PARK.splice(PARK.indexOf(p),1);ED.sel=null;saveP()}
+ else if(a==='dup'&&p){const q={...p,x:p.x+(p.r%2?p.W+.5:0),z:p.z+(p.r%2?0:p.W+.5)};PARK.push(q);ED.sel=q;saveP()}}
+function edTool(t){ED.tool=t;document.querySelectorAll('#edTools button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(t!=='select')ED.sel=null;edMark();edPanel()}
+function edToggle(on){ED.on=on;document.body.classList.toggle('editing',on);$('edit').hidden=!on;$('editBtn').textContent=on?'Play':'Build';
+ if(on){ED.focus.set(S.pos.x,0,S.pos.z);ED.cam={yaw:C.yaw,pitch:C.pitch,dist:C.dist};C.yaw=.6;C.pitch=.9;C.dist=16}
+ else if(ED.cam){Object.assign(C,{yaw:ED.cam.yaw,pitch:ED.cam.pitch,dist:ED.cam.dist});S.pos.y=groundAt(S.pos.x,S.pos.z);S.vel.set(0,0,0);S.air=false}
+ edMark();edPanel()}
+(function edUI(){
+ const css=document.createElement('style');css.textContent=`
+#copyBtn{position:fixed;right:162px;top:10px;z-index:4;font:inherit;font-size:14px;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:6px 14px;cursor:pointer}
+#copyBox{position:fixed;left:50%;top:152px;transform:translateX(-50%);z-index:4;min-width:280px;max-width:min(92vw,640px);background:rgba(16,18,24,.88);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:12px 16px;color:var(--ink);text-align:center;font-family:VT323,monospace;font-size:20px}
+#copyBox .cpHead{color:var(--mute);font-size:17px;margin-bottom:6px}#copyBox .cpList{font-size:19px}
+#copyBox .cpCards{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:8px}#copyBox .cpCards span{font-size:16px;padding:2px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.15);color:var(--mute)}
+#copyBox .cpCards .done{color:#9be29b;border-color:#5c8f5c}#copyBox .cpCards .now{color:var(--ink);border-color:var(--ink)}
+#copyBox .cpCard b{display:block;font-size:30px;font-weight:normal}#copyBox .cpCtl{font-size:24px;color:#ffd27a;margin-top:2px}
+#copyBox .cpWrong{color:#ff8a7a;font-size:17px;margin-top:6px}#copyBox .cpBtns{display:flex;gap:8px;justify-content:center;margin-top:8px}
+#copyBox button{font:inherit;font-size:17px;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:4px 14px;cursor:pointer}
+#editBtn{position:fixed;right:84px;top:10px;z-index:4;font:inherit;font-size:14px;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:6px 14px;cursor:pointer}
+#edit{position:fixed;left:10px;right:10px;bottom:10px;z-index:4;background:rgba(20,22,27,.92);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px;font-size:13px;display:flex;flex-direction:column;gap:8px}
+#edit[hidden]{display:none}#edTools,#edSel,#edFile{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#edit button{font:inherit;font-size:13px;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:5px 10px;cursor:pointer}
+#edit button.on{background:#2b6cb0;border-color:#4fd1ff}#edSel label{display:flex;gap:4px;align-items:center}#edSel input[type=number]{width:62px;font:inherit;background:#111;color:var(--ink);border:1px solid #444;border-radius:6px;padding:3px}
+.edHint{opacity:.7}body.editing #trick,body.editing #pad,body.editing #keys{display:none}`;document.head.appendChild(css);
+ const b=document.createElement('button');b.id='editBtn';b.textContent='Build';b.onclick=()=>edToggle(!ED.on);document.body.appendChild(b);
+ const d=document.createElement('div');d.id='edit';d.hidden=true;
+ d.innerHTML='<div id="edTools"><button data-t="select" class="on">Select</button>'+Object.keys(PIECE).map(k=>`<button data-t="${k}">${PIECE[k].name}</button>`).join('')+'</div><div id="edSel"></div>'+
+  '<div id="edFile"><button data-f="clear">Clear all</button><button data-f="default">Default park</button><button data-f="export">Copy park</button><button data-f="import">Paste park</button><span class="edHint">WASD / arrows move the view · drag orbits · scroll zooms · R turns · Del removes</span></div>';
+ document.body.appendChild(d);
+ d.querySelectorAll('#edTools button').forEach(b=>b.onclick=()=>edTool(b.dataset.t));
+ d.querySelectorAll('#edFile button').forEach(b=>b.onclick=async()=>{const f=b.dataset.f;
+  if(f==='clear'&&confirmClear()){PARK.length=0;ED.sel=null;saveP()}
+  if(f==='default'){PARK=JSON.parse(JSON.stringify(DEFAULT_PARK));ED.sel=null;saveP()}
+  if(f==='export'){const t=JSON.stringify(PARK);try{await navigator.clipboard.writeText(t);showTrick('','Park copied')}catch(_){prompt('Copy your park:',t)}}
+  if(f==='import'){let t=null;try{t=await navigator.clipboard.readText()}catch(_){}if(!t||t[0]!=='[')t=prompt('Paste a park:');try{const v=JSON.parse(t);if(Array.isArray(v)){PARK=v;ED.sel=null;saveP()}}catch(_){showTrick('','That isn\'t a park')}}})})();
+function confirmClear(){if(ED.clearArm&&performance.now()-ED.clearArm<2500){ED.clearArm=0;return true}ED.clearArm=performance.now();showTrick('','Press Clear all again to clear');return false}
+// pointer: a click places / selects; a drag on the selected piece moves it; any other drag orbits (handled by the camera code)
+R.domElement.addEventListener('pointerdown',e=>{if(!ED.on)return;const g=groundPoint(e);ED.down={x:e.clientX,y:e.clientY,g};
+ if(g&&ED.tool==='select'&&ED.sel&&pieceAt(g.x,g.z)===ED.sel){ED.drag={dx:ED.sel.x-g.x,dz:ED.sel.z-g.z};C.drag=null;e.stopImmediatePropagation()}},true);
+R.domElement.addEventListener('pointermove',e=>{if(!ED.on||!ED.drag)return;const g=groundPoint(e);if(!g)return;ED.sel.x=snap(g.x+ED.drag.dx);ED.sel.z=snap(g.z+ED.drag.dz);ED.moved=true;edMark();e.stopImmediatePropagation()},true);
+addEventListener('pointerup',e=>{if(!ED.on||!ED.down)return;const d=ED.down;ED.down=null;
+ if(ED.drag){ED.drag=null;if(ED.moved){ED.moved=false;saveP()}return}
+ if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>6||!d.g)return;   // that was an orbit drag
+ if(ED.tool==='select'){ED.sel=pieceAt(d.g.x,d.g.z);edMark();edPanel()}
+ else{const D=PIECE[ED.tool],p={t:ED.tool,x:snap(d.g.x),z:snap(d.g.z),r:0,L:D.L,W:D.W,H:D.H};if(ED.tool==='stairs')p.hand=1;PARK.push(p);ED.sel=p;saveP()}});
+R.domElement.addEventListener('dblclick',e=>{if(!ED.on)return;const g=groundPoint(e);if(g)ED.focus.set(g.x,0,g.z)});
+addEventListener('keydown',e=>{if(!ED.on||e.target.tagName==='INPUT')return;
+ if(e.code==='KeyR')edAct('rot');else if(e.code==='Delete'||e.code==='Backspace')edAct('del');else if(e.code==='Escape'){ED.sel=null;edTool('select')}});
+function edCam(dt){const k=Object.create(null);const v=new THREE.Vector3();const sp=dt*Math.max(4,C.dist*.8);
+ const f=new THREE.Vector3(-Math.sin(C.yaw),0,-Math.cos(C.yaw)),r=new THREE.Vector3(Math.cos(C.yaw),0,-Math.sin(C.yaw));
+ if(KEYS.KeyW||KEYS.ArrowUp)v.add(f);if(KEYS.KeyS||KEYS.ArrowDown)v.sub(f);if(KEYS.KeyD||KEYS.ArrowRight)v.add(r);if(KEYS.KeyA||KEYS.ArrowLeft)v.sub(r);
+ ED.focus.addScaledVector(v,sp);const tgt=new THREE.Vector3(ED.focus.x,WL+.5,ED.focus.z),cp=Math.cos(C.pitch);
+ cam.position.set(tgt.x+Math.sin(C.yaw)*cp*C.dist,tgt.y+Math.sin(C.pitch)*C.dist,tgt.z+Math.cos(C.yaw)*cp*C.dist);cam.lookAt(tgt);if(cam.fov!==55){cam.fov=55;cam.updateProjectionMatrix()}}
+
+/* ---------------------------------------------------------------- vert: a mini-vert ramp (two quarter pipes facing each other)
+   How it works: while you're on the ramp, the sim runs as if the ramp were rolled out flat (S.pos.x = distance along the
+   surface, "unrolled"), so every ground thing (pushing, carving, manuals, tricks) works unchanged; gravity pulls along the
+   slope by its angle. The board is drawn on the real curve, tilted to it. Over the coping you leave the ramp for real
+   (world) coordinates and fly; you come back onto the transition or the wall wherever you meet it, and your speed carries
+   on along it. With no spin you come back down fakie, like a real straight air. */
+const RAMP={cx:-20,zc:-14,W:12,flat:4,R:2.4,V:.3,deck:1.2};
+RAMP.xr0=RAMP.cx+RAMP.flat/2;RAMP.xl0=RAMP.cx-RAMP.flat/2;RAMP.Lq=RAMP.R*Math.PI/2+RAMP.V;
+const R_OFF=.0814;   // board centre above the wheels' contact, along the surface normal
+const inRampZ=z=>Math.abs(z-RAMP.zc)<RAMP.W/2;
+// unrolled X -> surface angle a (positive: +X goes uphill) and the board centre in the world
+function rampAt(X,z){const Rr=RAMP.R;let x,y,a;
+ if(X>RAMP.xr0){const s=Math.min(X-RAMP.xr0,RAMP.Lq);if(s<=Rr*Math.PI/2){a=s/Rr;x=RAMP.xr0+Rr*Math.sin(a);y=WL+Rr*(1-Math.cos(a))}else{a=Math.PI/2;x=RAMP.xr0+Rr;y=WL+Rr+(s-Rr*Math.PI/2)}}
+ else if(X<RAMP.xl0){const s=Math.min(RAMP.xl0-X,RAMP.Lq);let p;if(s<=Rr*Math.PI/2){p=s/Rr;x=RAMP.xl0-Rr*Math.sin(p);y=WL+Rr*(1-Math.cos(p))}else{p=Math.PI/2;x=RAMP.xl0-Rr;y=WL+Rr+(s-Rr*Math.PI/2)}a=-p}
+ else{x=X;y=WL;a=0}
+ return{a,p:new THREE.Vector3(x-Math.sin(a)*R_OFF,y+Math.cos(a)*R_OFF,z)}}
+(function buildRamp(){
+ const ply=new THREE.MeshStandardMaterial({color:0xb69a72,roughness:.8}),side=new THREE.MeshStandardMaterial({color:0x7a6650,roughness:.9}),steel=new THREE.MeshStandardMaterial({color:0x9aa0a8,roughness:.3,metalness:.9});
+ for(const dir of [1,-1]){const sh=new THREE.Shape(),R=RAMP.R,top=R+RAMP.V;
+  sh.moveTo(0,0);for(let i=1;i<=24;i++){const p=i/24*Math.PI/2;sh.lineTo(R*Math.sin(p),R*(1-Math.cos(p)))}
+  sh.lineTo(R,top);sh.lineTo(R+RAMP.deck,top);sh.lineTo(R+RAMP.deck,-.05);sh.lineTo(0,-.05);
+  const g=new THREE.ExtrudeGeometry(sh,{depth:RAMP.W,bevelEnabled:false,curveSegments:24});g.translate(0,0,-RAMP.W/2);
+  const m=new THREE.Mesh(g,[side,ply]);m.position.set(dir>0?RAMP.xr0:RAMP.xl0,WL,RAMP.zc);if(dir<0)m.scale.x=-1;m.castShadow=m.receiveShadow=true;scene.add(m);
+  const cop=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,RAMP.W,12),steel);cop.rotation.x=Math.PI/2;cop.position.set((dir>0?RAMP.xr0:RAMP.xl0)+dir*(R-.02),WL+top,RAMP.zc);scene.add(cop)}})();
+// the decks are ground too
+function rampDeckAt(x,z){if(!inRampZ(z))return null;const wr=RAMP.xr0+RAMP.R,wl=RAMP.xl0-RAMP.R,h=RAMP.R+RAMP.V;
+ if((x>=wr&&x<=wr+RAMP.deck)||(x<=wl&&x>=wl-RAMP.deck))return FEEL.hover+h;return null}
+// to the world (leaving the ramp: launch, pop): velocity along the surface becomes real velocity; extra = pop along the normal
+/* leaving a steep part of the ramp going up (over the coping, or popping near the top): the launch is aimed up instead of
+   along the surface, so a straight air comes back into the ramp. Left stick forward leans you out (over the deck), back
+   leans you in; with the stick at rest you lean in a little. Your speed is kept, the pop adds to it.
+   Low on the ramp or on the flat, a pop goes mostly straight up with a little push off the surface. */
+function rampToWorld(popV){const r=rampAt(S.pos.x,S.pos.z),a=r.a,vx=S.vel.x,sa=Math.sin(a),ca=Math.cos(a);
+ S.pos.copy(r.p);S.rm=false;S.tilt=a;S.vertLip=null;
+ /* Beatrice's "free vert" (from her Ironclad spec): any face steeper than 50° counts as vert when you leave it going up, and
+    the air keeps you on the ramp's side of the coping so you fall back in (unless you lean out on purpose). */
+ if(Math.abs(a)>FEEL.vertDeg*Math.PI/180&&vx*Math.sign(a)>0){const lean=-.03,k=.35;   // launched straight up the face with only a hair of lean in: you come back down onto the wall, not onto the curve below it
+  {const dir=Math.sign(a),wallX=(dir>0?RAMP.xr0+RAMP.R:RAMP.xl0-RAMP.R);S.vertLip={dir,wallX,top:WL+RAMP.R+RAMP.V,armed:(inp0.ly||0)<.3}}
+  let dx=-(-sa)*lean*k,dy=1-ca*lean*k;const L=Math.hypot(dx,dy),sp=Math.abs(vx)+popV*.45;S.vel.x=dx/L*sp;S.vy=dy/L*sp}   // up − normal × lean
+ else{S.vel.x=vx*ca-sa*popV;S.vy=vx*sa+popV*ca}}   // off a transition the pop is square to the board (out of the curve), so you stay with the ramp instead of flying over it
+/* grind magnet (assist): in the air with a grind input held (either trigger), a ledge / rail edge you're already close to,
+   roughly lined up with and travelling along pulls you over it, gently, and turns the board to line up. The closer and
+   straighter you are, the harder it pulls; nothing held, no pull (you just ollie over or past). Strength: FEEL.magnet. */
+function grindMagnet(dt,inp){if(!S.air)S.mag=null;if(!FEEL.magnet||!(inp.LT>.3||inp.RT>.3)||S.grind)return;
+ const hv=Math.hypot(S.vel.x,S.vel.z);if(hv<.5)return;let best=null;
+ for(const l of LINES){const rel=S.pos.clone().sub(l.a),t=rel.dot(l.dir);if(t<.2||t>l.len-.2)continue;
+  const off=rel.dot(l.perp),range=.35+.25*FEEL.magnet;if(Math.abs(off)>range)continue;
+  const along=Math.abs(S.vel.x*l.hd.x+S.vel.z*l.hd.z)/hv;if(along<.55)continue;   // travelling along it, not at it
+  const ly=l.a.y+l.dir.y*t,above=S.pos.y+GR.contact-ly;if(above<-.05||above>1.2)continue;   // at or above the edge, coming down onto it
+  const lineYaw=Math.atan2(-l.dir.z,l.dir.x);let d=S.yaw-lineYaw;d=Math.atan2(Math.sin(d),Math.cos(d));const ad=Math.abs(d),across=Math.min(ad,Math.PI-ad);
+  if(across>.6&&across<1.0)continue;   // neither lined up (grind) nor sideways (slide)
+  const score=Math.abs(off)/range+(1-along);if(!best||score<best.score)best={l,off,range,along,d,ad,across,score}}
+ if(!best)return;const k=(1-Math.abs(best.off)/best.range)*best.along*FEEL.magnet;
+ if(!S.mag||S.mag.l!==best.l)S.mag={l:best.l,side:Math.sign(best.off)||1};   // the side you came from, kept for this edge
+ const goal=S.mag.side*.05,f=Math.min(1,dt*8*k);S.pos.addScaledVector(best.l.perp,(goal-best.off)*f);   // slide sideways to just over the edge, still on your side of it (frontside / backside read right)
+ S.vel.addScaledVector(best.l.perp,-S.vel.dot(best.l.perp)*f);   // and stop drifting across it
+ if(!S.rot||!S.rot.v){let e;   // turn toward lined up (grind) or square across (slide), whichever you're nearest
+  if(best.across<.6){e=(best.ad<Math.PI/2?0:Math.sign(best.d)*Math.PI)-best.d}else e=Math.sign(best.d)*Math.PI/2-best.d;
+  S.yaw+=e*Math.min(1,dt*4*k)}}
+// back onto the ramp from the air: is the board centre at / inside the surface? then unroll it there
+function rampHit(P){if(!inRampZ(P.z))return null;const R=RAMP.R,cy=WL+R;
+ for(const dir of [1,-1]){const x0=dir>0?RAMP.xr0:RAMP.xl0,dx=(P.x-x0)*dir;if(dx<=0)continue;
+  let U=null,a;
+  if(P.y>=cy){if(dx>=R-R_OFF-.04&&dx<=R+.05&&P.y<=cy+RAMP.V+R_OFF){U=R*Math.PI/2+Math.max(0,P.y-cy);a=Math.PI/2}}   // the vertical bit
+  else{const d=Math.hypot(dx,cy-P.y);if(d>=R-R_OFF&&dx<=R){a=Math.atan2(dx,cy-P.y);U=R*a}}   // the transition
+  if(U==null)continue;return{X:x0+dir*U,sa:dir*a}}
+ return null}
+function rampCatch(){const h=rampHit(S.pos);if(!h)return false;
+ // coming down onto it, or still rising but running into the curve (a low pop on a transition): either way you meet the surface
+ if(S.vy>0&&(S.tt<.1||-S.vel.x*Math.sin(h.sa)+S.vy*Math.cos(h.sa)>=0))return false;
+ const vAlong=S.vel.x*Math.cos(h.sa)+S.vy*Math.sin(h.sa);   // keep the speed that runs along the surface
+ S.pos.x=h.X;S.pos.y=FEEL.hover;S.vel.x=vAlong;S.vy=0;S.rm=true;S.tilt=0;return true}
+// rolling: entering / leaving the ramp from its open sides, the walls at its sides, going over the coping, dropping in off a deck
+/* pumping (idea from the Skate 3 notes: the push comes from your body against the curve): on the curved part of a transition,
+   left stick forward = stand up against the curve, which adds speed in the direction you're rolling; how much grows with how
+   fast the curve turns under you (speed / radius). Stick back = crouch, no gain (you set up the next pump at the top). */
+function pump(dt,inp,a){if(!S.rm)return;const onCurve=Math.abs(a)>.03&&Math.abs(a)<Math.PI/2-.02;if(!onCurve){S.pumpT=0;return}
+ const v=S.vel.x,ext=Math.max(0,inp.ly);if(ext<.2)return;
+ const gain=FEEL.pump*ext*Math.abs(v)/RAMP.R*dt;S.vel.x+=Math.sign(v||1)*gain;S.crouch=Math.max(0,S.crouch-dt*3)}
+function rampGround(dt){
+ if(!S.rm){const P=S.pos;
+  if(inRampZ(P.z)&&P.x>RAMP.xl0&&P.x<RAMP.xr0&&Math.abs(P.y-FEEL.hover)<.05){S.rm=true;return}
+  // the transitions' sides are solid: bump off them from outside
+  const wr=RAMP.xr0+RAMP.R+RAMP.deck,wl=RAMP.xl0-RAMP.R-RAMP.deck;
+  if(Math.abs(P.z-RAMP.zc)<RAMP.W/2+.25&&!inRampZ(P.z)&&((P.x>=RAMP.xr0&&P.x<=wr)||(P.x<=RAMP.xl0&&P.x>=wl))&&P.y<FEEL.hover+.1){const s=Math.sign(P.z-RAMP.zc);P.z=RAMP.zc+s*(RAMP.W/2+.25);if(S.vel.z*s<0)S.vel.z*=-.2}
+  // drop in: rolling off a deck over the coping
+  const deck=rampDeckAt(P.x,P.z);
+  if(deck!=null&&Math.abs(P.y-deck)<.1){const wr0=RAMP.xr0+RAMP.R,wl0=RAMP.xl0-RAMP.R;
+   if(P.x<wr0+.05&&S.vel.x<0){S.pos.x=RAMP.xr0+RAMP.Lq-.02;S.pos.y=FEEL.hover;S.vel.x=-Math.max(1,Math.abs(S.vel.x));S.rm=true;showTrick('Drop in','')}
+   else if(P.x>wl0-.05&&S.vel.x>0){S.pos.x=RAMP.xl0-RAMP.Lq+.02;S.pos.y=FEEL.hover;S.vel.x=Math.max(1,Math.abs(S.vel.x));S.rm=true;showTrick('Drop in','')}}
+  return}
+ const X=S.pos.x,a=rampAt(X,S.pos.z).a;
+ S.vel.x-=FEEL.grav*Math.sin(a)*dt;   // gravity along the slope
+ pump(dt,inp0,a);
+ if(Math.abs(X-RAMP.cx)>RAMP.flat/2){const lim=RAMP.W/2-.15;if(Math.abs(S.pos.z-RAMP.zc)>lim){S.pos.z=RAMP.zc+Math.sign(S.pos.z-RAMP.zc)*lim;S.vel.z=0}}   // walls at the sides of the transitions
+ else if(!inRampZ(S.pos.z)){S.rm=false;return}   // rolled out the open side of the flat bottom
+ // over the coping: fly
+ const top=RAMP.Lq;if((X>RAMP.xr0+top&&S.vel.x>0)||(X<RAMP.xl0-top&&S.vel.x<0)){S.pos.x=X>RAMP.cx?RAMP.xr0+top:RAMP.xl0-top;rampToWorld(0);S.air=true;S.tt=0;S.trick=null;S.rot=null;S.manual=null;S.lipT=S.t}}
+
+/* ---------------------------------------------------------------- the 2-stroke e-BMX ("a bastardized 2 stroke bmx")
+   V / View button: get on or off. RT = gas (an analog throttle with a two-stroke powerband: soft at low revs, then it hits),
+   LT = brake, and held at a stop = reverse (it's electric). Left stick steers the bars. Right stick moves your body: pull back
+   = wheelie (loop it and you're off), push forward with the brake = stoppie, sideways = throw your weight to carve tighter;
+   on the gas with your weight thrown the back end steps out (the snowmobile feel). In the air the right stick tips the bike
+   nose up / down; land it close to the ground's angle or you bail. A = bunny hop. Face-button tricks come next. */
+const BIKE={on:false,revs:0,pitch:0,pv:0,steer:0,lean:0,crash:0,wheelA:0,G:null,inner:null,P:{}};
+const BK={rear:new THREE.Vector3(-.46,.17,0),front:new THREE.Vector3(.5,.17,0),bb:new THREE.Vector3(-.02,.22,0),head:new THREE.Vector3(.36,.62,0),headLo:new THREE.Vector3(.4,.46,0),seat:new THREE.Vector3(-.14,.55,0),bar:new THREE.Vector3(.33,.86,0)};
+(function buildBike(){const G=new THREE.Group(),inner=new THREE.Group();G.add(inner);pivot.add(G);G.visible=false;BIKE.G=G;BIKE.inner=inner;
+ const frameM=new THREE.MeshStandardMaterial({color:0x1d6b5a,roughness:.35,metalness:.6}),blk=new THREE.MeshStandardMaterial({color:0x151515,roughness:.7}),
+  chrome=new THREE.MeshStandardMaterial({color:0xc9ccd1,roughness:.2,metalness:1}),tank=new THREE.MeshStandardMaterial({color:0xd6492e,roughness:.3,metalness:.3});
+ const tube=(a,b,r,m)=>{const d=b.clone().sub(a),L=d.length(),o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,L,10),m);o.position.copy(a).add(b).multiplyScalar(.5);
+  o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());o.castShadow=true;inner.add(o);return o};
+ const wheel=at=>{const w=new THREE.Group();w.position.copy(at);inner.add(w);
+  const tire=new THREE.Mesh(new THREE.TorusGeometry(.215,.035,10,32),blk);w.add(tire);
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.1,10),chrome);hub.rotation.x=Math.PI/2;w.add(hub);
+  for(let i=0;i<6;i++){const sp=new THREE.Mesh(new THREE.BoxGeometry(.39,.008,.008),chrome);sp.rotation.z=i*Math.PI/6;w.add(sp)}
+  w.traverse(o=>{if(o.isMesh)o.castShadow=true});return w};
+ BIKE.wR=wheel(BK.rear);BIKE.wF=wheel(BK.front);
+ for(const z of [-.04,.04]){const zz=new THREE.Vector3(0,0,z);tube(BK.bb.clone().add(zz),BK.rear.clone().add(zz),.012,frameM);tube(BK.seat.clone().add(zz),BK.rear.clone().add(zz),.011,frameM)}   // chainstays, seatstays
+ tube(BK.bb,BK.seat,.017,frameM);tube(BK.seat,BK.head,.019,frameM);tube(BK.bb,BK.headLo,.021,frameM);tube(BK.headLo,BK.head,.022,frameM);
+ for(const z of [-.05,.05])tube(BK.headLo.clone().setZ(z),BK.front.clone().setZ(z),.012,chrome);   // fork
+ tube(BK.head,BK.bar.clone().add(new THREE.Vector3(-.02,0,0)),.014,chrome);   // stem / riser
+ tube(new THREE.Vector3(BK.bar.x,BK.bar.y,-.34),new THREE.Vector3(BK.bar.x,BK.bar.y,.34),.012,chrome);
+ for(const z of [-.3,.3]){const gr=tube(new THREE.Vector3(BK.bar.x,BK.bar.y,z),new THREE.Vector3(BK.bar.x,BK.bar.y,z+Math.sign(z)*.08),.017,blk)}
+ const seat=new THREE.Mesh(new THREE.BoxGeometry(.24,.05,.11),blk);seat.position.copy(BK.seat).add(new THREE.Vector3(-.02,.04,0));inner.add(seat);
+ // the "two-stroke": a tank on the top tube, the motor at the cranks, and an expansion chamber snaking back under the seat
+ const tk=new THREE.Mesh(new THREE.SphereGeometry(.1,14,10),tank);tk.scale.set(1.5,.7,.8);tk.position.set(.13,.62,0);inner.add(tk);
+ const mot=new THREE.Mesh(new THREE.BoxGeometry(.2,.16,.13),blk);mot.position.set(.06,.25,0);inner.add(mot);
+ const fin=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.12,10),chrome);fin.position.set(.08,.37,0);inner.add(fin);
+ const pipe=new THREE.CatmullRomCurve3([new THREE.Vector3(.12,.36,.06),new THREE.Vector3(.24,.24,.1),new THREE.Vector3(.08,.12,.12),new THREE.Vector3(-.2,.2,.12),new THREE.Vector3(-.4,.38,.11)]);
+ const pg=new THREE.Mesh(new THREE.TubeGeometry(pipe,24,.032,8,false),chrome);inner.add(pg);
+ for(const z of [-.13,.13]){tube(BK.bb,BK.bb.clone().add(new THREE.Vector3(z>0?.17:-.17,0,z*.8)),.01,chrome);   // cranks
+  const pd=new THREE.Mesh(new THREE.BoxGeometry(.1,.02,.08),blk);pd.position.copy(BK.bb).add(new THREE.Vector3(z>0?.17:-.17,0,z));inner.add(pd)}
+ for(const z of [-.1,.1]){const peg=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.09,8),chrome);peg.rotation.x=Math.PI/2;peg.position.copy(BK.rear).setZ(z);inner.add(peg)}
+ inner.traverse(o=>{if(o.isMesh)o.castShadow=true})})();
+const smooth=(a,b,x)=>{const t=clamp01((x-a)/(b-a));return t*t*(3-2*t)};
+const power=r=>.22+.78*smooth(.5,.78,r)-.15*smooth(.93,1,r);   // two-stroke: soft, then it hits in the band
+function toggleBike(){BIKE.on=!BIKE.on;S.trick=null;S.manual=null;S.slide=null;S.grind=null;S.rot=null;S.seq=[];BIKE.pitch=0;BIKE.pv=0;BIKE.revs=0;BIKE.crash=0;
+ board.visible=!BIKE.on;BIKE.G.visible=BIKE.on;showTrick(BIKE.on?'e-BMX':'Board','V / View to switch')}
+function bikeCrash(why){BIKE.crash=.9;BIKE.pitch=0;BIKE.pv=0;S.vel.multiplyScalar(.15);showTrick(why,'')}
+// ground: gas, brake / reverse, steering, weight, wheelies and stoppies
+function bikeDrive(dt,inp){
+ const fwd=fwdOf(S.yaw),vF=S.vel.dot(fwd),thr=BIKE.crash>0?0:inp.RT,brk=BIKE.crash>0?0:inp.LT;
+ BIKE.revs+=(thr-BIKE.revs)*Math.min(1,dt*(thr>BIKE.revs?5:2.5));
+ const P=power(BIKE.revs),slope=S.rm?rampAt(S.pos.x,S.pos.z).a:0;
+ let v=vF;
+ v+=FEEL.bikePower*P*thr*Math.max(0,1-Math.max(0,v)/FEEL.bikeTop)*dt;
+ if(brk>.05){if(v>.2)v=Math.max(0,v-9*brk*dt);else if(v>-2.4&&brk>.5)v-=2.4*dt}   // brake, then reverse from a stop
+ const roll=.25+.004*v*v;v-=Math.sign(v)*Math.min(Math.abs(v),roll*dt);
+ // steering: the bars (left stick) and your weight (right stick sideways)
+ const spd=Math.abs(v),bars=inp.lx*Math.min(2.6,1+spd*.3)*(v<0?-1:1),weight=inp.rx*.9*Math.min(1,spd/3);
+ S.yaw-=(bars+weight)*dt*(spd>.2?1:spd/.2);
+ BIKE.steer+=(inp.lx-BIKE.steer)*Math.min(1,dt*10);BIKE.lean+=((inp.lx*.5+inp.rx*.6)*Math.min(1,spd/4)-BIKE.lean)*Math.min(1,dt*6);
+ // grip: tyres hold the line, unless the power's on with your weight thrown, or the back wheel's locked
+ let grip=10;if(thr>.6&&BIKE.revs>.62&&Math.abs(inp.rx)>.4)grip=1.3;if(brk>.85&&v>3)grip=2;
+ const nf=fwdOf(S.yaw);let dir=S.vel.length()>.05?S.vel.clone().normalize():nf.clone().multiplyScalar(Math.sign(v)||1);
+ const want=nf.clone().multiplyScalar(v>=0?1:-1),k=Math.min(1,grip*dt);dir.lerp(want,k).normalize();
+ S.vel.copy(dir).multiplyScalar(Math.abs(v));
+ // wheelie / stoppie: the power hit and a pull back lift the front; gravity holds it until you're past the balance point
+ const pull=Math.max(0,-inp.ry),push=Math.max(0,inp.ry);
+ let acc=0;
+ acc+=8*thr*Math.max(0,P-.35)+5*pull;
+ if(brk>.4&&v>1.5)acc-=7*push*brk;
+ const bal=1.05;acc-=(BIKE.pitch>=0?7*Math.sin(bal-BIKE.pitch):-7*Math.sin(-.85-BIKE.pitch));
+ BIKE.pv+=acc*dt;BIKE.pv*=Math.exp(-dt*2.2);BIKE.pitch+=BIKE.pv*dt;
+ if(BIKE.pitch<0&&!(brk>.4&&v>1)){BIKE.pitch=Math.min(0,BIKE.pitch+dt*2);if(BIKE.pv<0)BIKE.pv=0}   // the front only comes down onto its wheel
+ if(BIKE.pitch>=0&&BIKE.pitch<.002&&BIKE.pv<0){BIKE.pitch=0;BIKE.pv=0}
+ if(BIKE.pitch>1.45)bikeCrash('Looped out');else if(BIKE.pitch<-1.05)bikeCrash('Endo');
+ return v}
+function bikeAir(dt,inp){BIKE.pv+=-inp.ry*5.5*dt;BIKE.pv*=Math.exp(-dt*1.2);BIKE.pitch+=BIKE.pv*dt;BIKE.revs+=((inp.RT||0)-BIKE.revs)*Math.min(1,dt*6)}   // nose up / down in the air
+function bikeButtons(inp,now){if(BIKE.crash>0)return;
+ if(inp.A&&!prev.A&&!S.air){   // bunny hop
+  S.air=true;S.tt=0;S.vy=FEEL.bikeHop;BIKE.pv+=inp.ry<-.3?2.2:.9;if(S.rm)rampToWorld(S.vy),S.vel.y=0;showTrick('Bunny hop','A')}}
+function bikeLand(){   // called on every landing: too far off the ground's angle and you go down
+ if(BIKE.pitch>.75)bikeCrash('Looped out');else if(BIKE.pitch<-.5)bikeCrash('Bailed over the bars');
+ else if(BIKE.pitch<0){BIKE.pitch=0;BIKE.pv=0}}
+// where the rider goes: hips over the cranks standing up, feet on the pedals, hands on the grips
+function bikeRiderPose(dt){const inner=BIKE.inner;pivot.updateMatrixWorld(true);const L=v=>inner.localToWorld(v.clone());
+ const W0=L(new THREE.Vector3()),fwdW=L(new THREE.Vector3(1,0,0)).sub(W0).normalize(),upW=L(new THREE.Vector3(0,1,0)).sub(W0).normalize(),rightW=L(new THREE.Vector3(0,0,1)).sub(W0).normalize();
+ const lean=-BIKE.lean*.18,back=Math.max(0,BIKE.pitch)*.25;
+ J.hips=L(new THREE.Vector3(-.12-back,.98,lean));J.chest=L(new THREE.Vector3(.1-back*.5,1.38,lean*1.3));J.neck=L(new THREE.Vector3(.16-back*.4,1.55,lean*1.4));J.head=L(new THREE.Vector3(.2,1.68,lean*1.4));
+ J.facing=fwdW;J.wex=rightW;J.nc=0;J.pole=fwdW.clone().add(upW.clone().multiplyScalar(.3));
+ for(const [k,z] of [['F',1],['B',-1]]){   // F = right side, B = left
+  J['foot'+k]=L(BK.bb.clone().add(new THREE.Vector3(z>0?.17:-.17,.11,.13*z)));J['toe'+k]=fwdW.clone();
+  const sh=L(new THREE.Vector3(.1-back*.5,1.33,.17*z+lean*1.3)),wr=L(new THREE.Vector3(BK.bar.x,BK.bar.y+.02,.3*z));
+  const pole=rightW.clone().multiplyScalar(z).add(upW.clone().multiplyScalar(-.3)).add(fwdW.clone().multiplyScalar(-.3)),[el]=ik2(sh,wr,.28,.27,pole);
+  J['sh'+k]=sh;J['el'+k]=el;J['wr'+k]=wr}
+ skinPose()}
+
+function step(dt,inp){
+ if(FOOT.on){S.t+=dt;inp0=inp;footStep(dt,inp,S.t);return}   // on foot (foot.js)
+ if(inp.stepBtn&&!prev.stepBtn&&footCanStepOff()){footOff();return}
+ const now=S.t+=dt;inp0=inp;
+ if(inp.V&&!prev.V)toggleBike();
+ if(BIKE.on){BIKE.crash=Math.max(0,BIKE.crash-dt);bikeButtons(inp,now)}else buttons(inp,now);
+ if(S.grind){grindSwitch(inp);stepGrind(dt,inp);if(S.grind){S.crouch=Math.max(0,S.crouch-dt*4);return}}
+ const prevPos=S.pos.clone();
+ const fwd=new THREE.Vector3(Math.cos(S.yaw),0,-Math.sin(S.yaw));
+ let speed=S.vel.length();
+ // steering: carve the heading; in the air the stick turns the board slowly
+ /* slow, the board turns like a kickturn: weight on the tail, the nose comes up and swings round, so the slower you go the
+    tighter it turns (on the spot when stopped). Fast, it's a carve. A powerslide steers too, a bit slower than a carve. */
+ const slowK=S.air?0:1-Math.min(1,speed/3.5);
+ /* a kickturn is a pivot, not a steer: near a stop with the stick pushed, the deck swings round on its tail (the nose up
+    like a manual) while your momentum carries straight on, then you peel off the new way as it comes back down — the way
+    a revert or a rail whip does. While the deck is coming round the wheels aren't gripping (see pivT below), so the board
+    keeps its line instead of arcing. A manual pivot on the right stick is the same. */
+ const pivotHold=(!S.air&&!S.manual&&!S.slide&&!S.grind&&!S.grab&&!BIKE.on&&Math.abs(inp.lx)>.3&&speed<3.5)||!!(S.manual&&S.manual.spin);
+ S.pivT=(S.pivT||0)+((pivotHold?1:0)-(S.pivT||0))*Math.min(1,dt*(pivotHold?9:4));
+ const turn=(S.manual&&(S.manual.spin||S.manual.toe)||!DPAD.on&&!S.air&&(S.aHold||S.yHeldNollie)?0:inp.lx)*FEEL.turn*(S.air?.6:S.slide&&S.slide.on?.7:1+FEEL.kick*slowK*slowK);
+ if(!S.air&&!S.manual&&!S.slide&&!BIKE.on){const k=Math.abs(inp.lx)*slowK*slowK;S.kick=(S.kick||0)+(k-(S.kick||0))*Math.min(1,dt*12);   // how far the nose is lifted for it
+  // tic-tac: rock the stick side to side when slow and each swing nudges you forward
+  const sd=Math.abs(inp.lx)>.6?Math.sign(inp.lx):0;if(sd&&S.ticSide&&sd!==S.ticSide&&now-S.ticT<.6&&speed<3.5){const d=speed>.3&&S.vel.dot(fwd)<0?-1:1;S.vel.addScaledVector(fwd,d*FEEL.ticTac);if(!S.ticShown||now-S.ticShown>1.5){showTrick('Tic-tac','rock the stick side to side');S.ticShown=now}}
+  if(sd){if(sd!==S.ticSide)S.ticT=now;S.ticSide=sd}}else S.kick=0;
+ if(BIKE.on){if(S.air)bikeAir(dt,inp)}
+ else if(S.air&&S.rot){const da=S.rot.v*dt;S.yaw+=da;S.rot.a+=da}
+ else S.yaw-=turn*dt;
+ if(!S.air&&BIKE.on){bikeDrive(dt,inp)}
+ else if(!S.air){
+  // push up to push speed, slow with the stick back, then coast
+  /* pushing adds speed the way you're already rolling, along the board (nose or tail first, whichever leads);
+     from a stop it goes toward the rider's front foot. So a 180 never makes a push throw you backwards. */
+  const slopeA=S.rm?rampAt(S.pos.x,S.pos.z).a:0;
+  /* the left stick is the motor: pull it back and the board drives off (a flick is one kick, holding it keeps kicking),
+     push it up and you drag a foot to brake. The drive follows whichever end of the board leads, so pulling back goes
+     forwards normal or fakie. A lone tap of left / right on the d-pad (X / B) is still one kick, too (pressTok). */
+  if(inp.motor>.5&&!(prev.motor>.5))S.kickUntil=now+.35;if(inp.motor>.5)S.kickUntil=Math.max(S.kickUntil||0,now+.05);
+  const kick=now<(S.kickUntil||0)&&!S.manual&&!S.aHold?1:0,pushAmt=Math.max(inp.motor,kick),brakeAmt=Math.max(0,inp.brake);
+  if(Math.abs(slopeA)<.08&&pushAmt>.3&&speed<FEEL.push){let dir=fwd.clone();
+   if(speed>.3){if(S.vel.dot(fwd)<0)dir.negate()}else if(Math.cos(RIDER.yawOff)<0)dir.negate();
+   S.vel.addScaledVector(dir,FEEL.accel*pushAmt*dt)}
+  if(brakeAmt>.3)S.vel.multiplyScalar(Math.max(0,1-2.2*brakeAmt*dt));
+  speed=S.vel.length();
+  if(speed>0){const loss=FEEL.coast*dt+.0025*speed*speed*dt;S.vel.multiplyScalar(Math.max(0,speed-loss)/speed)}
+  // grip: the travel direction swings toward the nose, keeping speed (low grip = slides like it's on air).
+  // A pivot has no grip at all while the deck comes round: you keep your line, and pick up the new one as it settles.
+  speed=S.vel.length();
+  if(speed>.01){const a=Math.atan2(-S.vel.z,S.vel.x);let d=S.yaw-a;d=Math.atan2(Math.sin(d),Math.cos(d));
+   const back=Math.abs(d)>Math.PI/2;   // rolling backwards stays backwards
+   const target=back?S.yaw+Math.PI:S.yaw;let e=target-a;e=Math.atan2(Math.sin(e),Math.cos(e));
+   const na=a+e*Math.min(1,FEEL.grip*(1-(S.pivT||0))*dt);S.vel.set(Math.cos(na)*speed,0,-Math.sin(na)*speed)}
+ }
+ // vertical: airy gravity, extra float near the top
+ if(S.air){
+  if(S.vy>0&&S.vy-FEEL.grav*dt<=0){S.apexT=now;S.landA=predictLand(S.vy).a}
+  if(S.vy<0&&S.landA!=null)S.tilt+=(S.landA-S.tilt)*Math.min(1,dt*3.5);   // line the board up with the landing
+  const tr0=S.trick,busy=tr0&&((tr0.under&&S.tt<tr0.under.t0+tr0.under.d)||(tr0.style&&!tr0.added&&(S.seq.length>0||S.aHold))||(tr0.imp&&S.tt<tr0.imp.t0+tr0.imp.d)||(tr0.flip&&S.tt<tr0.ft0+tr0.fd)||(tr0.spin&&S.tt<tr0.st0+tr0.sd));
+  if(!BIKE.on)fitToAir();
+  const g=FEEL.grav*(Math.abs(S.vy)<1.1?1-FEEL.hang*.6:1)*(busy&&S.vy<0&&!FEEL.fit?.3:1);S.vy-=g*dt;S.pos.y+=S.vy*dt;S.tt+=dt;
+  if(!BIKE.on){if(inp.LB)S.grab=inp.ry<-.5||inp.rx<-.5?'Tail grab':'Indy';else if(inp.RB)S.grab=inp.ry<-.5?'Tuck knee':inp.ry>.5||inp.rx>.5?'Nose grab':'Melon';else S.grab=null;
+  if(S.grab&&!S.grabShown){S.grabShown=true;addHist(S.grab,inp.LB?'LB':'RB');showTrick(S.trick?S.trick.name+' + '+S.grab:S.grab,'')}}
+  S.pos.addScaledVector(S.vel,dt);
+  // leaning out over the deck is a fresh push of the stick forward in the air (holding it from pushing up the face doesn't count)
+  if(S.vertLip){const L=S.vertLip;if(inp.ly<.3)L.armed=true;else if(L.armed&&inp.ly>.6){S.vertLip=null;S.vel.x+=L.dir*1.6;showTrick((S.trick?S.trick.name+' · ':'')+'leaned out','stick forward in the air')}}
+  // held just inside the vertical face, so you come down onto it and roll on (not 15 cm in, onto the curve)
+  if(S.vertLip){const L=S.vertLip,clear=R_OFF+.01;if(S.pos.y>L.top){const out=(S.pos.x-(L.wallX-L.dir*clear))*L.dir;if(out>0){S.pos.x-=L.dir*out;if(S.vel.x*L.dir>0)S.vel.x=0}}}   // falls back into the ramp
+  if(!BIKE.on)grindMagnet(dt,inp);
+  if(!BIKE.on&&S.vy<=0&&tryLock(prevPos,inp))return;
+  if(rampCatch()){land(now)}else{
+  const gy=groundAt(S.pos.x,S.pos.z);if(S.pos.y<=gy&&S.vy<0){S.pos.y=gy;S.tilt=0;land(now)}}
+ }else{if(!S.rm){const G=groundGrad(S.pos.x,S.pos.z);S.vel.x-=FEEL.grav*G.x*dt;S.vel.z-=FEEL.grav*G.z*dt;S.vyG=S.vel.x*G.x+S.vel.z*G.z}else S.vyG=0;   // slopes pull you down them; how fast you're rising
+  const gy=groundAt(S.pos.x,S.pos.z);
+  if(!S.rm&&S.pos.y>gy+.08){S.air=true;S.vy=Math.max(0,S.vyG||0);S.tt=0;S.trick=null;S.rot=null;S.manual=null;S.vertLip=null}   // rolled off a ledge, a stair or the top of a kicker
+  else if(Math.abs(gy-S.pos.y)<.08)S.pos.y=gy;else S.pos.y+=(gy-S.pos.y)*Math.min(1,dt*10);S.grab=null;S.pos.addScaledVector(S.vel,dt);rampGround(dt)}
+ collide();
+ S.crouch=Math.max(0,S.crouch-dt*4);
+ if(S.manual){if(S.air)S.manual=null;else updateManual(dt,inp)}
+ stepSlide(dt);if(S.stumble>0)S.stumble=Math.max(0,S.stumble-dt*1.6);if(S.slap){S.slap.t+=dt;if(S.slap.t>.09)S.slap=null}if(S.stompLeg){S.stompLeg.t+=dt;if(S.stompLeg.t>.25)S.stompLeg=null}if(S.flipOut){S.flipOut.t+=dt;if(S.flipOut.t>.3)S.flipOut=null}
+ if(S.revert){S.revert.t+=dt;if(S.revert.t>=.35){S.yaw+=Math.PI*S.revert.dir;S.revert=null}}
+}
+let inp0={LT:0,RT:0};
+function land(now){
+ if(BIKE.on)bikeLand();
+ const buf=S.buf.filter(e=>now-e.t<=FEEL.buffer);S.buf=[];
+ S.air=false;S.vy=0;S.landT=now;S.grabShown=false;S.landA=null;S.airT=null;S.vertLip=null;
+ const tr=S.trick;if(tr){const done=tr.caught||((!tr.under||S.tt>=tr.under.t0+tr.under.d)&&(!tr.imp||S.tt>=tr.imp.t0+tr.imp.d)&&(!tr.hosp||S.tt>=tr.hosp.t0+tr.hosp.d)&&(!(tr.flip||tr.from)||S.tt>=tr.ft0+tr.fd)&&(!tr.spin||S.tt>=tr.st0+tr.sd));
+  // a shove-it leaves the board's physical nose at the back. That's not fakie: nothing in the sim changes. Only the
+  // model keeps the half turn, so the kicks, stripe and logo end up where the spin left them
+  if(tr.spin&&Math.round(Math.abs(tr.spin)/180)%2===1)board.rotation.y+=Math.PI
+  if(!done)showTrick(tr.name,'sketchy: landed before it finished')}
+ if(S.rot){const R=S.rot,want=R.target?Math.sign(R.v)*R.target:0,short=Math.abs(want-R.a)>.6,n=short?Math.round(want/Math.PI):Math.round(R.a/Math.PI),off=n*Math.PI-R.a;S.yaw+=off;S.rot=null;
+  if(short){S.vel.multiplyScalar(FEEL.sketchyKeep);S.stumble=1;S.crouch=1}   // came down before it finished: forced round, sketchy
+  const deg=Math.abs(n)*180,fs=Math.sign(R.a)*R.fsDot>0;
+  if(tr&&(deg||R.fakie)){const nm=rotName(tr.name,deg,fs,R.fakie);if(nm!==tr.name){tr.name=nm;
+   showTrick(nm,short?'sketchy: under-rotated':deg?'wound up':'');const top=$('hist').firstChild;if(top)top.textContent=top.textContent.replace(/  .*$/,'  '+nm)}}
+  else if(tr&&short)showTrick(tr.name,'sketchy: under-rotated')}
+ const land=tr&&tr.land,side=tr&&tr.landSide;
+ if(tr)copyOnLand(tr,now);
+ S.trick=null;S.crouch=Math.max(S.crouch,.9);
+ /* landing a board that's still upside down isn't a bail: you stomp it back over, but it's sketchy. You lose speed, the
+    board kicks over under you and you wobble for a moment. Flicking it back yourself (B / X in the air) is the clean way. */
+ const sketchy=why=>{S.vel.multiplyScalar(FEEL.sketchyKeep);S.crouch=1;S.flipOut={t:0,from:'casper',side:1};S.stumble=1;
+  const nm=(tr?tr.name:'Darkslide')+' (sketchy)';showTrick(nm,why);const top=$('hist').firstChild;if(top)top.textContent=top.textContent.replace(/  .*$/,'  '+nm)};
+ if(S.darkFall){S.darkFall=false;sketchy('came off upside down: flick it back over first for a clean one')}
+ else if(land==='casper')sketchy('landed it upside down: flick it back over (B / X) for a clean one')   // no caspers: a dark catch has to be flicked back over before you land
+ else if(land){const held=inp0.LT>.5||inp0.RT>.5;startManual(land==='primo'&&held?'coco':land,side)}
+ // landing on the wheels with both triggers held from the air: straight into a manual (LT harder) or a nose manual (RT harder). Pressing it fresh just after landing is still a revert.
+ else if(!BIKE.on&&!S.grind&&!S.rm&&inp0.LT>.3&&inp0.RT>.3&&!manAY()){const t=inp0.LT>=inp0.RT?'manual':'nose';startManual(t);showTrick((tr?tr.name+' to ':'')+(t==='manual'?'manual':'nose manual'),'both triggers held')}
+ if(now-S.revertBuf<.3)startRevert()
+ // replay what was pressed just before touching down: the next trick starts the moment you land
+ if(buf.length&&!BIKE.on){S.seq=[];S.aHold=null;for(const e of buf){const first=!S.seq.length;pressTok(e.b,inp0,now,e.src==='Y');if(first&&(e.b==='X'||e.b==='B')&&S.seq.length)S.firstDown=e.t;   // a nollie pop stays a nollie; an X / B held since the air counts as held
+   if(e.b==='A'&&!inp0[e.src]&&S.aHold)releaseA(now)}}}
+
+/* the anchor: a curved balance meter standing behind the board in a coconut wheelie (in the scene, so the board is in
+   front of it). The dot is your centre of gravity on the edge: the middle is balanced, the ends of the curve are where it
+   tips. It always faces the camera. */
+const ANC=(()=>{const G=new THREE.Group(),mat=new THREE.LineBasicMaterial({color:0x8a8f9c,transparent:true,opacity:.9}),R=.3,cy=.0;
+ const arc=[];for(let i=0;i<=32;i++){const a=(-.36+.72*i/32)*Math.PI;arc.push(new THREE.Vector3(R*Math.sin(a),cy-R*Math.cos(a),0))}
+ const line=v=>new THREE.Line(new THREE.BufferGeometry().setFromPoints(v),mat);
+ G.add(line(arc));
+ const e0=arc[0],e1=arc[arc.length-1];G.add(line([e0,e0.clone().add(new THREE.Vector3(-.045,.03,0))]));G.add(line([e1,e1.clone().add(new THREE.Vector3(.045,.03,0))]));   // flukes
+ G.add(line([new THREE.Vector3(0,cy-R,0),new THREE.Vector3(0,cy+.42,0)]));G.add(line([new THREE.Vector3(-.08,cy+.32,0),new THREE.Vector3(.08,cy+.32,0)]));   // shank, stock
+ const ring=[];for(let i=0;i<=16;i++){const a=i/16*Math.PI*2;ring.push(new THREE.Vector3(Math.cos(a)*.03,cy+.45+Math.sin(a)*.03,0))}G.add(line(ring));
+ const dot=new THREE.Mesh(new THREE.SphereGeometry(.028,12,8),new THREE.MeshBasicMaterial({color:0xffffff}));G.add(dot);
+ G.visible=false;scene.add(G);return{G,dot,R,cy,mat}})();
+function anchorMeter(){const m=S.manual;if(!m||m.type!=='coco'||S.air){ANC.G.visible=false;return}
+ const back=WPOS.clone().sub(cam.position);back.y=0;back.normalize();
+ ANC.G.position.copy(WPOS).addScaledVector(back,.35);ANC.G.position.y+=.38;ANC.G.quaternion.copy(cam.quaternion);ANC.G.visible=true;
+ const lim=FEEL.manLimit*1.7,k=Math.max(-1,Math.min(1,m.bal/lim)),a=k*Math.PI*.36;
+ ANC.dot.position.set(ANC.R*Math.sin(a),ANC.cy-ANC.R*Math.cos(a),0);const hot=Math.abs(k)>.7;
+ ANC.dot.material.color.set(hot?0xff6b5a:0xffffff);ANC.mat.color.set(hot?0xff6b5a:0x8a8f9c)}
+/* ---------------------------------------------------------------- how the board looks this frame */
+const _gn=new THREE.Vector3(),_qn=new THREE.Quaternion(),_qz=new THREE.Quaternion(),WPOS=new THREE.Vector3(),ZAX=new THREE.Vector3(0,0,1),YAX=new THREE.Vector3(0,1,0),_qy=new THREE.Quaternion();
+function pose(){
+ let tiltA=S.air?(S.tilt||0):0;
+ if(S.rm&&!S.air){const r=rampAt(S.pos.x,S.pos.z);pivot.position.copy(r.p);tiltA=r.a}else pivot.position.copy(S.pos);
+ WPOS.copy(pivot.position);pivot.position.y+=Math.sin(S.t*2.1)*.012*(S.air||S.rm?0:1);
+ let roll=0,yaw=0,pitch=0,lift=0,hospX=0,hospZ=0,hospY=0,hospP=0,hospPX=null;
+ const tr=S.trick;
+ if(tr&&S.air){
+  if(tr.caught){const k=ease(clamp01((S.tt-tr.caught.t)/(tr.caught.dur||.08)));roll=tr.caught.roll0+(tr.caught.roll-tr.caught.roll0)*k;yaw=tr.caught.yaw0+(tr.caught.yaw-tr.caught.yaw0)*k}
+  else{const k=clamp01((S.tt-tr.ft0)/tr.fd);roll=boardRollNow(tr);
+   if(tr.under){const u=clamp01((S.tt-tr.under.t0)/tr.under.d);roll-=tr.under.sign*Math.PI*2*ease(u)}
+   /* hospital flip (goofy A B X): it starts as a kickflip and gets caught on its side like a primo; the front foot scoops
+      the griptape and the board wraps round that foot the opposite way to a front foot impossible (end over end, pivoting
+      on the foot), then rolls back flat, grip up. */
+   if(tr.hosp){const H=tr.hosp,k=clamp01((S.tt-H.t0)/H.d),side=H.sg*Math.PI/2;
+    if(k<.25)roll=H.r0+(side-H.r0)*ease(k/.25);
+    else if(k<.85){roll=side;const q=ease((k-.25)/.6),lead=Math.cos(RIDER.yawOff)*(tr.nollie?-1:1);hospP=lead*Math.PI*2*q;hospPX=tr.nollie?-.3:.17}
+    else roll=side*(1-ease((k-.85)/.15));
+    lift+=.12*Math.sin(Math.PI*k)}}
+ if(tr.imp){const I=tr.imp,k=clamp01((S.tt-I.t0)/I.d),e=ease(k);   // even turn: no hang at the end
+   const lead=Math.cos(RIDER.yawOff)*(tr.nollie?-1:1),dir=I.front?-lead:lead;
+   // the popping foot is at the back (front for a nollie); a front foot impossible wraps around the other one
+   const popX=tr.nollie?.17:-.3,px=I.front?(tr.nollie?-.3:.17):popX,a=dir*Math.PI*2*e;   // exactly under the wrapping foot
+   I.a=a;I.px=px;yaw+=I.y0*(1-ease(clamp01(k/.4)))}
+ if(!tr.caught&&!tr.imp){const k=clamp01((S.tt-tr.st0)/tr.sd);yaw=tr.spin*Math.PI/180*(tr.flip||tr.sFrom?spinCurve(k,tr.sFrom||0):ease(k))}   // with a flip, the spin follows the same curve so they read as one motion
+  yaw+=hospY;   // the hospital flip's swing back
+  /* every trick: pop → the board rockets up off the popping end → the sliding / flicking foot levels it out. The flip itself starts
+     as the level-out starts, which is what makes kickflips possible. lead = +1 when the end under the front foot rises */
+  const lead=Math.cos(RIDER.yawOff)*(tr.nollie?-1:1),R0=FEEL.rocketT,LV=FEEL.rocketT+FEEL.levelT;
+  if(tr.style!=='nocomply'&&!(tr.from&&tr.from.type==='primo'&&!tr.flip)){const rk=(tr.spin&&!tr.flip?.5:1)*(tr.style==='fastplant'?.6:1);
+   const r=FEEL.rocket*rk*(S.tt<R0?ease(S.tt/R0):1-ease(clamp01((S.tt-R0)/(LV-R0))));pitch=lead*r;lift+=.4*Math.sin(r)}
+  if(tr.style==='fastplant')pitch+=.25*Math.sin(Math.min(1,S.tt/.5)*Math.PI);
+  if(tr.style==='nocomply'){const up=Math.min(1,S.tt/.1);let hold=1;
+   if(tr.added){hold=1-Math.max(0,Math.min(1,(S.tt-tr.t0)/((tr.flip?tr.fd:tr.sd)||FEEL.flipT)))}   // levels out while the trick turns
+   else if(S.tt>FEEL.addWin){hold=1-Math.min(1,(S.tt-FEEL.addWin)/.22)}   // no trick: level out after the add window
+   const r=1.15*up*(hold*hold*(3-2*hold));pitch+=lead*r;lift+=.4*Math.sin(r)}}
+ if(S.grab)pitch+=S.grab==='Tuck knee'?.18:S.grab==='Melon'?-.1:.06;
+ if(S.revert){const k=S.revert.t/.35;yaw+=Math.PI*S.revert.dir*(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2)}
+ if(S.manual&&!S.air){const m=S.manual;
+  if(m.type==='casper'){roll+=Math.PI;pitch+=.32+m.bal;lift+=.4*Math.sin(.32+m.bal)+.03}   // upside down, tail on the ground
+  else if(m.type==='primo'){roll+=m.side*Math.PI/2+m.bal*.5;lift+=.11+.015*Math.sin(m.t*31)*Math.min(1,S.vel.length()/3)}   // on its side rail, chattering as it slides
+  else if(m.type==='coco'){const a=m.side*(Math.PI/2*.78)+m.bal;roll+=a;lift+=.1*Math.sin(Math.abs(a))+.02}   // up on the edge of its wheels, rolling
+  else{const a=Math.max(0,.24+m.bal),sg=m.type==='nose'?-1:1;pitch+=sg*a*Math.min(1,m.t/.12);lift+=.235*Math.sin(Math.abs(pitch))}}   // pivot on the wheels that stay down
+ if(S.flipOut){const k=1-ease(clamp01(S.flipOut.t/.3));roll+=(S.flipOut.from==='casper'?Math.PI:S.flipOut.side*Math.PI/2*(S.flipOut.amt||1))*k;lift+=.1*Math.sin(Math.PI*k)}   // flipping back over
+ if(S.slide)yaw+=S.slide.off;
+ if(S.darkFall&&S.air)roll+=Math.PI;
+ if(S.stumble>0&&!S.air){roll+=.14*S.stumble*Math.sin(S.t*23);pitch+=.05*S.stumble*Math.sin(S.t*17)}   // sketchy landing wobble
+ if(S.grind){const P=GPOSE[S.grind.type];pitch+=P.p;roll+=S.grind.bal*.6+(P.dark?Math.PI:0)}   // grinding: tipped onto the truck, leaning with the balance
+ if(S.kick&&!S.air&&!S.manual){const kp=(isFakie()?-1:1)*.34*S.kick;pitch+=kp;lift+=.235*Math.sin(Math.abs(kp))}   // kickturn: the nose comes up
+ if(S.slap&&!S.air){const k=1-clamp01(S.slap.t/.09);pitch+=S.slap.pitch*k*k;lift+=.235*Math.sin(Math.abs(S.slap.pitch))*k*k}   // quick slap down
+ pitch-=S.crouch*.06;lift-=S.crouch*.03;
+ if(!S.air&&!S.grind){const sp=S.vel.length(),amp=clamp01((sp-FEEL.wobbleAt)/4)*(inp0.ly<-.3?.3:1);S.wobP=(S.wobP||0)+(7+sp*.6)*.016;if(amp>0)roll+=amp*.07*Math.sin(S.wobP)}   // speed wobble
+ {const tgt=_gn.set(0,1,0);if(!S.air&&!S.rm&&!S.grind){const G=groundGrad(S.pos.x,S.pos.z);tgt.set(-G.x,1,-G.z).normalize()}
+  S.gN=S.gN||new THREE.Vector3(0,1,0);S.gN.lerp(tgt,S.air?.05:.35).normalize();_qn.setFromUnitVectors(YAX,S.gN)}   // sloped ground (banks, kickers)
+ pivot.quaternion.copy(_qn).multiply(_qz.setFromAxisAngle(ZAX,tiltA)).multiply(_qy.setFromAxisAngle(YAX,S.yaw));   // tilted to the ramp (or the tilt you left it with), then your heading
+ if(BIKE.on){const p=BIKE.pitch,P0=p>=0?BK.rear:BK.front,c=Math.cos(p),sn=Math.sin(p),in_=BIKE.inner;   // wheelie about the back axle, stoppie about the front
+  in_.rotation.z=p;in_.position.set(P0.x-(P0.x*c-P0.y*sn),P0.y-(P0.x*sn+P0.y*c),0);BIKE.G.rotation.x=BIKE.lean*.45;
+  const vF=S.air?0:S.vel.dot(fwdOf(S.yaw));BIKE.wheelA-=vF/.25*.016;BIKE.wR.rotation.z=BIKE.wheelA;if(!(p<0&&!S.air))BIKE.wF.rotation.z=BIKE.wheelA;BIKE.wF.rotation.y=-BIKE.steer*.5}
+ let wx=0;if(hospPX!=null){const a=hospP,px=hospPX,py=deckY(px)+.032,c=Math.cos(a),sn=Math.sin(a);pitch+=a;wx=px-(px*c-py*sn);lift+=py-(px*sn+py*c)}   // the hospital flip's wrap: turned about the front foot
+ if(tr&&S.air&&tr.imp&&tr.imp.a!=null){const a=tr.imp.a,px=tr.imp.px,py=deckY(px)+.032,c=Math.cos(a),sn=Math.sin(a);pitch+=a;wx=px-(px*c-py*sn);lift+=py-(px*sn+py*c)}   // turn about the foot on the deck: the foot is the axle
+ trickRot.rotation.set(RIG.lean+roll,yaw,pitch,'YZX');trickRot.position.set(wx+hospX,lift,hospZ)}
+
+/* ---------------------------------------------------------------- camera: first person, anchored to the board */
+/* first person glances with the right stick (or a drag) and springs straight back to the nose, like a first-person
+   GTA / Forza look: that swing round is what makes a 180 or a 360 read. LOOK = how far the glance goes. */
+/* the glance is a head on a spring, not a value you wind up: the stick pushes it out and the spring brings it back, so
+   holding sits at LOOK.yaw and never winds past it, and letting go eases home instead of snapping (stiff = how hard the
+   neck pulls it back, damp = nearly critical, so it doesn't bounce; ease = how fast the stick itself comes in and out). */
+const LOOK={yaw:1.5,pitch:.62,drop:.06,stiff:36,damp:11,torque:54,torqueP:22,ease:14};   // drop = how far below the eyes the camera sits (your head isn't drawn, so your legs and the nose are below you)
+const C={yaw:.6,pitch:.9,dist:16,drag:null,lookYaw:0,lookPitch:0,lookV:0,lookPV:0,lookX:0,lookY:0,neck:null,road:null,spinWay:0};   // yaw/pitch/dist are the park editor's camera; neck is how far your head is turned on your shoulders, spinWay the way round the last spin went
+const CAM_BACK=.95,CAM_UP=.24;   // how far behind your head the camera sits, and how far above it
+const NECK=5.2,NECK_COZY=.62,BODY_A=1;   // rad/s a neck turns (a full look behind takes about 0.6 s, never a snap); how far a head
+                                          // turns before the shoulders take the rest; and how solid your own chest is (0 = gone)
+R.domElement.addEventListener('pointerdown',e=>{C.drag={x:e.clientX,y:e.clientY};R.domElement.setPointerCapture(e.pointerId)});
+R.domElement.addEventListener('pointermove',e=>{if(!C.drag)return;const k=cam.fov*Math.PI/180/innerHeight,dx=e.clientX-C.drag.x,dy=e.clientY-C.drag.y;
+ if(ED.on){C.yaw-=dx*k*2;C.pitch=Math.max(-.2,Math.min(1.35,C.pitch+dy*k*2))}                                            // the park editor: orbit
+ else{C.lookYaw=Math.max(-LOOK.yaw,Math.min(LOOK.yaw,C.lookYaw-dx*k*2));C.lookPitch=Math.max(-LOOK.pitch,Math.min(LOOK.pitch,C.lookPitch+dy*k*2))}   // a glance: it springs back to the nose
+ C.drag={x:e.clientX,y:e.clientY}});
+addEventListener('pointerup',()=>C.drag=null);
+R.domElement.addEventListener('wheel',e=>{e.preventDefault();C.dist=Math.max(.8,Math.min(30,C.dist*Math.exp(e.deltaY*.0015)))},{passive:false});
+const camPos=new THREE.Vector3(),eyeAt=new THREE.Vector3();
+function placeCam(dt,inp){
+ if(RIDER.eye){
+  /* your eyes are locked to the nose of the board: they look on along it, dip a little as you set up and through the
+     pop, then lift to spot the landing. The right stick (or a drag) only glances, and springs straight back to the
+     nose the moment you let go. */
+  const spinning=DPAD.on&&(S.aHold||S.yHeldNollie||inp.LT>.3||S.manual||S.revert||S.slide);   // the right stick is busy spinning: no glancing
+  const looking=!spinning&&!inp.RT&&!BIKE.on;
+  /* the stick eases in and out (never a step), and the glance is a spring: it moves out while you hold, settles where
+     you put it, and comes back to the nose on its own once you let go — no bounce, and holding can't wind it past
+     LOOK.yaw. Right on the stick is right on screen: heading runs anticlockwise, so a right glance is a negative one. */
+  {const tx=looking?-inp.rx:0,ty=looking?inp.ry:0;
+   C.lookX+=(tx-C.lookX)*Math.min(1,dt*LOOK.ease);
+   C.lookY+=(ty-C.lookY)*Math.min(1,dt*LOOK.ease)}
+  if(C.drag)C.lookV=C.lookPV=0;   // a drag steers the glance directly; the spring picks it up when the mouse lets go
+  else{
+   C.lookV+=(C.lookX*LOOK.torque-LOOK.stiff*C.lookYaw-LOOK.damp*C.lookV)*dt;C.lookYaw+=C.lookV*dt;
+   C.lookPV+=(C.lookY*LOOK.torqueP-LOOK.stiff*C.lookPitch-LOOK.damp*C.lookPV)*dt;C.lookPitch+=C.lookPV*dt;
+   if(Math.abs(C.lookYaw)>=LOOK.yaw){C.lookYaw=Math.sign(C.lookYaw)*LOOK.yaw;if(C.lookV*C.lookYaw>0)C.lookV=0}
+   if(Math.abs(C.lookPitch)>=LOOK.pitch){C.lookPitch=Math.sign(C.lookPitch)*LOOK.pitch;if(C.lookPV*C.lookPitch>0)C.lookPV=0}}
+  const dip=(S.aHold||S.seq.length||S.prepShown?1:0)*(1-Math.min(1,S.air?S.tt/.5:0))+(S.air?clamp01(1-S.tt/.45):0);   // setting up, and the pop itself
+  /* your head sits on a neck, not a swivel: it turns at the speed a neck turns (about half a second for a full look
+     behind you) and it only ever chases one thing, the road. */
+  const nose=RIDER.wex?RIDER.wex.clone().setY(0):new THREE.Vector3();
+  if(nose.lengthSq()<1e-4)nose.set(Math.cos(S.yaw),0,-Math.sin(S.yaw));
+  const body=Math.atan2(-nose.z,nose.x);                                        // the way the board (and your shoulders) point
+  /* your head has one job and it never changes: look down the road. On the ground the road is the nose when you're
+     regular and the other end when you're fakie; in the air the road doesn't move, so a spin is the board turning
+     under it — except for the spins that go round with you, where the head rides with the shoulders instead (below).
+     There is no stop on it: a neck alone can't turn a 180, but a neck and a pair of shoulders can, so the head
+     takes a natural angle and the shoulders carry everything past it (see bodyTurn below). That way the turn always
+     finishes — no view parked 65° off the road with your head cranked over, whichever way you spun. Because it's the
+     same target the whole way through, there is nothing to hand over at the landing: no step, nothing to bounce.
+     The road follows the way you're actually travelling, but slowly, so a powerslide can't swing your head about. */
+  let wantOff;
+  {const sp=Math.hypot(S.vel.x,S.vel.z),neck=C.neck||0;
+   if(sp<.6)C.road=null;                                                        // standing still: the nose is the road
+   else{const t=Math.atan2(-S.vel.z,S.vel.x);
+    C.road=C.road==null?t:C.road+Math.atan2(Math.sin(t-C.road),Math.cos(t-C.road))*Math.min(1,dt*6)}
+   const head=C.road==null?body:C.road;                                         // the road, as a heading
+   const d=Math.atan2(Math.sin(head-body-neck),Math.cos(head-body-neck));       // how far the head is from it, the short way
+   wantOff=neck+d}                                                              // nothing is forbidden: the head may sit anywhere up to half a
+                                                                                // turn from the board, because a half cab needs all of it. Where a
+                                                                                // full turn would be asked for, the short way round wins — a cheat.
+                                                                                // Which way the view travels is the next paragraph's business.
+  if(C.neck==null)C.neck=wantOff;
+  /* which of the two a spin gets is already written down: it is the name the trick comes out with, worked out the same
+     way the landing works it out (frontside = the turn went the way your chest opens, fakie = you were rolling
+     backwards when you popped). A frontside 180 off a forward roll and a backside 180 off a fakie are the ones where
+     the view goes round with you: the head rides with the shoulders and chases nothing while the board turns, so the
+     world turns with it, and afterwards it finishes that turn the same way round, back onto the road — the short way
+     home instead would swing the view out with the spin and then unwind it back the way it came, which is the bounce.
+     The other two — a backside 180 rolling forward, a half-cab — keep the head exactly on the road while the body turns
+     under it, so the camera doesn't move at all. Both finish on the road, so there is still nothing to hand over at
+     the landing. */
+  let rate=NECK,d=0;
+  {const spin=S.rot&&Math.abs(S.rot.v)>1e-3?S.rot:null,
+         goRound=spin?((Math.sign(spin.v)*Math.sign(spin.fsDot)>0)===spin.fakie):true;
+   if(spin&&goRound)C.spinWay=Math.sign(spin.v);                        // riding with the shoulders: nothing to chase
+   else{if(spin)C.spinWay=0;                                            // the other sort: the head holds the road
+    d=wantOff-C.neck;
+    if(C.spinWay&&Math.abs(d)>1&&Math.sign(d)!==C.spinWay)d+=2*Math.PI*C.spinWay;   // finish the turn the way it went
+    else if(Math.abs(d)<.05)C.spinWay=0;
+    rate=spin?1e3:NECK}                                                 // 1e3 = the head keeps up exactly, so the camera holds still
+   C.neck+=Math.sign(d)*Math.min(Math.abs(d),rate*dt)}
+  /* a head and a pair of shoulders hold half a turn, and a whole turn is wound off when one accumulates. The band stops a
+     head resting at exactly half a turn (riding fakie) from flipping across that boundary; a wrap of 2π is the same
+     direction, so the view doesn't move when it happens. */
+  if(C.neck>Math.PI+.15)C.neck-=2*Math.PI;else if(C.neck<-Math.PI-.15)C.neck+=2*Math.PI;
+  /* a neck only goes so far before the shoulders come with it: the head keeps a natural angle (NECK_COZY) and the
+     shoulders carry everything past it, however far round that is. A 180 therefore ends with your head straight
+     in front of you and your chest facing the way you're going, instead of the camera parked 65° short with your
+     head cranked over — backside or frontside, the view lands in the same place. The shoulders mirror, but the
+     chest is the part that is hidden in fakie, so you never see the mirror. */
+  RIDER.bodyTurn=C.neck-Math.max(-NECK_COZY,Math.min(NECK_COZY,C.neck));   // the shoulders take the rest of the turn
+  /* your own chest and arms are drawn in first person as a ghost you can see the deck through, not as a body you
+     have to look past: in this rig your eyes sit inside the chest, so at full weight it is the whole frame. It goes
+     entirely once your head is turned onto fakie, where the chest lies across the lens instead of in front of it. */
+  RIDER.bodyAlpha=BODY_A;   // the camera is outside the body now, so your chest and arms are simply solid
+  const heading=body+C.neck+C.lookYaw,p=-.70-.24*dip+C.lookPitch+S.crouch*.04-(S.air&&S.vy<0?.06:0);
+  const dir=new THREE.Vector3(Math.cos(heading)*Math.cos(p),Math.sin(p),-Math.sin(heading)*Math.cos(p));
+  /* an intimate third person rather than a first: the camera sits back along the way you're facing and a little above
+     your head, so you look at your own head, shoulders and board from just behind your ear instead of out of your own
+     face. Where it points is untouched — the head still turns, still sweeps, still settles — only where it sits moved. */
+  eyeAt.copy(RIDER.eye);eyeAt.y-=LOOK.drop;
+  eyeAt.x-=Math.cos(heading)*CAM_BACK;eyeAt.z+=Math.sin(heading)*CAM_BACK;eyeAt.y+=CAM_UP;
+  camPos.lerp(eyeAt,Math.min(1,dt*20));cam.position.copy(camPos);cam.lookAt(camPos.clone().add(dir));
+  if(cam.fov!==86){cam.fov=86;cam.updateProjectionMatrix()}
+  sun.position.set(WPOS.x+1,WPOS.y+10,WPOS.z+.6);sun.target.position.copy(WPOS)}}
+
+/* ---------------------------------------------------------------- HUD */
+function bar(v){const n=15,i=Math.round((Math.max(-1,Math.min(1,v))+1)/2*(n-1));return '['+'-'.repeat(i)+'|'+'-'.repeat(n-1-i)+']'}
+function drawPad(inp){
+ for(const b of ['A','B','X','Y'])$('b'+b).classList.toggle('on',!!inp['f'+b]);
+ {const L=DPAD.on;$('bA').textContent=L?'·':'A';$('bB').textContent=L?'·':'B';$('bX').textContent=L?'·':'X';$('bY').textContent=L?'·':'Y';$('pad').classList.toggle('lay',L)}
+ for(const [id,k] of [['dU','dY'],['dD','dA'],['dL','dX'],['dR','dB']])$(id).classList.toggle('on',!!inp[k]);
+ {const sw=DPAD.on;$('lsL').textContent=sw?'motor · steer':'steer · spin';$('rsL').textContent=sw?'spin · look':'look'}
+ if(FOOT.on){$('bA').textContent='jump';$('bB').textContent='crch';$('bX').textContent='board';$('bY').textContent='·';$('pad').classList.add('lay');$('lsL').textContent='move';$('rsL').textContent='look'}   // on foot
+ $('lt').firstChild.style.width=inp.LT*100+'%';$('rt').firstChild.style.width=inp.RT*100+'%';
+ $('ls').firstChild.style.transform=`translate(${inp.lx*22}px,${-inp.ly*22}px)`;$('rs').firstChild.style.transform=`translate(${inp.rx*22}px,${-inp.ry*22}px)`;
+ anchorMeter();copyTick();if(MENU.on)figLit(inp);
+ $('hud').textContent=`${(S.vel.length()*3.6).toFixed(0)} km/h${S.air?'   air '+S.tt.toFixed(2)+' s':''}\n${inp.pad?'controller':'keyboard'} · ${$('regular').checked?'regular':'goofy'}${S.seq.length?'\nchain: '+S.seq.join(' · '):''}${S.manual?'\n'+BAL_NAME[S.manual.type].toLowerCase()+' '+bar(S.manual.bal/FEEL.manLimit):''}${!S.air&&nollieReady(S.t)?'\nnollie ready (Y = A) '+Math.max(0,S.nollieUntil-S.t).toFixed(1)+' s':''}`}
+
+/* ---------------------------------------------------------------- tuning panel */
+function buildPanel(){
+ const sl=$('sliders');sl.innerHTML='';
+ for(const [k,label,mn,mx,st] of FEEL_UI){const l=document.createElement('label');l.innerHTML=`<span style="width:130px">${label}</span><input type="range" min="${mn}" max="${mx}" step="${st}" value="${FEEL[k]}"><output>${FEEL[k]}</output>`;
+  const r=l.querySelector('input'),o=l.querySelector('output');r.oninput=()=>{FEEL[k]=+r.value;o.textContent=r.value;store.set('feel',FEEL)};sl.appendChild(l)}
+ const tl=$('tricks');tl.innerHTML='';
+ const rows=ORDER.filter(k=>BOOK[k].flip||BOOK[k].spin).concat(['revert']);
+ for(const k of rows){const t=BOOK[k]||{name:'Revert',spin:180};const m=MIR[k]||{};const d=document.createElement('div');d.className='trow';
+  d.innerHTML=`<span>${t.name} <span style="color:var(--mute)">${k==='revert'?'LT':k.replace(/h/g,'*')}</span></span>`;
+  for(const kind of ['flip','spin']){const b=document.createElement('button');const has=kind==='flip'?t.flip:t.spin;
+   if(!has){b.style.visibility='hidden'}b.textContent=(m[kind]?'⇄ ':'')+kind;b.className=m[kind]?'flip':'';b.setAttribute('aria-pressed',!!m[kind]);
+   b.onclick=()=>{MIR[k]=MIR[k]||{};MIR[k][kind]=!MIR[k][kind];store.set('mirror',MIR);buildPanel()};d.appendChild(b)}
+  tl.appendChild(d)}}
+$('dpadLay').checked=DPAD.on=store.get('dpadLay',true);$('dpadLay').onchange=()=>{DPAD.on=$('dpadLay').checked;store.set('dpadLay',DPAD.on)};
+$('regular').checked=store.get('regular',false);$('mirrorAll').checked=store.get('mirrorAll',false);
+$('regular').onchange=()=>store.set('regular',$('regular').checked);$('mirrorAll').onchange=()=>store.set('mirrorAll',$('mirrorAll').checked);
+$('reset').onclick=()=>{FEEL=Object.assign({},FEEL_DEF);MIR={};store.set('feel',FEEL);store.set('mirror',MIR);buildPanel()};
+buildPanel();
+if(store.get('manStartV',0)<2){store.set('manStart','trig');store.set('manStartV',2)}   // manuals moved to both triggers: an old A + Y choice would switch them off
+$('manSel').value=store.get('manStart','trig');$('manSel').onchange=e=>store.set('manStart',e.target.value);
+$('skater').checked=SKIN.on;$('skater').onchange=e=>{SKIN.on=e.target.checked;store.set('skater',SKIN.on)};
+
+/* ---------------------------------------------------------------- menu (in the style of the site's main menu)
+   Opens first: pick Free skate or a challenge. Menu button (top left) or Start / Esc brings it back; the skater waits. */
+const MENU={on:true,i:0,pp:{},tab:'settings',started:false};
+{const css=document.createElement('style');css.textContent=`
+@font-face{font-family:'Eskargot';src:url('../../assets/ui/fonts/Eskargot-8LA.ttf') format('truetype');font-display:swap}
+#menu{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 90% at 50% 40%,rgba(42,3,6,.55),rgba(0,0,0,.85));font-family:'Space Mono',ui-monospace,monospace}
+#menu[hidden]{display:none}
+#menu .stack{background:#000;box-shadow:0 0 0 14px #000,0 4px 24px 6px rgba(0,0,0,.55);display:flex;flex-direction:column;align-items:stretch;gap:14px;width:min(420px,86vw);padding:6px 0}
+#menu .logo{display:block;width:100%;height:auto}
+#menu h1{margin:4px 0 2px;text-align:center;font:400 clamp(54px,9vw,96px)/1 'Eskargot',Inter,sans-serif;color:#ff4a56;text-shadow:0 0 8px rgba(210,31,44,.9),0 0 26px rgba(210,31,44,.5)}
+#menu .sub{text-align:center;font:400 clamp(40px,6vw,64px)/1 'Eskargot',Inter,sans-serif;color:#ff4a56;text-shadow:0 0 8px rgba(210,31,44,.9),0 0 26px rgba(210,31,44,.5);margin:2px 0 4px}
+#menu .rule{height:2px;background:#f4f2ec}
+#menu .head{font:700 12px 'Space Mono',monospace;letter-spacing:.2em;text-transform:uppercase;color:#a8a8b0;margin:6px 0 -4px}
+#menu button{all:unset;cursor:pointer;display:block;-webkit-tap-highlight-color:transparent}
+#menu .key .cap{--k:.5em;position:relative;display:block;padding:var(--k);background:#f4f2ec}
+#menu .key .face{display:block;border:.143em solid #000;color:#000;padding:.45em 1.2em;text-align:center}
+#menu .key .cap::before,#menu .key .cap::after,#menu .key .face::before,#menu .key .face::after{content:"";position:absolute;width:calc(var(--k)*1.4142 + .07em);height:.143em;background:#000}
+#menu .key .cap::before{left:0;top:-.0715em;transform-origin:0 50%;transform:rotate(45deg)}#menu .key .cap::after{right:0;top:-.0715em;transform-origin:100% 50%;transform:rotate(-45deg)}
+#menu .key .face::before{left:0;bottom:-.0715em;transform-origin:0 50%;transform:rotate(-45deg)}#menu .key .face::after{right:0;bottom:-.0715em;transform-origin:100% 50%;transform:rotate(45deg)}
+#menu .key .t{display:inline-block;font:400 2em/1 'Eskargot',Inter,sans-serif;color:#000}
+#menu .key.sel .t,#menu .key:hover .t{color:#ff4a56;text-shadow:0 0 6px rgba(210,31,44,.8),0 0 18px rgba(210,31,44,.4)}
+#menu .key:active .cap{transform:scale(.97)}
+#menu .alt{background:#c4161f;color:#000;font:700 14px 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;padding:14px 20px;display:flex;justify-content:space-between;gap:12px;border:2px solid transparent}
+#menu .alt small{font:400 12px 'Space Mono',monospace;letter-spacing:.04em;text-transform:none;color:#2a0306}
+#menu .alt.sel,#menu .alt:hover{border-color:#2ee6a8;color:#2ee6a8}#menu .alt.sel small,#menu .alt:hover small{color:#2ee6a8}
+#menu .hint{text-align:center;font:400 12px 'Space Mono',monospace;color:#a8a8b0;margin-top:2px}
+#menu .stack{width:min(470px,92vw);max-height:90vh;overflow-y:auto;overflow-x:hidden}
+#menu .pane{min-width:0}#panel{min-width:0}
+/* the pause screen: three tabs across the top, one pane under them */
+#menu .tabs{display:flex;gap:.2em;padding:0 .7em;border-bottom:1px solid #23232a}
+#menu .tab{all:unset;cursor:pointer;flex:1;text-align:center;padding:.6em 0;font:700 11px 'Space Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:#8d8d96;border-bottom:2px solid transparent;margin-bottom:-1px}
+#menu .tab.on{color:#ff4a56;border-bottom-color:#ff4a56}
+#menu .pane{padding:0 .8em}
+#menu .pane[hidden]{display:none}
+#menu .fk .t{font-size:1.15em}
+/* the pad, on the site's keycap look: the d-pad in the middle with up / down / left / right written on it and the trick
+   button each arm stands for underneath; the triggers and the sticks either side. A key you press sinks into itself and
+   turns red, the way the site's loading keyboard does. */
+#menu .fig{display:flex;align-items:center;justify-content:center;gap:1.3em;margin:.7em 0 .9em}
+#menu .fig .side{display:flex;flex-direction:column;gap:.5em;align-items:center}
+#menu .fig .row{display:flex;gap:.4em}
+#menu .fig .bar{display:block;width:3.6em;height:1.1em;border:2px solid #2a2a31;border-radius:.3em;background:#0b0b0e;color:#8d8d96;font:700 9px/1 'Space Mono',monospace;letter-spacing:.1em;text-align:center;padding-top:.2em;transition:background .06s,color .06s,border-color .06s}
+#menu .fig .bar.on{background:#ff4a56;border-color:#ff4a56;color:#000}
+#menu .fig .stick{display:grid;place-items:center;width:2em;height:2em;border-radius:50%;border:2px solid #2a2a31;color:#8d8d96;font:700 9px 'Space Mono',monospace;transition:background .06s,color .06s,border-color .06s}
+#menu .fig .stick.on{background:#c4161f;border-color:#c4161f;color:#000}
+#menu .fig .plus{display:grid;grid-template-columns:repeat(3,auto);gap:.3em;align-items:center;justify-items:center}
+#menu .fig .fk{transition:transform .06s}
+#menu .fig .fk.on{transform:scale(.9)}
+#menu .fig .fk .sub{display:block;font:700 9px 'Space Mono',monospace;letter-spacing:.06em;color:#3a3a42;margin-top:.1em}
+#menu .fig .fk.on .t{color:#ff4a56;text-shadow:0 0 6px rgba(210,31,44,.8)}
+#menu .fig .hole{width:1.2em;height:1.2em}
+#menu .legend{display:grid;gap:.25em;font:400 12px/1.35 'Space Mono',monospace;color:#c9c9d1;padding:0 .15em .5em}
+#menu .legend b{color:#ff4a56;font-weight:700}
+#menu .legend i{color:#8d8d96;font-style:normal}
+#menu .note{font:400 11px/1.45 'Space Mono',monospace;color:#7d7d86;margin:.1em 0 .7em}
+#menu .book{display:grid;grid-template-columns:1fr auto;gap:.22em .9em;font:400 12px/1.3 'Space Mono',monospace;padding:.5em .15em}
+#menu .book .nm{color:#e6e6ea}
+#menu .book .kk{color:#ff4a56;text-align:right;white-space:nowrap}
+#menuBtn{position:fixed;right:236px;top:10px;z-index:4;font:inherit;font-size:14px;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:6px 14px;cursor:pointer}`;document.head.appendChild(css);
+ const m=document.createElement('div');m.id='menu';m.setAttribute('role','dialog');m.setAttribute('aria-label','Skate menu');
+ m.innerHTML=`<div class="stack"><img class="logo" src="../../assets/ui/logo.svg" alt="Sylent Interactive"><div class="sub">Skate</div><div class="rule"></div>
+  <div class="tabs" role="tablist">
+   <button class="tab on" data-tab="settings" role="tab">Settings</button>
+   <button class="tab" data-tab="tricks" role="tab">Trick Book</button>
+   <button class="tab" data-tab="challenges" role="tab">Challenges</button>
+  </div>
+  <div class="pane" data-pane="settings">
+   <div class="fig">
+    <div class="side"><span class="bar" data-lit="LT">LT</span><span class="bar" data-lit="RT">RT</span>
+     <div class="row"><span class="stick" data-lit="ls">L</span><span class="stick" data-lit="rs">R</span></div></div>
+    <div class="plus">
+     <span class="hole"></span><span class="fk key" data-lit="dU"><span class="cap"><span class="face"><span class="t">up</span><span class="sub">Y</span></span></span></span><span class="hole"></span>
+     <span class="fk key" data-lit="dL"><span class="cap"><span class="face"><span class="t">left</span><span class="sub">X</span></span></span></span>
+     <span class="hole"></span>
+     <span class="fk key" data-lit="dR"><span class="cap"><span class="face"><span class="t">right</span><span class="sub">B</span></span></span></span>
+     <span class="hole"></span><span class="fk key" data-lit="dD"><span class="cap"><span class="face"><span class="t">down</span><span class="sub">A</span></span></span></span><span class="hole"></span>
+    </div>
+   </div>
+   <div class="legend">
+    <div><b>A</b> pop</div>
+    <div><b>left</b> then <b>A</b> - pop shove-it</div>
+    <div><b>right</b> then <b>A</b> - frontside pop shove-it</div>
+    <div><b>up</b> hold, let go, then the trick - nollie</div>
+    <div><b>RT</b> hold, then the trick - nollie</div>
+   </div>
+   <div class="note">Side then pop, or pop then side: both are a shuv. A B is a kickflip and A X a heelflip, so a pop first only makes a shuv if nothing was pressed after it.</div>
+   <div id="pane-settings"></div>
+  </div>
+  <div class="pane" data-pane="tricks" hidden><div class="book" id="book"></div>
+   <div class="note">Read left to right. Goofy, as designed; regular swaps X and B.</div></div>
+  <div class="pane" data-pane="challenges" hidden>
+   <button class="alt" data-go="copy"><span>Copy</span><small>set a 5 s combo, then copy it</small></button>
+  </div>
+  <button class="key" id="resumeBtn" data-go="free"><span class="cap"><span class="face"><span class="t">Free skate</span></span></span></button>
+  <div class="hint">Esc or Start · stick to choose · A to pick · LB / RB for the tabs</div></div>`;
+ document.body.appendChild(m);
+ m.querySelector('[data-pane="settings"] #pane-settings').appendChild($('panel'));
+ m.querySelectorAll('[data-go]').forEach((b,i)=>{b.onclick=()=>menuGo(b.dataset.go);b.onmouseenter=()=>{MENU.i=i;menuMark()}});
+ m.querySelectorAll('.tab').forEach(b=>b.onclick=()=>tabGo(b.dataset.tab));
+ {const bk=m.querySelector('#book');
+  for(const k of Object.keys(BOOK)){const d=document.createElement('div');d.className='nm';d.textContent=BOOK[k].name;
+   const c=document.createElement('div');c.className='kk';c.textContent=trickKeys(k);bk.append(d,c)}}
+ const mb=document.createElement('button');mb.id='menuBtn';mb.textContent='Menu';mb.onclick=()=>menuOpen(true);document.body.appendChild(mb)}
+const menuItems=()=>[...document.querySelectorAll('#menu [data-go]')];
+/* the three tabs. LB / RB (or the arrows) walk them; the pane each one shows is the same three tabs in the DOM. */
+const TABS=['settings','tricks','challenges'];
+function tabGo(name){MENU.tab=TABS.includes(name)?name:'settings';
+ [...document.querySelectorAll('#menu .tab')].forEach(b=>b.classList.toggle('on',b.dataset.tab===MENU.tab));
+ [...document.querySelectorAll('#menu .pane')].forEach(p=>p.hidden=p.dataset.pane!==MENU.tab)}
+function tabStep(d){tabGo(TABS[(TABS.indexOf(MENU.tab)+d+TABS.length)%TABS.length])}
+/* the trick book reads a token string the way you press it: XhA is "X hold then A" */
+function trickKeys(t){const out=[];for(const c of t){if(c==='h'&&out.length)out[out.length-1]+=' hold';else out.push(c)}return out.join(' then ')}
+/* the pad in the pause screen answers you: press a button and its key sinks and goes red */
+function figLit(inp){const q=k=>document.querySelectorAll('#menu .fig [data-lit="'+k+'"]');
+ const on=(k,v)=>{for(const e of q(k))e.classList.toggle('on',!!v)};
+ on('dU',inp.dY);on('dD',inp.dA);on('dL',inp.dX);on('dR',inp.dB);
+ on('LT',inp.LT>.02);on('RT',inp.RT>.02);
+ on('ls',Math.hypot(inp.lx,inp.ly)>.2);on('rs',Math.hypot(inp.rx,inp.ry)>.2)}
+function menuMark(){menuItems().forEach((b,i)=>b.classList.toggle('sel',i===MENU.i))}
+function menuOpen(on){MENU.on=on;$('menu').hidden=!on;if(on){if(ED.on)edToggle(false);MENU.i=0;menuMark();MENU.pp={hold:1};
+ $('resumeBtn').firstChild.firstChild.firstChild.textContent=MENU.started?'Resume':'Free skate'}}
+function menuGo(what){MENU.started=true;menuOpen(false);MENU.swallow=true;if(what==='copy')copyStart();else if(COPY.phase!=='off'){COPY.phase='off';copyDraw()}}
+function menuPad(){const g=pickPad();
+ const b=i=>!!(g&&g.buttons[i]&&g.buttons[i].pressed),ly=g?g.axes[1]||0:0,P=MENU.pp,cur={start:b(9),a:b(0),lb:b(4),rb:b(5),up:b(12)||ly<-.6,dn:b(13)||ly>.6};
+ const edge=k=>cur[k]&&!P[k]&&!P.hold;
+ if(edge('start'))menuOpen(!MENU.on);
+ else if(MENU.on){if(edge('lb'))tabStep(-1);if(edge('rb'))tabStep(1);const n=menuItems().length;if(edge('up')){MENU.i=(MENU.i+n-1)%n;menuMark()}if(edge('dn')){MENU.i=(MENU.i+1)%n;menuMark()}
+  if(edge('a')){MENU.pp={...cur,hold:1};menuGo(menuItems()[MENU.i].dataset.go);return}}
+ MENU.pp={...cur,hold:P.hold&&(cur.a||cur.start)?1:0}}
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
+ if(e.key==='Escape'&&!ED.on){menuOpen(!MENU.on);e.preventDefault();return}
+ if(!MENU.on)return;const n=menuItems().length;
+ if(e.key==='ArrowLeft'){tabStep(-1);e.preventDefault();return}else if(e.key==='ArrowRight'){tabStep(1);e.preventDefault();return}
+ if(e.key==='ArrowUp'){MENU.i=(MENU.i+n-1)%n;menuMark();e.preventDefault()}else if(e.key==='ArrowDown'){MENU.i=(MENU.i+1)%n;menuMark();e.preventDefault()}
+ else if(e.key==='Enter'||e.key===' '){menuGo(menuItems()[MENU.i].dataset.go);e.preventDefault()}},true);
+menuMark();
+/* ---------------------------------------------------------------- loop (fixed 120 Hz steps, drawn at the screen's rate) */
+let last=performance.now(),acc=0;
+(function loop(now){requestAnimationFrame(loop);
+ let dt=Math.min(.1,(now-last)/1000);last=now;acc+=dt;const inp=readInput();
+ const li=$('regular').checked?{...inp,X:inp.B,B:inp.X,LT:inp.RT,RT:inp.LT}:inp;   // regular = the goofy book with X/B and the triggers swapped (RT is always the front foot in goofy)
+ menuPad();if(MENU.swallow){prev={...li};MENU.swallow=false}   // the button that picked from the menu isn't a trick press
+ let ran=false;if(ED.on||MENU.on)acc=0;while(acc>=1/120){step(1/120,li);prev={...li};acc-=1/120;ran=true}   // building: the skater waits
+ if(ran)for(const k in LATCH)delete LATCH[k];   // only once a step has seen the tap
+ rigTrucks(dt);pose();if(FOOT.on){footPose(dt);footBoard()}else riderPose(dt);if(ED.on)edCam(dt);else if(FOOT.on)footCam(dt,inp);else placeCam(dt,inp);drawPad(inp);if(typeof sndTick==="function")sndTick(dt);R.render(scene,cam)})(last);
+</script>
+
+<script>
+/* ---------------------------------------------------------------- sound: wind, birds, footsteps (sound.js) */
+/* browsers only start an AudioContext from a gesture, so the first key or click begins it; M mutes it after that */
+function sndBegin(){try{SND.start()}catch(_){}}
+addEventListener('pointerdown',sndBegin);addEventListener('keydown',sndBegin);
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;if(e.code==='KeyM')SND.toggle()});
+/* a stride only means something on foot: on the board the wheels are silent for now */
+function sndTick(dt){
+ const sp=FOOT.on?(FOOT.speed||0):0;
+ let role='floor.concrete';                                  // the park is concrete, its decks and ramps are boards
+ if(sp>.05){const gh=groundH(FOOT.p.x,FOOT.p.z),sh=(typeof solidH==='function')?solidH(FOOT.p.x,FOOT.p.z):gh;if(sh>gh+.05)role='porch.deck'}
+ SND.update({dt,speed:sp,role,hour:16.5,night:0});
+}
+</script>
+</body>
+</html>

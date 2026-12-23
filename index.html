@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sylent Interactive — Manca</title>
+<meta name="description" content="Manca, a game in development by Sylent99 at Sylent Interactive. Play the Forbidden Fields demo.">
+<meta property="og:title" content="Sylent Interactive — Manca">
+<meta property="og:description" content="Manca, a game in development. Play the Forbidden Fields demo.">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/svg+xml" href="assets/ui/logo-phone.svg">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:'Unitblock';src:url('assets/ui/fonts/Unitblock-JpJma.ttf') format('truetype');font-display:swap}@font-face{font-family:'Eskargot';src:url('assets/ui/fonts/Eskargot-8LA.ttf') format('truetype');font-display:swap}
+:root{--ink:#f4f2ec;--dim:#a8a8b0;--soft:#c9c9cf;--line:#3a3a40;--red:#c4161f;--glow:#ff4a56;--mint:#2ee6a8;--mono:'Space Mono',ui-monospace,monospace;--disp:'Eskargot',Inter,sans-serif}
+*{box-sizing:border-box}
+html{background:#2a0306}
+/* deep red in the empty space on either side; the page itself stays black */
+body{margin:0;background:#2a0306;color:var(--ink);font-family:Inter,system-ui,sans-serif;min-height:100vh}
+a{color:inherit;text-decoration:none}
+::selection{background:#d21f2c;color:#fff}
+/* film grain, scanlines, vignette: only over the screen (the screenshot box) */
+.fx{position:absolute;inset:0;pointer-events:none;z-index:2}
+.fx svg{position:absolute;inset:0;width:100%;height:100%;opacity:.14}
+.fx i{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.26) 0 1px,transparent 1px 3px),radial-gradient(120% 90% at 50% 40%,transparent 55%,rgba(0,0,0,.6))}
+.wrap{max-width:1280px;margin:0 auto;padding:16px 64px 24px;background:#000;min-height:100vh;box-shadow:0 0 60px rgba(0,0,0,.7);position:relative;z-index:1}
+/* the backdrop: a staggered pattern of diamonds (outlined, with small solid ones between), no words, standing upright and drifting
+   slowly on the diagonal as one layer. Pauses while the game runs. Blended as an overlay, so it stays in the red's
+   own colours: darker red inside the diamonds, lighter red on their edges. */
+.bgw{position:fixed;inset:-40vh -40vw;z-index:0;pointer-events:none;overflow:hidden;opacity:.3;mix-blend-mode:overlay}
+.bgw .t{position:absolute;inset:-120px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><g stroke='%23ddd' stroke-width='3' fill='%23000' fill-opacity='.35'><path d='M30 8L52 30L30 52L8 30Z'/><path d='M90 68L112 90L90 112L68 90Z'/></g><g fill='%23ddd'><path d='M90 24L96 30L90 36L84 30Z'/><path d='M30 84L36 90L30 96L24 90Z'/></g></svg>") 0 0/120px 120px repeat;animation:bgs 40s linear infinite;will-change:transform}
+@keyframes bgs{to{transform:translate(120px,120px)}}
+@media (prefers-reduced-motion:reduce){.bgw .t{animation:none}}
+.bgw.rest .t{animation-play-state:paused}
+/* real-chrome border: a thin band of light and dark streaks with a dark hairline either side */
+:root{--chrome:repeating-linear-gradient(115deg,#fbfbfc 0,#a3a8af 34px,#eef0f2 58px,#4e535a 92px,#c9ccd1 118px,#7d828a 150px,#fbfbfc 190px)}
+html,html *{cursor:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2244%22 height=%2244%22 viewBox=%220 0 32 32%22%3E%3Cpath d=%22M2.7,20.3 L12.7,20.5 L10.7,14.3 Z%22 fill=%22%239b1c24%22/%3E%3Cpath d=%22M16,10.4 L24.2,4.7 L21.3,14.3 Z%22 fill=%22%239b1c24%22/%3E%3Cpath d=%22M29.3,20.3 L19.3,20.5 L16,30 L12.7,20.5 L2.7,20.3 L10.7,14.3 L7.8,4.7 L16,10.4 L24.2,4.7 L21.3,14.3 Z%22 fill=%22none%22 stroke=%22%239b1c24%22 stroke-width=%220.6%22 stroke-linejoin=%22miter%22/%3E%3Cpath d=%22M7.8,4.7 L29.3,20.3 L19.3,20.5 L16,30 L12.7,20.5 L10.7,14.3 Z%22 fill=%22%23ffffff%22 stroke=%22%23000000%22 stroke-width=%221%22 stroke-linejoin=%22miter%22/%3E%3C/svg%3E") 11 6,auto}
+/* credit line under the screen */
+.credit{align-self:stretch;display:flex;justify-content:space-between;gap:16px;margin-top:10px;font:400 12px var(--mono);color:var(--dim)}
+.credit a{color:var(--mint)}.credit a:hover{text-decoration:underline}
+.credit .prompt{color:var(--soft)}   /* the link reads like a terminal line: <Sylent99> then the text */
+/* a blinking terminal cursor after the GitHub link: one character cell wide, a space after the text, like a prompt */
+.credit .cursor{display:inline-block;width:1ch;height:1.2em;margin-left:1ch;vertical-align:-.25em;background:var(--mint);animation:blink 1.06s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.credit .cursor{animation:none}}
+nav{display:flex;gap:32px;align-items:center;font:700 13px var(--mono);letter-spacing:.14em;text-transform:uppercase}
+nav .play{background:var(--red);color:#fff;border:2px solid var(--ink);padding:10px 20px}
+/* screenshot + logo centered, buttons underneath */
+.stage{display:flex;flex-direction:column;align-items:center;margin-top:16px}
+.pic{width:100%;aspect-ratio:16/9;max-height:calc(100svh - 70px);min-height:200px;container-type:size;border:2px solid transparent;background:linear-gradient(#07102a,#07102a) padding-box,repeating-linear-gradient(115deg,#4a5059 0,#15181c 34px,#2c3137 58px,#000 92px,#262a30 118px,#0c0d0f 150px,#4a5059 190px) border-box;box-shadow:0 0 0 1px #0c0c0e;position:relative;overflow:hidden}
+.pic::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px #0c0c0e;z-index:4;pointer-events:none}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;animation:drift 26s ease-in-out infinite alternate}
+/* logo with the buttons joined right underneath it (same width, no gaps), laid over the screenshot */
+.pic .overlay{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.pic .stack{position:relative;display:flex;flex-direction:column;gap:min(.9cqw,1.8cqh);background:#000;box-shadow:0 0 0 min(.9cqw,1.8cqh) #000,0 4px 24px 6px rgba(0,0,0,.55)}
+/* white divider right under the logo, drawn in the gap so it adds no height */
+.pic .overlay .btns{position:relative}.pic .overlay .btns::before{content:"";position:absolute;left:0;right:0;top:calc(-1 * min(.9cqw,1.8cqh));height:max(2px,.18cqw);background:var(--ink)}
+.pic .overlay .logo{position:static;width:min(40cqw,80cqh);height:auto;animation:none;transform:none}
+.pic .overlay .btns{margin-top:0;gap:min(.9cqw,1.8cqh);width:min(40cqw,80cqh);font-size:clamp(11px,1.25cqw,17px)}.pic .overlay .btn{font-size:clamp(11px,1.25cqw,17px)}
+.pic .overlay{align-items:flex-start;justify-content:flex-end;padding:0}.pic .overlay .btns .btn{background:#b8a7ff!important;box-sizing:border-box;text-align:right;text-indent:0;padding-right:8px!important;padding-left:6px!important;padding-top:5px!important;padding-bottom:5px!important}.pic .overlay .btns .lbl{margin-right:-.4em}.pic .overlay .btns a.btn{width:calc(50cqw + 194px)}.pic .overlay .btns span.btn{width:calc(50cqw + 102px)}
+.pic .overlay .logo{position:absolute;left:0;top:0;width:100cqw;height:auto;max-width:none;margin:0;transform:none;z-index:2}.pic .overlay .btns::before{display:none}
+.pic .overlay .stack{position:static;width:100%;background:#000}.pic .overlay .btns{width:100cqw!important;margin:0 0 .4cqw;align-items:flex-start;gap:.4cqw!important;position:relative;z-index:3}
+/* Starting the game: it loads and runs straight away underneath the start picture, which stays on top as a
+   cover (the logo and buttons fade off it) until the game has actually drawn the field; then it lifts. */
+.pic .game{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;z-index:0;background:#000}
+.pic>img{z-index:1;transition:opacity .5s ease}.pic .overlay{z-index:2;transition:opacity .4s ease}.pic .fx{z-index:3;transition:opacity .5s ease}
+.pic.loading .overlay{pointer-events:none}
+.pic.ready>img,.pic.ready .fx,.pic.ready .overlay{opacity:0}
+/* While the game loads, the menu panel keeps its size: the logo and buttons fade out of it and the controls
+   (a keyboard with the game's keys in red, the list of controls under it) and LOADING... fade in. Sized from the screen, like the panel. */
+.pic .stack>:not(.controls){transition:opacity .12s ease}.pic.loading .stack>:not(.controls){opacity:0}
+.pic .controls{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1.2em;padding:1.6em 0 1.1em;box-sizing:border-box;opacity:0;transition:opacity .12s ease;font:700 min(1.05cqw,2.1cqh)/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}
+.pic.loading .controls{opacity:1}
+/* a whole keyboard: every key blank except the ones the game uses, which are red with their letter */
+.controls .kb{display:flex;flex-direction:column;gap:.3em;width:92%}
+.controls .kb .r{display:flex;gap:.3em}
+/* every key is a little keycap in the spacebar's style: cap, an inner face, a diagonal line from each corner of
+   the cap to the face. Blank keys are white; the game's keys are red with their letter. A key you press shrinks
+   in place, all of it scaled evenly, without moving any other key. */
+.controls .kb .k{--k:.24em;flex:var(--w,1) 1 0;height:1.95em;position:relative;display:flex;padding:var(--k);background:var(--ink);color:#000;transition:transform .06s}
+.controls .kb .k i{flex:1;display:grid;place-items:center;font-style:normal;font-size:.8em;letter-spacing:.06em;border:.11em solid #000}
+.controls .kb .k::before,.controls .kb .k::after,.controls .kb .k i::before,.controls .kb .k i::after{content:"";position:absolute;width:calc(var(--k)*1.4142 + .05em);height:.11em;background:#000;transition:width .06s}
+.controls .kb .k::before{left:0;top:-.055em;transform-origin:0 50%;transform:rotate(45deg)}.controls .kb .k::after{right:0;top:-.055em;transform-origin:100% 50%;transform:rotate(-45deg)}
+.controls .kb .k i::before{left:0;bottom:-.055em;transform-origin:0 50%;transform:rotate(-45deg)}.controls .kb .k i::after{right:0;bottom:-.055em;transform-origin:100% 50%;transform:rotate(45deg)}
+.controls .kb .k.on{background:var(--red)}
+.controls .kb .k.down{transform:scale(.86)}
+/* the legend: a list in keyboard order (top left to bottom right, the mouse last), two columns, left aligned;
+   a control lights up while you press it */
+.controls .legend{display:grid;grid-template-columns:auto auto;grid-auto-flow:column;grid-template-rows:repeat(3,auto);column-gap:3em;row-gap:.5em;font-size:1.3em}
+.controls .legend .item{justify-self:start;transition:color .1s,text-shadow .1s}
+.controls .legend b{color:var(--glow);margin-right:.35em;transition:inherit}
+.controls .legend .item.lit,.controls .legend .item.lit b{color:var(--mint);text-shadow:0 0 6px rgba(46,230,168,.6),0 0 16px rgba(46,230,168,.3)}
+/* LOADING sits in the space under the list, big; its three dots are the font's own periods, right after the word,
+   a little enlarged; they start grey and fill in one after another (... o.. oo. ooo), then start over.
+*/
+.controls .loadtxt{margin:auto 0;font:400 4.4em/1 var(--disp);letter-spacing:.02em;text-transform:none;color:var(--glow);text-shadow:0 0 6px rgba(210,31,44,.8),0 0 18px rgba(210,31,44,.4);white-space:nowrap}
+.controls .dots{display:inline-block;font-size:1.35em;line-height:0}
+.controls .dots i{position:relative;display:inline-block;line-height:1;font-style:normal;color:#3a3a40}
+/* each dot has a lit copy on top; only its opacity animates, which the browser runs off the page's thread, so the
+   dots keep perfect time even while the game is loading. Frames: ... o.. oo. ooo, 0.4 s each, starting at o.. */
+.controls .dots b{position:absolute;left:0;top:0;line-height:1;font-weight:inherit;opacity:0;will-change:opacity;color:var(--glow);text-shadow:0 0 6px rgba(210,31,44,.8),0 0 18px rgba(210,31,44,.4)}
+.pic.loading .dots b{animation:1.6s linear -.4s infinite}
+.pic.loading .dots i:nth-child(1) b{animation-name:dot1}.pic.loading .dots i:nth-child(2) b{animation-name:dot2}.pic.loading .dots i:nth-child(3) b{animation-name:dot3}
+@keyframes dot1{0%,24.9%{opacity:0}25%,100%{opacity:1}}
+@keyframes dot2{0%,49.9%{opacity:0}50%,100%{opacity:1}}
+@keyframes dot3{0%,74.9%{opacity:0}75%,100%{opacity:1}}
+.pic.done>img,.pic.done .overlay,.pic.done .fx{display:none}
+@keyframes drift{from{transform:scale(1.03) translate(0,0)}to{transform:scale(1.13) translate(-1.5%,-1%)}}
+.eyebrow{margin:0 0 14px;font:700 12px var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--mint)}
+h1{margin:0 0 18px;font:400 132px/.95 var(--disp);color:var(--glow);text-shadow:0 0 8px rgba(210,31,44,.9),0 0 26px rgba(210,31,44,.5)}
+.lede{margin:24px 0 0;font:400 13px/1.6 var(--mono);color:var(--dim);max-width:520px;text-align:center}
+/* Play key with Architect stacked underneath, both the same width */
+.btns{display:inline-flex;flex-direction:column;align-items:stretch;gap:.9em;font-size:14px;margin-top:32px;text-align:center}
+.btn{font:700 14px var(--mono);letter-spacing:.14em;text-transform:uppercase;padding:16px 28px;display:inline-block}
+.btn.main{background:var(--ink);color:#000;box-shadow:6px 6px 0 var(--red);transition:transform .12s,box-shadow .12s}
+.btn.main:hover{transform:translate(3px,3px);box-shadow:3px 3px 0 var(--red)}
+/* Play button: spacebar keycap filling the whole rectangle; hover turns the text green; on click a red edge appears around it:
+   red edge > white keycap > 4 diagonal lines from its corners to a smaller outlined face. Outer size never changes.
+   Every size is in em, so the whole key (lines, borders, text) scales together: change font-size to resize it. */
+.btn.key{padding:0;line-height:1.15;background:#000;-webkit-tap-highlight-color:transparent}
+.btn.key .cap{--k:.5em;position:relative;display:block;padding:var(--k);background:var(--ink)}
+.btn.key .face{display:block;border:.143em solid #000;color:#000;padding:.5em 1.36em}
+.btn.key .cap::before,.btn.key .cap::after,.btn.key .face::before,.btn.key .face::after{content:"";position:absolute;width:calc(var(--k)*1.4142 + .07em);height:.143em;background:#000}
+.btn.key .cap::before{left:0;top:-.0715em;transform-origin:0 50%;transform:rotate(45deg)}
+.btn.key .cap::after{right:0;top:-.0715em;transform-origin:100% 50%;transform:rotate(-45deg)}
+.btn.key .face::before{left:0;bottom:-.0715em;transform-origin:0 50%;transform:rotate(-45deg)}
+.btn.key .face::after{right:0;bottom:-.0715em;transform-origin:100% 50%;transform:rotate(45deg)}
+/* click: red edge appears, key and text shrink in */
+.btn.key:active,.btn.key.pressed{padding:.286em}
+.btn.key:active .face,.btn.key.pressed .face{padding:.214em 1.07em}
+/* the key's label is the headline's display font: black, red glow on hover and when pressed */
+.btn.key .t{display:inline-block;font:400 1.75em/1 var(--disp);letter-spacing:0;text-transform:none;color:#000;text-shadow:none}
+.btn.key:hover .t,.btn.key:focus-visible .t,.btn.key:active .t,.btn.key.pressed .t{color:var(--glow);text-shadow:0 0 6px rgba(210,31,44,.8),0 0 18px rgba(210,31,44,.4)}
+.btn.key:active .t,.btn.key.pressed .t{transform:scale(.83)}
+/* Architect: em sizes so it scales with the key */
+.btn.alt{background:var(--red);color:#000;line-height:1.15;padding:1.143em 1.714em}
+.btn.alt:hover{border-color:var(--mint);color:var(--mint)}
+.word{align-self:stretch;margin:40px 0 20px}
+.word svg{width:100%;height:auto;display:block}
+.word text{font-family:var(--disp);font-size:200px;fill:#33333a}
+.word tspan{transition:fill .25s;transform-box:fill-box;transform-origin:center}
+.word tspan:nth-child(1):hover{fill:#ffb3c1}.word tspan:nth-child(2):hover{fill:#ffd6a5}.word tspan:nth-child(3):hover{fill:#fdffb6}
+.word tspan:nth-child(4):hover{fill:#caffbf}.word tspan:nth-child(5):hover{fill:#9bf6ff}.word tspan:nth-child(6):hover{fill:#a0c4ff}
+.word tspan:nth-child(7):hover{fill:#bdb2ff}.word tspan:nth-child(8):hover{fill:#ffc6ff}.word tspan:nth-child(9):hover{fill:#d0f4de}
+.word tspan:nth-child(10):hover{fill:#fff1a8}.word tspan:nth-child(11):hover{fill:#f4d1ff}
+a:focus-visible,button:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+@media (max-width:820px){
+ .wrap{padding:12px 20px 20px}
+ .stage{margin-top:12px}
+ .btn.main,.btn.key,.btn.alt{display:block;width:100%;text-align:center}
+ .word{margin:14px 0}
+}
+@media (prefers-reduced-motion:reduce){.pic img{animation:none}}
+/* phones and tablets: once the game starts it fills the whole screen (any shape, portrait or landscape),
+   and the page under it never scrolls, bounces or zooms */
+html.mfull,html.mfull body{overflow:hidden;overscroll-behavior:none;touch-action:none;height:100%}
+html.mfull .pic{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-height:none;min-height:0;aspect-ratio:auto;z-index:60;border:0;margin:0}
+.mexit{display:none}
+html.mfull .mexit{display:block;position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:61;width:44px;height:44px;padding:0;border-radius:50%;border:2px solid #f4f2ec;background:rgba(0,0,0,.45);color:#f4f2ec;font:24px/40px monospace;text-align:center;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="bgw" aria-hidden="true"><div class="t"></div></div>
+
+<div class="wrap">
+<main class="stage">
+ <div class="pic"><img src="assets/ui/media/manca-start.jpg" alt="The field where Manca starts"><div class="overlay"><div class="stack"><img class="logo" src="assets/ui/logo.svg" alt="Sylent Interactive"><div class="btns"><a class="btn alt" href="game/world/" style="font-size:52px;letter-spacing:.4em;word-spacing:-.45em;padding:10px 24px;line-height:1.2"><span class="lbl">New Game</span></a><span class="btn alt" aria-disabled="true" style="font-size:52px;letter-spacing:.4em;padding:10px 24px;line-height:1.2"><span class="lbl">Load</span></span></div><div class="controls" aria-live="polite"><div class="kb" aria-hidden="true"><div class="r"><span class="k" data-code="Backquote"><i></i></span><span class="k on" data-code="Digit1"><i>1</i></span><span class="k" data-code="Digit2"><i></i></span><span class="k" data-code="Digit3"><i></i></span><span class="k" data-code="Digit4"><i></i></span><span class="k" data-code="Digit5"><i></i></span><span class="k" data-code="Digit6"><i></i></span><span class="k" data-code="Digit7"><i></i></span><span class="k" data-code="Digit8"><i></i></span><span class="k" data-code="Digit9"><i></i></span><span class="k" data-code="Digit0"><i></i></span><span class="k" data-code="Minus"><i></i></span><span class="k" data-code="Equal"><i></i></span><span class="k" data-code="Backspace" style="--w:2"><i></i></span></div><div class="r"><span class="k" data-code="Tab" style="--w:1.5"><i></i></span><span class="k" data-code="KeyQ"><i></i></span><span class="k on" data-code="KeyW"><i>W</i></span><span class="k" data-code="KeyE"><i></i></span><span class="k" data-code="KeyR"><i></i></span><span class="k" data-code="KeyT"><i></i></span><span class="k" data-code="KeyY"><i></i></span><span class="k" data-code="KeyU"><i></i></span><span class="k" data-code="KeyI"><i></i></span><span class="k" data-code="KeyO"><i></i></span><span class="k" data-code="KeyP"><i></i></span><span class="k" data-code="BracketLeft"><i></i></span><span class="k" data-code="BracketRight"><i></i></span><span class="k" data-code="Backslash" style="--w:1.5"><i></i></span></div><div class="r"><span class="k" data-code="CapsLock" style="--w:1.75"><i></i></span><span class="k on" data-code="KeyA"><i>A</i></span><span class="k on" data-code="KeyS"><i>S</i></span><span class="k on" data-code="KeyD"><i>D</i></span><span class="k" data-code="KeyF"><i></i></span><span class="k" data-code="KeyG"><i></i></span><span class="k" data-code="KeyH"><i></i></span><span class="k" data-code="KeyJ"><i></i></span><span class="k" data-code="KeyK"><i></i></span><span class="k" data-code="KeyL"><i></i></span><span class="k" data-code="Semicolon"><i></i></span><span class="k" data-code="Quote"><i></i></span><span class="k" data-code="Enter" style="--w:2.25"><i></i></span></div><div class="r"><span class="k on" data-code="ShiftLeft" style="--w:2.25"><i>Shift</i></span><span class="k" data-code="KeyZ"><i></i></span><span class="k" data-code="KeyX"><i></i></span><span class="k" data-code="KeyC"><i></i></span><span class="k on" data-code="KeyV"><i>V</i></span><span class="k" data-code="KeyB"><i></i></span><span class="k" data-code="KeyN"><i></i></span><span class="k on" data-code="KeyM"><i>M</i></span><span class="k" data-code="Comma"><i></i></span><span class="k" data-code="Period"><i></i></span><span class="k" data-code="Slash"><i></i></span><span class="k" data-code="ShiftRight" style="--w:2.75"><i></i></span></div><div class="r"><span class="k" data-code="ControlLeft" style="--w:1.25"><i></i></span><span class="k" data-code="MetaLeft" style="--w:1.25"><i></i></span><span class="k" data-code="AltLeft" style="--w:1.25"><i></i></span><span class="k" data-code="Space" style="--w:6.25"><i></i></span><span class="k" data-code="AltRight" style="--w:1.25"><i></i></span><span class="k" data-code="MetaRight" style="--w:1.25"><i></i></span><span class="k" data-code="ContextMenu" style="--w:1.25"><i></i></span><span class="k" data-code="ControlRight" style="--w:1.25"><i></i></span></div></div><div class="legend"><div class="item" data-codes="Digit1"><b>1:</b> Flashlight</div><div class="item" data-codes="KeyW KeyA KeyS KeyD"><b>WASD:</b> Move</div><div class="item" data-codes="ShiftLeft ShiftRight"><b>Shift:</b> Run</div><div class="item" data-codes="KeyV"><b>V:</b> Change the look</div><div class="item" data-codes="KeyM"><b>M:</b> Sound</div><div class="item" data-codes="mouse"><b>Mouse:</b> Look around</div></div><div class="loadtxt">LOADING<span class="dots"><i>.<b>.</b></i><i>.<b>.</b></i><i>.<b>.</b></i></span></div></div></div></div><div class="fx" aria-hidden="true"><svg><filter id="g"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2"/></filter><rect width="100%" height="100%" filter="url(#g)"/></svg><i></i></div></div>
+ <div class="credit"><a href="https://github.com/SYLENT99/sylent99.github.io"><span class="prompt">&lt;Sylent99&gt;</span> Source on GitHub<span class="cursor" aria-hidden="true"></span></a><span>&copy; 2026 Sylent Interactive</span></div>
+ <div class="word"><svg viewBox="0 42 1200 186" role="img" aria-label="Serendipity"><text x="0" y="215" textLength="1200" lengthAdjust="spacingAndGlyphs"><tspan>S</tspan><tspan>E</tspan><tspan>R</tspan><tspan>E</tspan><tspan>N</tspan><tspan>D</tspan><tspan>I</tspan><tspan>P</tspan><tspan>I</tspan><tspan>T</tspan><tspan>Y</tspan></text></svg></div>
+</main>
+
+</div>
+<script>
+// The key's pressed look: a tap (or touchpad tap-to-click) is over too fast for :active to show, so it is
+// held with a class. The game starts loading the moment the key is pressed down.
+document.querySelectorAll('.btn.key:not([aria-disabled])').forEach(k=>{
+  k.addEventListener('touchstart',()=>{},{passive:true});
+  k.addEventListener('pointerdown',e=>{if(!e.button&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey)loadGame()});
+  k.addEventListener('click',e=>{
+    if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+    e.preventDefault();k.classList.add('pressed');startGame();
+  });
+});
+// The game opens in the window itself. Nothing loads until the key is pressed (it starts on press-down);
+// it loads under the start picture, is told to go ('manca-go') as soon as it can hear it, and the picture
+// fades off the moment the field is drawn ('manca-drawn').
+const pic=document.querySelector('.pic'),keyEl=document.querySelector('.btn.key');
+let game=null,drawn=false,wantPlay=false,shown=false;
+function loadGame(){
+  if(game)return;
+  const src=keyEl.href;game=document.createElement('iframe');
+  game.className='game';game.src=src+(src.includes('?')?'&':'?')+'embed&v='+Date.now();game.title='Manca';   // v=: always the newest game file, never a stale copy from the browser's cache
+  game.allow='fullscreen; autoplay; gamepad';game.allowFullscreen=true;game.tabIndex=-1;
+  pic.insertBefore(game,pic.firstChild);
+}
+const go=()=>{if(wantPlay&&game&&game.contentWindow)game.contentWindow.postMessage('manca-go',location.origin)};
+addEventListener('message',e=>{if(!game||e.source!==game.contentWindow)return;
+  if(e.data==='manca-listening')go();                     // pressed before it could hear: tell it now
+  if(e.data==='manca-drawn'){drawn=true;show()}
+  if(e.data==='manca-moved'){game.style.transition='transform 1.6s ease';game.style.transform='none'}});   // you took control: ease the zoom back out
+// The keyboard in the loading panel answers you: a key you press sinks, and its control in the list lights up.
+// (Mouse buttons light up 'Look around'.)
+const kbKeys={};document.querySelectorAll('.controls .k[data-code]').forEach(k=>kbKeys[k.dataset.code]=k);
+const kbItems=[...document.querySelectorAll('.controls .item')].map(el=>({el,codes:el.dataset.codes.split(' ')}));
+const kbHeld=new Set();
+function kbUpdate(){for(const it of kbItems)it.el.classList.toggle('lit',it.codes.some(c=>kbHeld.has(c)))}
+function kbSet(code,on){if(on)kbHeld.add(code);else kbHeld.delete(code);const k=kbKeys[code];if(k)k.classList.toggle('down',on);kbUpdate()}
+addEventListener('keydown',e=>{if(!e.repeat)kbSet(e.code,true)});addEventListener('keyup',e=>kbSet(e.code,false));
+addEventListener('mousedown',()=>kbSet('mouse',true));addEventListener('mouseup',()=>kbSet('mouse',false));
+addEventListener('blur',()=>{for(const c of [...kbHeld])kbSet(c,false)});
+let pressT=0;
+function show(){
+  if(shown||!wantPlay||!drawn)return;
+  const wait=900-(performance.now()-pressT);if(wait>0){setTimeout(show,wait);return}   // let the controls be seen for a moment
+  shown=true;
+  pic.classList.add('ready');game.tabIndex=0;game.focus();setTimeout(()=>pic.classList.add('done'),600);
+}
+function startGame(){
+  if(wantPlay)return;wantPlay=true;pressT=performance.now();loadGame();go();
+  document.querySelector('.bgw').classList.add('rest');   // the backdrop holds still while the game runs, so it never costs the game a frame
+  if(matchMedia('(pointer:coarse)').matches){             // touch screens: the game takes the whole screen
+    document.documentElement.classList.add('mfull');
+    try{const el=document.documentElement,fs=el.requestFullscreen||el.webkitRequestFullscreen;if(fs){const p=fs.call(el,{navigationUI:'hide'});if(p&&p.catch)p.catch(()=>{})}}catch(_){}}
+  // freeze the picture's slow drift where it is, and start the game zoomed in exactly as much, so the picture
+  // lifts off a view that matches it; the zoom eases out once you take control ('manca-moved')
+  const still=pic.querySelector(':scope>img'),tr=getComputedStyle(still).transform;
+  still.style.animation='none';still.style.transform=tr;game.style.transform=tr;
+  pic.classList.add('loading');                   // the panel switches to the controls and LOADING...
+  show();                                                       // already drawn: lift the picture now
+  setTimeout(()=>{drawn=true;show()},20000);                    // never stuck behind the picture
+}
+addEventListener('pageshow',()=>document.querySelectorAll('.btn.key.pressed').forEach(k=>k.classList.remove('pressed')));
+{const x=document.createElement('button');x.className='mexit';x.type='button';x.setAttribute('aria-label','Leave full screen');x.textContent='\u00d7';
+ x.onclick=()=>{document.documentElement.classList.remove('mfull');try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else if(document.webkitFullscreenElement)document.webkitExitFullscreen()}catch(_){}};
+ document.body.appendChild(x)}
+const wt=document.querySelector('.word text');
+const wts=[...wt.querySelectorAll('tspan')];
+let n=0,expected=0;
+wts.forEach((el,i)=>el.addEventListener('mouseenter',()=>{
+  if(i===expected){expected++;n=expected}else{expected=0;n=0}
+  if(n>=wts.length){wts.forEach(t=>t.style.fill='#8a0303')}
+}));
+</script>
+</body>
+</html>
