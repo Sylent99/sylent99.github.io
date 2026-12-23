@@ -14,9 +14,9 @@
 @font-face{font-family:'Unitblock';src:url('assets/ui/fonts/Unitblock-JpJma.ttf') format('truetype');font-display:swap}@font-face{font-family:'Eskargot';src:url('assets/ui/fonts/Eskargot-8LA.ttf') format('truetype');font-display:swap}
 :root{--ink:#f4f2ec;--dim:#a8a8b0;--soft:#c9c9cf;--line:#3a3a40;--red:#c4161f;--glow:#ff4a56;--mint:#2ee6a8;--mono:'Space Mono',ui-monospace,monospace;--disp:'Eskargot',Inter,sans-serif}
 *{box-sizing:border-box}
-html{background:#2a0306}
-/* deep red in the empty space on either side; the page itself stays black */
-body{margin:0;background:#2a0306;color:var(--ink);font-family:Inter,system-ui,sans-serif;min-height:100vh}
+html{background:#1c0f38}
+/* purple in the empty space on either side; the page itself stays black */
+body{margin:0;background:#1c0f38;color:var(--ink);font-family:Inter,system-ui,sans-serif;min-height:100vh}
 a{color:inherit;text-decoration:none}
 ::selection{background:#d21f2c;color:#fff}
 /* film grain, scanlines, vignette: only over the screen (the screenshot box) */
@@ -27,8 +27,8 @@ a{color:inherit;text-decoration:none}
 /* the backdrop: a staggered pattern of diamonds (outlined, with small solid ones between), no words, standing upright and drifting
    slowly on the diagonal as one layer. Pauses while the game runs. Blended as an overlay, so it stays in the red's
    own colours: darker red inside the diamonds, lighter red on their edges. */
-.bgw{position:fixed;inset:-40vh -40vw;z-index:0;pointer-events:none;overflow:hidden;opacity:.3;mix-blend-mode:overlay}
-.bgw .t{position:absolute;inset:-120px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><g stroke='%23ddd' stroke-width='3' fill='%23000' fill-opacity='.35'><path d='M30 8L52 30L30 52L8 30Z'/><path d='M90 68L112 90L90 112L68 90Z'/></g><g fill='%23ddd'><path d='M90 24L96 30L90 36L84 30Z'/><path d='M30 84L36 90L30 96L24 90Z'/></g></svg>") 0 0/120px 120px repeat;animation:bgs 40s linear infinite;will-change:transform}
+.bgw{position:fixed;inset:-40vh -40vw;z-index:0;pointer-events:none;overflow:hidden;opacity:1}
+.bgw .t{position:absolute;inset:-120px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><g stroke='%23b8a7ff' stroke-width='3' fill='%23000' fill-opacity='.35'><path d='M30 8L52 30L30 52L8 30Z'/><path d='M90 68L112 90L90 112L68 90Z'/></g><g fill='%23b8a7ff'><path d='M90 24L96 30L90 36L84 30Z'/><path d='M30 84L36 90L30 96L24 90Z'/></g></svg>") 0 0/120px 120px repeat;animation:bgs 40s linear infinite;will-change:transform}
 @keyframes bgs{to{transform:translate(120px,120px)}}
 @media (prefers-reduced-motion:reduce){.bgw .t{animation:none}}
 .bgw.rest .t{animation-play-state:paused}
@@ -135,20 +135,11 @@ h1{margin:0 0 18px;font:400 132px/.95 var(--disp);color:var(--glow);text-shadow:
 /* Architect: em sizes so it scales with the key */
 .btn.alt{background:var(--red);color:#000;line-height:1.15;padding:1.143em 1.714em}
 .btn.alt:hover{border-color:var(--mint);color:var(--mint)}
-.word{align-self:stretch;margin:40px 0 20px}
-.word svg{width:100%;height:auto;display:block}
-.word text{font-family:var(--disp);font-size:200px;fill:#33333a}
-.word tspan{transition:fill .25s;transform-box:fill-box;transform-origin:center}
-.word tspan:nth-child(1):hover{fill:#ffb3c1}.word tspan:nth-child(2):hover{fill:#ffd6a5}.word tspan:nth-child(3):hover{fill:#fdffb6}
-.word tspan:nth-child(4):hover{fill:#caffbf}.word tspan:nth-child(5):hover{fill:#9bf6ff}.word tspan:nth-child(6):hover{fill:#a0c4ff}
-.word tspan:nth-child(7):hover{fill:#bdb2ff}.word tspan:nth-child(8):hover{fill:#ffc6ff}.word tspan:nth-child(9):hover{fill:#d0f4de}
-.word tspan:nth-child(10):hover{fill:#fff1a8}.word tspan:nth-child(11):hover{fill:#f4d1ff}
 a:focus-visible,button:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
 @media (max-width:820px){
  .wrap{padding:12px 20px 20px}
  .stage{margin-top:12px}
  .btn.main,.btn.key,.btn.alt{display:block;width:100%;text-align:center}
- .word{margin:14px 0}
 }
 @media (prefers-reduced-motion:reduce){.pic img{animation:none}}
 /* phones and tablets: once the game starts it fills the whole screen (any shape, portrait or landscape),
@@ -157,6 +148,22 @@ html.mfull,html.mfull body{overflow:hidden;overscroll-behavior:none;touch-action
 html.mfull .pic{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-height:none;min-height:0;aspect-ratio:auto;z-index:60;border:0;margin:0}
 .mexit{display:none}
 html.mfull .mexit{display:block;position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:61;width:44px;height:44px;padding:0;border-radius:50%;border:2px solid #f4f2ec;background:rgba(0,0,0,.45);color:#f4f2ec;font:24px/40px monospace;text-align:center;cursor:pointer}
+/* Positions are in cqw so they scale with the logo. INTERACTIVE spans 28.36-38.13cqw and the blue box ends
+   at 25cqw (3.36cqw gap), so the bars start 3.36cqw under the letters. .684cqw = the logo's black edge. */
+.wrap{height:100vh;height:100svh;min-height:0}body{min-height:0}
+.stage{margin-top:0}
+.credit{align-self:center;width:min(100%,calc((100vh - 84px)*1.81));width:min(100%,calc((100svh - 84px)*1.81))}
+.pic{aspect-ratio:1000/552;width:min(100%,calc((100vh - 84px)*1.81));width:min(100%,calc((100svh - 84px)*1.81));max-height:none;min-height:0}
+.pic .overlay .btns{position:absolute;left:.684cqw;top:41.49cqw;margin:0}
+.pic .overlay .btns .btn{font-size:4.53cqw;line-height:1.2;letter-spacing:.4em;padding:.44cqw .7cqw!important}
+.pic .overlay .btns a.btn{width:66.2cqw;word-spacing:-.45em}
+.pic .overlay .btns span.btn{width:58.2cqw}
+.pic .overlay{background:#000}
+/* studio mark, tucked in the corner */
+.pic .overlay .studio{position:absolute;left:auto;top:auto;right:.684cqw;bottom:.684cqw;width:17cqw;animation:none;height:auto;left:auto;top:auto;animation:none;z-index:3}
+/* tall bars */
+.pic .overlay .btns{top:37.00cqw}
+.pic .overlay .btns .btn{font-size:4.53cqw;line-height:6.31cqw;padding-top:0!important;padding-bottom:0!important}
 </style>
 </head>
 <body>
@@ -164,9 +171,8 @@ html.mfull .mexit{display:block;position:fixed;top:max(10px,env(safe-area-inset-
 
 <div class="wrap">
 <main class="stage">
- <div class="pic"><img src="assets/ui/media/manca-start.jpg" alt="The field where Manca starts"><div class="overlay"><div class="stack"><img class="logo" src="assets/ui/logo.svg" alt="Sylent Interactive"><div class="btns"><a class="btn alt" href="game/world/" style="font-size:52px;letter-spacing:.4em;word-spacing:-.45em;padding:10px 24px;line-height:1.2"><span class="lbl">New Game</span></a><span class="btn alt" aria-disabled="true" style="font-size:52px;letter-spacing:.4em;padding:10px 24px;line-height:1.2"><span class="lbl">Load</span></span></div><div class="controls" aria-live="polite"><div class="kb" aria-hidden="true"><div class="r"><span class="k" data-code="Backquote"><i></i></span><span class="k on" data-code="Digit1"><i>1</i></span><span class="k" data-code="Digit2"><i></i></span><span class="k" data-code="Digit3"><i></i></span><span class="k" data-code="Digit4"><i></i></span><span class="k" data-code="Digit5"><i></i></span><span class="k" data-code="Digit6"><i></i></span><span class="k" data-code="Digit7"><i></i></span><span class="k" data-code="Digit8"><i></i></span><span class="k" data-code="Digit9"><i></i></span><span class="k" data-code="Digit0"><i></i></span><span class="k" data-code="Minus"><i></i></span><span class="k" data-code="Equal"><i></i></span><span class="k" data-code="Backspace" style="--w:2"><i></i></span></div><div class="r"><span class="k" data-code="Tab" style="--w:1.5"><i></i></span><span class="k" data-code="KeyQ"><i></i></span><span class="k on" data-code="KeyW"><i>W</i></span><span class="k" data-code="KeyE"><i></i></span><span class="k" data-code="KeyR"><i></i></span><span class="k" data-code="KeyT"><i></i></span><span class="k" data-code="KeyY"><i></i></span><span class="k" data-code="KeyU"><i></i></span><span class="k" data-code="KeyI"><i></i></span><span class="k" data-code="KeyO"><i></i></span><span class="k" data-code="KeyP"><i></i></span><span class="k" data-code="BracketLeft"><i></i></span><span class="k" data-code="BracketRight"><i></i></span><span class="k" data-code="Backslash" style="--w:1.5"><i></i></span></div><div class="r"><span class="k" data-code="CapsLock" style="--w:1.75"><i></i></span><span class="k on" data-code="KeyA"><i>A</i></span><span class="k on" data-code="KeyS"><i>S</i></span><span class="k on" data-code="KeyD"><i>D</i></span><span class="k" data-code="KeyF"><i></i></span><span class="k" data-code="KeyG"><i></i></span><span class="k" data-code="KeyH"><i></i></span><span class="k" data-code="KeyJ"><i></i></span><span class="k" data-code="KeyK"><i></i></span><span class="k" data-code="KeyL"><i></i></span><span class="k" data-code="Semicolon"><i></i></span><span class="k" data-code="Quote"><i></i></span><span class="k" data-code="Enter" style="--w:2.25"><i></i></span></div><div class="r"><span class="k on" data-code="ShiftLeft" style="--w:2.25"><i>Shift</i></span><span class="k" data-code="KeyZ"><i></i></span><span class="k" data-code="KeyX"><i></i></span><span class="k" data-code="KeyC"><i></i></span><span class="k on" data-code="KeyV"><i>V</i></span><span class="k" data-code="KeyB"><i></i></span><span class="k" data-code="KeyN"><i></i></span><span class="k on" data-code="KeyM"><i>M</i></span><span class="k" data-code="Comma"><i></i></span><span class="k" data-code="Period"><i></i></span><span class="k" data-code="Slash"><i></i></span><span class="k" data-code="ShiftRight" style="--w:2.75"><i></i></span></div><div class="r"><span class="k" data-code="ControlLeft" style="--w:1.25"><i></i></span><span class="k" data-code="MetaLeft" style="--w:1.25"><i></i></span><span class="k" data-code="AltLeft" style="--w:1.25"><i></i></span><span class="k" data-code="Space" style="--w:6.25"><i></i></span><span class="k" data-code="AltRight" style="--w:1.25"><i></i></span><span class="k" data-code="MetaRight" style="--w:1.25"><i></i></span><span class="k" data-code="ContextMenu" style="--w:1.25"><i></i></span><span class="k" data-code="ControlRight" style="--w:1.25"><i></i></span></div></div><div class="legend"><div class="item" data-codes="Digit1"><b>1:</b> Flashlight</div><div class="item" data-codes="KeyW KeyA KeyS KeyD"><b>WASD:</b> Move</div><div class="item" data-codes="ShiftLeft ShiftRight"><b>Shift:</b> Run</div><div class="item" data-codes="KeyV"><b>V:</b> Change the look</div><div class="item" data-codes="KeyM"><b>M:</b> Sound</div><div class="item" data-codes="mouse"><b>Mouse:</b> Look around</div></div><div class="loadtxt">LOADING<span class="dots"><i>.<b>.</b></i><i>.<b>.</b></i><i>.<b>.</b></i></span></div></div></div></div><div class="fx" aria-hidden="true"><svg><filter id="g"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2"/></filter><rect width="100%" height="100%" filter="url(#g)"/></svg><i></i></div></div>
+ <div class="pic"><img src="assets/ui/media/manca-start.jpg" alt="The field where Manca starts"><div class="overlay"><div class="stack"><img class="logo" src="assets/ui/title.svg" alt="Sylent Interactive"><img class="studio" src="assets/ui/studio.svg" alt="Sylent"><div class="btns"><a class="btn alt" href="game/world/"><span class="lbl">New Game</span></a><span class="btn alt" aria-disabled="true"><span class="lbl">Load</span></span></div><div class="controls" aria-live="polite"><div class="kb" aria-hidden="true"><div class="r"><span class="k" data-code="Backquote"><i></i></span><span class="k on" data-code="Digit1"><i>1</i></span><span class="k" data-code="Digit2"><i></i></span><span class="k" data-code="Digit3"><i></i></span><span class="k" data-code="Digit4"><i></i></span><span class="k" data-code="Digit5"><i></i></span><span class="k" data-code="Digit6"><i></i></span><span class="k" data-code="Digit7"><i></i></span><span class="k" data-code="Digit8"><i></i></span><span class="k" data-code="Digit9"><i></i></span><span class="k" data-code="Digit0"><i></i></span><span class="k" data-code="Minus"><i></i></span><span class="k" data-code="Equal"><i></i></span><span class="k" data-code="Backspace" style="--w:2"><i></i></span></div><div class="r"><span class="k" data-code="Tab" style="--w:1.5"><i></i></span><span class="k" data-code="KeyQ"><i></i></span><span class="k on" data-code="KeyW"><i>W</i></span><span class="k" data-code="KeyE"><i></i></span><span class="k" data-code="KeyR"><i></i></span><span class="k" data-code="KeyT"><i></i></span><span class="k" data-code="KeyY"><i></i></span><span class="k" data-code="KeyU"><i></i></span><span class="k" data-code="KeyI"><i></i></span><span class="k" data-code="KeyO"><i></i></span><span class="k" data-code="KeyP"><i></i></span><span class="k" data-code="BracketLeft"><i></i></span><span class="k" data-code="BracketRight"><i></i></span><span class="k" data-code="Backslash" style="--w:1.5"><i></i></span></div><div class="r"><span class="k" data-code="CapsLock" style="--w:1.75"><i></i></span><span class="k on" data-code="KeyA"><i>A</i></span><span class="k on" data-code="KeyS"><i>S</i></span><span class="k on" data-code="KeyD"><i>D</i></span><span class="k" data-code="KeyF"><i></i></span><span class="k" data-code="KeyG"><i></i></span><span class="k" data-code="KeyH"><i></i></span><span class="k" data-code="KeyJ"><i></i></span><span class="k" data-code="KeyK"><i></i></span><span class="k" data-code="KeyL"><i></i></span><span class="k" data-code="Semicolon"><i></i></span><span class="k" data-code="Quote"><i></i></span><span class="k" data-code="Enter" style="--w:2.25"><i></i></span></div><div class="r"><span class="k on" data-code="ShiftLeft" style="--w:2.25"><i>Shift</i></span><span class="k" data-code="KeyZ"><i></i></span><span class="k" data-code="KeyX"><i></i></span><span class="k" data-code="KeyC"><i></i></span><span class="k on" data-code="KeyV"><i>V</i></span><span class="k" data-code="KeyB"><i></i></span><span class="k" data-code="KeyN"><i></i></span><span class="k on" data-code="KeyM"><i>M</i></span><span class="k" data-code="Comma"><i></i></span><span class="k" data-code="Period"><i></i></span><span class="k" data-code="Slash"><i></i></span><span class="k" data-code="ShiftRight" style="--w:2.75"><i></i></span></div><div class="r"><span class="k" data-code="ControlLeft" style="--w:1.25"><i></i></span><span class="k" data-code="MetaLeft" style="--w:1.25"><i></i></span><span class="k" data-code="AltLeft" style="--w:1.25"><i></i></span><span class="k" data-code="Space" style="--w:6.25"><i></i></span><span class="k" data-code="AltRight" style="--w:1.25"><i></i></span><span class="k" data-code="MetaRight" style="--w:1.25"><i></i></span><span class="k" data-code="ContextMenu" style="--w:1.25"><i></i></span><span class="k" data-code="ControlRight" style="--w:1.25"><i></i></span></div></div><div class="legend"><div class="item" data-codes="Digit1"><b>1:</b> Flashlight</div><div class="item" data-codes="KeyW KeyA KeyS KeyD"><b>WASD:</b> Move</div><div class="item" data-codes="ShiftLeft ShiftRight"><b>Shift:</b> Run</div><div class="item" data-codes="KeyV"><b>V:</b> Change the look</div><div class="item" data-codes="KeyM"><b>M:</b> Sound</div><div class="item" data-codes="mouse"><b>Mouse:</b> Look around</div></div><div class="loadtxt">LOADING<span class="dots"><i>.<b>.</b></i><i>.<b>.</b></i><i>.<b>.</b></i></span></div></div></div></div><div class="fx" aria-hidden="true"><svg><filter id="g"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2"/></filter><rect width="100%" height="100%" filter="url(#g)"/></svg><i></i></div></div>
  <div class="credit"><a href="https://github.com/SYLENT99/sylent99.github.io"><span class="prompt">&lt;Sylent99&gt;</span> Source on GitHub<span class="cursor" aria-hidden="true"></span></a><span>&copy; 2026 Sylent Interactive</span></div>
- <div class="word"><svg viewBox="0 42 1200 186" role="img" aria-label="Serendipity"><text x="0" y="215" textLength="1200" lengthAdjust="spacingAndGlyphs"><tspan>S</tspan><tspan>E</tspan><tspan>R</tspan><tspan>E</tspan><tspan>N</tspan><tspan>D</tspan><tspan>I</tspan><tspan>P</tspan><tspan>I</tspan><tspan>T</tspan><tspan>Y</tspan></text></svg></div>
 </main>
 
 </div>
@@ -233,13 +239,6 @@ addEventListener('pageshow',()=>document.querySelectorAll('.btn.key.pressed').fo
 {const x=document.createElement('button');x.className='mexit';x.type='button';x.setAttribute('aria-label','Leave full screen');x.textContent='\u00d7';
  x.onclick=()=>{document.documentElement.classList.remove('mfull');try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else if(document.webkitFullscreenElement)document.webkitExitFullscreen()}catch(_){}};
  document.body.appendChild(x)}
-const wt=document.querySelector('.word text');
-const wts=[...wt.querySelectorAll('tspan')];
-let n=0,expected=0;
-wts.forEach((el,i)=>el.addEventListener('mouseenter',()=>{
-  if(i===expected){expected++;n=expected}else{expected=0;n=0}
-  if(n>=wts.length){wts.forEach(t=>t.style.fill='#8a0303')}
-}));
 </script>
 </body>
 </html>
