@@ -135,3 +135,13 @@ no banned source). A CC-BY row must name the author and the licence version.
 
 Own recordings go in `sounds/own/` (one row each when they are added): source "Beatrice Marlowe, own
 recording (phone), <date>", licence CC0 1.0 unless she picks another.
+
+## The site's loading screen: `assets/audio/ui/pondering-the-cosmos.mp3`
+
+"Pondering the Cosmos" by Ruskerdax, 5:07, 12.3 MB MP3. It plays under the loading panel on the hub
+(`index.html`), starting on the press that starts the game and fading out when the field has the screen.
+
+| File | Source | Licence |
+|---|---|---|
+| `audio/ui/pondering-the-cosmos.mp3` (the hub's loading screen music, 5:07 MP3) | "Pondering the Cosmos" by Ruskerdax | CC0 1.0 (public domain), confirmed by Beatrice |
+

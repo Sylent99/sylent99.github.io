@@ -255,10 +255,35 @@ function show(){
   const wait=900-(performance.now()-pressT);if(wait>0){setTimeout(show,wait);return}   // let the controls be seen for a moment
   shown=true;
   pic.classList.add('ready');game.tabIndex=0;game.focus();setTimeout(()=>pic.classList.add('done'),600);
+  musicStop(500);   // the sound leaves with the picture it came in on
+}
+// The loading screen has its own music. It starts on the press - a real gesture, so the browser lets it play -
+// fades in under the panel, and fades out the moment the field has the screen. Back stops it dead.
+const MUSIC='assets/audio/ui/pondering-the-cosmos.mp3';
+let music=null,fadeT=0,musicGen=0;
+function fadeMusic(to,ms){
+  if(!music)return;clearInterval(fadeT);
+  const from=music.volume,t0=performance.now();
+  if(ms<=0){music.volume=to;return}
+  fadeT=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/ms);music.volume=from+(to-from)*k;if(k>=1)clearInterval(fadeT)},40);
+}
+function musicStart(){
+  if(!music){music=new Audio(MUSIC);music.loop=true;music.preload='auto';music.volume=0}
+  musicGen++;
+  try{music.currentTime=0}catch(_){}
+  const p=music.play();if(p&&p.catch)p.catch(()=>{});   // a browser that refuses the sound still loads the field
+  fadeMusic(.5,700);
+}
+function musicStop(ms){
+  if(!music)return;
+  const gen=musicGen;
+  fadeMusic(0,ms);
+  setTimeout(()=>{if(music&&musicGen===gen&&music.volume<=.001){music.pause();music.currentTime=0}},ms+80);
 }
 function startGame(){
   if(wantPlay)return;wantPlay=true;pressT=performance.now();
   loadGame();go();
+  musicStart();                                          // the loading screen's own music, under the panel
   document.querySelector('.bgw').classList.add('rest');   // the backdrop holds still while the game runs, so it never costs the game a frame
   if(matchMedia('(pointer:coarse)').matches){             // touch screens: the game takes the whole screen
     document.documentElement.classList.add('mfull');
@@ -276,6 +301,7 @@ function startGame(){
 // a module keeps the panel live while the game loads: nothing here may stall on one long frame
 function stopGame(){
   if(!wantPlay)return;
+  musicStop(0);
   wantPlay=drawn=shown=false;
   if(game){game.remove();game=null}
   const still=pic.querySelector(':scope>img');if(still){still.style.animation='';still.style.transform=''}
