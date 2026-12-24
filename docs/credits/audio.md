@@ -136,14 +136,18 @@ no banned source). A CC-BY row must name the author and the licence version.
 Own recordings go in `sounds/own/` (one row each when they are added): source "Beatrice Marlowe, own
 recording (phone), <date>", licence CC0 1.0 unless she picks another.
 
-## The site's loading screen: `assets/audio/ui/pondering-the-cosmos-1min.mp3`
+## The site's loading screen: `assets/audio/ui/pondering-the-cosmos.mp3`
 
 | File | Source | Licence |
 |---|---|---|
-| `audio/ui/pondering-the-cosmos-1min.mp3` (the hub's loading screen music, 1:00, 2.29 MB) | "Pondering the Cosmos" by Ruskerdax; the first minute, cut on MP3 frame boundaries so nothing is re-encoded | CC0 1.0 (public domain), confirmed by Beatrice |
+| `audio/ui/pondering-the-cosmos.mp3` (the hub's loading screen music, 5:07, 12.3 MB) | "Pondering the Cosmos" by Ruskerdax | CC0 1.0 (public domain), confirmed by Beatrice |
 
 It plays under the loading panel on the hub (`index.html`), starting on the press that starts the game and
-fading out when the field has the screen. The cut is lossless: whole 320 kbps frames are copied, 2296 of them,
-so it is 59.977s and 2.29 MB instead of the source's 5:07 and 12.3 MB. The seam at 60s sits at a quiet point
-in the music, so a slow load looping back is not a jarring jump.
+fading out when the field has the screen.
+
+A one-minute version was tried and dropped: the file is 320 kbps CBR with a plain frame chain and no Xing or
+LAME header, so the only lossless trim is copying whole frames, and 2296 frames (59.977s, 2.29 MB) were cut
+that way. Chromium's demuxer refused it with `MEDIA_ERR_SRC_NOT_SUPPORTED` (error 4, "Format error") even
+though the frame chain measured clean, so the full track ships until it can be re-encoded properly - which
+needs ffmpeg, and which is a second lossy pass on an already lossy source anyway.
 
