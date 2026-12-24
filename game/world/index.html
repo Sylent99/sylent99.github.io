@@ -2313,41 +2313,60 @@ await new Promise(r=>setTimeout(r,120));   /* give the background compiles a mom
 /* ---------- pause menu: her "Start card" concept. Esc, controller Start, or the hub's pause button on touch ---------- */
 {const css=document.createElement('style');css.textContent=`
 @font-face{font-family:Unitblock;src:url('../../assets/ui/fonts/Unitblock-JpJma.ttf')}
-.pm{position:fixed;inset:0;z-index:20;display:none;touch-action:none}
+.pm{position:fixed;inset:0;z-index:20;display:none;touch-action:none;background:rgba(11,11,11,.74);text-transform:uppercase}
 .pm.show{display:block}
-.pm .card{position:absolute;right:24px;bottom:24px;width:310px;max-width:none;padding:14px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;background:#000;box-shadow:0 4px 24px 6px rgba(0,0,0,.55);transform-origin:100% 100%;font-family:Unitblock,monospace;text-align:left}
-.pm img{width:100%;aspect-ratio:219.38/91.021;display:block}
-.pm hr{width:100%;height:3px;margin:0;border:0;background:#f4f2ec;flex:none}
-.pm .card button{height:44px;flex:none;margin:0;min-height:0;display:flex;justify-content:space-between;align-items:center;padding:0 10px;border:0;border-radius:0;background:#b8a7ff;color:#0b0b0b;font:20px Unitblock,monospace;cursor:pointer}
-.pm .card button.sel{background:#2ee6a8}
-.pm .card button:focus-visible{outline:2px solid #f4f2ec;outline-offset:2px}
-.pm p{margin:0;height:44px;display:flex;align-items:center;justify-content:flex-end;padding:0 10px;color:#f6ecce;font-size:16px}`;
+.pm::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.26) 0 1px,transparent 1px 3px)}
+.pm img{position:absolute;left:1.17vw;top:1vw;width:52vw;max-height:36%;object-fit:contain;object-position:0 0;display:block}
+.pm .col{position:absolute;left:1.17vw;bottom:2.4vw;width:35.9vw;display:flex;flex-direction:column;gap:1.2vw}
+.pm .col button{height:5.4vw;flex:none;margin:0;min-height:0;display:flex;justify-content:space-between;align-items:center;padding:0 2vw 0 4vw;border:0;border-radius:0;background:var(--dia,#c9ced6);color:#000;font:700 3.2vw/1 'Space Mono',ui-monospace,monospace;letter-spacing:.4em;text-transform:uppercase;white-space:nowrap;cursor:pointer;outline:0}
+.pm .col button.sel{background:#2ee6a8}
+.pm p{margin:0;height:5.4vw;display:flex;align-items:center;padding:0 4vw;color:#f6ecce;font:400 2.8vw/1 Unitblock,monospace;letter-spacing:.1em}
+.pm .controls{position:absolute;right:2.4vw;bottom:2.4vw;width:55vw;display:flex;flex-direction:column;gap:2vw;font-family:Unitblock,monospace;color:#f6ecce}
+.pm .legend{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:1.5vw;font-size:1.95vw;line-height:1;letter-spacing:.1em;white-space:nowrap}
+.pm .legend b{font-weight:400;color:#8c8c92;margin-right:.3em}
+.pm .legend .lit,.pm .legend .lit b{color:#2ee6a8}
+.pm .kb{display:flex;flex-direction:column;gap:.3em;font-size:1.644vw;line-height:1}
+.pm .kb .r{display:flex;gap:.3em}
+.pm .kb .k{flex:var(--w,1) 1 0;height:1.95em;display:grid;place-items:center;background:#0b0b0b;box-shadow:inset 0 0 0 .1em #77777f;font-size:1em;letter-spacing:.06em}
+.pm .kb .k.on{background:#f6ecce;color:#0b0b0b}
+.pm .kb .k.down{background:#2ee6a8;color:#0b0b0b;transform:scale(.9)}`;
 document.head.appendChild(css);
 const pm=document.createElement('div');pm.className='pm';pm.setAttribute('role','dialog');pm.setAttribute('aria-label','Paused');
-pm.innerHTML='<div class="card"><img src="../../assets/ui/logo-pause.svg" alt="Sylent Interactive"><hr><div style="display:contents"></div></div>';
+if(!document.querySelector('link[href*="Space+Mono"]')){const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Space+Mono:wght@700&display=swap';document.head.appendChild(l)}
+/* the loading screen's keyboard and legend: [code, width, label]; a label means the key is lit */
+const KB=[[['Backquote'],['Digit1',1,'1'],...[2,3,4,5,6,7,8,9,0].map(n=>['Digit'+n]),['Minus'],['Equal'],['Backspace',2]],
+ [['Tab',1.5],['KeyQ'],['KeyW',1,'W'],...[...'ERTYUIOP'].map(c=>['Key'+c]),['BracketLeft'],['BracketRight'],['Backslash',1.5]],
+ [['CapsLock',1.75],...[...'ASD'].map(c=>['Key'+c,1,c]),...[...'FGHJKL'].map(c=>['Key'+c]),['Semicolon'],['Quote'],['Enter',2.25]],
+ [['ShiftLeft',2.25,'Shift'],['KeyZ'],['KeyX'],['KeyC'],['KeyV',1,'V'],['KeyB'],['KeyN'],['KeyM',1,'M'],['Comma'],['Period'],['Slash'],['ShiftRight',2.75]],
+ [...['ControlLeft','MetaLeft','AltLeft'].map(c=>[c,1.25]),['Space',6.25],...['AltRight','MetaRight','ContextMenu','ControlRight'].map(c=>[c,1.25])]];
+const LEGEND=[['1','Flashlight','Digit1'],['WASD','Move','KeyW KeyA KeyS KeyD'],['Shift','Run','ShiftLeft ShiftRight'],['V','Change the look','KeyV'],['M','Sound','KeyM'],['Mouse','Look around','mouse']];
+pm.innerHTML='<img src="../../assets/ui/logo-pause.svg" alt="Sylent Interactive"><div class="col"></div><div class="controls"><div class="legend">'+LEGEND.map(([k,t,c])=>`<div data-codes="${c}"><b>${k}</b> ${t}</div>`).join('')+
+ '</div><div class="kb" aria-hidden="true">'+KB.map(r=>'<div class="r">'+r.map(([c,w,l])=>`<span class="k${l?' on':''}" data-code="${c}" style="--w:${w||1}">${l||''}</span>`).join('')+'</div>').join('')+'</div></div>';
 document.body.appendChild(pm);
-const card=pm.firstChild,list=card.lastChild,song=new Audio('../../assets/audio/ui/pondering-the-cosmos.mp3');song.loop=true;song.preload='none';song.volume=.5;
+const list=pm.querySelector('.col'),song=new Audio('../../assets/audio/ui/pondering-the-cosmos.mp3');song.loop=true;song.preload='none';song.volume=.5;
+/* a key you press sinks and its line in the list lights up, as on the loading screen */
+const held=new Set(),light=(code,on)=>{on?held.add(code):held.delete(code);const k=pm.querySelector(`.k[data-code="${code}"]`);if(k)k.classList.toggle('down',on);
+ pm.querySelectorAll('.legend>div').forEach(d=>d.classList.toggle('lit',d.dataset.codes.split(' ').some(c=>held.has(c))))};
+addEventListener('keyup',e=>light(e.code,false),true);
 let open=false,page='main',sel=0,songOn=false,unlockedAt=0;
-const fit=()=>{if(!open)return;const k=Math.min(Math.max(1,Math.min(innerWidth/960,innerHeight/540)),(innerHeight-16)/card.offsetHeight,(innerWidth-16)/310);
- card.style.transform=`scale(${k})`;card.style.right=card.style.bottom=Math.min(24*Math.max(1,k),Math.max(8,(innerHeight-card.offsetHeight*k)/2))+'px'};
 const quit=()=>{if(EMBED)parent.postMessage('manca-quit',location.origin);else location.href='../../'};
 const PAGES={
- main:()=>[['Resume',()=>resume(true),'02'],['Music',()=>turn('music'),'03'],['Settings',()=>turn('settings'),'04'],['Mods',()=>turn('mods'),'05'],['Quit',quit,'06']],
- music:()=>[['Music: '+(songOn?'on':'off'),()=>{songOn=!songOn;if(songOn)song.play().catch(()=>{songOn=false;draw()});else song.pause();draw()}]],
- settings:()=>[['Sound: '+(muted?'off':'on'),()=>{muteB.onclick();draw()}],['Look: '+['Film','DV','VHS','Analog'][look],()=>{setLook(look+1);draw()}],
-   ['FPS cap: '+(FPS_CAP||'off'),()=>{FPS_CAP=FPS_CAP===60?30:FPS_CAP===30?0:60;draw()}]],
+ main:()=>[['Resume',()=>resume(true)],['Music',()=>turn('music')],['Settings',()=>turn('settings')],['Mods',()=>turn('mods')],['Quit',quit]],
+ music:()=>[['Music',()=>{songOn=!songOn;if(songOn)song.play().catch(()=>{songOn=false;draw()});else song.pause();draw()},songOn?'On':'Off']],
+ settings:()=>[['Sound',()=>{muteB.onclick();draw()},muted?'Off':'On'],['Look',()=>{setLook(look+1);draw()},['Film','DV','VHS','Analog'][look]],
+   ['FPS cap',()=>{FPS_CAP=FPS_CAP===60?30:FPS_CAP===30?0:60;draw()},String(FPS_CAP||'Off')]],
  mods:()=>[]};
 function mark(n){const b=list.querySelectorAll('button');if(!b.length)return;sel=(n+b.length)%b.length;b.forEach((x,i)=>x.classList.toggle('sel',i===sel));b[sel].focus({preventScroll:true})}
 function draw(){const rows=PAGES[page]();if(page!=='main')rows.push(['Back',()=>turn('main')]);
  list.textContent='';if(page==='mods'){const p=document.createElement('p');p.textContent='No mods yet';list.appendChild(p)}
- rows.forEach(([label,act,num],i)=>{const b=document.createElement('button');b.type='button';const n=document.createElement('span'),t=document.createElement('span');n.textContent=num||'';t.textContent=label;b.append(n,t);
-  b.onclick=act;b.onpointerenter=()=>mark(i);b.onfocus=()=>{if(sel!==i)mark(i)};list.appendChild(b)});mark(sel);fit()}
+ rows.forEach(([label,act,value],i)=>{const b=document.createElement('button');b.type='button';const n=document.createElement('span'),t=document.createElement('span');n.textContent=label;t.textContent=value||'';b.append(n,t);
+  b.onclick=act;b.onpointerenter=()=>mark(i);b.onfocus=()=>{if(sel!==i)mark(i)};list.appendChild(b)});mark(sel)}
 function turn(p){const from=page;page=p;sel=p==='main'?Math.max(0,['music','settings','mods'].indexOf(from)+1):0;draw()}
 const still=()=>{for(const k in keys)keys[k]=false;drag=null;TP.clear();tPrev=null;PAN.f=PAN.s=PAN.vf=PAN.vs=0;PAN.held=false;LOOKV.y=LOOKV.p=0;WH.f=WH.s=0};
 function pause(){if(open||!started)return;open=true;PAUSED=true;still();
  if(document.pointerLockElement)document.exitPointerLock();
  if(master)master.gain.setTargetAtTime(0,AC.currentTime,.08);
- page='main';sel=0;pm.classList.add('show');draw();if(songOn)song.play().catch(()=>{})}
+ page='main';sel=0;for(const c of [...held])light(c,false);if(EMBED)try{pm.style.setProperty('--dia',parent.document.documentElement.style.getPropertyValue('--dia')||'#c9ced6')}catch(_){}pm.classList.add('show');draw();if(songOn)song.play().catch(()=>{})}
 function resume(byClick){if(!open)return;open=false;PAUSED=false;still();pm.classList.remove('show');document.activeElement&&document.activeElement.blur();
  song.pause();if(master)master.gain.setTargetAtTime(muted?0:BUS.master,AC.currentTime,.15);
  if(byClick&&matchMedia('(pointer:fine)').matches){try{const p=cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(_){}}}
@@ -2358,11 +2377,10 @@ document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElemen
 /* first in line, so nothing in the world hears a key or a scroll while the menu is up */
 addEventListener('keydown',e=>{
  if(e.code==='Escape'){if(e.repeat||performance.now()-unlockedAt<250)return;e.stopImmediatePropagation();open?back():pause();return}
- if(!open)return;e.stopImmediatePropagation();
+ if(!open)return;e.stopImmediatePropagation();light(e.code,true);
  if(e.code==='ArrowUp'||e.code==='KeyW'){e.preventDefault();mark(sel-1)}else if(e.code==='ArrowDown'||e.code==='KeyS'){e.preventDefault();mark(sel+1)}},true);
 addEventListener('wheel',e=>{if(!open)return;e.preventDefault();e.stopImmediatePropagation()},{capture:true,passive:false});
 addEventListener('message',e=>{if(e.source===parent&&e.data==='manca-pause')open?resume(false):pause()});
-addEventListener('resize',fit);
 /* controller: Start pauses, d-pad or left stick moves, A picks, B goes back */
 let was=[];(function pad(){const p=[...(navigator.getGamepads?navigator.getGamepads():[])].find(g=>g);
  if(p){const on=i=>!!(p.buttons[i]&&p.buttons[i].pressed),now=[on(9),on(12)||p.axes[1]<-.6,on(13)||p.axes[1]>.6,on(0),on(1)],hit=i=>now[i]&&!was[i];
