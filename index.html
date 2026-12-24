@@ -220,6 +220,7 @@ function loadGame(){
 const go=()=>{if(wantPlay&&game&&game.contentWindow)game.contentWindow.postMessage('manca-go',location.origin)};
 addEventListener('message',e=>{if(!game||e.source!==game.contentWindow)return;
   if(e.data==='manca-listening')go();                     // pressed before it could hear: tell it now
+  if(e.data==='manca-quit'){if(history.state&&history.state.manca)history.back();else{stopGame();history.replaceState(null,'','/')}}   // Quit in the pause menu
   if(e.data==='manca-drawn'){drawn=true;show()}
   if(e.data==='manca-moved'){game.style.transition='transform 1.6s ease';game.style.transform='none'}});   // you took control: ease the zoom back out
 // The keyboard in the loading panel answers you: a key you press sinks, and its control in the list lights up.
@@ -326,6 +327,7 @@ function startGame(){
 function stopGame(){
   if(!wantPlay)return;
   musicStop(0);
+  try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else if(document.webkitFullscreenElement)document.webkitExitFullscreen()}catch(_){}
   wantPlay=drawn=shown=false;
   if(game){game.remove();game=null}
   const still=pic.querySelector(':scope>img');if(still){still.style.animation='';still.style.transform=''}
@@ -346,8 +348,8 @@ if(keyEl){
   });
 }
 if(location.search.indexOf('play')>=0)startGame();   // game/world/ sends a plain visit here: start as if the key had been pressed, so a reload is the same thing
-{const x=document.createElement('button');x.className='mexit';x.type='button';x.setAttribute('aria-label','Leave full screen');x.textContent='\u00d7';
- x.onclick=()=>{document.documentElement.classList.remove('mfull');try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else if(document.webkitFullscreenElement)document.webkitExitFullscreen()}catch(_){}};
+{const x=document.createElement('button');x.className='mexit';x.type='button';x.setAttribute('aria-label','Pause');x.textContent='II';
+ x.onclick=()=>{if(game&&game.contentWindow)game.contentWindow.postMessage('manca-pause',location.origin)};
  document.body.appendChild(x)}
 </script>
 <style>:root{--bg:#1c0f38;--dia:#b8a7ff}
