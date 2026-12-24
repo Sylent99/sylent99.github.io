@@ -338,7 +338,7 @@ function startGame(){
   pic.classList.add('loading');                   // the panel switches to the controls and LOADING...
   try{history.pushState({manca:'play'},'',HREF)}catch(_){}   // the address bar says where you are; Back comes back here
   show();                                                       // already drawn: lift the picture now
-  setTimeout(()=>{if(!drawn&&game)location.assign(HREF)},20000);   // never stuck behind the picture: go there for real
+  setTimeout(()=>{if(!drawn&&game)location.assign(HREF+(HREF.includes('?')?'&':'?')+'solo')},20000);   // never stuck behind the picture: go to the bare page, which is the one thing that cannot loop back here
 }
 // a module keeps the panel live while the game loads: nothing here may stall on one long frame
 function stopGame(){
@@ -350,6 +350,7 @@ function stopGame(){
   pic.classList.remove('loading','ready','done');
   document.querySelector('.bgw').classList.remove('rest');
   document.documentElement.classList.remove('mfull');
+  if(location.search.indexOf('play')>=0)try{history.replaceState(null,'','/')}catch(_){}   // the start page keeps a clean URL after a visit that began as a reload
 }
 addEventListener('popstate',stopGame);   // Back: the game closes, the start menu comes back
 // The key itself: a press down starts the game at once, and the click that follows only swallows the
@@ -362,6 +363,7 @@ if(keyEl){
     e.preventDefault();startGame();
   });
 }
+if(location.search.indexOf('play')>=0)startGame();   // game/world/ sends a plain visit here: start as if the key had been pressed, so a reload is the same thing
 {const x=document.createElement('button');x.className='mexit';x.type='button';x.setAttribute('aria-label','Leave full screen');x.textContent='\u00d7';
  x.onclick=()=>{document.documentElement.classList.remove('mfull');try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else if(document.webkitFullscreenElement)document.webkitExitFullscreen()}catch(_){}};
  document.body.appendChild(x)}
