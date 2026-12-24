@@ -278,7 +278,7 @@ addEventListener('pageshow',()=>document.querySelectorAll('.btn.key.pressed').fo
 <style>:root{--bg:#1c0f38;--dia:#b8a7ff}
 @keyframes bgs{from{transform:translate3d(0,0,0) rotate(.02deg)}to{transform:translate3d(120px,120px,0) rotate(.02deg)}}
 #th{position:absolute;display:flex;pointer-events:auto}
-#th button{height:100%;aspect-ratio:1;padding:0;border:.35cqw solid var(--dia);cursor:pointer}
+#th button{height:100%;aspect-ratio:1;padding:0;border:.35cqw solid var(--dia)}
 #th button{box-sizing:border-box}</style>
 <script>
 (()=>{const t=document.querySelector('.bgw .t'),orig=getComputedStyle(t).backgroundImage;
@@ -292,7 +292,7 @@ t.style.backgroundImage=orig.replace(/%23b8a7ff/gi,'%23'+AC[j].slice(1));
 bb.style.background=BG[i];ab.style.background=AC[j];
 bb.title='Background: '+NB[i];ab.title='Accent: '+NA[j];bb.setAttribute('aria-label',bb.title);ab.setAttribute('aria-label',ab.title)}
 const gap=()=>{const n=document.querySelector('.pic .overlay .btns a.btn');return load.offsetTop-(n.offsetTop+n.offsetHeight)};
-const space=()=>{const g=gap();box.style.gap=g+'px';box.style.paddingLeft=g+'px';place()};new ResizeObserver(space).observe(col);
+const space=()=>{const g=gap(),n=document.querySelector('.pic .overlay .btns a.btn');box.style.gap=g+'px';box.style.paddingLeft=g+'px';load.style.setProperty('width',n.offsetWidth-2*(load.offsetHeight+g)+'px','important');place()};const ro=new ResizeObserver(space);ro.observe(col);ro.observe(load);ro.observe(document.querySelector('.pic .overlay .btns a.btn'));document.fonts.ready.then(space);
 document.querySelectorAll('.btn.key').forEach(k=>k.addEventListener('pointerdown',e=>{e.stopImmediatePropagation();e.preventDefault()},true));
 set()})();
 </script>
