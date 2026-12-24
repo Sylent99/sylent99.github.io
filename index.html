@@ -186,25 +186,19 @@ html.mfull .mexit{display:block;position:fixed;top:max(10px,env(safe-area-inset-
 /* grey tropical shirt print behind the title and buttons */
 .pic .overlay .scene{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;transition:opacity .12s ease}
 .pic.loading .overlay .scene{opacity:0}
-/* silver frame lit by the screen: neutral light spilling from the picture onto the bezel and frame */
-.frame{background:linear-gradient(#000,#000) padding-box,
- radial-gradient(72% 72% at 50% 50%,#d6d6d1 62%,#8a8d90 72%,#35383c 85%,#0c0d0f 98%) border-box;
- box-shadow:0 0 0 1px #0c0c0e,0 4px 24px 6px rgba(0,0,0,.6)}
-.frame>.pic{box-shadow:0 0 calc(var(--bz)*.5) 0 rgba(233,231,223,.07)}
-/* original bars, left edge lined up with the S of the title, right ends where they were */
 .pic .overlay .btns{left:2.4cqw}
-.pic .overlay .btns a.btn{width:53.4cqw}.pic .overlay .btns span.btn{width:45.4cqw}
-/* both words centred on one axis (the middle of the New Game bar) */
+.pic .overlay .btns a.btn{width:53.4cqw}
+.pic .overlay .btns span.btn{width:45.4cqw}
 .pic .overlay .btns .btn{box-sizing:border-box;text-align:center!important;padding-left:0!important;padding-right:0!important}
-/* L of Load sits under the N of New Game */
 .pic .overlay .btns span.btn{text-align:left!important;padding-left:12.83cqw!important}
-/* L of Load starts under the N of New Game */
 .pic .overlay .btns span.btn{text-align:left!important;padding-left:12.7cqw!important}
-/* Load: same space after the word as before it */
 .pic .overlay .btns span.btn{width:max-content!important;padding-right:12.7cqw!important}
-/* equal padding both sides of each word; container shifted so the words don't move */
 .pic .overlay .btns{left:1.17cqw}
 .pic .overlay .btns a.btn,.pic .overlay .btns span.btn{width:max-content!important;text-align:left!important;padding-left:4cqw!important;padding-right:4cqw!important;white-space:nowrap}
+/* screen recessed inside the original border */
+.frame>.pic::after{box-shadow:inset 0 2.4vmin 3.2vmin -.4vmin #000,inset 0 0 3.8vmin .9vmin rgba(0,0,0,.85),inset 0 0 12vmin rgba(0,0,0,.45)}
+/* solid black margin beside the frame before the diamonds fade in */
+@media (orientation:landscape){.wrap::before{--p:6vmin;background:linear-gradient(90deg,transparent calc(50% - var(--fw)/2 - var(--p) - var(--f)),rgba(0,0,0,.6) calc(50% - var(--fw)/2 - var(--p) - var(--f)/2),#000 calc(50% - var(--fw)/2 - var(--p)),#000 calc(50% + var(--fw)/2 + var(--p)),rgba(0,0,0,.6) calc(50% + var(--fw)/2 + var(--p) + var(--f)/2),transparent calc(50% + var(--fw)/2 + var(--p) + var(--f)))}}
 </style>
 </head>
 <body>
