@@ -35,6 +35,9 @@ a{color:inherit;text-decoration:none}
 /* real-chrome border: a thin band of light and dark streaks with a dark hairline either side */
 :root{--chrome:repeating-linear-gradient(115deg,#fbfbfc 0,#a3a8af 34px,#eef0f2 58px,#4e535a 92px,#c9ccd1 118px,#7d828a 150px,#fbfbfc 190px)}
 html,html *{cursor:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2244%22 height=%2244%22 viewBox=%220 0 32 32%22%3E%3Cpath d=%22M2.7,20.3 L12.7,20.5 L10.7,14.3 Z%22 fill=%22%239b1c24%22/%3E%3Cpath d=%22M16,10.4 L24.2,4.7 L21.3,14.3 Z%22 fill=%22%239b1c24%22/%3E%3Cpath d=%22M29.3,20.3 L19.3,20.5 L16,30 L12.7,20.5 L2.7,20.3 L10.7,14.3 L7.8,4.7 L16,10.4 L24.2,4.7 L21.3,14.3 Z%22 fill=%22none%22 stroke=%22%239b1c24%22 stroke-width=%220.6%22 stroke-linejoin=%22miter%22/%3E%3Cpath d=%22M7.8,4.7 L29.3,20.3 L19.3,20.5 L16,30 L12.7,20.5 L10.7,14.3 Z%22 fill=%22%23ffffff%22 stroke=%22%23000000%22 stroke-width=%221%22 stroke-linejoin=%22miter%22/%3E%3C/svg%3E") 11 6,auto}
+html a[href]:hover,html a[href]:hover *,html button:hover,html button:hover *{cursor:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2244%22 height=%2244%22 viewBox=%220 0 32 32%22%3E%3Cpath d=%22M0.4,20.3 L12.7,20.5 L10.7,14.3 Z%22 fill=%22%23ff2a38%22/%3E%3Cpath d=%22M16,10.4 L27,2.7 L21.3,14.3 Z%22 fill=%22%23ff2a38%22/%3E%3Cpath d=%22M29.3,20.3 L19.3,20.5 L16,31.6 L12.7,20.5 L0.4,20.3 L10.7,14.3 L7.8,4.7 L16,10.4 L27,2.7 L21.3,14.3 Z%22 fill=%22none%22 stroke=%22%23ff2a38%22 stroke-width=%221.2%22 stroke-linejoin=%22miter%22/%3E%3Cpath d=%22M7.8,4.7 L29.3,20.3 L19.3,20.5 L16,31.6 L12.7,20.5 L10.7,14.3 Z%22 fill=%22%23ffffff%22 stroke=%22%23000000%22 stroke-width=%221%22 stroke-linejoin=%22miter%22/%3E%3C/svg%3E") 11 6,pointer}
+.splash{position:fixed;width:44px;height:44px;margin:-22px 0 0 -22px;border:2px solid #fff;border-radius:50%;pointer-events:none;z-index:2147483647;animation:splash .42s ease-out forwards}
+@keyframes splash{from{transform:scale(.15);opacity:.95}to{transform:scale(1);opacity:0}}
 /* credit line in the bottom of the player */
 .credit{display:flex;justify-content:space-between;align-items:center;gap:1cqw;font:400 max(9px,1.4cqw)/1 var(--mono);color:var(--dim);white-space:nowrap}
 .credit a{color:var(--mint)}.credit a:hover{text-decoration:underline}
@@ -296,5 +299,6 @@ const space=()=>{const g=gap(),n=document.querySelector('.pic .overlay .btns a.b
 document.querySelectorAll('.btn.key').forEach(k=>k.addEventListener('pointerdown',e=>{e.stopImmediatePropagation();e.preventDefault()},true));
 set()})();
 </script>
+<script>addEventListener('pointerdown',e=>{if(e.button)return;const d=document.createElement('i');d.className='splash';d.style.left=e.clientX+'px';d.style.top=e.clientY+'px';(document.fullscreenElement||document.body).appendChild(d);setTimeout(()=>d.remove(),450)},true);</script>
 </body>
 </html>
