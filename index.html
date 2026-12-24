@@ -257,28 +257,42 @@ function show(){
   pic.classList.add('ready');game.tabIndex=0;game.focus();setTimeout(()=>pic.classList.add('done'),600);
   musicStop(500);   // the sound leaves with the picture it came in on
 }
-// The loading screen has its own music. It starts on the press - a real gesture, so the browser lets it play -
-// fades in under the panel, and fades out the moment the field has the screen. Back stops it dead.
-const MUSIC='assets/audio/ui/pondering-the-cosmos.mp3';
-let music=null,fadeT=0,musicGen=0;
-function fadeMusic(to,ms){
-  if(!music)return;clearInterval(fadeT);
-  const from=music.volume,t0=performance.now();
-  if(ms<=0){music.volume=to;return}
-  fadeT=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/ms);music.volume=from+(to-from)*k;if(k>=1)clearInterval(fadeT)},40);
+// The loading screen has its own music. It starts on the press - a real gesture, so the browser lets it play - and
+// fades up under the panel, then away the moment the field has the screen. The fade is a gain scheduled on the
+// audio thread, not a timer: the page's thread spends those seconds compiling the field's shaders, and a
+// timer-driven fade never got to run, which is why the first version was silent. The element's own volume is the
+// fallback for a browser without Web Audio: it goes straight to the target instead of ramping.
+const MUSIC='assets/audio/ui/pondering-the-cosmos-1min.mp3';
+const MUSIC_VOL=.5,MUSIC_IN=700,MUSIC_OUT=500;
+let music=null,ac=null,musicGain=null,musicAt=0,musicGen=0;
+function musicLevel(v,ms){
+  if(!music)return;
+  const from=musicAt;musicAt=v;   /* our own record of where the gain is: reading the node back gives its default until the audio thread has run */
+  if(musicGain&&ac){
+    const now=ac.currentTime,g=musicGain.gain;
+    g.cancelScheduledValues(now);g.setValueAtTime(from,now);
+    if(ms>0)g.linearRampToValueAtTime(v,now+ms/1000);else g.setValueAtTime(v,now);
+  }else music.volume=v;
 }
 function musicStart(){
-  if(!music){music=new Audio(MUSIC);music.loop=true;music.preload='auto';music.volume=0}
+  if(!music){music=new Audio(MUSIC);music.loop=true;music.preload='auto';music.volume=MUSIC_VOL}
   musicGen++;
   try{music.currentTime=0}catch(_){}
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!ac&&AC)ac=new AC();
+    if(ac&&!musicGain){musicGain=ac.createGain();ac.createMediaElementSource(music).connect(musicGain);musicGain.connect(ac.destination)}
+    if(ac&&ac.state==='suspended')ac.resume();
+  }catch(_){ac=null;musicGain=null;music.volume=MUSIC_VOL}
+  musicAt=0;
+  if(musicGain&&ac){music.volume=1;musicLevel(MUSIC_VOL,MUSIC_IN)}
   const p=music.play();if(p&&p.catch)p.catch(()=>{});   // a browser that refuses the sound still loads the field
-  fadeMusic(.5,700);
 }
 function musicStop(ms){
   if(!music)return;
   const gen=musicGen;
-  fadeMusic(0,ms);
-  setTimeout(()=>{if(music&&musicGen===gen&&music.volume<=.001){music.pause();music.currentTime=0}},ms+80);
+  musicLevel(0,ms);
+  setTimeout(()=>{if(music&&musicGen===gen){music.pause();music.currentTime=0}},ms+120);
 }
 function startGame(){
   if(wantPlay)return;wantPlay=true;pressT=performance.now();
