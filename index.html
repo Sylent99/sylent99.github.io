@@ -257,42 +257,65 @@ function show(){
   pic.classList.add('ready');game.tabIndex=0;game.focus();setTimeout(()=>pic.classList.add('done'),600);
   musicStop(500);   // the sound leaves with the picture it came in on
 }
-// The loading screen has its own music. It starts on the press - a real gesture, so the browser lets it play - and
-// fades up under the panel, then away the moment the field has the screen. The fade is a gain scheduled on the
-// audio thread, not a timer: the page's thread spends those seconds compiling the field's shaders, and a
-// timer-driven fade never got to run, which is why the first version was silent. The element's own volume is the
-// fallback for a browser without Web Audio: it goes straight to the target instead of ramping.
+// The loading screen's music. The element is played straight, with no Web Audio graph and no timer-driven
+// fade-in: every layer between the click and the speakers is another way to end up silent, and the first two
+// versions of this never made a sound. It goes to full song volume the moment the browser allows it, and only
+// fades on the way out, where a late timer costs nothing. A refusal is retried on the next key or click, since
+// some browsers only allow the sound once they have seen a real gesture. ?audio on the URL shows what it is
+// actually doing, on screen.
 const MUSIC='assets/audio/ui/pondering-the-cosmos-1min.mp3';
-const MUSIC_VOL=.5,MUSIC_IN=700,MUSIC_OUT=500;
-let music=null,ac=null,musicGain=null,musicAt=0,musicGen=0;
-function musicLevel(v,ms){
-  if(!music)return;
-  const from=musicAt;musicAt=v;   /* our own record of where the gain is: reading the node back gives its default until the audio thread has run */
-  if(musicGain&&ac){
-    const now=ac.currentTime,g=musicGain.gain;
-    g.cancelScheduledValues(now);g.setValueAtTime(from,now);
-    if(ms>0)g.linearRampToValueAtTime(v,now+ms/1000);else g.setValueAtTime(v,now);
-  }else music.volume=v;
-}
+const MUSIC_VOL=.5,AUDIO_DBG=location.search.indexOf('audio')>=0;
+let music=null,musicGen=0,fadeT=0,musicRefused=false;
 function musicStart(){
-  if(!music){music=new Audio(MUSIC);music.loop=true;music.preload='auto';music.volume=MUSIC_VOL}
-  musicGen++;
+  if(!music){
+    music=new Audio(MUSIC);music.loop=true;music.preload='auto';music.volume=MUSIC_VOL;
+    music.addEventListener('error',()=>{try{console.warn('loading music: code '+(music.error&&music.error.code)+', '+(music.error&&music.error.message)+', '+(music.currentSrc||music.src))}catch(_){}});
+  }
+  musicGen++;clearTimeout(fadeT);
+  music.volume=MUSIC_VOL;music.muted=false;
   try{music.currentTime=0}catch(_){}
-  try{
-    const AC=window.AudioContext||window.webkitAudioContext;
-    if(!ac&&AC)ac=new AC();
-    if(ac&&!musicGain){musicGain=ac.createGain();ac.createMediaElementSource(music).connect(musicGain);musicGain.connect(ac.destination)}
-    if(ac&&ac.state==='suspended')ac.resume();
-  }catch(_){ac=null;musicGain=null;music.volume=MUSIC_VOL}
-  musicAt=0;
-  if(musicGain&&ac){music.volume=1;musicLevel(MUSIC_VOL,MUSIC_IN)}
-  const p=music.play();if(p&&p.catch)p.catch(()=>{});   // a browser that refuses the sound still loads the field
+  const p=music.play();
+  if(p&&p.catch)p.catch(e=>{   // only a real refusal counts: our own pause() rejects a pending play() with AbortError
+    if(e&&(e.name==='NotAllowedError'||e.name==='NotSupportedError'))musicRefused=true;
+    try{console.warn('loading music: '+e.name+', '+e.message)}catch(_){}
+  });   // a browser that refuses still loads the field
 }
+function musicRetry(){
+  if(!musicRefused||!music||!wantPlay||shown)return;
+  musicRefused=false;
+  const p=music.play();if(p&&p.catch)p.catch(()=>{musicRefused=true});
+}
+addEventListener('pointerdown',musicRetry,true);addEventListener('keydown',musicRetry,true);
 function musicStop(ms){
   if(!music)return;
-  const gen=musicGen;
-  musicLevel(0,ms);
-  setTimeout(()=>{if(music&&musicGen===gen){music.pause();music.currentTime=0}},ms+120);
+  const gen=musicGen,from=music.volume,t0=performance.now();
+  clearTimeout(fadeT);
+  const end=()=>{music.pause();music.currentTime=0;music.volume=MUSIC_VOL};
+  if(ms<=0){end();return}
+  const step=()=>{
+    if(musicGen!==gen)return;
+    const k=Math.min(1,(performance.now()-t0)/ms);
+    music.volume=from*(1-k);
+    if(k<1)fadeT=setTimeout(step,40);else end();
+  };
+  step();
+}
+if(AUDIO_DBG){   // ?audio: what the music element is doing, live, in the corner of the screen
+  const box=document.createElement('pre');
+  box.style.cssText='position:fixed;left:8px;bottom:8px;z-index:2147483646;margin:0;padding:8px 10px;background:rgba(0,0,0,.75);color:#2ee6a8;font:12px/1.35 ui-monospace,monospace;white-space:pre;pointer-events:none;border:1px solid #2ee6a855';
+  document.body.appendChild(box);
+  const show=()=>{
+    const a=music;
+    box.textContent=a
+      ? `loading music
+src      ${(a.currentSrc||a.src).split('/').pop()}
+paused   ${a.paused}   muted ${a.muted}   vol ${a.volume.toFixed(2)}
+time     ${a.currentTime.toFixed(2)} / ${isFinite(a.duration)?a.duration.toFixed(2):'?'}
+ready    ${a.readyState}   network ${a.networkState}${a.error?'   error '+a.error.code+' '+(a.error.message||''):''}
+refused  ${musicRefused}   shown ${shown}`
+      : 'no element yet - press New Game';
+  };
+  if(document.body)setInterval(show,250);else addEventListener('DOMContentLoaded',()=>setInterval(show,250));
 }
 function startGame(){
   if(wantPlay)return;wantPlay=true;pressT=performance.now();
