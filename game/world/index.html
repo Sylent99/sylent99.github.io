@@ -1299,8 +1299,8 @@ const HOUSE_COL={"trim.paint":[.86,.84,.79,.5,0],"window.sash":[.84,.82,.77,.45,
  "cladding.cedar":[.44,.3,.19,.8,7],"wall.cedar":[.5,.35,.22,.7,7],"wall.stucco":[.8,.76,.68,.95,5],"wall.paneling":[.42,.28,.17,.5,7]};
 /* the Victorian's finishes, from the ground up: [r,g,b,roughness,pattern]. Change a colour here to repaint that component. */
 const VIC={ground:[.27,.26,.16,1,5],drive:[.42,.4,.37,1,5],foundation:[.44,.14,.09,.9,8],chimney:[.44,.14,.09,.9,8],
- deck:[.4,.24,.12,.55,-1],steps:[.4,.24,.12,.55,-1],fence:[.46,.43,.38,.95,-3],gate:[.34,.2,.1,.6,7],siding:[.45,.54,.43,.7,1],trim:[.9,.85,.72,.55,0],
- frontDoor:[.34,.06,.07,.35,7],door:[.36,.2,.1,.35,7],doorPanel:[.24,.13,.07,.4,7],garage:[.38,.21,.1,.35,-2],roof:[.2,.23,.28,.85,4],
+ deck:[.4,.24,.12,.55,-1],steps:[.4,.24,.12,.55,-1],fence:[.42,.28,.16,.85,-3],gate:[.34,.2,.1,.6,7],siding:[.45,.54,.43,.7,1],trim:[.9,.85,.72,.55,0],
+ frontDoor:[.34,.06,.07,.35,7],door:[.36,.2,.1,.35,7],doorPanel:[.24,.13,.07,.4,7],garage:[.4,.23,.11,.35,7],garageBevel:[.52,.32,.16,.35,7],garagePanel:[.27,.14,.07,.4,7],roof:[.2,.23,.28,.85,4],
  floor:[.5,.3,.15,.35,3],wall:[.78,.66,.5,.9,5],ceiling:[.9,.88,.82,.9,5],tile:[.7,.76,.74,.25,6],cupboard:[.62,.68,.6,.45,0],
  bench:[.12,.16,.22,.15,0],porcelain:[.9,.9,.87,.1,0],chrome:[.62,.64,.66,.12,0],brass:[.62,.48,.2,.15,0],black:[.06,.06,.06,.4,0],red:[.6,.08,.06,.3,0],blue:[.08,.2,.55,.3,0]};
 function vicPaint(e){const n=e.part||'',m=e.mat||'',has=r=>r.test(n),mat=r=>r.test(m);
@@ -1323,13 +1323,38 @@ function vicPaint(e){const n=e.part||'',m=e.mat||'',has=r=>r.test(n),mat=r=>r.te
  if(mat(/Blue.?Glossy/i))return VIC.bench;
  if(has(/Cupboard|Shelves/i))return VIC.cupboard;
  return VIC.trim}
+/* the garage door split by depth: the front is the frame, the back of each recess is a panel, and a sloped moulding joins them */
+function garageLayers(e){const {P,I}=e;let front=1e9,back=-1e9;for(let i=0;i<P.length;i+=3){front=Math.min(front,P[i]);back=Math.max(back,P[i])}
+ const frame=[],panel=[],side=[];for(let t=0;t<I.length;t+=3){const x=(P[I[t]*3]+P[I[t+1]*3]+P[I[t+2]*3])/3;(x<front+.005?frame:x>back-.005?panel:side).push(I[t],I[t+1],I[t+2])}
+ /* each panel is one connected patch of back faces */
+ const key=i=>[0,1,2].map(k=>Math.round(P[i*3+k]*1000)).join(),up=new Map(),find=a=>{while(up.get(a)!==a){up.set(a,up.get(up.get(a)));a=up.get(a)}return a};
+ for(const i of panel){const k=key(i);if(!up.has(k))up.set(k,k)}
+ for(let t=0;t<panel.length;t+=3){const a=find(key(panel[t]));up.set(find(key(panel[t+1])),a);up.set(find(key(panel[t+2])),a)}
+ const rects=new Map();for(const i of panel){const k=find(key(i)),r=rects.get(k)||rects.set(k,[1e9,1e9,-1e9,-1e9]).get(k),y=P[i*3+1],z=P[i*3+2];r[0]=Math.min(r[0],y);r[1]=Math.min(r[1],z);r[2]=Math.max(r[2],y);r[3]=Math.max(r[3],z)}
+ const BP=[],BN=[];const tri=(a,b,c)=>{const u=[0,1,2].map(k=>b[k]-a[k]),v=[0,1,2].map(k=>c[k]-a[k]);let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];if(n[0]>0){[b,c]=[c,b];n=n.map(x=>-x)}const l=Math.hypot(...n)||1;for(const q of [a,b,c]){BP.push(...q);BN.push(n[0]/l,n[1]/l,n[2]/l)}};
+ for(const [y0,z0,y1,z1] of rects.values()){const w=Math.min(.075,(y1-y0)/4,(z1-z0)/4),F=front+.001,B=back-.002,
+   O=[[F,y0,z0],[F,y0,z1],[F,y1,z1],[F,y1,z0]],M=[[B,y0+w,z0+w],[B,y0+w,z1-w],[B,y1-w,z1-w],[B,y1-w,z0+w]];
+  for(let k=0;k<4;k++){const n=(k+1)%4;tri(O[k],O[n],M[n]);tri(O[k],M[n],M[k])}}
+ const sub=(ix,paint)=>({...e,P:P.slice(),N:e.N.slice(),I:new Uint32Array(ix),paint});
+ const bev={...e,P:new Float32Array(BP),N:new Float32Array(BN),I:Uint32Array.from({length:BP.length/3},(_,i)=>i),paint:'garageBevel'};
+ return [sub(frame,'garage'),sub(side,'garageBevel'),sub(panel,'garagePanel'),bev]}
 /* ambientCG WoodSiding005 (CC0), packed into one texture by Claude: R,G = normal (GL), B = height, A = wood-grain brightness.
    One tile = 1.84 m of wall (16 courses of 11.5 cm). Loaded as an ImageBitmap with no premultiply, so the alpha channel's detail survives. */
 const SIDING_T=new THREE.Texture();SIDING_T.wrapS=SIDING_T.wrapT=THREE.RepeatWrapping;SIDING_T.anisotropy=8;SIDING_T.flipY=false;
 fetch('../../assets/textures/field/siding005_nhl.png').then(r=>r.blob()).then(b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})).then(bm=>{SIDING_T.image=bm;SIDING_T.needsUpdate=true}).catch(()=>{});
-const houseM=(c,hbv,age=0)=>new THREE.ShaderMaterial({uniforms:{...U,sidT:{value:SIDING_T},col:{value:new THREE.Vector3(c[0],c[1],c[2])},rough:{value:c[3]},pat:{value:c[4]},hb:{value:hbv},age:{value:age}},side:THREE.DoubleSide,
+/* "indoors" = under a ceiling. The top of every ceiling is rasterised into a 10 cm plan map, so porches, outer walls and fences stay lit as outdoors. */
+const NO_ROOMS={tex:new THREE.DataTexture(new Uint8Array(4),1,1),box:new THREE.Vector4(0,0,1,1),org:new THREE.Vector4(),on:0};NO_ROOMS.tex.needsUpdate=true;
+function roomMap(H,base){const ceil=(H.direct||[]).filter(e=>/^Ceiling/.test(e.name||''));if(!ceil.length)return NO_ROOMS;
+ const C=.1,X0=H.lo[0],Z0=H.lo[1],NX=Math.ceil((H.hi[0]-X0)/C),NZ=Math.ceil((H.hi[1]-Z0)/C),D=new Uint8Array(NX*NZ*4);
+ for(const {P,I} of ceil)for(let t=0;t<I.length;t+=3){const [a,b,c]=[I[t]*3,I[t+1]*3,I[t+2]*3],ax=P[a],az=P[a+2],bx=P[b],bz=P[b+2],cx=P[c],cz=P[c+2];
+  const den=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz);if(Math.abs(den)<1e-6)continue;const top=Math.min(255,Math.round((Math.max(P[a+1],P[b+1],P[c+1])+2)*16));
+  for(let j=Math.max(0,Math.floor((Math.min(az,bz,cz)-Z0)/C));j<=Math.min(NZ-1,Math.floor((Math.max(az,bz,cz)-Z0)/C));j++)for(let i=Math.max(0,Math.floor((Math.min(ax,bx,cx)-X0)/C));i<=Math.min(NX-1,Math.floor((Math.max(ax,bx,cx)-X0)/C));i++){
+   const x=X0+(i+.5)*C,z=Z0+(j+.5)*C,u=((bz-cz)*(x-cx)+(cx-bx)*(z-cz))/den,v=((cz-az)*(x-cx)+(ax-cx)*(z-cz))/den;
+   if(u>=-.02&&v>=-.02&&u+v<=1.02){const k=(j*NX+i)*4;D[k]=Math.max(D[k],top)}}}
+ const tex=new THREE.DataTexture(D,NX,NZ);tex.needsUpdate=true;return {tex,box:new THREE.Vector4(X0,Z0,1/(NX*C),1/(NZ*C)),org:new THREE.Vector4(H.x,base,H.z,H.rot),on:1}}
+const houseM=(c,hbv,age=0,rm=NO_ROOMS)=>new THREE.ShaderMaterial({uniforms:{...U,sidT:{value:SIDING_T},inT:{value:rm.tex},inBox:{value:rm.box},inOrg:{value:rm.org},inOn:{value:rm.on},col:{value:new THREE.Vector3(c[0],c[1],c[2])},rough:{value:c[3]},pat:{value:c[4]},hb:{value:hbv},age:{value:age}},side:THREE.DoubleSide,
  vertexShader:`uniform vec3 cam;varying vec3 vW,vN,vL;varying float vF;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vL=position;vN=normalize(mat3(modelMatrix)*normal);vF=length(vW-cam);gl_Position=projectionMatrix*viewMatrix*w;}`,
- fragmentShader:`uniform vec3 col,sun,fog,cam;uniform float rough,pat,age,night;uniform vec4 hb;uniform sampler2D sidT;varying vec3 vW,vN,vL;varying float vF;${NOISE}${SHADOW}
+ fragmentShader:`uniform vec3 col,sun,fog,cam;uniform float rough,pat,age,night;uniform vec4 hb,inBox,inOrg;uniform float inOn;uniform sampler2D sidT,inT;varying vec3 vW,vN,vL;varying float vF;${NOISE}${SHADOW}
  void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 c=col;vec3 an=abs(N);
   vec2 uv=an.y>.6?vL.xz:(an.x>an.z?vL.zy:vL.xy);                                      /* house-local box mapping */
   if(pat>8.5){gl_FragColor=vec4(col*1.6,1.);return;}                                  /* lamps glow */
@@ -1338,8 +1363,8 @@ const houseM=(c,hbv,age=0)=>new THREE.ShaderMaterial({uniforms:{...U,sidT:{value
   else if(pat<-1.5&&pat>-2.5){vec2 q=vec2(uv.x+8.22,uv.y+1.14)/vec2(1.225,.8675),f=fract(q);vec2 m=vec2(1.225,.8675);vec2 d=min(f,1.-f)*m;float e=min(d.x,d.y);   /* garage: 4x4 raised panels, smooth tabletop grain */
    float g=fbm(vec2(uv.x*1.2+h(floor(q))*9.,uv.y*22.+fbm(uv*2.)*3.));c*=.7+.6*g;
    c*=1.-.6*(1.-smoothstep(.0,.015,e));c*=1.-.35*smoothstep(.09,.1,e)*(1.-smoothstep(.115,.125,e));c*=1.+.18*step(.125,e);}
-  else if(pat<-2.5){float row=floor(uv.y/.24);float x=uv.x/.46+h(vec2(row,2.))*3.;x+=.22*sin(x*2.3+row);vec2 f=vec2(fract(x),fract(uv.y/.24));                   /* stone: uneven blocks in courses */
-   float e=min(min(f.x,1.-f.x)*.46,min(f.y,1.-f.y)*.24)+.012*(fbm(uv*14.)-.5);c*=(.65+.65*h(vec2(floor(x),row)))*(.8+.4*fbm(uv*9.))*(.8+.2*smoothstep(.01,.06,e));c=mix(vec3(.66,.63,.56),c,smoothstep(.008,.016,e));}
+  else if(pat<-2.5){float b=floor(uv.x/.11),g=fbm(vec2(uv.x*55.+h(vec2(b,7.))*20.,uv.y*2.5));          /* weathered wood: each board its own tone, grain running up it */
+   c*=(.72+.5*h(vec2(b,3.)))*(.6+.75*g);c=mix(c,vec3(dot(c,vec3(.33)))*1.1,.35*smoothstep(.45,.8,fbm(uv*1.7)));}
   else if(pat>7.5&&pat<8.5){float row=floor(uv.y/.075),bx=uv.x/.225+.5*mod(row,2.);float mo=max(step(.87,fract(uv.y/.075)),step(.955,fract(bx)));c=mix(c*(.75+.45*h(vec2(floor(bx),row))),vec3(.62,.57,.48),mo);}
   else if(pat>.5&&pat<1.5){float f=fract(uv.y/.115);c*=.95+.05*smoothstep(0.,.25,f);c*=.94+.12*h(vec2(floor(uv.y/.115),floor(uv.x/3.7+h(vec2(floor(uv.y/.115),3.)))));}   /* lap siding: slight board-to-board variation; its depth comes from the relief below */                       /* lap siding */
   else if(pat>1.5&&pat<2.5){float row=floor(uv.y/.075);float f=fract(uv.y/.075),g=fract(uv.x/.21+.5*mod(row,2.));c*=(.82+.3*h(vec2(floor(uv.x/.21+.5*mod(row,2.)),row)))*(1.-.45*(step(.88,f)+step(.93,g)));}  /* brick */
@@ -1382,6 +1407,9 @@ const houseM=(c,hbv,age=0)=>new THREE.ShaderMaterial({uniforms:{...U,sidT:{value
    c*=1.-age*.35*smoothstep(.55,.8,fbm(vec2(uv.x*3.,uv.y*.35)))*step(an.y,.6);   /* water stains running down */
    c=mix(c,vec3(dot(c,vec3(.33))),age*.3);}
   vec3 lp=vL;float inside=step(hb.x+.35,lp.x)*step(lp.x,hb.y-.35)*step(hb.z+.35,lp.z)*step(lp.z,hb.w-.35)*step(lp.y,9.2)*step(.05,lp.y);
+  if(inOn>.5){vec3 G=normalize(cross(dFdx(vW),dFdy(vW)));if(dot(G,cam-vW)<0.)G=-G;            /* step a little off the face, to the side you see */
+   vec3 q=vW+G*.2-inOrg.xyz;float cr=cos(inOrg.w),sr=sin(inOrg.w);q=vec3(cr*q.x-sr*q.z,q.y,sr*q.x+cr*q.z);vec2 m=(q.xz-inBox.xy)*inBox.zw;
+   float top=texture2D(inT,m).r*255./16.-2.;inside=step(0.,m.x)*step(m.x,1.)*step(0.,m.y)*step(m.y,1.)*step(-.7,q.y)*step(q.y,top);}
   float lit=sunLit(vW+N*.06);float dif=max(dot(Np,sun),0.)*lit*(1.-selfSh*.92);
   vec3 amb=ambT*.6*(.5+.5*Np.y)*mix(.6,1.,skyVis(vW))                                  /* the whole sky lights the shade (half of it for a wall) */
    +vec3(.3,.33,.22)*sunT*max(sun.y,0.)*.55*(.5-.5*Np.y)*(1.-night);amb*=aoD;                  /* sunlit ground bouncing light back up onto walls and eaves */
@@ -1404,10 +1432,10 @@ function buildHouse(H){const {meta,bytes}=H;const lo=meta.lo,hi=meta.hi,grp=new 
  let base=-1e9,low=1e9;for(let lx=H.lo[0];lx<=H.hi[0];lx+=1)for(let lz=H.lo[1];lz<=H.hi[1];lz+=1){const c=Math.cos(-H.rot),sn=Math.sin(-H.rot);const x=H.x+c*lx-sn*lz,z=H.z+sn*lx+c*lz;const h=hgt(x,z);base=Math.max(base,h);low=Math.min(low,h)}
  const gradeY=base;base=gradeY-H.yoff;H.baseY=base;   /* the floors sit above the highest ground under the house, so the lawn never shows through */   /* the Magnolia's mesh has its grade at local y 0.91 */
  grp.position.set(H.x,base,H.z);grp.rotation.y=H.rot;
- const tris=[],handles=[];
- for(const e of (H.direct||[])){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(e.P,3));g.setAttribute('normal',new THREE.BufferAttribute(e.N,3));g.setIndex(new THREE.BufferAttribute(e.I,1));
+ const tris=[],handles=[],rm=roomMap(H,base);
+ for(const e of (H.direct||[]).flatMap(e=>/Garage.?Door/.test(e.name||'')&&!/^Glass/i.test(e.mat||'')?garageLayers(e):[e])){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(e.P,3));g.setAttribute('normal',new THREE.BufferAttribute(e.N,3));g.setIndex(new THREE.BufferAttribute(e.I,1));
   const garage=/Garage_?Door/.test(e.name||''),twin=(e.leaf||garage)&&HOUSE_DOORS.find(d=>d.H===H&&d.name===e.name);
-  const pane=/^Glass/i.test(e.mat||'')||(e.role==='glass'&&!e.mat);const m=new THREE.Mesh(g,pane?glassM:houseM(vicPaint(e),HB,H.age));m.frustumCulled=false;if(pane)m.renderOrder=5;
+  const pane=/^Glass/i.test(e.mat||'')||(e.role==='glass'&&!e.mat);const m=new THREE.Mesh(g,pane?glassM:houseM(e.paint?VIC[e.paint]:vicPaint(e),HB,H.age,rm));m.frustumCulled=false;if(pane)m.renderOrder=5;
   if(garage){   /* one rigid panel: its bottom edge runs up a vertical track, its top edge runs back along a level one */
    let d=twin;if(!d){g.computeBoundingBox();const b=g.boundingBox,x=(b.min.x+b.max.x)/2,G=new THREE.Group();G.position.set(x,b.min.y,0);grp.add(G);
     d={name:e.name,m:G,H,garage:true,x,y0:b.min.y,y1:b.max.y,hinge:[x,b.min.z],dir:[0,1],w:b.max.z-b.min.z,c:[x,(b.min.z+b.max.z)/2],swing:1.57,open:0,want:0};HOUSE_DOORS.push(d)}
