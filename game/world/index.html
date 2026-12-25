@@ -258,7 +258,7 @@ async function glbHouseDirect(url){
   for(let i=0;i<P.length;i+=3)for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],P[i+k]);hi[k]=Math.max(hi[k],P[i+k])}
   /* a part with several materials loads as a group of meshes: the group carries the door's name */
   const nm=o.parent&&/^(Doors?_|UVs_Garage)/.test(o.parent.name)?o.parent.name:o.name;
-  const e={role:roleOf(nm),P,N,I,name:nm};
+  const e={role:roleOf(nm),P,N,I,name:nm,part:o.parent&&o.parent.isGroup&&o.parent.parent?o.parent.name:o.name,mat:(o.material&&o.material.name)||''};
   if(/^Doors?_/.test(nm)&&!/Handle|Circle|Knob|Balcony_?Glass/.test(nm)){e.leaf=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(let i=0;i<P.length;i+=3)for(let k=0;k<3;k++){e.leaf[k]=Math.min(e.leaf[k],P[i+k]);e.leaf[k+3]=Math.max(e.leaf[k+3],P[i+k])}const a=[1e9,1e9],b=[-1e9,-1e9];for(let i=0;i<P.length;i+=3){a[0]=Math.min(a[0],P[i]);a[1]=Math.min(a[1],P[i+2]);b[0]=Math.max(b[0],P[i]);b[1]=Math.max(b[1],P[i+2])}
    e.centre=[(a[0]+b[0])/2,(a[1]+b[1])/2];const wide=(b[0]-a[0])>=(b[1]-a[1]);e.hinge=wide?[a[0],e.centre[1]]:[e.centre[0],a[1]];
    e.box=wide?[a[0]-.1,a[1]-.35,b[0]+.1,b[1]+.35]:[a[0]-.35,a[1]-.1,b[0]+.35,b[1]+.1]}   /* box: the wall gap the leaf closes */   /* hinge: the end of the leaf's long side (first guess; check in game) */
@@ -1297,6 +1297,32 @@ const HOUSE_COL={"trim.paint":[.86,.84,.79,.5,0],"window.sash":[.84,.82,.77,.45,
  "roof.main":[.3,.29,.29,.85,4],"roof.flashing":[.42,.44,.42,.4,0],"porch.deck":[.46,.4,.34,.7,3],"foliage.leaves":[.1,.24,.07,.8,5],"light.glow":[1.,.85,.6,1.,9],"light.off":[.55,.53,.5,.5,0],"wall.peeling":[.66,.63,.55,.9,5],"prop.plywood":[.6,.5,.34,.9,7],"trim.walnut":[.28,.17,.1,.35,7],"trim.gold":[.66,.52,.24,.2,0],
  "floor.carpet_stained":[.36,.31,.27,1.,5],"floor.carpet":[.45,.38,.32,1.,5],"floor.vinyl_worn":[.6,.58,.52,.5,6],"floor.marble":[.84,.83,.79,.15,6],"cladding.vinyl":[.8,.81,.78,.6,1],"cladding.stucco":[.78,.74,.66,.95,5],
  "cladding.cedar":[.44,.3,.19,.8,7],"wall.cedar":[.5,.35,.22,.7,7],"wall.stucco":[.8,.76,.68,.95,5],"wall.paneling":[.42,.28,.17,.5,7]};
+/* the Victorian's finishes, from the ground up: [r,g,b,roughness,pattern]. Change a colour here to repaint that component. */
+const VIC={ground:[.27,.26,.16,1,5],drive:[.42,.4,.37,1,5],foundation:[.44,.14,.09,.9,8],chimney:[.44,.14,.09,.9,8],
+ deck:[.34,.22,.13,.6,3],steps:[.3,.19,.11,.6,3],fence:[.86,.83,.74,.7,7],siding:[.45,.54,.43,.7,1],trim:[.9,.85,.72,.55,0],
+ frontDoor:[.34,.06,.07,.35,7],door:[.36,.2,.1,.35,7],doorPanel:[.24,.13,.07,.4,7],garage:[.86,.83,.74,.6,3],roof:[.2,.23,.28,.85,4],
+ floor:[.5,.3,.15,.35,3],wall:[.78,.66,.5,.9,5],ceiling:[.9,.88,.82,.9,5],tile:[.7,.76,.74,.25,6],cupboard:[.62,.68,.6,.45,0],
+ bench:[.12,.16,.22,.15,0],porcelain:[.9,.9,.87,.1,0],chrome:[.62,.64,.66,.12,0],brass:[.62,.48,.2,.15,0],black:[.06,.06,.06,.4,0],red:[.6,.08,.06,.3,0],blue:[.08,.2,.55,.3,0]};
+function vicPaint(e){const n=e.part||'',m=e.mat||'',has=r=>r.test(n),mat=r=>r.test(m);
+ if(mat(/Chrome|Stainless/i))return VIC.chrome;if(mat(/Brass/i))return VIC.brass;if(mat(/Black/i))return VIC.black;if(mat(/^Red/))return VIC.red;if(mat(/^Blue$|^Blue[._]?\d/))return VIC.blue;
+ if(has(/Garage.?Door/i))return VIC.garage;
+ if(has(/^Doors_/)&&!has(/Handle/))return VIC.frontDoor;
+ if(has(/^Door_/)&&!has(/Handle/))return mat(/Grey/i)?VIC.doorPanel:VIC.door;
+ if(has(/^Ground$/))return VIC.ground;if(has(/Driveway/i))return VIC.drive;
+ if(has(/Lower.?Outer.?Wall/i))return VIC.foundation;
+ if(mat(/Brick/i))return VIC.chimney;
+ if(mat(/Deck.?Wood/i)||has(/Porch.?Deck/i))return VIC.deck;if(mat(/Step.?Base/i))return VIC.steps;
+ if(has(/Fence|Gate/i))return VIC.fence;
+ if(mat(/Roof.?Tile/i))return VIC.roof;
+ if(has(/Outer.?Walls?(.?0\d|.?Top)?$/i))return VIC.siding;
+ if(mat(/Floorboards/i))return VIC.floor;
+ if(mat(/Wall.?Material/i))return VIC.wall;
+ if(has(/Ceiling/i))return VIC.ceiling;
+ if(mat(/Tile/i))return VIC.tile;
+ if(has(/Toilet|Basin|Bath|S[Ii]nk/)&&mat(/White.?Glossy/i))return VIC.porcelain;
+ if(mat(/Blue.?Glossy/i))return VIC.bench;
+ if(has(/Cupboard|Shelves/i))return VIC.cupboard;
+ return VIC.trim}
 /* ambientCG WoodSiding005 (CC0), packed into one texture by Claude: R,G = normal (GL), B = height, A = wood-grain brightness.
    One tile = 1.84 m of wall (16 courses of 11.5 cm). Loaded as an ImageBitmap with no premultiply, so the alpha channel's detail survives. */
 const SIDING_T=new THREE.Texture();SIDING_T.wrapS=SIDING_T.wrapT=THREE.RepeatWrapping;SIDING_T.anisotropy=8;SIDING_T.flipY=false;
@@ -1307,7 +1333,8 @@ const houseM=(c,hbv,age=0)=>new THREE.ShaderMaterial({uniforms:{...U,sidT:{value
  void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 c=col;vec3 an=abs(N);
   vec2 uv=an.y>.6?vL.xz:(an.x>an.z?vL.zy:vL.xy);                                      /* house-local box mapping */
   if(pat>8.5){gl_FragColor=vec4(col*1.6,1.);return;}                                  /* lamps glow */
-  if(pat>.5&&pat<1.5){float f=fract(uv.y/.115);c*=.95+.05*smoothstep(0.,.25,f);c*=.94+.12*h(vec2(floor(uv.y/.115),floor(uv.x/3.7+h(vec2(floor(uv.y/.115),3.)))));}   /* lap siding: slight board-to-board variation; its depth comes from the relief below */                       /* lap siding */
+  if(pat>7.5&&pat<8.5){float row=floor(uv.y/.075),bx=uv.x/.225+.5*mod(row,2.);float mo=max(step(.87,fract(uv.y/.075)),step(.955,fract(bx)));c=mix(c*(.75+.45*h(vec2(floor(bx),row))),vec3(.62,.57,.48),mo);}
+  else if(pat>.5&&pat<1.5){float f=fract(uv.y/.115);c*=.95+.05*smoothstep(0.,.25,f);c*=.94+.12*h(vec2(floor(uv.y/.115),floor(uv.x/3.7+h(vec2(floor(uv.y/.115),3.)))));}   /* lap siding: slight board-to-board variation; its depth comes from the relief below */                       /* lap siding */
   else if(pat>1.5&&pat<2.5){float row=floor(uv.y/.075);float f=fract(uv.y/.075),g=fract(uv.x/.21+.5*mod(row,2.));c*=(.82+.3*h(vec2(floor(uv.x/.21+.5*mod(row,2.)),row)))*(1.-.45*(step(.88,f)+step(.93,g)));}  /* brick */
   else if(pat>2.5&&pat<3.5){vec2 q=an.y>.6?vL.xz:uv;float b=floor(q.x/.09);float f=fract(q.x/.09);c*=(.82+.32*h(vec2(b,floor(q.y/1.8+h(vec2(b,1.))))))*(1.-.35*step(.95,f));c*=.92+.16*fbm(vec2(q.x*40.,q.y*2.));} /* boards */
   else if(pat>3.5&&pat<4.5){float row=floor(vW.y/.14);float f=fract(vW.y/.14),g=fract((uv.x+uv.y)/.3+.5*mod(row,2.));c*=(.8+.35*h(vec2(floor((uv.x+uv.y)/.3+.5*mod(row,2.)),row)))*(1.-.4*step(.85,f)-.25*step(.95,g));}  /* shingles */
@@ -1333,14 +1360,14 @@ const houseM=(c,hbv,age=0)=>new THREE.ShaderMaterial({uniforms:{...U,sidT:{value
    vec3 lt=vec3(dot(sun,T),dot(sun,B),dot(sun,N));
    if(lt.z>0.&&near>0.){float h0=tx.b,occ=0.;for(int i=1;i<=6;i++){float st=float(i)/6.;vec2 su2=tu+lt.xy/max(lt.z,.12)*.012*st;float hs=texture2D(sidT,su2).b;occ=max(occ,smoothstep(h0+st,h0+st+.08,hs));}selfSh=occ*near;}
    if(near<1.){float f=fract(uv.y/.115);float sn=dot(sun,N),su=sun.y;float shH=.017*max(su,0.)/max(sn,.05)/.115;selfSh=max(selfSh,(sn>0.?smoothstep(1.-shH-.025,1.-shH+.01,f):0.)*(1.-near));}}   /* far away: the cheap analytic shadow lines */
-  else if(an.y<.6&&((pat>3.5&&pat<4.5)||(pat>1.5&&pat<2.5)||(pat>2.5&&pat<3.5))){
+  else if(an.y<.6&&((pat>3.5&&pat<4.5)||(pat>1.5&&pat<2.5)||(pat>2.5&&pat<3.5)||(pat>7.5&&pat<8.5))){
    vec3 Tu=normalize(vec3(0.,1.,0.)-N*N.y),Ts=normalize(cross(Tu,N));float sn=dot(sun,N),su=dot(sun,Tu);
-   if(pat<1.5||pat>3.5){float Hc=pat<1.5?.115:.14,dp=pat<1.5?.017:.012;float f=fract((pat<1.5?uv.y:vW.y)/Hc);   /* lap siding / shingle courses: f=0 at a course's bottom edge */
+   if(pat<1.5||(pat>3.5&&pat<4.5)){float Hc=pat<1.5?.115:.14,dp=pat<1.5?.017:.012;float f=fract((pat<1.5?uv.y:vW.y)/Hc);   /* lap siding / shingle courses: f=0 at a course's bottom edge */
     Np=normalize(N-Tu*.12);                                                            /* each board leans out toward its bottom */
     float edge=smoothstep(.07,.0,f);Np=normalize(mix(Np,normalize(N*.25-Tu),edge));     /* the butt edge faces down */
     float shH=dp*max(su,0.)/max(sn,.05)/Hc;selfSh=sn>0.?smoothstep(1.-shH-.025,1.-shH+.01,f)*(1.-edge):0.;   /* shadow under the course above */
     aoD=mix(.72,1.,smoothstep(1.,.82,f))*mix(.85,1.,smoothstep(0.,.07,f));}
-   else if(pat<2.5){float row=floor(uv.y/.075);float fy=fract(uv.y/.075),fx=fract(uv.x/.21+.5*mod(row,2.));      /* brick: recessed mortar */
+   else if(pat<2.5||pat>7.5){float row=floor(uv.y/.075);float fy=fract(uv.y/.075),fx=fract(uv.x/.21+.5*mod(row,2.));      /* brick: recessed mortar */
     float m=max(step(.88,fy),step(.93,fx));Np=normalize(N+Tu*(smoothstep(.8,.88,fy)-smoothstep(.06,0.,fy))*.5*(1.-m)+Ts*(smoothstep(.87,.93,fx)-smoothstep(.05,0.,fx))*.4*(1.-m));
     selfSh=m*step(0.,sn)*smoothstep(.6,1.4,max(su,0.)/max(sn,.05));aoD=mix(1.,.62,m);}
    else{vec2 q=uv;float fb=fract(q.x/.09);Np=normalize(N+Ts*(smoothstep(.1,0.,fb)-smoothstep(.9,1.,fb))*.45);aoD=mix(1.,.7,smoothstep(.95,1.,fb));}}   /* boards: rounded edges, dark gaps */
@@ -1361,7 +1388,7 @@ const glassM=new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:fa
   vec3 c=mix(vec3(.05,.07,.08),mix(fog,vec3(.25,.38,.7),.5),fr);c+=vec3(1.,.95,.85)*pow(max(dot(N,normalize(sun+V)),0.),300.)*2.*(1.-night);float lamp=smoothstep(.3,.8,night);c=mix(c,vec3(1.,.6,.22),lamp*(1.-fr*.5));gl_FragColor=vec4(c,mix(.18+.6*fr,.92,lamp));}`});   /* at night, lamplight in the windows */
 /* Victorian door leaves, read from the hinge and latch plates on the frames (many are modelled standing open):
    name: [hinge x, hinge z, turn from modelled pose to shut, shut direction (atan2 z,x), leaf width] */
-const DOOR_FIX={"Door_2nd_Bathroom":[0.647,-4.869,-1.344,1.571,0.86],"Door_Bathroom":[-9.337,-4.02,1.571,3.142,0.86],"Door_Bed_02":[-6.369,-7.912,-0.31,-2.356,0.86],"Door_Bed_02_Bath":[-9.229,-10.37,1.553,1.571,0.86],"Door_Bed_02_Closet":[-9.229,-10.819,-1.361,-1.571,0.86],"Door_Bed_03":[0.95,-8.505,-1.318,0.785,0.86],"Door_Bed_03_Closet_01":[2.406,-7.577,0,0,0.68],"Door_Bed_03_Closet_02":[3.746,-7.577,-0.104,-1.571,0.66],"Door_Bed_04":[0.647,-2.542,-1.291,1.571,0.86],"Door_Closet":[-11.212,-4.022,0,-0.785,0.35],"Door_Closet002":[-10.54,-4.022,0.001,-3.142,0.33],"Door_Coats":[-5.105,-7.098,1.396,3.142,0.86],"Door_Den":[-6.832,-1.296,1.483,1.571,0.86],"Door_Den_Closet":[-6.93,-1.876,1.521,-2.356,0.86],"Door_Downstairs_Toilet":[-4.39,-4.852,1.668,1.571,0.87],"Door_Downstairs_Toilet001":[-6.719,-5.87,-0.297,0.785,0.86],"Door_Games_Room":[-5.463,-9.271,-1.64,-1.571,0.86],"Door_Games_Room_Closet_01":[-10.898,-9.133,0.004,-1.571,0.66],"Door_Games_Room_Closet_02":[-10.898,-10.473,0,1.571,0.68],"Door_Games_Room_Closet_03":[-10.898,-10.812,0.004,-1.571,0.66],"Door_Games_Room_Closet_04":[-10.898,-12.152,-0.07,0,0.68],"Door_Hall_Closet":[0.512,-5.246,0,-1.571,0.42],"Door_Hall_Closet001":[0.512,-6.092,0,1.571,0.42],"Door_Kitchen_Door":[-0.421,-5.653,0.105,0,0.86],"Door_Kitchen_Door001":[-0.448,-7.329,0,1.571,0.84],"Door_Master_Bedroom":[-4.526,-5.138,-1.588,-3.142,0.86],"Door_Spare_Room":[0.407,-1.338,-1.622,-3.142,0.86],"Door_Toilet":[-11.525,-4.379,-0.733,-3.142,0.86],"Door_Utility":[1.583,-7.247,-1.66,2.356,0.86],"Door_WIR_01":[-9.095,-5.168,-0.332,0,0.68],"Door_WIR_02":[-9.095,-6.509,-0.388,0.785,0.66],"Doors_Back_Glass":[2.647,-8.678,0,-3.142,0.84],"Doors_Back_Glass001":[0.958,-8.678,-0.001,0,0.86],"Doors_Balcony":[2.146,0.795,0,3.142,0.86]};
+const DOOR_FIX={"Door_2nd_Bathroom":[0.647,-4.869,-1.344,1.571,0.86],"Door_Bathroom":[-9.337,-4.02,1.571,3.142,0.86],"Door_Bed_02":[-6.369,-7.912,-1.881,-0.785,0.86],"Door_Bed_02_Bath":[-9.229,-10.37,1.553,1.571,0.86],"Door_Bed_02_Closet":[-9.229,-10.819,-1.361,-1.571,0.86],"Door_Bed_03":[0.95,-8.505,-1.318,0.785,0.86],"Door_Bed_03_Closet_01":[2.406,-7.577,0,0,0.68],"Door_Bed_03_Closet_02":[3.746,-7.577,1.467,3.142,0.66],"Door_Bed_04":[0.647,-2.542,-1.291,1.571,0.86],"Door_Closet":[-11.212,-4.022,-0.785,0.0,0.35],"Door_Closet002":[-10.54,-4.022,0.001,-3.142,0.33],"Door_Coats":[-5.105,-7.098,1.396,3.142,0.86],"Door_Den":[-6.832,-1.296,1.483,1.571,0.86],"Door_Den_Closet":[-6.93,-1.876,1.521,-2.356,0.86],"Door_Downstairs_Toilet":[-4.39,-4.852,1.668,1.571,0.87],"Door_Downstairs_Toilet001":[-6.719,-5.87,2.059,-1.571,0.86],"Door_Games_Room":[-5.463,-9.271,-1.64,-1.571,0.86],"Door_Games_Room_Closet_01":[-10.898,-9.133,0.004,-1.571,0.66],"Door_Games_Room_Closet_02":[-10.898,-10.473,0,1.571,0.68],"Door_Games_Room_Closet_03":[-10.898,-10.812,0.004,-1.571,0.66],"Door_Games_Room_Closet_04":[-10.898,-12.152,-1.641,1.571,0.68],"Door_Hall_Closet":[0.512,-5.246,0,-1.571,0.42],"Door_Hall_Closet001":[0.512,-6.092,0,1.571,0.42],"Door_Kitchen_Door":[-0.421,-5.653,1.676,-1.571,0.86],"Door_Kitchen_Door001":[-0.448,-7.329,0,1.571,0.84],"Door_Master_Bedroom":[-4.526,-5.138,-1.588,-3.142,0.86],"Door_Spare_Room":[0.407,-1.338,-1.622,-3.142,0.86],"Door_Toilet":[-11.525,-4.379,-0.733,-3.142,0.86],"Door_Utility":[1.583,-7.247,-1.66,2.356,0.86],"Door_WIR_01":[-9.095,-5.168,1.239,-1.571,0.68],"Door_WIR_02":[-9.095,-6.509,-1.174,1.571,0.66],"Doors_Back_Glass":[2.647,-8.678,0,-3.142,0.84],"Doors_Back_Glass001":[0.958,-8.678,-0.001,0,0.86],"Doors_Balcony":[2.146,0.795,0,3.142,0.86]};
 /* distance (in plan) from a point to a shut leaf */
 const doorDist=(d,x,z)=>{const t=Math.max(0,Math.min(d.w,(x-d.hinge[0])*d.dir[0]+(z-d.hinge[1])*d.dir[1]));return Math.hypot(x-d.hinge[0]-d.dir[0]*t,z-d.hinge[1]-d.dir[1]*t)};
 const HOUSE_DOORS=[];   /* the hinged door leaves: E opens or shuts the nearest */
@@ -1373,7 +1400,7 @@ function buildHouse(H){const {meta,bytes}=H;const lo=meta.lo,hi=meta.hi,grp=new 
  const tris=[],handles=[];
  for(const e of (H.direct||[])){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(e.P,3));g.setAttribute('normal',new THREE.BufferAttribute(e.N,3));g.setIndex(new THREE.BufferAttribute(e.I,1));
   const garage=/Garage_?Door/.test(e.name||''),twin=(e.leaf||garage)&&HOUSE_DOORS.find(d=>d.H===H&&d.name===e.name);
-  const m=new THREE.Mesh(g,e.role==='glass'?glassM:houseM(HOUSE_COL[garage?'wall.main':e.role==='floor.slab'?'ceiling.main':e.role]||[.7,.7,.7,.6,0],HB,H.age));m.frustumCulled=false;if(e.role==='glass')m.renderOrder=5;
+  const pane=/^Glass/i.test(e.mat||'')||(e.role==='glass'&&!e.mat);const m=new THREE.Mesh(g,pane?glassM:houseM(vicPaint(e),HB,H.age));m.frustumCulled=false;if(pane)m.renderOrder=5;
   if(garage){   /* one rigid panel: its bottom edge runs up a vertical track, its top edge runs back along a level one */
    let d=twin;if(!d){g.computeBoundingBox();const b=g.boundingBox,x=(b.min.x+b.max.x)/2,G=new THREE.Group();G.position.set(x,b.min.y,0);grp.add(G);
     d={name:e.name,m:G,H,garage:true,x,y0:b.min.y,y1:b.max.y,hinge:[x,b.min.z],dir:[0,1],w:b.max.z-b.min.z,c:[x,(b.min.z+b.max.z)/2],swing:1.57,open:0,want:0};HOUSE_DOORS.push(d)}
