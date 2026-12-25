@@ -1318,8 +1318,8 @@ const HOUSE_COL={"trim.paint":[.86,.84,.79,.5,0],"window.sash":[.84,.82,.77,.45,
 /* the Victorian's finishes, from the ground up: [r,g,b,roughness,pattern]. Change a colour here to repaint that component. */
 const VIC={ground:[.27,.26,.16,1,5],drive:[.54,.52,.48,.88,-5],foundation:[.44,.14,.09,.9,8],chimney:[.44,.14,.09,.9,8],
  deck:[.4,.24,.12,.55,-1],steps:[.4,.24,.12,.55,-1],fence:[.42,.28,.16,.85,-3],fenceBack:[.13,.08,.045,.95,-3],braceUp:[.5,.35,.21,.85,-3],braceFlat:[.5,.35,.21,.85,7],tread:[.46,.26,.12,.3,-4],doorBevel:[.45,.25,.13,.3,7],gate:[.34,.2,.1,.6,7],siding:[.45,.54,.43,.7,1],trim:[.9,.85,.72,.55,0],
- frontDoor:[.34,.06,.07,.35,7],door:[.36,.2,.1,.35,7],doorPanel:[.24,.13,.07,.4,7],garage:[.4,.23,.11,.35,7],garageBevel:[.52,.32,.16,.35,7],garagePanel:[.27,.14,.07,.4,7],roof:[.2,.23,.28,.85,4],
- floor:[.5,.3,.15,.35,3],wall:[.78,.66,.5,.9,5],ceiling:[.9,.88,.82,.9,5],tile:[.7,.76,.74,.25,6],cupboard:[.62,.68,.6,.45,0],
+ frontDoor:[.34,.06,.07,.35,7],door:[.72,.55,.32,.3,7],doorPanel:[.66,.45,.22,.35,7],woodTrim:[.9,.85,.72,.4,10],garage:[.4,.23,.11,.35,7],garageBevel:[.52,.32,.16,.35,7],garagePanel:[.27,.14,.07,.4,7],roof:[.2,.23,.28,.85,4],
+ floor:[.5,.3,.15,.35,3],wall:[.82,.72,.58,.6,11],ceiling:[.9,.88,.82,.9,5],tile:[.7,.76,.74,.25,6],cupboard:[.62,.68,.6,.45,0],
  bench:[.12,.16,.22,.15,0],porcelain:[.9,.9,.87,.1,0],chrome:[.62,.64,.66,.12,0],brass:[.62,.48,.2,.15,0],black:[.06,.06,.06,.4,0],red:[.6,.08,.06,.3,0],blue:[.08,.2,.55,.3,0]};
 function vicPaint(e){const n=e.part||'',m=e.mat||'',has=r=>r.test(n),mat=r=>r.test(m);
  if(mat(/Chrome|Stainless/i))return VIC.chrome;if(mat(/Brass/i))return VIC.brass;if(mat(/Black/i))return VIC.black;if(mat(/^Red/))return VIC.red;if(mat(/^Blue$|^Blue[._]?\d/))return VIC.blue;
@@ -1340,7 +1340,7 @@ function vicPaint(e){const n=e.part||'',m=e.mat||'',has=r=>r.test(n),mat=r=>r.te
  if(has(/Toilet|Basin|Bath|S[Ii]nk/)&&mat(/White.?Glossy/i))return VIC.porcelain;
  if(mat(/Blue.?Glossy/i))return VIC.bench;
  if(has(/Cupboard|Shelves/i))return VIC.cupboard;
- return VIC.trim}
+ return /Skirting|Cornice|Frame|Architrave|Stair|Rail|Banist/i.test(n)?VIC.woodTrim:VIC.trim}
 /* the house's own sun shadows: two tight maps (one per sky photo's sun) holding only the house, ~2.5 cm a pixel, so trim,
    sills and railings shade the wall behind them. Redrawn when the sun moves on or a door swings. */
 const HS={u:{hsA:{value:null},hsB:{value:null},hsMA:{value:new THREE.Matrix4()},hsMB:{value:new THREE.Matrix4()},hsOn:{value:0}},rt:null,key:'',cam:new THREE.OrthographicCamera(-1,1,1,-1,0,1),depth:new THREE.MeshDepthMaterial({side:THREE.DoubleSide})};
@@ -1428,12 +1428,13 @@ function roomMap(H,base){const ceil=(H.direct||[]).filter(e=>/^Ceiling/.test(e.n
    const x=X0+(i+.5)*C,z=Z0+(j+.5)*C,u=((bz-cz)*(x-cx)+(cx-bx)*(z-cz))/den,v=((cz-az)*(x-cx)+(ax-cx)*(z-cz))/den;
    if(u>=-.02&&v>=-.02&&u+v<=1.02){const k=(j*NX+i)*4;D[k]=Math.max(D[k],top)}}}
  const tex=new THREE.DataTexture(D,NX,NZ);tex.needsUpdate=true;return {tex,box:new THREE.Vector4(X0,Z0,1/(NX*C),1/(NZ*C)),org:new THREE.Vector4(H.x,base,H.z,H.rot),on:1}}
-const houseM=(c,hbv,age=0,rm=NO_ROOMS,lm=0)=>new THREE.ShaderMaterial({uniforms:{...U,...HS.u,shadowMixH:U.shadowMix,sidT:{value:SIDING_T},lmT:{value:LM_T},lmOn:{value:lm},inT:{value:rm.tex},inBox:{value:rm.box},inOrg:{value:rm.org},inOn:{value:rm.on},col:{value:new THREE.Vector3(c[0],c[1],c[2])},rough:{value:c[3]},pat:{value:c[4]},hb:{value:hbv},age:{value:age}},side:THREE.DoubleSide,
+const LU={roomT:{value:NO_ROOMS.tex},roomBox:{value:new THREE.Vector4(0,0,1,1)},lampP:{value:Array.from({length:40},()=>new THREE.Vector4(0,0,0,-999))}};
+const houseM=(c,hbv,age=0,rm=NO_ROOMS,lm=0)=>new THREE.ShaderMaterial({uniforms:{...U,...HS.u,shadowMixH:U.shadowMix,sidT:{value:SIDING_T},lmT:{value:LM_T},lmOn:{value:lm},inT:{value:rm.tex},inBox:{value:rm.box},inOrg:{value:rm.org},inOn:{value:rm.on},col:{value:new THREE.Vector3(c[0],c[1],c[2])},...LU,vic:{value:0},rough:{value:c[3]},pat:{value:c[4]},hb:{value:hbv},age:{value:age}},side:THREE.DoubleSide,
  vertexShader:`uniform vec3 cam;attribute vec2 guv,lmuv;varying vec2 vG,vLm;varying vec3 vW,vN,vL,vNl;varying float vF;void main(){vNl=normal;vG=guv;vLm=lmuv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vL=position;vN=normalize(mat3(modelMatrix)*normal);vF=length(vW-cam);gl_Position=projectionMatrix*viewMatrix*w;}`,
- fragmentShader:`uniform vec3 col,sun,fog,cam;uniform float rough,pat,age,night;uniform vec4 hb,inBox,inOrg;uniform float inOn;uniform sampler2D sidT,inT,lmT;uniform float lmOn;varying vec2 vG,vLm;varying vec3 vW,vN,vL,vNl;varying float vF;${NOISE}${SHADOW}${HS_GLSL}
+ fragmentShader:`uniform vec3 col,sun,fog,cam;uniform float rough,pat,age,night;uniform vec4 hb,inBox,inOrg;uniform float inOn;uniform sampler2D sidT,inT,lmT,roomT;uniform vec4 roomBox,lampP[40];uniform float vic;uniform float lmOn;varying vec2 vG,vLm;varying vec3 vW,vN,vL,vNl;varying float vF;${NOISE}${SHADOW}${HS_GLSL}
  void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 c=col;vec3 an=abs(normalize(vNl));
   vec2 uv=an.y>.6?vL.xz:(an.x>an.z?vL.zy:vL.xy);                                      /* house-local box mapping */
-  if(pat>8.5){gl_FragColor=vec4(col*1.6,1.);return;}                                  /* lamps glow */
+  if(pat>8.5&&pat<9.5){gl_FragColor=vec4(col*1.6,1.);return;}                                  /* lamps glow */
   if(pat<-.5&&pat>-1.5){vec2 q=an.y>.6?vL.xz:uv;float row=floor(q.y/.14),fy=fract(q.y/.14),x=q.x/2.4+h(vec2(row,5.));                    /* deck: wide boards, dark gaps, butt joints, grain */
    c*=(.75+.5*h(vec2(row,floor(x))))*(.82+.36*fbm(vec2(q.x*2.5,q.y*45.)));c*=1.-.75*max(step(.93,fy),step(.996,fract(x)));}
   else if(pat<-1.5&&pat>-2.5){vec2 q=vec2(uv.x+8.22,uv.y+1.14)/vec2(1.225,.8675),f=fract(q);vec2 m=vec2(1.225,.8675);vec2 d=min(f,1.-f)*m;float e=min(d.x,d.y);   /* garage: 4x4 raised panels, smooth tabletop grain */
@@ -1453,7 +1454,7 @@ const houseM=(c,hbv,age=0,rm=NO_ROOMS,lm=0)=>new THREE.ShaderMaterial({uniforms:
   else if(pat>1.5&&pat<2.5){float row=floor(uv.y/.075);float f=fract(uv.y/.075),g=fract(uv.x/.21+.5*mod(row,2.));c*=(.82+.3*h(vec2(floor(uv.x/.21+.5*mod(row,2.)),row)))*(1.-.45*(step(.88,f)+step(.93,g)));}  /* brick */
   else if(pat>2.5&&pat<3.5){vec2 q=an.y>.6?vL.xz:uv;float b=floor(q.x/.09);float f=fract(q.x/.09);c*=(.82+.32*h(vec2(b,floor(q.y/1.8+h(vec2(b,1.))))))*(1.-.35*step(.95,f));c*=.92+.16*fbm(vec2(q.x*40.,q.y*2.));} /* boards */
   else if(pat>3.5&&pat<4.5){float row=floor(vW.y/.14);float f=fract(vW.y/.14),g=fract((uv.x+uv.y)/.3+.5*mod(row,2.));c*=(.8+.35*h(vec2(floor((uv.x+uv.y)/.3+.5*mod(row,2.)),row)))*(1.-.4*step(.85,f)-.25*step(.95,g));}  /* shingles */
-  else if(pat>4.5&&pat<5.5){c*=.92+.1*fbm(uv*3.)+.05*fbm(uv*30.);}                     /* plaster / concrete */
+  else if((pat>4.5&&pat<5.5)||pat>10.5){c*=.92+.1*fbm(uv*3.)+.05*fbm(uv*30.);}                     /* plaster / concrete */
   else if(pat>5.5&&pat<6.5){vec2 f=fract(uv/.15);c*=1.-.25*(step(.94,f.x)+step(.94,f.y));}  /* tile */
   else if(pat>6.5&&pat<7.5){c*=.85+.25*fbm(vec2(uv.x*3.,uv.y*30.));}                    /* stained wood grain */
   /* relief: boards, shingles, bricks and battens get real depth from the sun's actual direction (tilted faces, drip edges,
@@ -1505,7 +1506,16 @@ const houseM=(c,hbv,age=0,rm=NO_ROOMS,lm=0)=>new THREE.ShaderMaterial({uniforms:
    vec3 out_=ambT*.85*pow(L,.85)*mix(.6,1.,skyVis(vW))+vec3(.3,.33,.22)*sunT*max(sun.y,0.)*.45*(.5-.5*Np.y)*min(L*1.8,1.)*(1.-night);
    vec3 in_=ambT*1.1*sqrt(L)+vec3(.18,.145,.11)*(.55+.6*pow(L,.35));                      /* rooms: lifted so corners stay readable, warm */
    amb=mix(out_,in_,inside);aoD=1.;}
-  vec3 o=c*(sunT*vec3(.95,.93,.89)*dif*1.05+amb);
+  vec3 lamp=vec3(0.);float gloss=0.;
+  if(vic>.5&&inside>.5){
+   if(pat>9.5&&pat<10.5){float g=fbm(vec2((uv.x+uv.y)*3.,(uv.y-uv.x)*3.+fbm(uv*18.)*2.));c=mix(vec3(.76,.6,.36),vec3(.62,.42,.2),smoothstep(.35,.7,g));}   /* blonde maple and pine */
+   if(pat>10.5){float nr=1.-smoothstep(3.,9.,vF);Np=normalize(Np+(vec3(fbm(vW.xy*55.+vW.z*31.),fbm(vW.yz*55.+7.),fbm(vW.zx*55.+13.))-.5)*.22*nr);}   /* roller stipple */
+   vec3 G=normalize(cross(dFdx(vW),dFdy(vW)));if(dot(G,cam-vW)<0.)G=-G;
+   vec3 q=vW+G*.14-inOrg.xyz;vec4 rm=texture2D(roomT,(q.xz-roomBox.xy)*roomBox.zw);float id=floor((q.y<2.8?rm.r:rm.g)*255.+.5);
+   if(id>0.)for(int i=0;i<40;i++){if(abs(lampP[i].w-id)>.5)continue;vec3 d=lampP[i].xyz-q;float d2=dot(d,d),at=1./(1.+.45*d2);vec3 L=d/sqrt(d2+1e-4);
+    lamp+=vec3(1.,.72,.45)*at*(.2+.8*max(dot(Np,L),0.));gloss+=at*pow(max(dot(Np,normalize(L+normalize(cam-vW))),0.),mix(60.,10.,rough));}
+   amb*=.7;}
+  vec3 o=c*(sunT*vec3(.95,.93,.89)*dif*1.05+amb+lamp*1.5)+vec3(1.,.8,.55)*gloss*(1.-rough)*.35;
   vec3 V=normalize(cam-vW);o+=vec3(1.,.95,.85)*pow(max(dot(Np,normalize(sun+V)),0.),mix(80.,8.,rough))*(1.-rough)*.6*lit*(1.-selfSh);
   o*=1.+flashL(vW);gl_FragColor=vec4(o,1.);}`});
 const glassM=new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,side:THREE.DoubleSide,
@@ -1518,6 +1528,12 @@ const DOOR_FIX={"Door_2nd_Bathroom":[0.647,-4.869,-1.344,1.571,0.86],"Door_Bathr
 /* distance (in plan) from a point to a shut leaf */
 const doorDist=(d,x,z)=>{const t=Math.max(0,Math.min(d.w,(x-d.hinge[0])*d.dir[0]+(z-d.hinge[1])*d.dir[1]));return Math.hypot(x-d.hinge[0]-d.dir[0]*t,z-d.hinge[1]-d.dir[1]*t)};
 const HOUSE_DOORS=[];   /* the hinged door leaves: E opens or shuts the nearest */
+/* the part of a mesh between two z planes, cut triangle by triangle */
+function slab(g,z0,z1){const names=Object.keys(g.attributes),A=g.attributes,I=g.index.array,out=names.map(()=>[]);
+ const vert=i=>names.map(n=>Array.from(A[n].array.slice(i*A[n].itemSize,(i+1)*A[n].itemSize))),zi=names.indexOf('position');
+ const cut=(poly,z,s)=>{const r=[];poly.forEach((p,i)=>{const q=poly[(i+1)%poly.length],a=(p[zi][2]-z)*s,b=(q[zi][2]-z)*s;if(a>=0)r.push(p);if((a<0)!==(b<0)){const t=a/(a-b);r.push(p.map((v,n)=>v.map((x,k)=>x+(q[n][k]-x)*t)))}});return r};
+ for(let t=0;t<I.length;t+=3){const P=cut(cut([vert(I[t]),vert(I[t+1]),vert(I[t+2])],z0,1),z1,-1);for(let i=2;i<P.length;i++)for(const v of [P[0],P[i-1],P[i]])v.forEach((a,n)=>out[n].push(...a))}
+ const r=new THREE.BufferGeometry();names.forEach((n,i)=>r.setAttribute(n,new THREE.Float32BufferAttribute(out[i],A[n].itemSize)));return r}
 function buildHouse(H){const {meta,bytes}=H;const lo=meta.lo,hi=meta.hi,grp=new THREE.Group(),HB=new THREE.Vector4(H.lo[0]-.4,H.hi[0]+.4,H.lo[1]-.4,H.hi[1]+.4);
  /* grade: the highest ground under the footprint, so the house never sinks into the hill */
  let base=-1e9,low=1e9;for(let lx=H.lo[0];lx<=H.hi[0];lx+=1)for(let lz=H.lo[1];lz<=H.hi[1];lz+=1){const c=Math.cos(-H.rot),sn=Math.sin(-H.rot);const x=H.x+c*lx-sn*lz,z=H.z+sn*lx+c*lz;const h=hgt(x,z);base=Math.max(base,h);low=Math.min(low,h)}
@@ -1526,11 +1542,14 @@ function buildHouse(H){const {meta,bytes}=H;const lo=meta.lo,hi=meta.hi,grp=new 
  const tris=[],handles=[],rm=roomMap(H,base);
  for(const e of (H.direct||[]).flatMap(layered)){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(e.P,3));g.setAttribute('normal',new THREE.BufferAttribute(e.N,3));g.setIndex(new THREE.BufferAttribute(e.I,1));if(e.U2)g.setAttribute('lmuv',new THREE.BufferAttribute(e.U2,2));if(e.guv)g.setAttribute('guv',new THREE.BufferAttribute(e.guv,2));
   const garage=/Garage_?Door/.test(e.name||''),twin=(e.leaf||garage)&&HOUSE_DOORS.find(d=>d.H===H&&d.name===e.name);
-  const pane=/^Glass/i.test(e.mat||'')||(e.role==='glass'&&!e.mat);const m=new THREE.Mesh(g,pane?glassM:houseM(e.paint?VIC[e.paint]:vicPaint(e),HB,H.age,rm,e.U2?1:0));m.frustumCulled=false;if(pane)m.renderOrder=5;
-  if(garage){   /* one rigid panel: its bottom edge runs up a vertical track, its top edge runs back along a level one */
-   let d=twin;if(!d){g.computeBoundingBox();const b=g.boundingBox,x=(b.min.x+b.max.x)/2,G=new THREE.Group();G.position.set(x,b.min.y,0);grp.add(G);
-    d={name:e.name,m:G,H,garage:true,x,y0:b.min.y,y1:b.max.y,hinge:[x,b.min.z],dir:[0,1],w:b.max.z-b.min.z,c:[x,(b.min.z+b.max.z)/2],swing:1.57,open:0,want:0};HOUSE_DOORS.push(d)}
-   g.translate(-d.x,-d.y0,0);d.m.add(m);continue}
+  const pane=/^Glass/i.test(e.mat||'')||(e.role==='glass'&&!e.mat);const m=new THREE.Mesh(g,pane?glassM:houseM(e.paint?VIC[e.paint]:vicPaint(e),HB,H.age,rm,e.U2?1:0));m.frustumCulled=false;if(pane)m.renderOrder=5;else if(H.id==='victorian')m.material.uniforms.vic.value=1;
+  if(garage){   /* bi-fold: four leaves, two folding to each side, out over the driveway */
+   let d=twin;if(!d){g.computeBoundingBox();const b=g.boundingBox,x=(b.min.x+b.max.x)/2,w=(b.max.z-b.min.z)/4,z0=b.min.z;
+    const leaf=(par,px,pz)=>{const G=new THREE.Group();G.position.set(px,0,pz);par.add(G);return G};
+    const A=leaf(grp,x,z0),B=leaf(A,0,w),D=leaf(grp,x,b.max.z),C=leaf(D,0,-w);
+    d={name:e.name,H,garage:true,m:A,leaves:[A,B,C,D],x,w4:w,z0,y0:b.min.y,y1:b.max.y,hinge:[x,z0],dir:[0,1],w:w*4,c:[x,z0+w*2],swing:1.5,open:0,want:0};HOUSE_DOORS.push(d)}
+   const org=[d.z0,d.z0+d.w4,d.z0+3*d.w4,d.z0+4*d.w4];
+   for(let k=0;k<4;k++){const lg=slab(g,d.z0+k*d.w4,d.z0+(k+1)*d.w4);lg.translate(-d.x,0,-org[k]);const lm=new THREE.Mesh(lg,m.material);lm.frustumCulled=false;lm.layers.mask=m.layers.mask;d.leaves[k].add(lm)}continue}
   if(/Gate/i.test(e.name||'')){   /* front fence gate: hinged on its west post, swings away from whoever opens it */
    let d=HOUSE_DOORS.find(d=>d.H===H&&d.name===e.name);if(!d){g.computeBoundingBox();const b=g.boundingBox,h=[b.min.x,(b.min.z+b.max.z)/2],w=b.max.x-b.min.x;
     d={name:e.name,H,m:new THREE.Group(),hinge:h,turn:0,dir:[1,0],w,y0:b.min.y,y1:b.max.y,c:[h[0]+w/2,h[1]],swing:0,open:0,want:0};d.m.position.set(h[0],0,h[1]);grp.add(d.m);HOUSE_DOORS.push(d)}
@@ -1628,12 +1647,36 @@ const YARD=[];
   const cx=H.x+tx+T/2,cz=H.z+tz+T/2;g.boundingSphere=new THREE.Sphere(new THREE.Vector3(cx,hgt(cx,cz),cz),T);
   const m=new THREE.Mesh(g,mat);scene.add(m);YARD.push({m,cx,cz})}}}
 const yardTick=()=>{for(const t of YARD)t.m.visible=Math.hypot(t.cx-me.x,t.cz-me.z)<17.5};
-function doorUse(){if(!started)return;let best=null,bd=2.6;for(const d of HOUSE_DOORS){const c=Math.cos(d.H.rot),sn=Math.sin(d.H.rot);const wx=d.H.x+c*d.c[0]+sn*d.c[1],wz=d.H.z-sn*d.c[0]+c*d.c[1];const dd=Math.hypot(wx-me.x,wz-me.z)+(Math.abs((d.H.baseY||0)+d.y0-me.y)>1.6?99:0);if(dd<bd){bd=dd;best=d}}if(!best)return;const want=!best.want;
+/* rooms: flood out from each lamp across a 10 cm plan of the walls (doors count as shut), so light stays in its own room */
+const SWITCHES=[],LAMPS=[];
+{const H=HOUSES.find(H=>H.id==='victorian');if(H&&H.direct.length){
+ const C=.1,X0=H.lo[0],Z0=H.lo[1],NX=Math.ceil((H.hi[0]-X0)/C),NZ=Math.ceil((H.hi[1]-Z0)/C),D=new Uint8Array(NX*NZ*4),ids=[new Int16Array(NX*NZ),new Int16Array(NX*NZ)];let next=0;
+ const clusters=re=>{const out=[];for(const e of H.direct){if(!re.test((e.name||'')+' '+(e.part||'')))continue;for(let i=0;i<e.P.length;i+=3){const x=e.P[i],y=e.P[i+1],z=e.P[i+2];let c=out.find(c=>Math.hypot(c.x-x,c.y-y,c.z-z)<.5);if(!c)out.push(c={x,y,z})}}return out};
+ [1.3,4.3].forEach((cy,f)=>{const g=ids[f],line=(ax,az,bx,bz)=>{const n=Math.ceil(Math.hypot(bx-ax,bz-az)/.04)+1;for(let k=0;k<=n;k++){const i=Math.floor((ax+(bx-ax)*k/n-X0)/C),j=Math.floor((az+(bz-az)*k/n-Z0)/C);if(i>=0&&j>=0&&i<NX&&j<NZ)g[j*NX+i]=-1}};
+  for(const e of H.direct){if(/^Doors?_|Light|Switch/.test((e.name||'')+' '+(e.part||'')))continue;const {P,I}=e;for(let t=0;t<I.length;t+=3){const v=[I[t]*3,I[t+1]*3,I[t+2]*3],hit=[];
+    for(let k=0;k<3;k++){const a=v[k],b=v[(k+1)%3],ya=P[a+1]-cy,yb=P[b+1]-cy;if((ya<0)!==(yb<0)){const u=ya/(ya-yb);hit.push(P[a]+(P[b]-P[a])*u,P[a+2]+(P[b+2]-P[a+2])*u)}}if(hit.length===4)line(...hit)}}
+  for(const d of HOUSE_DOORS)if(d.H===H&&!d.garage&&d.y0<cy&&d.y1>cy)line(d.hinge[0],d.hinge[1],d.hinge[0]+d.dir[0]*d.w,d.hinge[1]+d.dir[1]*d.w)});
+ const cell=(x,z)=>[Math.floor((x-X0)/C),Math.floor((z-Z0)/C)];
+ const near=(f,x,z)=>{const [i,j]=cell(x,z);for(let r=0;r<6;r++)for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){const u=i+a,v=j+b;if(u>=0&&v>=0&&u<NX&&v<NZ&&ids[f][v*NX+u]>=0)return v*NX+u}return -1};
+ for(const L of clusters(/Subsurfed_Lights(?! ?Switch)|Subsurfed_Lanterns/)){const f=L.y<2.8?0:1,g=ids[f],start=near(f,L.x,L.z);if(start<0)continue;let id=g[start];
+  if(!id&&next<250){id=++next;const q=[start],seen=[start];g[start]=id;while(q.length){const k=q.pop(),i=k%NX,j=(k/NX)|0;for(const [u,v] of [[i+1,j],[i-1,j],[i,j+1],[i,j-1]]){const n=v*NX+u;if(u>=0&&v>=0&&u<NX&&v<NZ&&!g[n]){g[n]=id;q.push(n);seen.push(n)}}}
+   if(seen.length>9000)for(const k of seen)g[k]=251}   /* too big to be a room: that's outdoors */
+  if(LAMPS.length<40){const lp={id,x:L.x,y:L.y,z:L.z};LAMPS.push(lp);LU.lampP.value[LAMPS.length-1].set(L.x,L.y-.15,L.z,id===251?-999:id)}}
+ for(let k=0;k<NX*NZ;k++){D[k*4]=ids[0][k]>0&&ids[0][k]<251?ids[0][k]:0;D[k*4+1]=ids[1][k]>0&&ids[1][k]<251?ids[1][k]:0}
+ const t=new THREE.DataTexture(D,NX,NZ);t.needsUpdate=true;LU.roomT.value=t;LU.roomBox.value.set(X0,Z0,1/(NX*C),1/(NZ*C));
+ for(const S of clusters(/Light.?Switch/)){const f=S.y<2.8?0:1,[i,j]=cell(S.x,S.z);let id=0;for(let r=1;r<9&&!id;r++)for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){const u=i+a,v=j+b;if(!id&&u>=0&&v>=0&&u<NX&&v<NZ)id=D[(v*NX+u)*4+f]}if(id)SWITCHES.push({id,x:H.x+S.x,y:(H.baseY||0)+S.y,z:H.z+S.z})}
+ LAMPS.roomAt=(x,y,z)=>{const [i,j]=cell(x-H.x,z-H.z);return i>=0&&j>=0&&i<NX&&j<NZ?D[(j*NX+i)*4+(y-(H.baseY||0)<2.8?0:1)]:0};
+ /* the glow in the air around each lamp */
+ const cv=document.createElement('canvas');cv.width=cv.height=64;const x2=cv.getContext('2d'),gr=x2.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,200,130,1)');gr.addColorStop(.25,'rgba(255,170,90,.35)');gr.addColorStop(1,'rgba(255,150,70,0)');x2.fillStyle=gr;x2.fillRect(0,0,64,64);const map=new THREE.CanvasTexture(cv);
+ for(const L of LAMPS){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.35}));sp.scale.set(1.1,1.1,1);sp.position.set(H.x+L.x,(H.baseY||0)+L.y,H.z+L.z);scene.add(sp);L.sp=sp}}}
+function lightToggle(id){if(!id)return;LAMPS.forEach((L,i)=>{if(L.id!==id)return;const v=LU.lampP.value[i];v.w=v.w>0?-id:id;L.sp.visible=v.w>0})}
+addEventListener('keydown',e=>{if(e.code==='KeyL'&&!e.repeat&&LAMPS.roomAt)lightToggle(LAMPS.roomAt(me.x,me.y+1,me.z))});   /* L: the lights of the room you're in */
+function doorUse(){if(!started)return;const sw=SWITCHES.find(s=>Math.hypot(s.x-me.x,s.z-me.z)<1.1&&Math.abs(s.y-me.y-.6)<1.5);if(sw){lightToggle(sw.id);return}let best=null,bd=2.6;for(const d of HOUSE_DOORS){const c=Math.cos(d.H.rot),sn=Math.sin(d.H.rot);const wx=d.H.x+c*d.c[0]+sn*d.c[1],wz=d.H.z-sn*d.c[0]+c*d.c[1];const dd=Math.hypot(wx-me.x,wz-me.z)+(Math.abs((d.H.baseY||0)+d.y0-me.y)>1.6?99:0);if(dd<bd){bd=dd;best=d}}if(!best)return;const want=!best.want;
  /* a double door: another leaf whose free edge meets this one's */
  const end=d=>[d.hinge[0]+d.dir[0]*d.w,d.hinge[1]+d.dir[1]*d.w],pair=HOUSE_DOORS.find(d=>d!==best&&d.H===best.H&&!d.garage&&!best.garage&&Math.abs(d.y0-best.y0)<.3&&d.dir[0]*best.dir[0]+d.dir[1]*best.dir[1]<-.9&&Math.hypot(end(d)[0]-end(best)[0],end(d)[1]-end(best)[1])<.15);
  for(const d of pair?[best,pair]:[best]){if(!want){d.want=0;continue}const [lx,lz]=toLocal(d.H,me.x,me.z),side=d.dir[0]*(lz-d.hinge[1])-d.dir[1]*(lx-d.hinge[0]);d.want=d.swing||(side>0?1.57:-1.57)}}
 function doorsTick(dt){yardTick();const k=Math.min(1,dt*6);for(const d of HOUSE_DOORS){
- if(d.garage){const step=dt*.9;d.open+=Math.max(-step,Math.min(step,d.want-d.open));d.m.position.y=d.y1-(d.y1-d.y0)*Math.cos(d.open);d.m.rotation.z=-d.open}
+ if(d.garage){const step=dt*.9;d.open+=Math.max(-step,Math.min(step,d.want-d.open));const [A,B,C,D]=d.leaves,a=d.open;A.rotation.y=-a;B.rotation.y=2*a;D.rotation.y=a;C.rotation.y=-2*a}
  else{d.open+=(d.want-d.open)*k;d.m.rotation.y=d.open}}}
 addEventListener('keydown',e=>{if(e.code==='KeyE'&&!e.repeat)doorUse()});   /* E: open or shut the door you're nearest */
 const HOUSE_COLL={floor(x,z,feet){let b=null;for(const h of HOUSE_BUILT){const f=h.floor(x,z,feet);if(f!==null&&(b===null||f>b))b=f}return b},blocked(x,z,feet){return HOUSE_BUILT.some(h=>h.blocked(x,z,feet))}};
@@ -1999,7 +2042,7 @@ function updateAudio(t,g){if(!AC||muted)return;const now=AC.currentTime;
 /* ---------- moving around ---------- */
 const START={x:-1.55,z:13};
 const me={x:START.x,z:START.z,y:null,yaw:0,pitch:-.05},keys={};let started=false,drag=null;
-window.__dbg={get HOUSE_DOORS(){return HOUSE_DOORS},me,hgt,SURF,U,ground,furGround,nearFur,HOUSE_COLL,HOUSES,HOUSE_BUILT,FAR:FAR_TERRAIN,get sea(){return window.__sea}};   /* lets a test browser stand you at a spot (used to check the sea on a real GPU) */
+window.__dbg={LAMPS,SWITCHES,get HOUSE_DOORS(){return HOUSE_DOORS},me,hgt,SURF,U,ground,furGround,nearFur,HOUSE_COLL,HOUSES,HOUSE_BUILT,FAR:FAR_TERRAIN,get sea(){return window.__sea}};   /* lets a test browser stand you at a spot (used to check the sea on a real GPU) */
 addEventListener('keydown',e=>keys[e.code]=true);addEventListener('keyup',e=>keys[e.code]=false);
 const cv=R.domElement;cv.style.touchAction='none';
 for(const ev of ['touchmove','gesturestart','gesturechange'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});   /* no page scroll or pinch-zoom while playing */
