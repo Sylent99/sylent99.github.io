@@ -246,7 +246,7 @@ function show(){
 // allows it. Only the fade-out is on a timer, where a late tick costs nothing. A refusal is retried on the next
 // gesture while the panel is up, since a browser that refused once often allows the next real click.
 // ?audio on the URL shows what the element is doing, live, on screen.
-const MUSIC='assets/audio/ui/pondering-the-cosmos.mp3';
+const MUSIC=new URL('assets/audio/ui/pondering-the-cosmos.mp3',location.href).href;
 const MUSIC_VOL=.5,AUDIO_DBG=location.search.indexOf('audio')>=0;
 let musicGen=0,fadeT=0,musicRefused=false,musicPlay='not asked yet',musicLog=[];
 const music=new Audio(MUSIC);
