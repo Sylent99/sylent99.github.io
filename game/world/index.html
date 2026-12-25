@@ -1299,8 +1299,8 @@ const HOUSE_COL={"trim.paint":[.86,.84,.79,.5,0],"window.sash":[.84,.82,.77,.45,
  "cladding.cedar":[.44,.3,.19,.8,7],"wall.cedar":[.5,.35,.22,.7,7],"wall.stucco":[.8,.76,.68,.95,5],"wall.paneling":[.42,.28,.17,.5,7]};
 /* the Victorian's finishes, from the ground up: [r,g,b,roughness,pattern]. Change a colour here to repaint that component. */
 const VIC={ground:[.27,.26,.16,1,5],drive:[.42,.4,.37,1,5],foundation:[.44,.14,.09,.9,8],chimney:[.44,.14,.09,.9,8],
- deck:[.34,.22,.13,.6,3],steps:[.3,.19,.11,.6,3],fence:[.86,.83,.74,.7,7],siding:[.45,.54,.43,.7,1],trim:[.9,.85,.72,.55,0],
- frontDoor:[.34,.06,.07,.35,7],door:[.36,.2,.1,.35,7],doorPanel:[.24,.13,.07,.4,7],garage:[.86,.83,.74,.6,3],roof:[.2,.23,.28,.85,4],
+ deck:[.4,.24,.12,.55,-1],steps:[.4,.24,.12,.55,-1],fence:[.46,.43,.38,.95,-3],gate:[.34,.2,.1,.6,7],siding:[.45,.54,.43,.7,1],trim:[.9,.85,.72,.55,0],
+ frontDoor:[.34,.06,.07,.35,7],door:[.36,.2,.1,.35,7],doorPanel:[.24,.13,.07,.4,7],garage:[.38,.21,.1,.35,-2],roof:[.2,.23,.28,.85,4],
  floor:[.5,.3,.15,.35,3],wall:[.78,.66,.5,.9,5],ceiling:[.9,.88,.82,.9,5],tile:[.7,.76,.74,.25,6],cupboard:[.62,.68,.6,.45,0],
  bench:[.12,.16,.22,.15,0],porcelain:[.9,.9,.87,.1,0],chrome:[.62,.64,.66,.12,0],brass:[.62,.48,.2,.15,0],black:[.06,.06,.06,.4,0],red:[.6,.08,.06,.3,0],blue:[.08,.2,.55,.3,0]};
 function vicPaint(e){const n=e.part||'',m=e.mat||'',has=r=>r.test(n),mat=r=>r.test(m);
@@ -1312,7 +1312,7 @@ function vicPaint(e){const n=e.part||'',m=e.mat||'',has=r=>r.test(n),mat=r=>r.te
  if(has(/Lower.?Outer.?Wall/i))return VIC.foundation;
  if(mat(/Brick/i))return VIC.chimney;
  if(mat(/Deck.?Wood/i)||has(/Porch.?Deck/i))return VIC.deck;if(mat(/Step.?Base/i))return VIC.steps;
- if(has(/Fence|Gate/i))return VIC.fence;
+ if(has(/Gate/i))return VIC.gate;if(has(/Fence/i))return VIC.fence;
  if(mat(/Roof.?Tile/i))return VIC.roof;
  if(has(/Outer.?Walls?(.?0\d|.?Top)?$/i))return VIC.siding;
  if(mat(/Floorboards/i))return VIC.floor;
@@ -1333,7 +1333,14 @@ const houseM=(c,hbv,age=0)=>new THREE.ShaderMaterial({uniforms:{...U,sidT:{value
  void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 c=col;vec3 an=abs(N);
   vec2 uv=an.y>.6?vL.xz:(an.x>an.z?vL.zy:vL.xy);                                      /* house-local box mapping */
   if(pat>8.5){gl_FragColor=vec4(col*1.6,1.);return;}                                  /* lamps glow */
-  if(pat>7.5&&pat<8.5){float row=floor(uv.y/.075),bx=uv.x/.225+.5*mod(row,2.);float mo=max(step(.87,fract(uv.y/.075)),step(.955,fract(bx)));c=mix(c*(.75+.45*h(vec2(floor(bx),row))),vec3(.62,.57,.48),mo);}
+  if(pat<-.5&&pat>-1.5){vec2 q=an.y>.6?vL.xz:uv;float row=floor(q.y/.14),fy=fract(q.y/.14),x=q.x/2.4+h(vec2(row,5.));                    /* deck: wide boards, dark gaps, butt joints, grain */
+   c*=(.75+.5*h(vec2(row,floor(x))))*(.82+.36*fbm(vec2(q.x*2.5,q.y*45.)));c*=1.-.75*max(step(.93,fy),step(.996,fract(x)));}
+  else if(pat<-1.5&&pat>-2.5){vec2 q=vec2(uv.x+8.22,uv.y+1.14)/vec2(1.225,.8675),f=fract(q);vec2 m=vec2(1.225,.8675);vec2 d=min(f,1.-f)*m;float e=min(d.x,d.y);   /* garage: 4x4 raised panels, smooth tabletop grain */
+   float g=fbm(vec2(uv.x*1.2+h(floor(q))*9.,uv.y*22.+fbm(uv*2.)*3.));c*=.7+.6*g;
+   c*=1.-.6*(1.-smoothstep(.0,.015,e));c*=1.-.35*smoothstep(.09,.1,e)*(1.-smoothstep(.115,.125,e));c*=1.+.18*step(.125,e);}
+  else if(pat<-2.5){float row=floor(uv.y/.24);float x=uv.x/.46+h(vec2(row,2.))*3.;x+=.22*sin(x*2.3+row);vec2 f=vec2(fract(x),fract(uv.y/.24));                   /* stone: uneven blocks in courses */
+   float e=min(min(f.x,1.-f.x)*.46,min(f.y,1.-f.y)*.24)+.012*(fbm(uv*14.)-.5);c*=(.65+.65*h(vec2(floor(x),row)))*(.8+.4*fbm(uv*9.))*(.8+.2*smoothstep(.01,.06,e));c=mix(vec3(.66,.63,.56),c,smoothstep(.008,.016,e));}
+  else if(pat>7.5&&pat<8.5){float row=floor(uv.y/.075),bx=uv.x/.225+.5*mod(row,2.);float mo=max(step(.87,fract(uv.y/.075)),step(.955,fract(bx)));c=mix(c*(.75+.45*h(vec2(floor(bx),row))),vec3(.62,.57,.48),mo);}
   else if(pat>.5&&pat<1.5){float f=fract(uv.y/.115);c*=.95+.05*smoothstep(0.,.25,f);c*=.94+.12*h(vec2(floor(uv.y/.115),floor(uv.x/3.7+h(vec2(floor(uv.y/.115),3.)))));}   /* lap siding: slight board-to-board variation; its depth comes from the relief below */                       /* lap siding */
   else if(pat>1.5&&pat<2.5){float row=floor(uv.y/.075);float f=fract(uv.y/.075),g=fract(uv.x/.21+.5*mod(row,2.));c*=(.82+.3*h(vec2(floor(uv.x/.21+.5*mod(row,2.)),row)))*(1.-.45*(step(.88,f)+step(.93,g)));}  /* brick */
   else if(pat>2.5&&pat<3.5){vec2 q=an.y>.6?vL.xz:uv;float b=floor(q.x/.09);float f=fract(q.x/.09);c*=(.82+.32*h(vec2(b,floor(q.y/1.8+h(vec2(b,1.))))))*(1.-.35*step(.95,f));c*=.92+.16*fbm(vec2(q.x*40.,q.y*2.));} /* boards */
@@ -1426,8 +1433,8 @@ function buildHouse(H){const {meta,bytes}=H;const lo=meta.lo,hi=meta.hi,grp=new 
  /* a foundation skirt down to the low side of the slope */
  if(gradeY-low>.5){
   /* a plan house: the skirt is the main block's own footprint, topped just under grade (porches and steps stay clear of it) */
-  const mr=H.footprint,top=mr?.1:H.yoff+.3,bot=H.yoff-(gradeY-low)-1.1;
-  const fg=mr?new THREE.BoxGeometry(mr[2]-mr[0],top-bot,mr[3]-mr[1]):new THREE.BoxGeometry(H.hi[0]-H.lo[0]-.6,top-bot+1.,H.hi[1]-H.lo[1]-1.);const fm=new THREE.Mesh(fg,houseM(HOUSE_COL["cladding.foundation"],HB,H.age));
+  const mr=H.footprint,top=mr?.1:(H.direct||[]).length?H.yoff-.05:H.yoff+.3,bot=H.yoff-(gradeY-low)-1.1;
+  const fg=mr?new THREE.BoxGeometry(mr[2]-mr[0],top-bot,mr[3]-mr[1]):new THREE.BoxGeometry(H.hi[0]-H.lo[0]-.6,top-bot+((H.direct||[]).length?0:1.),H.hi[1]-H.lo[1]-1.);const fm=new THREE.Mesh(fg,houseM(HOUSE_COL["cladding.foundation"],HB,H.age));
   if(mr)fm.position.set((mr[0]+mr[2])/2,(top+bot)/2,-(mr[1]+mr[3])/2);else fm.position.set((H.lo[0]+H.hi[0])/2,(top+bot)/2,(H.lo[1]+H.hi[1])/2-2.4);grp.add(fm)}   /* foundation skirt down a slope */
  scene.add(grp);
  /* walking: floors you can stand on and walls you bump into, rasterised on a 10 cm grid in house space */
