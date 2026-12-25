@@ -273,7 +273,7 @@ const MAP_P=(async()=>{
  const px=async(rp)=>{const bm=await createImageBitmap(await (await rp).blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'});
    const cv=document.createElement('canvas');cv.width=bm.width;cv.height=bm.height;const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(bm,0,0);return g.getImageData(0,0,bm.width,bm.height).data};
  const [j,hp,cp]=await Promise.all([jP,px(hR),px(cR)]),H=new Float32Array(j.cols*j.rows),k=(j.hmax-j.hmin)/65535;for(let i=0;i<H.length;i++)H[i]=j.hmin+(hp[i*4]*256+hp[i*4+1])*k;   /* heights: 16 bits in red (high) and green (low) */
- const C=new Uint8Array(j.cols*j.rows);for(let i=0;i<C.length;i++)C[i]=cp[i*4];card&&(card.textContent='Wind, grass, birds. Nothing to do.');return {...j,H,C}})();
+ const C=new Uint8Array(j.cols*j.rows);for(let i=0;i<C.length;i++)C[i]=cp[i*4];return {...j,H,C}})();
 const [MAP,HOUSES]=await Promise.all([MAP_P,HOUSES_P]);
 /* the lawn under the hand-built Victorian is levelled to its highest grade, so the ground meets the floor and nothing shows through.
    Runs before the height texture is made (below), so the grass and the walk both see the level ground. */
