@@ -1316,7 +1316,7 @@ const HOUSE_COL={"trim.paint":[.86,.84,.79,.5,0],"window.sash":[.84,.82,.77,.45,
  "floor.carpet_stained":[.36,.31,.27,1.,5],"floor.carpet":[.45,.38,.32,1.,5],"floor.vinyl_worn":[.6,.58,.52,.5,6],"floor.marble":[.84,.83,.79,.15,6],"cladding.vinyl":[.8,.81,.78,.6,1],"cladding.stucco":[.78,.74,.66,.95,5],
  "cladding.cedar":[.44,.3,.19,.8,7],"wall.cedar":[.5,.35,.22,.7,7],"wall.stucco":[.8,.76,.68,.95,5],"wall.paneling":[.42,.28,.17,.5,7]};
 /* the Victorian's finishes, from the ground up: [r,g,b,roughness,pattern]. Change a colour here to repaint that component. */
-const VIC={ground:[.27,.26,.16,1,5],drive:[.42,.4,.37,1,5],foundation:[.44,.14,.09,.9,8],chimney:[.44,.14,.09,.9,8],
+const VIC={ground:[.27,.26,.16,1,5],drive:[.54,.52,.48,.88,-5],foundation:[.44,.14,.09,.9,8],chimney:[.44,.14,.09,.9,8],
  deck:[.4,.24,.12,.55,-1],steps:[.4,.24,.12,.55,-1],fence:[.42,.28,.16,.85,-3],fenceBack:[.13,.08,.045,.95,-3],braceUp:[.5,.35,.21,.85,-3],braceFlat:[.5,.35,.21,.85,7],tread:[.46,.26,.12,.3,-4],doorBevel:[.45,.25,.13,.3,7],gate:[.34,.2,.1,.6,7],siding:[.45,.54,.43,.7,1],trim:[.9,.85,.72,.55,0],
  frontDoor:[.34,.06,.07,.35,7],door:[.36,.2,.1,.35,7],doorPanel:[.24,.13,.07,.4,7],garage:[.4,.23,.11,.35,7],garageBevel:[.52,.32,.16,.35,7],garagePanel:[.27,.14,.07,.4,7],roof:[.2,.23,.28,.85,4],
  floor:[.5,.3,.15,.35,3],wall:[.78,.66,.5,.9,5],ceiling:[.9,.88,.82,.9,5],tile:[.7,.76,.74,.25,6],cupboard:[.62,.68,.6,.45,0],
@@ -1429,9 +1429,9 @@ function roomMap(H,base){const ceil=(H.direct||[]).filter(e=>/^Ceiling/.test(e.n
    if(u>=-.02&&v>=-.02&&u+v<=1.02){const k=(j*NX+i)*4;D[k]=Math.max(D[k],top)}}}
  const tex=new THREE.DataTexture(D,NX,NZ);tex.needsUpdate=true;return {tex,box:new THREE.Vector4(X0,Z0,1/(NX*C),1/(NZ*C)),org:new THREE.Vector4(H.x,base,H.z,H.rot),on:1}}
 const houseM=(c,hbv,age=0,rm=NO_ROOMS,lm=0)=>new THREE.ShaderMaterial({uniforms:{...U,...HS.u,shadowMixH:U.shadowMix,sidT:{value:SIDING_T},lmT:{value:LM_T},lmOn:{value:lm},inT:{value:rm.tex},inBox:{value:rm.box},inOrg:{value:rm.org},inOn:{value:rm.on},col:{value:new THREE.Vector3(c[0],c[1],c[2])},rough:{value:c[3]},pat:{value:c[4]},hb:{value:hbv},age:{value:age}},side:THREE.DoubleSide,
- vertexShader:`uniform vec3 cam;attribute vec2 guv,lmuv;varying vec2 vG,vLm;varying vec3 vW,vN,vL;varying float vF;void main(){vG=guv;vLm=lmuv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vL=position;vN=normalize(mat3(modelMatrix)*normal);vF=length(vW-cam);gl_Position=projectionMatrix*viewMatrix*w;}`,
- fragmentShader:`uniform vec3 col,sun,fog,cam;uniform float rough,pat,age,night;uniform vec4 hb,inBox,inOrg;uniform float inOn;uniform sampler2D sidT,inT,lmT;uniform float lmOn;varying vec2 vG,vLm;varying vec3 vW,vN,vL;varying float vF;${NOISE}${SHADOW}${HS_GLSL}
- void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 c=col;vec3 an=abs(N);
+ vertexShader:`uniform vec3 cam;attribute vec2 guv,lmuv;varying vec2 vG,vLm;varying vec3 vW,vN,vL,vNl;varying float vF;void main(){vNl=normal;vG=guv;vLm=lmuv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vL=position;vN=normalize(mat3(modelMatrix)*normal);vF=length(vW-cam);gl_Position=projectionMatrix*viewMatrix*w;}`,
+ fragmentShader:`uniform vec3 col,sun,fog,cam;uniform float rough,pat,age,night;uniform vec4 hb,inBox,inOrg;uniform float inOn;uniform sampler2D sidT,inT,lmT;uniform float lmOn;varying vec2 vG,vLm;varying vec3 vW,vN,vL,vNl;varying float vF;${NOISE}${SHADOW}${HS_GLSL}
+ void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 c=col;vec3 an=abs(normalize(vNl));
   vec2 uv=an.y>.6?vL.xz:(an.x>an.z?vL.zy:vL.xy);                                      /* house-local box mapping */
   if(pat>8.5){gl_FragColor=vec4(col*1.6,1.);return;}                                  /* lamps glow */
   if(pat<-.5&&pat>-1.5){vec2 q=an.y>.6?vL.xz:uv;float row=floor(q.y/.14),fy=fract(q.y/.14),x=q.x/2.4+h(vec2(row,5.));                    /* deck: wide boards, dark gaps, butt joints, grain */
@@ -1439,6 +1439,12 @@ const houseM=(c,hbv,age=0,rm=NO_ROOMS,lm=0)=>new THREE.ShaderMaterial({uniforms:
   else if(pat<-1.5&&pat>-2.5){vec2 q=vec2(uv.x+8.22,uv.y+1.14)/vec2(1.225,.8675),f=fract(q);vec2 m=vec2(1.225,.8675);vec2 d=min(f,1.-f)*m;float e=min(d.x,d.y);   /* garage: 4x4 raised panels, smooth tabletop grain */
    float g=fbm(vec2(uv.x*1.2+h(floor(q))*9.,uv.y*22.+fbm(uv*2.)*3.));c*=.7+.6*g;
    c*=1.-.6*(1.-smoothstep(.0,.015,e));c*=1.-.35*smoothstep(.09,.1,e)*(1.-smoothstep(.115,.125,e));c*=1.+.18*step(.125,e);}
+  else if(pat<-4.5){vec2 q=vL.xz;float nr=1.-smoothstep(5.,16.,vF);   /* poured concrete: slabs, broom finish, aggregate, stains, cracks */
+   vec2 sl=vec2(q.x/2.9,(q.y+8.79)/2.95),f=fract(sl),dj=min(f,1.-f)*vec2(2.9,2.95);float joint=1.-smoothstep(.008,.024,min(dj.x,dj.y));
+   float broom=fbm(vec2(q.x*55.,q.y*3.)),grit=h(floor(q*90.));
+   c*=(.9+.2*h(floor(sl)))*(.78+.42*fbm(q*1.3))*(1.+(broom-.5)*.22*nr)*(1.+(grit-.5)*.4*(1.-smoothstep(3.,8.,vF)));
+   c*=1.-.3*smoothstep(.6,.85,fbm(q*.55+7.));c*=1.-.62*joint;
+   float crack=1.-smoothstep(0.,.012,abs(fbm(q*.7+3.)-.5));c*=1.-.3*crack*nr*step(.62,fbm(q*.23));}
   else if(pat<-3.5){c*=.62+.75*fbm(vec2(vG.x*3.,vG.y*55.+fbm(vG*4.)*4.));}                       /* stair tread: long oak grain */
   else if(pat<-2.5){float b=floor(uv.x/.15),g=fbm(vec2(uv.x*55.+h(vec2(b,7.))*20.,uv.y*2.5));          /* weathered wood: each board its own tone, grain running up it */
    c*=(.72+.5*h(vec2(b,3.)))*(.6+.75*g);c=mix(c,vec3(dot(c,vec3(.33)))*1.1,.35*smoothstep(.45,.8,fbm(uv*1.7)));}
@@ -1480,7 +1486,10 @@ const houseM=(c,hbv,age=0,rm=NO_ROOMS,lm=0)=>new THREE.ShaderMaterial({uniforms:
     float m=max(step(.88,fy),step(.93,fx));Np=normalize(N+Tu*(smoothstep(.8,.88,fy)-smoothstep(.06,0.,fy))*.5*(1.-m)+Ts*(smoothstep(.87,.93,fx)-smoothstep(.05,0.,fx))*.4*(1.-m));
     selfSh=m*step(0.,sn)*smoothstep(.6,1.4,max(su,0.)/max(sn,.05));aoD=mix(1.,.62,m);}
    else{vec2 q=uv;float fb=fract(q.x/.09);Np=normalize(N+Ts*(smoothstep(.1,0.,fb)-smoothstep(.9,1.,fb))*.45);aoD=mix(1.,.7,smoothstep(.95,1.,fb));}}   /* boards: rounded edges, dark gaps */
-  if(age>0.){float gr=fbm(vW.xz*.6+vW.y*.4);c=mix(c,c*vec3(.72,.7,.62)*(.65+.45*gr),age*.75);   /* grime */
+  if(pat<-4.5){float nr=1.-smoothstep(4.,14.,vF),e=.006;vec2 q=vL.xz;
+   float h0=fbm(vec2(q.x*55.,q.y*3.))+.5*fbm(q*28.),hx=fbm(vec2((q.x+e)*55.,q.y*3.))+.5*fbm((q+vec2(e,0.))*28.),hz=fbm(vec2(q.x*55.,(q.y+e)*3.))+.5*fbm((q+vec2(0.,e))*28.);
+   Np=normalize(N-vec3(hx-h0,0.,hz-h0)*.9*nr);}
+  if(age>0.){float gr=fbm(vL.xz*.6+vL.y*.4);c=mix(c,c*vec3(.72,.7,.62)*(.65+.45*gr),age*.75);   /* grime */
    c*=1.-age*.35*smoothstep(.55,.8,fbm(vec2(uv.x*3.,uv.y*.35)))*step(an.y,.6);   /* water stains running down */
    c=mix(c,vec3(dot(c,vec3(.33))),age*.3);}
   vec3 lp=vL;float inside=step(hb.x+.35,lp.x)*step(lp.x,hb.y-.35)*step(hb.z+.35,lp.z)*step(lp.z,hb.w-.35)*step(lp.y,9.2)*step(.05,lp.y);
@@ -1522,6 +1531,10 @@ function buildHouse(H){const {meta,bytes}=H;const lo=meta.lo,hi=meta.hi,grp=new 
    let d=twin;if(!d){g.computeBoundingBox();const b=g.boundingBox,x=(b.min.x+b.max.x)/2,G=new THREE.Group();G.position.set(x,b.min.y,0);grp.add(G);
     d={name:e.name,m:G,H,garage:true,x,y0:b.min.y,y1:b.max.y,hinge:[x,b.min.z],dir:[0,1],w:b.max.z-b.min.z,c:[x,(b.min.z+b.max.z)/2],swing:1.57,open:0,want:0};HOUSE_DOORS.push(d)}
    g.translate(-d.x,-d.y0,0);d.m.add(m);continue}
+  if(/Gate/i.test(e.name||'')){   /* front fence gate: hinged on its west post, swings away from whoever opens it */
+   let d=HOUSE_DOORS.find(d=>d.H===H&&d.name===e.name);if(!d){g.computeBoundingBox();const b=g.boundingBox,h=[b.min.x,(b.min.z+b.max.z)/2],w=b.max.x-b.min.x;
+    d={name:e.name,H,m:new THREE.Group(),hinge:h,turn:0,dir:[1,0],w,y0:b.min.y,y1:b.max.y,c:[h[0]+w/2,h[1]],swing:0,open:0,want:0};d.m.position.set(h[0],0,h[1]);grp.add(d.m);HOUSE_DOORS.push(d)}
+   g.translate(-d.hinge[0],0,-d.hinge[1]);d.m.add(m);continue}
   if(e.leaf){const f=DOOR_FIX[e.name];let d=twin;
    if(!d){const b=e.leaf,wide=b[3]-b[0]>=b[5]-b[2],h=f?[f[0],f[1]]:e.hinge,a=f?f[3]:wide?0:-Math.PI/2,w=f?f[4]:wide?b[3]-b[0]:b[5]-b[2],dir=[Math.cos(a),Math.sin(a)];
     /* swing: 0 = away from whoever opens it; the front door keeps its own */
@@ -1587,11 +1600,39 @@ function buildHouse(H){const {meta,bytes}=H;const lo=meta.lo,hi=meta.hi,grp=new 
    const n=near(lx,lz,feet-base);return n<R&&n<near(ox,oz,feet-base)-1e-4}}}   /* already touching something: you may still walk away from it */
 await _yield();
 const HOUSE_BUILT=HOUSES.map(buildHouse);
+/* fenced yard: short mown blades wherever the house, porch and driveway aren't, in 4 m tiles drawn only near you */
+const YARD=[];
+{const H=HOUSES.find(H=>H.id==='victorian');if(H&&H.direct.length){
+ const X0=-24.8,X1=7.3,Z0=-29.9,Z1=3,C=.1,NX=Math.ceil((X1-X0)/C),NZ=Math.ceil((Z1-Z0)/C),used=new Uint8Array(NX*NZ);
+ for(const e of H.direct){if(/Fence|Gate/i.test(e.name||''))continue;const {P,I}=e;for(let t=0;t<I.length;t+=3){const a=I[t]*3,b=I[t+1]*3,c=I[t+2]*3;if(Math.min(P[a+1],P[b+1],P[c+1])>.7)continue;
+   const ax=P[a],az=P[a+2],bx=P[b],bz=P[b+2],cx=P[c],cz=P[c+2],den=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz);if(Math.abs(den)<1e-6)continue;
+   for(let j=Math.max(0,Math.floor((Math.min(az,bz,cz)-Z0)/C));j<=Math.min(NZ-1,Math.floor((Math.max(az,bz,cz)-Z0)/C));j++)for(let i=Math.max(0,Math.floor((Math.min(ax,bx,cx)-X0)/C));i<=Math.min(NX-1,Math.floor((Math.max(ax,bx,cx)-X0)/C));i++){
+    const x=X0+(i+.5)*C,z=Z0+(j+.5)*C,u=((bz-cz)*(x-cx)+(cx-bx)*(z-cz))/den,v=((cz-az)*(x-cx)+(ax-cx)*(z-cz))/den;if(u>=-.02&&v>=-.02&&u+v<=1.02)used[j*NX+i]=1}}}
+ const pos=[];for(let k=0;k<15;k++){const r=Math.sqrt(Math.random())*.11,a=Math.random()*6.283,x=Math.cos(a)*r,z=Math.sin(a)*r,t=Math.random()*6.283,wx=Math.cos(t)*.0055,wz=Math.sin(t)*.0055,ht=.035+.03*Math.random(),lx=(Math.random()-.5)*.035,lz=(Math.random()-.5)*.035;
+   pos.push(x-wx,0,z-wz, x+wx,0,z+wz, x+lx,ht,z+lz)}
+ const bp=new THREE.Float32BufferAttribute(pos,3);
+ const mat=new THREE.ShaderMaterial({uniforms:{...U,...HS.u,shadowMixH:U.shadowMix},side:THREE.DoubleSide,
+  vertexShader:`uniform vec3 cam;attribute vec4 aC;varying vec3 vW;varying float vS,vT;void main(){float cs=cos(aC.w),sn=sin(aC.w);vec3 p=position;p.xz=mat2(cs,sn,-sn,cs)*p.xz;
+   float fade=1.-smoothstep(10.,15.,length(aC.xz-cam.xz));vS=clamp(position.y/.065,0.,1.);vT=fract(aC.w*7.31+float(gl_VertexID/3)*.137);
+   vec3 w=aC.xyz+p*vec3(1.,fade,1.);vW=w;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+  fragmentShader:`uniform vec3 sun,cam;varying vec3 vW;varying float vS,vT;${NOISE}${SHADOW}${HS_GLSL}
+   void main(){vec3 c=mix(vec3(.21,.36,.14),vec3(.31,.5,.19),vT);c=mix(c,vec3(.46,.45,.22),step(.93,vT)*.7);c*=.85+.3*fbm(vW.xz*.7);
+    float lit=min(sunLit(vW),houseSun(vW+vec3(0.,.04,0.)));float ao=mix(.55,1.1,vS);
+    gl_FragColor=vec4(c*ao*(sunT*max(sun.y,.12)*.95*lit+ambT*.75)*(1.+flashL(vW)),1.);}`});
+ const T=4,S=.145;
+ for(let tx=X0;tx<X1;tx+=T)for(let tz=Z0;tz<Z1;tz+=T){const list=[];
+  for(let x=tx;x<Math.min(tx+T,X1);x+=S)for(let z=tz;z<Math.min(tz+T,Z1);z+=S){const px=x+(Math.random()-.5)*S*.8,pz=z+(Math.random()-.5)*S*.8,i=Math.floor((px-X0)/C),j=Math.floor((pz-Z0)/C);
+   if(i<1||j<1||i>=NX-1||j>=NZ-1||used[j*NX+i]||used[j*NX+i+1]||used[j*NX+i-1]||used[(j+1)*NX+i]||used[(j-1)*NX+i])continue;
+   const wx=H.x+px,wz=H.z+pz;list.push(wx,hgt(wx,wz)-.004,wz,Math.random()*6.283)}
+  if(!list.length)continue;const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',bp);g.setAttribute('aC',new THREE.InstancedBufferAttribute(new Float32Array(list),4));g.instanceCount=list.length/4;
+  const cx=H.x+tx+T/2,cz=H.z+tz+T/2;g.boundingSphere=new THREE.Sphere(new THREE.Vector3(cx,hgt(cx,cz),cz),T);
+  const m=new THREE.Mesh(g,mat);scene.add(m);YARD.push({m,cx,cz})}}}
+const yardTick=()=>{for(const t of YARD)t.m.visible=Math.hypot(t.cx-me.x,t.cz-me.z)<17.5};
 function doorUse(){if(!started)return;let best=null,bd=2.6;for(const d of HOUSE_DOORS){const c=Math.cos(d.H.rot),sn=Math.sin(d.H.rot);const wx=d.H.x+c*d.c[0]+sn*d.c[1],wz=d.H.z-sn*d.c[0]+c*d.c[1];const dd=Math.hypot(wx-me.x,wz-me.z)+(Math.abs((d.H.baseY||0)+d.y0-me.y)>1.6?99:0);if(dd<bd){bd=dd;best=d}}if(!best)return;const want=!best.want;
  /* a double door: another leaf whose free edge meets this one's */
  const end=d=>[d.hinge[0]+d.dir[0]*d.w,d.hinge[1]+d.dir[1]*d.w],pair=HOUSE_DOORS.find(d=>d!==best&&d.H===best.H&&!d.garage&&!best.garage&&Math.abs(d.y0-best.y0)<.3&&d.dir[0]*best.dir[0]+d.dir[1]*best.dir[1]<-.9&&Math.hypot(end(d)[0]-end(best)[0],end(d)[1]-end(best)[1])<.15);
  for(const d of pair?[best,pair]:[best]){if(!want){d.want=0;continue}const [lx,lz]=toLocal(d.H,me.x,me.z),side=d.dir[0]*(lz-d.hinge[1])-d.dir[1]*(lx-d.hinge[0]);d.want=d.swing||(side>0?1.57:-1.57)}}
-function doorsTick(dt){const k=Math.min(1,dt*6);for(const d of HOUSE_DOORS){
+function doorsTick(dt){yardTick();const k=Math.min(1,dt*6);for(const d of HOUSE_DOORS){
  if(d.garage){const step=dt*.9;d.open+=Math.max(-step,Math.min(step,d.want-d.open));d.m.position.y=d.y1-(d.y1-d.y0)*Math.cos(d.open);d.m.rotation.z=-d.open}
  else{d.open+=(d.want-d.open)*k;d.m.rotation.y=d.open}}}
 addEventListener('keydown',e=>{if(e.code==='KeyE'&&!e.repeat)doorUse()});   /* E: open or shut the door you're nearest */
@@ -1958,7 +1999,7 @@ function updateAudio(t,g){if(!AC||muted)return;const now=AC.currentTime;
 /* ---------- moving around ---------- */
 const START={x:-1.55,z:13};
 const me={x:START.x,z:START.z,y:null,yaw:0,pitch:-.05},keys={};let started=false,drag=null;
-window.__dbg={me,hgt,SURF,U,ground,furGround,nearFur,HOUSE_COLL,HOUSES,HOUSE_BUILT,FAR:FAR_TERRAIN,get sea(){return window.__sea}};   /* lets a test browser stand you at a spot (used to check the sea on a real GPU) */
+window.__dbg={get HOUSE_DOORS(){return HOUSE_DOORS},me,hgt,SURF,U,ground,furGround,nearFur,HOUSE_COLL,HOUSES,HOUSE_BUILT,FAR:FAR_TERRAIN,get sea(){return window.__sea}};   /* lets a test browser stand you at a spot (used to check the sea on a real GPU) */
 addEventListener('keydown',e=>keys[e.code]=true);addEventListener('keyup',e=>keys[e.code]=false);
 const cv=R.domElement;cv.style.touchAction='none';
 for(const ev of ['touchmove','gesturestart','gesturechange'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});   /* no page scroll or pinch-zoom while playing */
