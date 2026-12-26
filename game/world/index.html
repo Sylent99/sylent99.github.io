@@ -1430,9 +1430,27 @@ function roomMap(H,base){const ceil=(H.direct||[]).filter(e=>/^Ceiling/.test(e.n
    if(u>=-.02&&v>=-.02&&u+v<=1.02){const k=(j*NX+i)*4;D[k]=Math.max(D[k],top)}}}
  const tex=new THREE.DataTexture(D,NX,NZ);tex.needsUpdate=true;return {tex,box:new THREE.Vector4(X0,Z0,1/(NX*C),1/(NZ*C)),org:new THREE.Vector4(H.x,base,H.z,H.rot),on:1}}
 const LU={roomT:{value:NO_ROOMS.tex},roomBox:{value:new THREE.Vector4(0,0,1,1)},lampP:{value:Array.from({length:40},()=>new THREE.Vector4(0,0,0,-999))}};
+/* inside corners of the joinery, found from the shape, so varnish can pool in the grooves without UVs: each corner of a
+   triangle carries its distance to every edge where the neighbouring face turns up toward it. cav.w = 2 marks it as present */
+function creases(src){const g=src.index?src.toNonIndexed():src,P=g.attributes.position.array,Nv=g.attributes.normal.array,n=P.length/3,T=[],E=new Map();
+ const V=i=>new THREE.Vector3(P[i*3],P[i*3+1],P[i*3+2]),K=v=>Math.round(v.x*1000)+','+Math.round(v.y*1000)+','+Math.round(v.z*1000);
+ for(let t=0;t<n;t+=3){const p=[V(t),V(t+1),V(t+2)],k=p.map(K),N=p[1].clone().sub(p[0]).cross(p[2].clone().sub(p[0])).normalize();
+  if(N.x*(Nv[t*3]+Nv[t*3+3]+Nv[t*3+6])+N.y*(Nv[t*3+1]+Nv[t*3+4]+Nv[t*3+7])+N.z*(Nv[t*3+2]+Nv[t*3+5]+Nv[t*3+8])<0)N.negate();
+  const f={p,N,id:[0,1,2].map(e=>[k[e],k[(e+1)%3]].sort().join('|'))};T.push(f);f.id.forEach((id,e)=>(E.get(id)||E.set(id,[]).get(id)).push([f,p[(e+2)%3]]))}
+ const cav=new Float32Array(n*4);
+ /* small separate pieces (finials, knobs) are turned, not joined: their facets must not collect varnish */
+ const up={},root=k=>{while(up[k]&&up[k]!==k)k=up[k]=up[up[k]]||up[k];return k};
+ for(const f of T){const k=f.p.map(K);for(const x of k)up[x]=up[x]||x;up[root(k[1])]=root(k[0]);up[root(k[2])]=root(k[0])}
+ const box=new Map();for(const f of T){const r=root(K(f.p[0]));let b=box.get(r);if(!b)box.set(r,b=new THREE.Box3());f.p.forEach(v=>b.expandByPoint(v));f.r=r}
+ const small=r=>{const d=box.get(r).getSize(new THREE.Vector3());return Math.max(d.x,d.y,d.z)<.3};
+ T.forEach((f,t)=>{const d=[9,9,9,9,9,9,9,9,9];
+  for(let e=0;e<3;e++){const a=f.p[e];if(small(f.r)||!E.get(f.id[e]).some(([u,o])=>u!==f&&f.N.dot(u.N)<.9&&f.N.dot(o.clone().sub(a))>.002))continue;
+   const ab=f.p[(e+1)%3].clone().sub(a),h=f.p[(e+2)%3].clone().sub(a).cross(ab).length()/(ab.length()||1);for(let k=0;k<3;k++)d[k*3+e]=k===(e+2)%3?h:0}
+  for(let k=0;k<3;k++)cav.set([d[k*3],d[k*3+1],d[k*3+2],2],(t*3+k)*4)});
+ g.setAttribute('cav',new THREE.BufferAttribute(cav,4));return g}
 const houseM=(c,hbv,age=0,rm=NO_ROOMS,lm=0)=>new THREE.ShaderMaterial({uniforms:{...U,...HS.u,shadowMixH:U.shadowMix,sidT:{value:SIDING_T},lmT:{value:LM_T},lmOn:{value:lm},inT:{value:rm.tex},inBox:{value:rm.box},inOrg:{value:rm.org},inOn:{value:rm.on},col:{value:new THREE.Vector3(c[0],c[1],c[2])},...LU,vic:{value:0},rough:{value:c[3]},pat:{value:c[4]},hb:{value:hbv},age:{value:age}},side:THREE.DoubleSide,
- vertexShader:`uniform vec3 cam;attribute vec2 guv,lmuv;varying vec2 vG,vLm;varying vec3 vW,vN,vL,vNl;varying float vF;void main(){vNl=normal;vG=guv;vLm=lmuv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vL=position;vN=normalize(mat3(modelMatrix)*normal);vF=length(vW-cam);gl_Position=projectionMatrix*viewMatrix*w;}`,
- fragmentShader:`uniform vec3 col,sun,fog,cam;uniform float rough,pat,age,night;uniform vec4 hb,inBox,inOrg;uniform float inOn;uniform sampler2D sidT,inT,lmT,roomT;uniform vec4 roomBox,lampP[40];uniform float vic;uniform float lmOn;varying vec2 vG,vLm;varying vec3 vW,vN,vL,vNl;varying float vF;${NOISE}${SHADOW}${HS_GLSL}
+ vertexShader:`uniform vec3 cam;attribute vec2 guv,lmuv;attribute vec4 cav;varying vec4 vCav;varying vec2 vG,vLm;varying vec3 vW,vN,vL,vNl;varying float vF;void main(){vCav=cav;vNl=normal;vG=guv;vLm=lmuv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vL=position;vN=normalize(mat3(modelMatrix)*normal);vF=length(vW-cam);gl_Position=projectionMatrix*viewMatrix*w;}`,
+ fragmentShader:`uniform vec3 col,sun,fog,cam;uniform float rough,pat,age,night;uniform vec4 hb,inBox,inOrg;uniform float inOn;uniform sampler2D sidT,inT,lmT,roomT;uniform vec4 roomBox,lampP[40];uniform float vic;uniform float lmOn;varying vec4 vCav;varying vec2 vG,vLm;varying vec3 vW,vN,vL,vNl;varying float vF;${NOISE}${SHADOW}${HS_GLSL}
  void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 c=col;vec3 an=abs(normalize(vNl));
   vec2 uv=an.y>.6?vL.xz:(an.x>an.z?vL.zy:vL.xy);                                      /* house-local box mapping */
   if(pat>8.5&&pat<9.5){gl_FragColor=vec4(col*1.6,1.);return;}                                  /* lamps glow */
@@ -1507,18 +1525,20 @@ const houseM=(c,hbv,age=0,rm=NO_ROOMS,lm=0)=>new THREE.ShaderMaterial({uniforms:
    vec3 out_=ambT*.85*pow(L,.85)*mix(.6,1.,skyVis(vW))+vec3(.3,.33,.22)*sunT*max(sun.y,0.)*.45*(.5-.5*Np.y)*min(L*1.8,1.)*(1.-night);
    vec3 in_=ambT*1.1*sqrt(L)+vec3(.18,.145,.11)*(.55+.6*pow(L,.35));                      /* rooms: lifted so corners stay readable, warm */
    amb=mix(out_,in_,inside);aoD=1.;}
-  vec3 lamp=vec3(0.);float gloss=0.;
+  vec3 lamp=vec3(0.);float gloss=0.,rg=rough;
   if(vic>.5&&inside>.5){
-   if(pat>9.5&&pat<10.5){float g=fbm(vec2(uv.x*3.,uv.y*30.));c=vec3(.72,.54,.32)*(.83+.34*g);}   /* blonde maple and pine */
+   if(pat>9.5&&pat<10.5){float cl=fbm(vW.xz*1.7+vW.y*.9),cl2=fbm(vW.zy*4.+vW.x*2.3);   /* amber shellac: no grain, soft brushed clouds */
+     float pool=vCav.w>1.5?1.-smoothstep(.003,.028,min(vCav.x,min(vCav.y,vCav.z))):0.;
+     c=mix(vec3(.75,.53,.28)*(.88+.18*cl+.06*cl2),vec3(.43,.24,.08),pool*.85);rg=.22+.18*cl;}
    if(pat>10.5){float nr=1.-smoothstep(3.,9.,vF);Np=normalize(Np+(vec3(fbm(vW.xy*55.+vW.z*31.),fbm(vW.yz*55.+7.),fbm(vW.zx*55.+13.))-.5)*.22*nr);}   /* roller stipple */
    vec3 G=normalize(cross(dFdx(vW),dFdy(vW)));if(dot(G,cam-vW)<0.)G=-G;
    vec3 q=vW+G*.14-inOrg.xyz;vec4 rm=texture2D(roomT,(q.xz-roomBox.xy)*roomBox.zw);float id=floor((q.y<2.8?rm.r:rm.g)*255.+.5);
    float id2=rm.b>.5?floor((q.y<2.8?rm.g:rm.r)*255.+.5):-99.;
    if(id>0.)for(int i=0;i<40;i++){if(abs(lampP[i].w-id)>.5&&abs(lampP[i].w-id2)>.5)continue;vec3 d=lampP[i].xyz-q;float d2=dot(d,d),at=1./(1.+.45*d2);vec3 L=d/sqrt(d2+1e-4);
-    lamp+=vec3(1.,.82,.63)*at*(.2+.8*max(dot(Np,L),0.));gloss+=at*pow(max(dot(Np,normalize(L+normalize(cam-vW))),0.),mix(60.,10.,rough));}
+    lamp+=vec3(1.,.82,.63)*at*(.2+.8*max(dot(Np,L),0.));gloss+=at*pow(max(dot(Np,normalize(L+normalize(cam-vW))),0.),mix(60.,10.,rg));}
    amb*=.7;}
-  vec3 o=c*(sunT*vec3(.95,.93,.89)*dif*1.05+amb+lamp*1.15)+vec3(1.,.8,.55)*gloss*(1.-rough)*.35;
-  vec3 V=normalize(cam-vW);o+=vec3(1.,.95,.85)*pow(max(dot(Np,normalize(sun+V)),0.),mix(80.,8.,rough))*(1.-rough)*.6*lit*(1.-selfSh);
+  vec3 o=c*(sunT*vec3(.95,.93,.89)*dif*1.05+amb+lamp*1.15)+vec3(1.,.8,.55)*gloss*(1.-rg)*.35;
+  vec3 V=normalize(cam-vW);o+=vec3(1.,.95,.85)*pow(max(dot(Np,normalize(sun+V)),0.),mix(80.,8.,rg))*(1.-rg)*.6*lit*(1.-selfSh);
   o*=1.+flashL(vW);gl_FragColor=vec4(o,1.);}`});
 const glassM=new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,side:THREE.DoubleSide,
  vertexShader:`varying vec3 vW,vN;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`,
@@ -1544,7 +1564,7 @@ function buildHouse(H){const {meta,bytes}=H;const lo=meta.lo,hi=meta.hi,grp=new 
  const tris=[],handles=[],rm=roomMap(H,base);
  for(const e of (H.direct||[]).flatMap(layered)){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(e.P,3));g.setAttribute('normal',new THREE.BufferAttribute(e.N,3));g.setIndex(new THREE.BufferAttribute(e.I,1));if(e.U2)g.setAttribute('lmuv',new THREE.BufferAttribute(e.U2,2));if(e.guv)g.setAttribute('guv',new THREE.BufferAttribute(e.guv,2));
   const garage=/Garage_?Door/.test(e.name||''),twin=(e.leaf||garage)&&HOUSE_DOORS.find(d=>d.H===H&&d.name===e.name);
-  const pane=/^Glass/i.test(e.mat||'')||(e.role==='glass'&&!e.mat);const m=new THREE.Mesh(g,pane?glassM:houseM(e.paint?VIC[e.paint]:vicPaint(e),HB,H.age,rm,e.U2?1:0));m.frustumCulled=false;if(pane)m.renderOrder=5;else if(H.id==='victorian')m.material.uniforms.vic.value=1;
+  const pane=/^Glass/i.test(e.mat||'')||(e.role==='glass'&&!e.mat),pt=e.paint?VIC[e.paint]:vicPaint(e);const m=new THREE.Mesh(!pane&&!garage&&H.id==='victorian'&&pt[4]===10?creases(g):g,pane?glassM:houseM(pt,HB,H.age,rm,e.U2?1:0));m.frustumCulled=false;if(pane)m.renderOrder=5;else if(H.id==='victorian')m.material.uniforms.vic.value=1;
   if(garage){   /* bi-fold: four leaves, two folding to each side, out over the driveway */
    let d=twin;if(!d){g.computeBoundingBox();const b=g.boundingBox,x=(b.min.x+b.max.x)/2,w=(b.max.z-b.min.z)/4,z0=b.min.z;
     const leaf=(par,px,pz)=>{const G=new THREE.Group();G.position.set(px,0,pz);par.add(G);return G};
