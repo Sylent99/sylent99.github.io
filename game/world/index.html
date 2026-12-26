@@ -1459,23 +1459,23 @@ function creases(src){const g=src.index?src.toNonIndexed():src,P=g.attributes.po
 /* scanned wood (ambientCG WoodFloor015 and Wood099): colour, then normal x, normal y and roughness packed in one */
 const houseTex=n=>{const t=new THREE.TextureLoader().load('../../assets/textures/'+n+'.jpg');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return{value:t}};
 const WOOD_U={floorT:houseTex('floor'),floorD:houseTex('floor_nr'),woodT:houseTex('wood'),woodD:houseTex('wood_nr'),envT:{value:null},envP:{value:new THREE.Vector3()},envLo:{value:new THREE.Vector3()},envHi:{value:new THREE.Vector3()},envOn:{value:0}};
-/* room reflections: the house photographs itself from where you stand (one cube face a frame, house only), and polished wood
-   mirrors that picture, bent to fit the room's walls. Taken again after you move or every few seconds, so switches and doors show */
-const PROBE={rt:null,cube:null,face:6,back:0,at:new THREE.Vector3(),lo:new THREE.Vector3(),hi:new THREE.Vector3(),t:0,ray:new THREE.Raycaster()};
-function probeStep(all){const H=HOUSE_BUILT.find(h=>h.box);if(!H||!H.box.containsPoint(cam.position)){WOOD_U.envOn.value=0;PROBE.face=6;PROBE.t=0;return}
- if(!PROBE.rt){PROBE.rt=[0,1].map(()=>new THREE.WebGLCubeRenderTarget(256,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter}));PROBE.cube=[0,1].map(i=>new THREE.CubeCamera(.05,40,PROBE.rt[i]))}
- const now=performance.now();
- if(all||PROBE.face>5&&(PROBE.at.distanceTo(cam.position)>.8||now-PROBE.t>3000)){PROBE.face=0;PROBE.t=now;PROBE.at.copy(cam.position);
-  const meshes=[];scene.traverseVisible(m=>{if(m.isMesh&&(m.layers.mask&2))meshes.push(m)});
-  /* how far the walls, floor and ceiling are: the farthest of three rays each way, so a post or rail does not count as a wall */
-  for(const [ax,sg] of [['x',1],['x',-1],['y',1],['y',-1],['z',1],['z',-1]]){let far=0;for(const j of [0,.35,-.35]){const d=new THREE.Vector3();d[ax]=sg;d[ax==='x'?'z':'x']=j;d.normalize();PROBE.ray.set(PROBE.at,d);PROBE.ray.far=12;const hit=PROBE.ray.intersectObjects(meshes,false)[0];far=Math.max(far,hit?Math.abs(hit.point[ax]-PROBE.at[ax]):12)}
-   (sg>0?PROBE.hi:PROBE.lo)[ax]=PROBE.at[ax]+sg*far}}
- if(PROBE.face>5)return;
- const b=PROBE.back,cc=PROBE.cube[b],eye=U.cam.value.clone(),old=R.getRenderTarget();cc.position.copy(PROBE.at);cc.updateMatrixWorld(true);U.cam.value.copy(PROBE.at);
- do{const c=cc.children[PROBE.face];c.layers.set(1);R.setRenderTarget(PROBE.rt[b],PROBE.face);R.clear();R.render(scene,c);PROBE.face++}while(all&&PROBE.face<6);
- U.cam.value.copy(eye);R.setRenderTarget(old);
- if(PROBE.face>5){WOOD_U.envT.value=PROBE.rt[b].texture;WOOD_U.envP.value.copy(PROBE.at);WOOD_U.envLo.value.copy(PROBE.lo);WOOD_U.envHi.value.copy(PROBE.hi);WOOD_U.envOn.value=1;PROBE.back=1-b}}
-window.__probe=probeStep;
+/* room reflections: each room is photographed once, from its middle, the first time you walk into it (house only), and
+   polished wood mirrors that picture, bent to fit the room's walls. Taken again only if its lights or the daylight change */
+const ROOM_SHOTS=new Map(),PROBE_RAY=new THREE.Raycaster();
+function roomShot(){const H=HOUSE_BUILT.find(h=>h.box),id=LAMPS.roomAt&&H&&H.box.containsPoint(cam.position)?LAMPS.roomAt(cam.position.x,cam.position.y,cam.position.z):0;
+  const room=id&&LAMPS.rooms.find(r=>r.id===id&&r.f===LAMPS.floorAt(cam.position.y));if(!room){WOOD_U.envOn.value=0;return}
+  let q=ROOM_SHOTS.get(room);const key=LAMPS.filter(L=>L.id===id).map((L,i)=>L.sp.visible?1:0).join('')+Math.round(U.night.value*4);
+  if(!q){const rt=new THREE.WebGLCubeRenderTarget(256,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter});
+    ROOM_SHOTS.set(room,q={rt,cube:new THREE.CubeCamera(.05,40,rt),key:null,lo:new THREE.Vector3(room.x0,0,room.z0),hi:new THREE.Vector3(room.x1,0,room.z1)});
+    const meshes=[];scene.traverseVisible(m=>{if(m.isMesh&&(m.layers.mask&2))meshes.push(m)});
+    /* stand somewhere clear: the spot nearest the middle with nothing solid within half a metre, or else the roomiest */
+    let best=-1;for(const p of room.spots){let gap=8;for(let k=0;k<8&&gap>best;k++){PROBE_RAY.set(p,new THREE.Vector3(Math.cos(k*Math.PI/4),0,Math.sin(k*Math.PI/4)));PROBE_RAY.far=8;const hit=PROBE_RAY.intersectObjects(meshes,false)[0];if(hit)gap=Math.min(gap,hit.distance)}if(gap>best){best=gap;q.at=p}if(best>.5)break}
+    for(const sg of [1,-1]){PROBE_RAY.set(q.at,new THREE.Vector3(0,sg,0));PROBE_RAY.far=8;const hit=PROBE_RAY.intersectObjects(meshes,false)[0];(sg>0?q.hi:q.lo).y=hit?hit.point.y:q.at.y+sg*1.5}}
+  if(q.key!==key){q.key=key;const eye=U.cam.value.clone(),old=R.getRenderTarget();WOOD_U.envOn.value=0;WOOD_U.envT.value=null;   /* a picture must not mirror itself */
+    q.cube.position.copy(q.at);q.cube.updateMatrixWorld(true);U.cam.value.copy(q.at);
+    q.cube.children.forEach((c,i)=>{c.layers.set(1);R.setRenderTarget(q.rt,i);R.clear();R.render(scene,c)});
+    U.cam.value.copy(eye);R.setRenderTarget(old)}
+  WOOD_U.envT.value=q.rt.texture;WOOD_U.envP.value.copy(q.at);WOOD_U.envLo.value.copy(q.lo);WOOD_U.envHi.value.copy(q.hi);WOOD_U.envOn.value=1}
 const houseM=(c,hbv,age=0,rm=NO_ROOMS,lm=0)=>new THREE.ShaderMaterial({uniforms:{...U,...HS.u,shadowMixH:U.shadowMix,...WOOD_U,sidT:{value:SIDING_T},lmT:{value:LM_T},lmOn:{value:lm},inT:{value:rm.tex},inBox:{value:rm.box},inOrg:{value:rm.org},inOn:{value:rm.on},col:{value:new THREE.Vector3(c[0],c[1],c[2])},...LU,vic:{value:0},rough:{value:c[3]},pat:{value:c[4]},hb:{value:hbv},age:{value:age}},side:THREE.DoubleSide,
  vertexShader:`uniform vec3 cam;attribute vec2 guv,lmuv;attribute vec4 cav;attribute vec3 gax;varying vec3 vGax;varying vec4 vCav;varying vec2 vG,vLm;varying vec3 vW,vN,vL,vNl;varying float vF;void main(){vGax=gax;vCav=cav;vNl=normal;vG=guv;vLm=lmuv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vL=position;vN=normalize(mat3(modelMatrix)*normal);vF=length(vW-cam);gl_Position=projectionMatrix*viewMatrix*w;}`,
  fragmentShader:`uniform vec3 col,sun,fog,cam;uniform float rough,pat,age,night;uniform vec4 hb,inBox,inOrg;uniform float inOn;uniform sampler2D sidT,inT,lmT,roomT;uniform vec4 roomBox,lampP[40];uniform float vic;uniform float lmOn,envOn;uniform samplerCube envT;uniform vec3 envP,envLo,envHi;uniform sampler2D floorT,floorD,woodT,woodD;varying vec3 vGax;varying vec4 vCav;varying vec2 vG,vLm;varying vec3 vW,vN,vL,vNl;varying float vF;${NOISE}${SHADOW}${HS_GLSL}
@@ -1743,6 +1743,12 @@ const SWITCHES=[],LAMPS=[];
  const t=new THREE.DataTexture(D,NX,NZ);t.needsUpdate=true;LU.roomT.value=t;LU.roomBox.value.set(X0,Z0,1/(NX*C),1/(NZ*C));
  for(const S of clusters(/Light.?Switch/)){const f=S.y<2.8?0:1,[i,j]=cell(S.x,S.z);let id=0;for(let r=1;r<9&&!id;r++)for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){const u=i+a,v=j+b;if(!id&&u>=0&&v>=0&&u<NX&&v<NZ)id=D[(v*NX+u)*4+f]}if(id)SWITCHES.push({id,x:H.x+S.x,y:(H.baseY||0)+S.y,z:H.z+S.z})}
  LAMPS.roomAt=(x,y,z)=>{const [i,j]=cell(x-H.x,z-H.z);return i>=0&&j>=0&&i<NX&&j<NZ?D[(j*NX+i)*4+(y-(H.baseY||0)<2.8?0:1)]:0};
+ /* each room's floor area and a standing spot near its middle, for its reflection picture */
+ LAMPS.floorAt=y=>y-(H.baseY||0)<2.8?0:1;LAMPS.rooms=[];
+ for(const f of [0,1]){const by=new Map();for(let k=0;k<NX*NZ;k++){const id=D[k*4+f];if(id&&ids[f][k]===id){let c=by.get(id);if(!c)by.set(id,c=[]);c.push([k%NX,(k/NX)|0])}}
+  for(const [id,c] of by){const xs=c.map(p=>p[0]),zs=c.map(p=>p[1]),mx=xs.reduce((a,b)=>a+b)/c.length,mz=zs.reduce((a,b)=>a+b)/c.length;
+   const spots=[],by2=c.slice().sort((a,b)=>Math.hypot(a[0]-mx,a[1]-mz)-Math.hypot(b[0]-mx,b[1]-mz));for(const p of by2)if(spots.length<14&&spots.every(q=>Math.hypot(p[0]-q[0],p[1]-q[1])>7))spots.push(p);
+   LAMPS.rooms.push({id,f,spots:spots.map(p=>new THREE.Vector3(H.x+X0+(p[0]+.5)*C,(H.baseY||0)+(f?4.3:1.5),H.z+Z0+(p[1]+.5)*C)),x0:H.x+X0+Math.min(...xs)*C-.1,x1:H.x+X0+(Math.max(...xs)+1)*C+.1,z0:H.z+Z0+Math.min(...zs)*C-.1,z1:H.z+Z0+(Math.max(...zs)+1)*C+.1})}}
  /* the glow in the air around each lamp */
  const cv=document.createElement('canvas');cv.width=cv.height=64;const x2=cv.getContext('2d'),gr=x2.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,200,130,1)');gr.addColorStop(.25,'rgba(255,170,90,.35)');gr.addColorStop(1,'rgba(255,150,70,0)');x2.fillStyle=gr;x2.fillRect(0,0,64,64);const map=new THREE.CanvasTexture(cv);
  for(const L of LAMPS){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.35}));sp.scale.set(1.1,1.1,1);sp.position.set(H.x+L.x,(H.baseY||0)+L.y,H.z+L.z);scene.add(sp);L.sp=sp}}}
@@ -2119,7 +2125,7 @@ function updateAudio(t,g){if(!AC||muted)return;const now=AC.currentTime;
 /* ---------- moving around ---------- */
 const START={x:-1.55,z:13};
 const me={x:START.x,z:START.z,y:null,yaw:0,pitch:-.05},keys={};let started=false,drag=null;
-window.__dbg={LAMPS,SWITCHES,get HOUSE_DOORS(){return HOUSE_DOORS},me,hgt,SURF,U,ground,furGround,nearFur,HOUSE_COLL,HOUSES,HOUSE_BUILT,FAR:FAR_TERRAIN,get sea(){return window.__sea}};   /* lets a test browser stand you at a spot (used to check the sea on a real GPU) */
+window.__dbg={LAMPS,SWITCHES,get HOUSE_DOORS(){return HOUSE_DOORS},ROOM_SHOTS,WOOD_U,me,hgt,SURF,U,ground,furGround,nearFur,HOUSE_COLL,HOUSES,HOUSE_BUILT,FAR:FAR_TERRAIN,get sea(){return window.__sea}};   /* lets a test browser stand you at a spot (used to check the sea on a real GPU) */
 addEventListener('keydown',e=>keys[e.code]=true);addEventListener('keyup',e=>keys[e.code]=false);
 const cv=R.domElement;cv.style.touchAction='none';
 for(const ev of ['touchmove','gesturestart','gesturechange'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});   /* no page scroll or pinch-zoom while playing */
@@ -2645,7 +2651,7 @@ await new Promise(r=>setTimeout(r,120));   /* give the background compiles a mom
    const cellF=Math.floor(c.x/200)+','+Math.floor(c.z/200);if(bakeFKey!==skF||bakeFCell!==cellF){bakeFKey=skF;bakeFCell=cellF;bakeShadowFar(st,c.x,c.z)}
    houseShadow(st);U.shadowMix.value=st.m}
    GLASS_IN.value=LAMPS.roomAt&&LAMPS.roomAt(cam.position.x,cam.position.y,cam.position.z)?1:0;   /* is the eye in one of the rooms of the floor plan? */
-   if(/[?&]reflect\b/.test(location.search))probeStep();   /* live room reflections cost too much: only with ?reflect in the address */
+   if(started)roomShot();
   const finalTex=composite(dt,T,g);
   if(look===0){filmU.t.value=T;filmU.frame.value=Math.floor(T*24);filmU.tex.value=finalTex;R.setRenderTarget(null);R.render(filmScene,postCam)}
   else if(look===1){blitU.tex.value=finalTex;R.setRenderTarget(RT);R.render(blitScene,postCam);
