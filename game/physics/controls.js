@@ -1,5 +1,5 @@
 /*
- * Forbidden Fields: skate controls
+ * Manca: skate controls
  * Copyright (c) 2026 Sylent99. All rights reserved.
  *
  * This file is NOT open source. It holds the game's own control scheme: the trick grammar (the order of

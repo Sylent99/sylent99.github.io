@@ -23,7 +23,7 @@
 <body>
 <style>
 canvas{display:block;width:100vw;height:100vh}
-.veil{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(40,30,20,.15),rgba(40,30,20,.55));cursor:pointer;transition:opacity 1.6s}
+.veil{position:fixed;inset:0;display:grid;place-items:center;background:#000;font:20px monospace}
 .veil.gone{opacity:0;pointer-events:none}
 /* opened inside the hub's screen (?embed): no title card; it waits for the hub's key (see the end of the script) */
 .embed .veil{display:none}
@@ -42,14 +42,11 @@ canvas{display:block;width:100vw;height:100vh}
 .hp small{display:block;margin-top:6px;color:#888}
 </style>
 <script>
-// Inside the hub's screen (?embed): no title card, it waits for the hub's key. Opened on its own: the hub is the
-// front door, so the visit goes there and it starts the game in its screen - so reloading /game/world/ behaves
-// exactly like pressing New Game, panel and music and all. ?solo keeps the bare page for testing, and the hub
-// uses it as its own last resort if the in-screen game never draws.
+// ?embed: inside the home page's screen. ?solo: the bare page, for testing. Anything else goes to the home page.
 {const q=location.search;
  if(/[?&]embed\b/.test(q))document.documentElement.classList.add('embed');
  else if(/[?&]solo\b/.test(q))document.documentElement.classList.add('solo');
- else location.replace('../../?play')}
+ else location.replace('../../')}
 </script>
 <script>/* test hook, only with ?dbgtick in the address: frames run on a timer (so a hidden test browser still draws) and window.__cap=true grabs one frame into window.__img */
 if(/[?&]dbgtick\b/.test(location.search)){window.requestAnimationFrame=cb=>setTimeout(()=>{cb(performance.now());if(window.__cap){window.__cap=false;const cv=[...document.querySelectorAll('canvas')].sort((a,b)=>b.width*b.height-a.width*a.height)[0];const t=document.createElement('canvas');t.width=800;t.height=450;t.getContext('2d').drawImage(cv,0,0,800,450);window.__img=t.toDataURL('image/jpeg',.75)}},33)}</script>
@@ -2158,8 +2155,7 @@ addEventListener('wheel',e=>{e.preventDefault();if(!started||e.ctrlKey)return;  
  if(e.deltaMode!==0||(dx===0&&Math.abs(dy)>=100&&Math.abs(dy)%100===0)){PAN.f-=Math.sign(dy)*2*big;return}   /* a mouse wheel notch: a 2 m step */
  const m=Math.hypot(dx,dy),k=.012*(1+(m/20)**2)*big;PAN.f-=dy*k;PAN.s+=dx*k},{passive:false});
 addEventListener('pointerup',e=>{if(e.pointerType!=='touch')drag=null});
-document.getElementById('veil').onclick=()=>begin(true);
-addEventListener('pointerdown',()=>{try{startAudio()}catch(_){}},{once:true});   /* opened on its own: no title card, it starts at once; the first click starts the sound */
+addEventListener('pointerdown',()=>{try{startAudio()}catch(_){}},{once:true});   /* the first click starts the sound */
 const muteB=document.getElementById('mute');
 addEventListener('keydown',e=>{if(e.code==='KeyM')muteB.onclick()});   /* M: sound on / off */
 muteB.onclick=()=>{muted=!muted;muteB.textContent=muted?'Sound off':'Sound on';if(master)master.gain.setTargetAtTime(muted?0:.9,AC.currentTime,.3)};
@@ -2609,7 +2605,7 @@ function camcorder(dt,t,moving){const turn=Math.hypot(me.yaw-CC.ly,me.pitch-CC.l
 let drawnSent=false;const drawnPx=new Uint8Array(4*16);
 function checkDrawn(){const gl=R.getContext(),w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;let sum=0;
  for(const [fx,fy] of [[.5,.35],[.25,.6],[.75,.6],[.5,.8]]){gl.readPixels((w*fx|0)-1,(h*fy|0)-1,2,2,gl.RGBA,gl.UNSIGNED_BYTE,drawnPx);for(let i=0;i<16;i+=4)sum+=drawnPx[i]+drawnPx[i+1]+drawnPx[i+2]}
- if(sum/(16*3)>14){drawnSent=true;if(!started)PAUSED=true;try{parent.postMessage('manca-drawn',location.origin)}catch(_){}}}
+ if(sum/(16*3)>14||frameN>240){drawnSent=true;if(!started)PAUSED=true;try{parent.postMessage('manca-drawn',location.origin)}catch(_){}}}
 /* ---------- loop ---------- */
 let last=performance.now(),T=0;
 let FPS_CAP=60,frameN=0,PAUSED=false;   /* PAUSED: loaded early behind the hub's start screen, drawing nothing until started */
@@ -2723,6 +2719,7 @@ let was=[];(function pad(){const p=[...(navigator.getGamepads?navigator.getGamep
   was=now}
  requestAnimationFrame(pad)})();
 }
+  if(!EMBED)begin(false);   // ?solo: loaded, so the loading card goes
   // Embedded in the hub (?embed): no title card. The hub loads the game as soon as its page opens, hidden
   // under its start picture. The game draws until the field is really on screen (checkDrawn), tells the hub
   // 'manca-drawn', then pauses completely (drawing nothing, so the site stays smooth). Pressing the key sends
@@ -2738,7 +2735,7 @@ let was=[];(function pad(){const p=[...(navigator.getGamepads?navigator.getGamep
     const moved=()=>{removeEventListener('pointerdown',moved);removeEventListener('keydown',moved);try{parent.postMessage('manca-moved',location.origin)}catch(_){}};
     addEventListener('pointerdown',moved);addEventListener('keydown',moved)}
 }
-}catch(e){const p=document.getElementById('msg');p&&(p.textContent='Could not load Manca: '+e.message+'');console.error(e)}})();
+}catch(e){const p=document.getElementById('msg');p&&(p.textContent='Could not load Manca: '+e.message+'');document.documentElement.classList.remove('embed');try{parent.postMessage('manca-drawn',location.origin)}catch(_){}console.error(e)}})();
 </script>
 </body>
 </html>

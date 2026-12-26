@@ -1,8 +1,8 @@
 /*
- * Forbidden Fields: sound — wind, birds and footsteps
+ * Manca: sound — wind, birds and footsteps
  * Copyright (c) 2026 Sylent99. MIT License (see LICENSE).
  *
- * The mixer from Forbidden Fields, kept whole, under the three sounds a body needs: the wind (its low body and a
+ * The mixer, kept whole, under the three sounds a body needs: the wind (its low body and a
  * whistle band over it), the grass round your knees, birds by day and crickets by night, and a footstep per stride on
  * whatever you're standing on. Every voice goes through one graph, so everything is processed together:
  *
@@ -12,9 +12,9 @@
  *
  * The unreal chain is "how far outside your comfort bubble a sound is" (band-limited, bit-crushed, ring-modulated); the
  * microphone's automatic gain is what makes a phone video sound like the room it was shot in. The takes are the ones
- * Forbidden Fields already ships (Kenney CC0, listed in docs/credits/audio.md); the room, the wind, the
+ * the game already ships (Kenney CC0, listed in docs/credits/audio.md); the room, the wind, the
  * grass, the birds and the crickets are made here. src: Ironclad `skate_app::mixer_core.rs` (BusParams, the voice
- * chain), mixer.rs, sounds.rs; Forbidden Fields' browser port, cut down to a walk.
+ * chain), mixer.rs, sounds.rs; an earlier browser port, cut down to a walk.
  */
 
 const SND = (() => {

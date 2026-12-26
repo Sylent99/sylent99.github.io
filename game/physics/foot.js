@@ -1,5 +1,5 @@
 /*
- * Forbidden Fields: on foot (walking, running and free running)
+ * Manca: on foot (walking, running and free running)
  * Copyright (c) 2026 Sylent99. MIT License (see LICENSE).
  *
  * Step off the board (X in the d-pad layout, F on the keyboard) and you're on foot, carrying the board in your hand:

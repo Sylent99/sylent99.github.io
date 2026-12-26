@@ -203,11 +203,11 @@ html.mfull .mexit{display:block;position:fixed;top:max(10px,env(safe-area-inset-
 // The game opens in the window itself. New Game stays a link, so a cmd/ctrl-click or a middle-click
 // still opens the game on its own page; a plain click is taken here instead. The world starts loading
 // in an iframe under the start picture (which is the game's own first view, so nothing jumps), the
-// panel swaps to the controls and LOADING..., and the address bar is moved to the game's URL by hand,
-// so Back and sharing still work. When the field is really on screen the picture lifts and the game
+// panel swaps to the controls and LOADING..., and the address bar stays on this page,
+// while Back still closes the game. When the field is really on screen the picture lifts and the game
 // has the screen; Back puts the start menu back.
 const pic=document.querySelector('.pic'),keyEl=document.querySelector('.pic .btns a.btn');
-const HREF=new URL((keyEl&&keyEl.getAttribute('href'))||'game/world/',location.href).href;   /* full address: the address bar changes to the game's while it plays, and a relative one would then double up */
+const HREF=new URL((keyEl&&keyEl.getAttribute('href'))||'game/world/',location.href).href;   /* full address of the game file */
 let game=null,drawn=false,wantPlay=false,shown=false,pressT=0;
 function loadGame(){
   if(game)return;
@@ -319,9 +319,8 @@ function startGame(){
   const still=pic.querySelector(':scope>img'),tr=getComputedStyle(still).transform;
   still.style.animation='none';still.style.transform=tr;if(game)game.style.transform=tr;
   pic.classList.add('loading');                   // the panel switches to the controls and LOADING...
-  try{history.pushState({manca:'play'},'',HREF)}catch(_){}   // the address bar says where you are; Back comes back here
+  try{history.pushState({manca:'play'},'',location.href)}catch(_){}   // the address stays on this page; Back closes the game
   show();                                                       // already drawn: lift the picture now
-  setTimeout(()=>{if(!drawn&&game)location.assign(HREF+(HREF.includes('?')?'&':'?')+'solo')},20000);   // never stuck behind the picture: go to the bare page, which is the one thing that cannot loop back here
 }
 // a module keeps the panel live while the game loads: nothing here may stall on one long frame
 function stopGame(){
@@ -334,7 +333,6 @@ function stopGame(){
   pic.classList.remove('loading','ready','done');
   document.querySelector('.bgw').classList.remove('rest');
   document.documentElement.classList.remove('mfull');
-  if(location.search.indexOf('play')>=0)try{history.replaceState(null,'','/')}catch(_){}   // the start page keeps a clean URL after a visit that began as a reload
 }
 addEventListener('popstate',stopGame);   // Back: the game closes, the start menu comes back
 // The key itself: a press down starts the game at once, and the click that follows only swallows the
@@ -347,7 +345,6 @@ if(keyEl){
     e.preventDefault();startGame();
   });
 }
-if(location.search.indexOf('play')>=0)startGame();   // game/world/ sends a plain visit here: start as if the key had been pressed, so a reload is the same thing
 {const x=document.createElement('button');x.className='mexit';x.type='button';x.setAttribute('aria-label','Pause');x.textContent='II';
  x.onclick=()=>{if(game&&game.contentWindow)game.contentWindow.postMessage('manca-pause',location.origin)};
  document.body.appendChild(x)}
