@@ -311,6 +311,22 @@ const hgt=(x,z)=>{const gx=(x+AX)/MS,gy=-(z+BZ)/MS;const c=Math.min(Math.max(Mat
    its front facing you. House-local metres: x along the front, y up from grade, z = -(depth into the house). */
 const toLocal=(h,x,z)=>{const vx=x-h.x,vz=z-h.z,c=Math.cos(h.rot),sn=Math.sin(h.rot);return [c*vx-sn*vz,sn*vx+c*vz]};
 const inHouse=(x,z,m=0)=>HOUSES.some(h=>{const [lx,lz]=toLocal(h,x,z);return lx>h.lo[0]-m&&lx<h.hi[0]+m&&lz>h.lo[1]-m&&lz<h.hi[1]+m});
+/* the Victorian's plot: one acre (55.6 x 72.8 m, the shape of the lawn the model came with), mown. The field's own grass grows
+   on it, cut short, everywhere except where something stands: FOOT is a 10 cm plan of the floors, porch, decks and driveway */
+const PLOT=(()=>{const h=HOUSES.find(h=>h.id==='victorian');return h&&h.direct&&h.direct.length?{x:h.x-3.43,z:h.z-6.45,hx:27.8,hz:36.4,h}:null})();
+const inPlot=(x,z,m=0)=>!!PLOT&&Math.abs(x-PLOT.x)<PLOT.hx+m&&Math.abs(z-PLOT.z)<PLOT.hz+m;
+const FOOT=(()=>{if(!PLOT)return {D:new Uint8Array(1),NX:1,NZ:1,at:()=>0};const C=.1,X0=PLOT.x-PLOT.hx-PLOT.h.x,Z0=PLOT.z-PLOT.hz-PLOT.h.z,NX=Math.ceil(PLOT.hx*2/C),NZ=Math.ceil(PLOT.hz*2/C),D=new Uint8Array(NX*NZ);
+ for(const e of PLOT.h.direct){if(/Fence|Gate/i.test(e.name||''))continue;const {P,I}=e;for(let t=0;t<I.length;t+=3){const a=I[t]*3,b=I[t+1]*3,c=I[t+2]*3;if(Math.min(P[a+1],P[b+1],P[c+1])>.7)continue;
+   const ax=P[a],az=P[a+2],bx=P[b],bz=P[b+2],cx=P[c],cz=P[c+2],den=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz);if(Math.abs(den)<1e-6)continue;
+   for(let j=Math.max(0,Math.floor((Math.min(az,bz,cz)-Z0)/C));j<=Math.min(NZ-1,Math.floor((Math.max(az,bz,cz)-Z0)/C));j++)for(let i=Math.max(0,Math.floor((Math.min(ax,bx,cx)-X0)/C));i<=Math.min(NX-1,Math.floor((Math.max(ax,bx,cx)-X0)/C));i++){
+    const x=X0+(i+.5)*C,z=Z0+(j+.5)*C,u=((bz-cz)*(x-cx)+(cx-bx)*(z-cz))/den,v=((cz-az)*(x-cx)+(ax-cx)*(z-cz))/den;if(u>=-.02&&v>=-.02&&u+v<=1.02)D[j*NX+i]=255}}}
+ return {D,NX,NZ,at:(x,z)=>{const i=Math.floor((x-PLOT.x+PLOT.hx)/C),j=Math.floor((z-PLOT.z+PLOT.hz)/C);return i<0||j<0||i>=NX||j>=NZ?0:D[j*NX+i]}}})();
+const FOOT_T=new THREE.DataTexture(FOOT.D,FOOT.NX,FOOT.NZ,THREE.RedFormat);FOOT_T.unpackAlignment=1;FOOT_T.minFilter=FOOT_T.magFilter=THREE.LinearFilter;FOOT_T.needsUpdate=true;
+const PLOT_U={plotR:{value:PLOT?new THREE.Vector4(PLOT.x,PLOT.z,PLOT.hx,PLOT.hz):new THREE.Vector4(1e6,1e6,1,1)},footT:{value:FOOT_T}};
+const MOW=`uniform vec4 plotR;float mowF(vec2 p){vec2 q=abs(p-plotR.xy)-plotR.zw;return smoothstep(.2,-.2,max(q.x,q.y)+.12*sin(p.x*1.9+p.y*1.3)+.08*sin(p.y*4.7-p.x*3.1));}   /* 1 on the mown plot, 0 in the field, a slightly wavering edge */
+`;
+const FOOTF=`uniform sampler2D footT;float footF(vec2 p){vec2 u=(p-plotR.xy)/(plotR.zw*2.)+.5;return u.x<0.||u.y<0.||u.x>1.||u.y>1.?0.:step(.25,texture2D(footT,u).r);}
+`;
 const coverAt=(x,z)=>{const c=Math.round((x+AX)/MS),r=Math.round(-(z+BZ)/MS);return (c<0||r<0||c>=MC||r>=MR)?'none':MAP.classes[MAP.C[r*MC+c]]};
 const HGT=`uniform sampler2D hmap;uniform vec4 hgrid;uniform vec2 msize;
 float hgtF(float x,float z){vec2 g=vec2((x+hgrid.x)*hgrid.z,-(z+hgrid.y)*hgrid.z);vec2 c=clamp(floor(g),vec2(0.),msize-2.);vec2 f=clamp(g-c,0.,1.);ivec2 i=ivec2(c);
@@ -542,7 +558,7 @@ function skyApply(){const st=SKYST,A=skyTex(st.a),B=skyTex(st.b),offA=skyOff(st.
  if(A.ready){U.panoT.value=A.t;U.panoOff.value=offA}
  if(B.ready){U.panoT2.value=B.t;U.panoOff2.value=offB;U.panoMix.value=A.ready?st.m:1}else{U.panoT2.value=U.panoT.value;U.panoOff2.value=U.panoOff.value;U.panoMix.value=0}}
 const _pano=new THREE.Texture();
-const U={pano:{value:1},panoT:{value:_pano},panoOff:{value:0},panoT2:{value:_pano},panoOff2:{value:0},panoMix:{value:0},cloudCov:{value:.5},cloudScale:{value:.0015},cloudDens:{value:4.5},cloudTop:{value:.82},cloudBright:{value:2.0},cloudBase:{value:.82},cloudVol:{value:_cv},cloudDet:{value:_cd},cloudWx:{value:_cw},heroVol:{value:_hvT},heroA:{value:_heroA},heroB:{value:_heroB},lodR:{value:new THREE.Vector4(60,76,60,76)},surfOn:{value:1},flash:{value:new THREE.Vector4()},flashDir:{value:new THREE.Vector3(0,0,-1)},night:{value:0},gain:{value:1},hxfA:{value:[0,1,2,3,4,5,6,7].map(k=>{const h=HOUSES[k];return h?new THREE.Vector4(h.x,h.z,Math.cos(h.rot),Math.sin(h.rot)):new THREE.Vector4(1e6,1e6,1,0)})},hboxA:{value:[0,1,2,3,4,5,6,7].map(k=>{const h=HOUSES[k];return h?new THREE.Vector4(h.lo[0]-.4,h.hi[0]+.4,h.lo[1]-.4,h.hi[1]+.4):new THREE.Vector4(1,0,1,0)})},hmap:{value:hmapT},hzT:{value:HZ_RT.texture},hzG:{value:new THREE.Vector4(AX,BZ,1/MS,0)},hzN:{value:new THREE.Vector2(MC,MR)},hzSun:{value:SUN},ambT:{value:new THREE.Vector3(.74,.86,1.08)},sunT:{value:new THREE.Vector3(1.05,1.,.92)},cmap:{value:colT},hgrid:{value:new THREE.Vector4(AX,BZ,1/MS,0)},msize:{value:new THREE.Vector2(MC,MR)},gorigin:{value:new THREE.Vector2()},roughT:{value:roughT},litN:{value:litN},dirtT:{value:dirtT},dirtN:{value:dirtN},litT:{value:litT},leafyT:{value:leafyT},leafyN:{value:leafyN},barkT:{value:barkT},barkH:{value:barkH},pathT:{value:pathT},treesU:{value:[]},shadowMapA:{value:null},shadowMapB:{value:null},shadowFA:{value:null},shadowFB:{value:null},sunMatFA:{value:new THREE.Matrix4()},sunMatFB:{value:new THREE.Matrix4()},shadowMix:{value:0},sunMatA:{value:new THREE.Matrix4()},sunMatB:{value:new THREE.Matrix4()},gTex:{value:gTex},gTex2:{value:gTex2},t:{value:0},gust:{value:.6},wind:{value:WIND_DIR},sun:{value:SUN},fog:{value:FOG},cam:{value:new THREE.Vector3()},hStiff:{value:.53},hLen:{value:1.5},hSway:{value:.24},hDrag:{value:1.0},hBrown:{value:.04},hAmount:{value:1.6},hClump:{value:0},hShape:{value:.5},gustL:{value:.6}};
+const U={...PLOT_U,pano:{value:1},panoT:{value:_pano},panoOff:{value:0},panoT2:{value:_pano},panoOff2:{value:0},panoMix:{value:0},cloudCov:{value:.5},cloudScale:{value:.0015},cloudDens:{value:4.5},cloudTop:{value:.82},cloudBright:{value:2.0},cloudBase:{value:.82},cloudVol:{value:_cv},cloudDet:{value:_cd},cloudWx:{value:_cw},heroVol:{value:_hvT},heroA:{value:_heroA},heroB:{value:_heroB},lodR:{value:new THREE.Vector4(60,76,60,76)},surfOn:{value:1},flash:{value:new THREE.Vector4()},flashDir:{value:new THREE.Vector3(0,0,-1)},night:{value:0},gain:{value:1},hxfA:{value:[0,1,2,3,4,5,6,7].map(k=>{const h=HOUSES[k];return h?new THREE.Vector4(h.x,h.z,Math.cos(h.rot),Math.sin(h.rot)):new THREE.Vector4(1e6,1e6,1,0)})},hboxA:{value:[0,1,2,3,4,5,6,7].map(k=>{const h=HOUSES[k];return h&&!(PLOT&&h===PLOT.h)?new THREE.Vector4(h.lo[0]-.4,h.hi[0]+.4,h.lo[1]-.4,h.hi[1]+.4):new THREE.Vector4(1,0,1,0)})},hmap:{value:hmapT},hzT:{value:HZ_RT.texture},hzG:{value:new THREE.Vector4(AX,BZ,1/MS,0)},hzN:{value:new THREE.Vector2(MC,MR)},hzSun:{value:SUN},ambT:{value:new THREE.Vector3(.74,.86,1.08)},sunT:{value:new THREE.Vector3(1.05,1.,.92)},cmap:{value:colT},hgrid:{value:new THREE.Vector4(AX,BZ,1/MS,0)},msize:{value:new THREE.Vector2(MC,MR)},gorigin:{value:new THREE.Vector2()},roughT:{value:roughT},litN:{value:litN},dirtT:{value:dirtT},dirtN:{value:dirtN},litT:{value:litT},leafyT:{value:leafyT},leafyN:{value:leafyN},barkT:{value:barkT},barkH:{value:barkH},pathT:{value:pathT},treesU:{value:[]},shadowMapA:{value:null},shadowMapB:{value:null},shadowFA:{value:null},shadowFB:{value:null},sunMatFA:{value:new THREE.Matrix4()},sunMatFB:{value:new THREE.Matrix4()},shadowMix:{value:0},sunMatA:{value:new THREE.Matrix4()},sunMatB:{value:new THREE.Matrix4()},gTex:{value:gTex},gTex2:{value:gTex2},t:{value:0},gust:{value:.6},wind:{value:WIND_DIR},sun:{value:SUN},fog:{value:FOG},cam:{value:new THREE.Vector3()},hStiff:{value:.53},hLen:{value:1.5},hSway:{value:.24},hDrag:{value:1.0},hBrown:{value:.04},hAmount:{value:1.6},hClump:{value:0},hShape:{value:.5},gustL:{value:.6}};
 setHour(HOUR);   /* put the sun where the sky photo has it from the first frame */
 /* ---------- SKY-COLOURED LIGHT: shade takes the colour of the sky overhead, sunlight the colour of the sky around the sun ----------
    Read from the current sky photo(s) (shrunk to 64x32 once each) twice a second, so a golden evening warms the land and a
@@ -634,8 +650,8 @@ await _yield();
 const groundMat=new THREE.ShaderMaterial({uniforms:U,
  vertexShader:`uniform vec2 gorigin;${HGT}varying vec3 w,vTN;void main(){vec3 p=position;p.xz+=gorigin;p.y=hgtF(p.x,p.z)-.02;float e=3.;
   vTN=normalize(vec3(-(hgtF(p.x+e,p.z)-hgtF(p.x-e,p.z))/(2.*e),1.,-(hgtF(p.x,p.z+e)-hgtF(p.x,p.z-e))/(2.*e)));w=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
- fragmentShader:`uniform vec3 fog,cam,sun;uniform float t;uniform vec2 wind;uniform sampler2D cmap;${HGT}varying vec3 vTN;uniform sampler2D gTex,gTex2,dirtT,dirtN,litT,leafyT,leafyN,pathT,roughT,litN;uniform vec4 treesU[8];varying vec3 w;${NOISE}${SHADOW}
- void main(){float vN=fbm(w.xz*.03);float d=length(w-cam);
+ fragmentShader:`uniform vec3 fog,cam,sun;uniform float t;uniform vec2 wind;uniform sampler2D cmap;${HGT}${MOW}varying vec3 vTN;uniform sampler2D gTex,gTex2,dirtT,dirtN,litT,leafyT,leafyN,pathT,roughT,litN;uniform vec4 treesU[8];varying vec3 w;${NOISE}${SHADOW}
+ void main(){float vN=fbm(w.xz*.03);float d=length(w-cam),mw=mowF(w.xz);
   vec3 mid=vec3(.19,.3,.13),fresh=vec3(.24,.37,.15),gold=vec3(.42,.44,.2),deep=vec3(.05,.09,.04);   /* the meadow photo's greens (was a yellow olive) */
   vec3 body=mix(mid,fresh,smoothstep(.3,.7,vN));body=mix(body,gold,smoothstep(.62,.9,vN)*.7);
   float streak=mix(n2(w.xz*vec2(14.,3.)+n2(w.xz*.5)*4.),.7,smoothstep(6.,24.,length(w-cam)));   /* fine streaks shimmer as noise further out */
@@ -656,7 +672,8 @@ const groundMat=new THREE.ShaderMaterial({uniforms:U,
   dr*=mix(vec3(1.),vec3(1.12,1.,.86),smoothstep(.3,.8,fbm(w.xz*.3+11.)));                // drier, redder spots
   vec3 nTh=texture2D(leafyN,w.xz/1.7).rgb*2.-1.,nTh2=texture2D(leafyN,w.xz/.5+.3).rgb*2.-1.;
   vec3 nDr=texture2D(dirtN,w.xz/2.2).rgb*2.-1.,nDr2=texture2D(dirtN,w.xz/.55+.37).rgb*2.-1.;
-  float patchM=smoothstep(.6,.76,fbm(w.xz*.11+3.))*.85;float dirt=clamp(max(patchM,pm.r*1.1)+pm.g*.25,0.,1.);
+  th=mix(th,vec3(.36,.5,.29)*mix(tx,vec3(1.),smoothstep(6.,25.,d)*.7)*(.8+.4*fbm(w.xz*1.3)),mw*.92);   /* turf, not leaf litter, under the mown lawn */
+  float patchM=smoothstep(.6,.76,fbm(w.xz*.11+3.))*.85*(1.-mw);float dirt=clamp(max(patchM,pm.r*1.1)+pm.g*.25,0.,1.);
   vec2 rg=texture2D(roughT,w.xz/2.2).rg;float rough=mix(texture2D(roughT,w.xz/1.7).g,rg.r,dirt);
   vec3 bare=bareAt(w.xz);float rockF=bare.x,sandF=bare.y,snowF=bare.z;sandF=smoothstep(.3,.7,sandF+(fbm(w.xz*.07)-.5)*.6);   /* wobble the beach's edge so the map's 9 m squares don't show */
   vec3 near=mix(th*vec3(.82,.92,.62),dr,dirt);vec3 rk=texture2D(roughT,w.xz/3.1).rgb*vec3(.55,.54,.52)+dr*.25;near=mix(near,rk,rockF);near=mix(near,vec3(.74,.66,.5)*(.85+.3*fbm(w.xz*.9)),sandF);near=mix(near,vec3(.9,.92,.95),snowF);near*=1.-.45*sandF*smoothstep(.9,.05,hgtF(w.x,w.z));   /* dark wet sand along the water */dirt=max(dirt,max(rockF,sandF));vec3 tn=mix(vec3(nTh.xy+nTh2.xy*.6,nTh.z),vec3(nDr.xy+nDr2.xy*.7,nDr.z),dirt);
@@ -669,11 +686,11 @@ const groundMat=new THREE.ShaderMaterial({uniforms:U,
   float lam=max(dot(N,sun),0.);float cav=smoothstep(.55,1.,N.y);
   float sl=sunLit(w);float vCl=0.;   /* no cloud shadows here: they cost 4 textures, and phones and Windows Chrome allow only 16 per shader; over that the ground isn't drawn at all (the 'invisible terrain') */
   vec3 V=normalize(cam-w);vec3 Hh=normalize(sun+V);float spec=pow(max(dot(N,Hh),0.),mix(90.,6.,rough))*(1.-rough)*1.6;
-  near*=(.36*ambT/.89+.95*lam*sl*sunT)*mix(.75,1.,cav)*mix(1.,.6,vCl);near*=mix(.62,1.,dirt*.7+lit*.3);  // grass shades the soil it grows from
+  near*=(.36*ambT/.89+.95*lam*sl*sunT)*mix(.75,1.,cav)*mix(1.,.6,vCl);near*=mix(mix(.62,.9,mw),1.,dirt*.7+lit*.3);  // grass shades the soil it grows from
   near+=vec3(1.,.93,.8)*spec*sl*(1.-vCl*.6)*.45;
   near=mix(near,near*vec3(.78,.86,1.05),1.-sl);
   far*=mix(1.,.55,vCl)*mix(.5*ambT/.89,sunT,sl)*(.5+.7*max(dot(normalize(vTN),sun),0.));float wave=smoothstep(.35,.8,fbm(w.xz*.045-wind*t*.55));far*=.94+.12*wave;
-  vec3 c=mix(near,far,smoothstep(5.,11.,d)*(1.-dirt*.6));
+  vec3 c=mix(near,far,smoothstep(5.,11.,d)*(1.-dirt*.6)*(1.-mw*.8));
   {float gH=hgtF(w.x,w.z);float lt=(.45+.7*max(dot(normalize(vTN),sun),0.))*mix(.6,1.,sl);
    float shr=shoreF(w.xz,gH,(fbm(w.xz*.09)-.5)*1.8+(fbm(w.xz*.45)-.5)*.5);vec3 sandC=vec3(.62,.56,.42)*(.85+.3*fbm(w.xz*.9))*(1.-.4*smoothstep(.7,.05,gH));   /* dry sand, darker where it's wet */
    c=mix(c,sandC*lt,shr);c=mix(c,seabedC(gH)*lt,waterAt(w.xz)*smoothstep(.15,-.35,gH));}   /* seabed only under the water (the map marks some dry beach as water) */
@@ -739,13 +756,13 @@ const furGround=(()=>{const pg=new THREE.PlaneGeometry(72,72,96,96);pg.rotateX(-
  const g=new THREE.InstancedBufferGeometry();g.index=pg.index;g.attributes.position=pg.attributes.position;
  const sh=new Float32Array(FUR_SHELLS);for(let i=0;i<FUR_SHELLS;i++)sh[i]=i/(FUR_SHELLS-1);g.setAttribute('aS',new THREE.InstancedBufferAttribute(sh,1));g.instanceCount=FUR_SHELLS;
  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{...U,origin:{value:new THREE.Vector2()}},polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-8,
-  vertexShader:`uniform float t,gust,gustL,hStiff,hDrag,hBrown,hLen,hSway;uniform vec2 wind,origin;uniform vec3 cam;uniform sampler2D pathT;attribute float aS;varying vec3 vW;varying vec2 vFl,vRoot,vSeg;varying float vS,vL,vDirt,vF,vWave;${NOISE}
-  ${HGT}
+  vertexShader:`uniform float t,gust,gustL,hStiff,hDrag,hBrown,hLen,hSway;uniform vec2 wind,origin;uniform vec3 cam;uniform sampler2D pathT;attribute float aS;varying vec3 vW;varying vec2 vFl,vRoot,vSeg;varying float vS,vL,vDirt,vF,vWave,vMw;${NOISE}
+  ${HGT}${MOW}
   vec2 dispAt(float a,vec2 flow,float len,float wave,float gD,float n9){float bnd=pow(a,1.+2.*hStiff)*(1.5-hStiff);
    vec2 o=flow*bnd*len*.5+vec2(-flow.y,flow.x)*sin(a*1.6+n9)*a*a*len*.06;
    return o+wind*bnd*len*(gD*.6+wave*gD*1.4)*hSway;}
   void main(){vec3 p=position;p.xz+=origin;vRoot=p.xz;vec2 pm=texture2D(pathT,(p.xz+100.)/200.).rg;
-   float patchM=smoothstep(.6,.76,fbm(p.xz*.11+3.))*.85;float dirt=clamp(max(patchM,pm.r*1.1),0.,1.);
+   float mw=mowF(p.xz);vMw=mw;float patchM=smoothstep(.6,.76,fbm(p.xz*.11+3.))*.85*(1.-mw);float dirt=clamp(max(patchM,pm.r*1.1),0.,1.);
    float len=mix(1.15*hLen,.1,dirt)*(.5+.9*fbm(p.xz*.22))*(1.-.6*pm.g*(1.-pm.r))*smoothstep(.1,.9,hgtF(p.x,p.z)+(fbm(p.xz*.13)-.5)*1.2)*(1.-inHouseF(p.xz))*grassAt(p.xz)*(1.-shoreF(p.xz,hgtF(p.x,p.z),(fbm(p.xz*.09)-.5)*1.8+(fbm(p.xz*.45)-.5)*.5));
    float wave=smoothstep(.35,.8,fbm(p.xz*.045-wind*t*.55));
    p.y=hgtF(p.x,p.z)+.04+aS*len*.72;   /* a hair above the ground: the ground mesh is coarser (4 m) and in places rose above the fur and hid it, in straight-edged patches */
@@ -756,9 +773,9 @@ const furGround=(()=>{const pg=new THREE.PlaneGeometry(72,72,96,96);pg.rotateX(-
    p.xz+=(vec2(fbm(p.xz*1.7+t*1.9),fbm(p.xz*1.7+9.1-t*1.6))-.5)*hBrown*aS*len*1.2;   // brownian jitter
    vec2 aw=p.xz-cam.xz;float part=smoothstep(.55,.05,length(aw))*aS;p.xz+=normalize(aw+1e-4)*part*len*.8;
    vW=p;vS=aS;vL=len;vDirt=dirt;vWave=wave;vF=length(p-cam);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-  fragmentShader:`uniform vec3 fog,sun,cam;uniform float t,hBrown,hAmount,hClump,hShape;uniform vec2 wind;uniform sampler2D cmap;uniform vec4 hgrid;uniform vec2 msize;varying vec3 vW;varying vec2 vFl,vRoot,vSeg;varying float vS,vL,vDirt,vF,vWave;${NOISE}${SHADOW}
+  fragmentShader:`uniform vec3 fog,sun,cam;uniform float t,hBrown,hAmount,hClump,hShape;uniform vec2 wind;uniform sampler2D cmap;uniform vec4 hgrid;uniform vec2 msize;varying vec3 vW;varying vec2 vFl,vRoot,vSeg;varying float vS,vL,vDirt,vF,vWave,vMw;${NOISE}${SHADOW}
   float kk(vec3 T,vec3 L,vec3 V,float p){vec3 H=normalize(L+V);float d=dot(T,H);return pow(sqrt(max(1.-d*d,0.)),p);}
-  void main(){if(vL<.07+h(gl_FragCoord.xy)*.08)discard;   /* no fur where the grass has no length (sand, beach, paths): it used to lie there flat */
+  void main(){if(vMw>.5||vL<.07+h(gl_FragCoord.xy)*.08)discard;   /* no fur where the grass has no length (sand, beach, paths): it used to lie there flat */
    if(vF>24.+h(gl_FragCoord.xy)*2.)discard;if(vS==0.&&vF>9.+h(gl_FragCoord.xy)*3.)discard;if(vS>1.15-smoothstep(10.,24.,vF))discard;   /* the fur ends near you: its dark base by ~10 m, the hairs shorten to nothing by ~24 m; past that the ground's own grass colour shows (no dark noisy band) */
    if(vS>0.){float st=vF<14.?1.:2.;if(mod(floor(vS*${(FUR_SHELLS-1).toFixed(1)}+.5),st)>.5)discard;}if(vS>0.&&length(vW.xz-cam.xz)<6.4+h(gl_FragCoord.xy*1.7)*1.4)discard;   /* near you: real strands instead */
    // locks: hairs converge toward the centre of their clump as they rise
@@ -798,15 +815,16 @@ const nearFur=(()=>{const S=16,SEG=6,LOCKS=3800,PER=30;const strand=[];for(let i
  g.setAttribute('aL',new THREE.InstancedBufferAttribute(aL,4));g.setAttribute('aR',new THREE.InstancedBufferAttribute(aR,2));g.instanceCount=n;
  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,alphaToCoverage:true,
   vertexShader:`uniform float t,gust,gustL,hStiff,hDrag,hBrown,hLen,hSway,hClump,hShape;uniform vec2 wind;uniform vec3 cam;uniform sampler2D pathT;attribute vec4 aL;attribute vec2 aR;
-  varying vec3 vW,vTg;varying float vS,vDirt,vF,vR,vWave,vT,vLk,vSd;${NOISE}
-  ${HGT}
+  varying vec3 vW,vTg;varying float vS,vDirt,vF,vR,vWave,vT,vLk,vSd,vMw;${NOISE}
+  ${HGT}${MOW}${FOOTF}
   vec2 dispAt(float a,vec2 flow,float len,float wave,float gD,float n9){float bnd=pow(a,1.+2.*hStiff)*(1.5-hStiff);
    vec2 o=flow*bnd*len*.5+vec2(-flow.y,flow.x)*sin(a*1.6+n9)*a*a*len*.06;
    return o+wind*bnd*len*(gD*.6+wave*gD*1.4)*hSway;}
   void main(){float tt=position.y,sd=position.x;
    vec2 lk=aL.xy;lk+=${S.toFixed(1)}*floor((cam.xz-lk)/${S.toFixed(1)}+.5);vec2 root=lk+aL.zw;
-   vec2 pm=texture2D(pathT,(root+100.)/200.).rg;float patchM=smoothstep(.6,.76,fbm(root*.11+3.))*.85;float dirt=clamp(max(patchM,pm.r*1.1),0.,1.);
+   vec2 pm=texture2D(pathT,(root+100.)/200.).rg;float mw=mowF(root),patchM=smoothstep(.6,.76,fbm(root*.11+3.))*.85*(1.-mw);float dirt=clamp(max(patchM,pm.r*1.1),0.,1.);
    float len=mix(1.15*hLen,.1,dirt)*(.5+.9*fbm(root*.22))*(1.-.6*pm.g*(1.-pm.r))*smoothstep(.1,.9,hgtF(root.x,root.y)+(fbm(root*.13)-.5)*1.2)*(1.-inHouseF(root))*grassAt(root)*(1.-shoreF(root,hgtF(root.x,root.y),(fbm(root*.09)-.5)*1.8+(fbm(root*.45)-.5)*.5));
+   len=mix(len,.1*(.85+.3*fbm(root*.7))*(1.-.8*pm.r),mw)*(1.-footF(root));   /* the mown plot: the same grass, 7 cm */
    float wave=smoothstep(.35,.8,fbm(root*.045-wind*t*.55));
    vec2 flow=normalize(wind+(vec2(fbm(root*.3)-.5,fbm(root*.3+7.3)-.5))*1.1);float lkr=h(lk*1.37+.5);float ja=(lkr-.5)*.9+(aR.x-.5)*.35;flow=mat2(cos(ja),sin(ja),-sin(ja),cos(ja))*flow;   /* each lock swirls its own way */
    float gD=mix(gust,gustL,hDrag)*(1.-.55*hDrag);float n9=fbm(root*.6)*9.;
@@ -819,15 +837,15 @@ const nearFur=(()=>{const S=16,SEG=6,LOCKS=3800,PER=30;const strand=[];for(let i
    vec2 aw=p.xz-cam.xz;float part=smoothstep(.55,.05,length(aw))*a;p.xz+=normalize(aw+1e-4)*part*len*.8;
    float dc=length(root-cam.xz);float fade=smoothstep(7.9,6.4,dc);
    vec3 side=normalize(cross(tg,normalize(p-cam)));p+=side*sd*mix(.0065,.0025,tt)*fade;
-   vW=p;vTg=tg;vS=a;vDirt=dirt;vR=aR.x;vWave=wave;vT=tt;vLk=lkr;vSd=sd;vF=length(p-cam);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-  fragmentShader:`uniform vec3 fog,sun,cam;uniform float t;uniform vec2 wind;varying vec3 vW,vTg;varying float vS,vDirt,vF,vR,vWave,vT,vLk,vSd;${NOISE}${SHADOW}
+   vW=p;vTg=tg;vMw=mw;vS=a;vDirt=dirt;vR=aR.x;vWave=wave;vT=tt;vLk=lkr;vSd=sd;vF=length(p-cam);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+  fragmentShader:`uniform vec3 fog,sun,cam;uniform float t;uniform vec2 wind;varying vec3 vW,vTg;varying float vS,vDirt,vF,vR,vWave,vT,vLk,vSd,vMw;${NOISE}${SHADOW}
   float kk(vec3 T,vec3 L,vec3 V,float p){vec3 H=normalize(L+V);float d=dot(T,H);return pow(sqrt(max(1.-d*d,0.)),p);}
   void main(){float vN=fbm(vW.xz*.03);
    vec3 deep=vec3(.04,.09,.04),mid=vec3(.17,.32,.14),fresh=vec3(.22,.4,.16),gold=vec3(.45,.46,.2),soil=vec3(.32,.25,.14),dry=vec3(.5,.5,.24);   /* same greens as the ground's far grass (they were ~3x darker, so the grass went dark as you walked up to it) */
    vec3 tip=mix(mix(mid,fresh,smoothstep(.3,.7,vN)),gold,smoothstep(.62,.9,vN)*.7);tip=mix(tip,dry,step(.93,vR)*.8);tip=mix(tip,soil*1.35,vDirt);tip=mix(tip,gold,smoothstep(12.,70.,vF)*.25);
-   vec3 c=mix(mix(deep,soil*.6,vDirt),tip,pow(vS,.8));c*=.8+.4*fract(vR*7.31);c*=mix(vec3(1.04,.98,.9),vec3(.9,1.03,1.1),fract(vR*3.17));
+   vec3 c=mix(mix(deep,soil*.6,vDirt),tip,mix(pow(vS,.8),1.,vMw*.7));c*=.8+.4*fract(vR*7.31);c*=mix(vec3(1.04,.98,.9),vec3(.9,1.03,1.1),fract(vR*3.17));
    float lit=sunLit(vW);c*=mix(ambT,sunT,lit);float cl=cshade(vW,t,sun);
-   c*=mix(.12,1.,pow(vT,1.1))*(.9+.2*vLk)*(.5+.65*lit)*mix(1.,.6,cl);   /* black crevices at the roots, each lock its own shade */
+   c*=mix(mix(.12,.6,vMw),1.,pow(vT,1.1))*(.9+.2*vLk)*(.5+.65*lit)*mix(1.,.6,cl);   /* black crevices at the roots, each lock its own shade */
    vec3 Vv=normalize(cam-vW);c+=vec3(.55,.92,.8)*kk(vTg,sun,Vv,70.)*.5*vT*vT*lit+vec3(.7,.75,.3)*kk(vTg,sun,Vv,12.)*.08*vS*lit;
    c+=vec3(1.,.9,.6)*pow(max(-dot(-Vv,sun),0.),3.)*vS*.25*lit;
    c*=.95+.12*vWave*vS;c*=1.+flashL(vW);gl_FragColor=vec4(c,(1.-vSd*vSd)*(1.-.5*vT));}`}));
@@ -844,7 +862,7 @@ function bladeField(count,radius,opts){
   const off=new Float32Array(count*4),shape=new Float32Array(count*4),col=new Float32Array(count*3);
   const minR=opts.minR||0;for(let i=0;i<count;i++){let r,a,x,z,pa,tries=0;
     do{r=minR+Math.sqrt(Math.random())*(radius-minR);a=Math.random()*Math.PI*2;x=Math.cos(a)*r;z=Math.sin(a)*r;pa=pathAt(x,z)}while(pa[0]>Math.random()*.5+.15&&tries++<6);
-    off.set([x,inHouse(x,z,.8)?-999:hgt(x,z),z,Math.random()*Math.PI*2],i*4);
+    off.set([x,inHouse(x,z,.8)||inPlot(x,z,.3)?-999:hgt(x,z),z,Math.random()*Math.PI*2],i*4);
     const patch=.55+.9*(Math.sin(x*.09+Math.cos(z*.07)*2.)*.5+.5)*(Math.sin(z*.13-x*.05)*.25+.75);
     shape.set([0.8+Math.random()*.5,(opts.h[0]+Math.random()*opts.h[1])*(opts.patch===false?1:patch)*(1-.55*pa[1])*(pa[0]>.3?.25:1),Math.random()*.35,Math.random()],i*4);col.set(opts.color(x,z),i*3)}
   base.setAttribute('aOff',new THREE.InstancedBufferAttribute(off,4));base.setAttribute('aShape',new THREE.InstancedBufferAttribute(shape,4));base.setAttribute('aCol',new THREE.InstancedBufferAttribute(col,3));
@@ -952,7 +970,7 @@ function leafField(count,radius,opts){
     uv.push(0,0,1,0,1,1,0,1);idx.push(b,b+1,b+2,b,b+2,b+3)}
   g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);
   const off=new Float32Array(count*4),sc=new Float32Array(count*2);
-  for(let i=0;i<count;i++){const r=Math.sqrt(Math.random())*radius,a=Math.random()*Math.PI*2,x=Math.cos(a)*r,z=Math.sin(a)*r;off.set([x,inHouse(x,z,.8)?-999:hgt(x,z)+.01,z,Math.random()*6.28],i*4);sc.set([.7+Math.random()*.6,Math.random()],i*2)}
+  for(let i=0;i<count;i++){const r=Math.sqrt(Math.random())*radius,a=Math.random()*Math.PI*2,x=Math.cos(a)*r,z=Math.sin(a)*r;off.set([x,inHouse(x,z,.8)||inPlot(x,z,.3)?-999:hgt(x,z)+.01,z,Math.random()*6.28],i*4);sc.set([.7+Math.random()*.6,Math.random()],i*2)}
   g.setAttribute('aOff',new THREE.InstancedBufferAttribute(off,4));g.setAttribute('aSc',new THREE.InstancedBufferAttribute(sc,2));g.instanceCount=count;
   const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{...U,kind:{value:opts.kind}},side:THREE.DoubleSide,
    vertexShader:`uniform float t,gust;uniform vec2 wind;uniform vec3 cam,sun;attribute vec4 aOff;attribute vec2 aSc;varying vec2 vU;varying vec3 vW;varying float vF,vR,vBk,vCl;${NOISE}
@@ -1737,14 +1755,9 @@ function buildHouse(H){const {meta,bytes}=H;const lo=meta.lo,hi=meta.hi,grp=new 
    const n=near(lx,lz,feet-base);return n<R&&n<near(ox,oz,feet-base)-1e-4}}}   /* already touching something: you may still walk away from it */
 await _yield();
 const HOUSE_BUILT=HOUSES.map(buildHouse);
-/* fenced yard: short mown blades wherever the house, porch and driveway aren't, in 4 m tiles drawn only near you */
+/* the mown plot's undergrowth: dense short blades wherever nothing stands, in 4 m tiles drawn only near you */
 const YARD=[];
-{const H=HOUSES.find(H=>H.id==='victorian');if(H&&H.direct.length){
- const X0=-24.8,X1=7.3,Z0=-29.9,Z1=3,C=.1,NX=Math.ceil((X1-X0)/C),NZ=Math.ceil((Z1-Z0)/C),used=new Uint8Array(NX*NZ);
- for(const e of H.direct){if(/Fence|Gate/i.test(e.name||''))continue;const {P,I}=e;for(let t=0;t<I.length;t+=3){const a=I[t]*3,b=I[t+1]*3,c=I[t+2]*3;if(Math.min(P[a+1],P[b+1],P[c+1])>.7)continue;
-   const ax=P[a],az=P[a+2],bx=P[b],bz=P[b+2],cx=P[c],cz=P[c+2],den=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz);if(Math.abs(den)<1e-6)continue;
-   for(let j=Math.max(0,Math.floor((Math.min(az,bz,cz)-Z0)/C));j<=Math.min(NZ-1,Math.floor((Math.max(az,bz,cz)-Z0)/C));j++)for(let i=Math.max(0,Math.floor((Math.min(ax,bx,cx)-X0)/C));i<=Math.min(NX-1,Math.floor((Math.max(ax,bx,cx)-X0)/C));i++){
-    const x=X0+(i+.5)*C,z=Z0+(j+.5)*C,u=((bz-cz)*(x-cx)+(cx-bx)*(z-cz))/den,v=((cz-az)*(x-cx)+(ax-cx)*(z-cz))/den;if(u>=-.02&&v>=-.02&&u+v<=1.02)used[j*NX+i]=1}}}
+{if(PLOT){
  const pos=[];for(let k=0;k<15;k++){const r=Math.sqrt(Math.random())*.11,a=Math.random()*6.283,x=Math.cos(a)*r,z=Math.sin(a)*r,t=Math.random()*6.283,wx=Math.cos(t)*.0055,wz=Math.sin(t)*.0055,ht=.035+.03*Math.random(),lx=(Math.random()-.5)*.035,lz=(Math.random()-.5)*.035;
    pos.push(x-wx,0,z-wz, x+wx,0,z+wz, x+lx,ht,z+lz)}
  const bp=new THREE.Float32BufferAttribute(pos,3);
@@ -1756,13 +1769,12 @@ const YARD=[];
    void main(){vec3 c=mix(vec3(.21,.36,.14),vec3(.31,.5,.19),vT);c=mix(c,vec3(.46,.45,.22),step(.93,vT)*.7);c*=.85+.3*fbm(vW.xz*.7);
     float lit=min(sunLit(vW),houseSun(vW+vec3(0.,.04,0.)));float ao=mix(.55,1.1,vS);
     gl_FragColor=vec4(c*ao*(sunT*max(sun.y,.12)*.95*lit+ambT*.75)*(1.+flashL(vW)),1.);}`});
- const T=4,S=.145;
+ const T=4,S=.145,X0=PLOT.x-PLOT.hx,X1=PLOT.x+PLOT.hx,Z0=PLOT.z-PLOT.hz,Z1=PLOT.z+PLOT.hz,free=(x,z)=>!(FOOT.at(x,z)||FOOT.at(x+.1,z)||FOOT.at(x-.1,z)||FOOT.at(x,z+.1)||FOOT.at(x,z-.1));
  for(let tx=X0;tx<X1;tx+=T)for(let tz=Z0;tz<Z1;tz+=T){const list=[];
-  for(let x=tx;x<Math.min(tx+T,X1);x+=S)for(let z=tz;z<Math.min(tz+T,Z1);z+=S){const px=x+(Math.random()-.5)*S*.8,pz=z+(Math.random()-.5)*S*.8,i=Math.floor((px-X0)/C),j=Math.floor((pz-Z0)/C);
-   if(i<1||j<1||i>=NX-1||j>=NZ-1||used[j*NX+i]||used[j*NX+i+1]||used[j*NX+i-1]||used[(j+1)*NX+i]||used[(j-1)*NX+i])continue;
-   const wx=H.x+px,wz=H.z+pz;list.push(wx,hgt(wx,wz)-.004,wz,Math.random()*6.283)}
+  for(let x=tx;x<Math.min(tx+T,X1);x+=S)for(let z=tz;z<Math.min(tz+T,Z1);z+=S){const wx=x+(Math.random()-.5)*S*.8,wz=z+(Math.random()-.5)*S*.8;
+   if(free(wx,wz))list.push(wx,hgt(wx,wz)-.004,wz,Math.random()*6.283)}
   if(!list.length)continue;const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',bp);g.setAttribute('aC',new THREE.InstancedBufferAttribute(new Float32Array(list),4));g.instanceCount=list.length/4;
-  const cx=H.x+tx+T/2,cz=H.z+tz+T/2;g.boundingSphere=new THREE.Sphere(new THREE.Vector3(cx,hgt(cx,cz),cz),T);
+  const cx=tx+T/2,cz=tz+T/2;g.boundingSphere=new THREE.Sphere(new THREE.Vector3(cx,hgt(cx,cz),cz),T);
   const m=new THREE.Mesh(g,mat);scene.add(m);YARD.push({m,cx,cz})}}}
 const yardTick=()=>{for(const t of YARD)t.m.visible=Math.hypot(t.cx-me.x,t.cz-me.z)<17.5};
 /* rooms: flood out from each lamp across a 10 cm plan of the walls (doors count as shut), so light stays in its own room */
@@ -1817,7 +1829,7 @@ U.treesU.value=[0,1,2,3,4,5,6,7].map(()=>new THREE.Vector4(1e5,1e5,1,0));
 {const base=new THREE.IcosahedronGeometry(1,1);const g=new THREE.InstancedBufferGeometry();g.attributes.position=base.attributes.position;g.attributes.normal=base.attributes.normal;
  const list=[];for(let i=0;i<9000&&list.length<1800;i++){const x=(Math.random()-.5)*90,z=(Math.random()-.5)*90,pa=pathAt(x,z);if(pa[0]>.35||Math.random()<.05)list.push([x,z,.025+Math.random()*.06])}
  for(let i=0;i<70;i++){const a=Math.random()*6.28,r=Math.sqrt(Math.random())*60;list.push([Math.cos(a)*r,Math.sin(a)*r,.18+Math.random()*.45])}
- const o=new Float32Array(list.length*4),sq=new Float32Array(list.length*3);list.forEach(([x,z,sz],i)=>{o.set([x,inHouse(x,z,.8)?-999:hgt(x,z)-sz*.35,z,sz],i*4);sq.set([.8+Math.random()*.7,.45+Math.random()*.4,.8+Math.random()*.7],i*3)});
+ const o=new Float32Array(list.length*4),sq=new Float32Array(list.length*3);list.forEach(([x,z,sz],i)=>{o.set([x,inHouse(x,z,.8)||inPlot(x,z,.3)?-999:hgt(x,z)-sz*.35,z,sz],i*4);sq.set([.8+Math.random()*.7,.45+Math.random()*.4,.8+Math.random()*.7],i*3)});
  g.setAttribute('aO',new THREE.InstancedBufferAttribute(o,4));g.setAttribute('aSq',new THREE.InstancedBufferAttribute(sq,3));g.instanceCount=list.length;
  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:U,vertexShader:`uniform vec3 cam;attribute vec4 aO;attribute vec3 aSq;varying vec3 vW,vN;varying float vF;
   float h(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5);}
