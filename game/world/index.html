@@ -1749,6 +1749,14 @@ function buildHouse(H){const {meta,bytes}=H;const lo=meta.lo,hi=meta.hi,grp=new 
     const a=((T[5]-T[8])*(lx-T[6])+(T[6]-T[3])*(lz-T[8]))/d,b=((T[8]-T[2])*(lx-T[6])+(T[0]-T[6])*(lz-T[8]))/d,c=1-a-b;if(a<-.001||b<-.001||c<-.001)continue;
     const y=a*T[1]+b*T[4]+c*T[7];if(y<=top&&(best===null||y>best))best=y}
    return best===null?null:base+best},
+  /* how far a line of sight goes before it meets something solid (door leaves aside): metres, or `max` */
+  sight(o,v,max){const [ox,oz]=toLocal(H,o.x,o.z),c=Math.cos(H.rot),sn=Math.sin(H.rot),dx=c*v.x-sn*v.z,dz=sn*v.x+c*v.z,dy=v.y,oy=o.y-base,seen=new Set();let best=max;
+   for(let t=0;t<=max+.2;t+=.2){if(t>best+.75)break;const i=Math.floor((ox+dx*t-X0)/C),j=Math.floor((oz+dz*t-Z0)/C);
+    for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const u=i+a,w=j+b,k=u*NZ+w;if(u<0||w<0||u>=NX||w>=NZ||seen.has(k))continue;seen.add(k);
+     for(const T of cells[k]||[]){const e1x=T[3]-T[0],e1y=T[4]-T[1],e1z=T[5]-T[2],e2x=T[6]-T[0],e2y=T[7]-T[1],e2z=T[8]-T[2],px=dy*e2z-dz*e2y,py=dz*e2x-dx*e2z,pz=dx*e2y-dy*e2x,det=e1x*px+e1y*py+e1z*pz;if(Math.abs(det)<1e-10)continue;
+      const sx=ox-T[0],sy=oy-T[1],sz=oz-T[2],p=(sx*px+sy*py+sz*pz)/det;if(p<0||p>1)continue;const qx=sy*e1z-sz*e1y,qy=sz*e1x-sx*e1z,qz=sx*e1y-sy*e1x,q=(dx*qx+dy*qy+dz*qz)/det;if(q<0||p+q>1)continue;
+      const d=(e2x*qx+e2y*qy+e2z*qz)/det;if(d>.02&&d<best)best=d}}}
+   return best},
   /* is this spot inside a wall, post or door leaf? (for cars: `blocked` below also asks where you stand) */
   solid(x,z,feet){const [lx,lz]=toLocal(H,x,z);if(lx<X0-R||lz<Z0-R||lx>X0+NX*C+R||lz>Z0+NZ*C+R)return false;
    for(const d of HOUSE_DOORS){if(d.H!==H||base+d.y1<feet+.4||base+d.y0>feet+1.6)continue;const ang=Math.abs(d.open)<=.7?0:d.open;if(d.garage&&ang)continue;
@@ -1799,14 +1807,40 @@ const SWITCHES=[],LAMPS=[];
  for(const L of LAMPS){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.35}));sp.scale.set(1.1,1.1,1);sp.position.set(H.x+L.x,(H.baseY||0)+L.y,H.z+L.z);scene.add(sp);L.sp=sp}}}
 function lightToggle(id){if(!id)return;LAMPS.forEach((L,i)=>{if(L.id!==id)return;const v=LU.lampP.value[i];v.w=v.w>0?-id:id;L.sp.visible=v.w>0})}
 addEventListener('keydown',e=>{if(e.code==='KeyL'&&!e.repeat&&LAMPS.roomAt)lightToggle(LAMPS.roomAt(me.x,me.y+1,me.z))});   /* L: the lights of the room you're in */
-function doorUse(){if(!started)return;const sw=SWITCHES.find(s=>Math.hypot(s.x-me.x,s.z-me.z)<1.1&&Math.abs(s.y-me.y-.6)<1.5);if(sw){lightToggle(sw.id);return}let best=null,bd=2.6;for(const d of HOUSE_DOORS){const c=Math.cos(d.H.rot),sn=Math.sin(d.H.rot);const wx=d.H.x+c*d.c[0]+sn*d.c[1],wz=d.H.z-sn*d.c[0]+c*d.c[1];const dd=Math.hypot(wx-me.x,wz-me.z)+(Math.abs((d.H.baseY||0)+d.y0-me.y)>1.6?99:0);if(dd<bd){bd=dd;best=d}}if(!best)return;const want=!best.want;
+/* ---------- the crosshair: you use what you're looking at, and nothing else ----------
+   A line from the eye (or from a tap) meets doors, light switches and cars, and stops at the first wall. */
+const REACH={door:2.6,switch:2,car:3.2},AIM={t:null};
+function aimAt(o,v){let best=null;const wall=new Map(),sight=()=>{if(!wall.has(0)){let m=4;for(const h of HOUSE_BUILT)m=Math.min(m,h.sight(o,v,4));wall.set(0,m)}return wall.get(0)};
+ const take=(d,max,slack,t)=>{if(d>0&&d<=max&&(!best||d<best.d)&&d<=sight()+slack)best={d,...t}};
+ for(const s of SWITCHES){const x=s.x-o.x,y=s.y-o.y,z=s.z-o.z,t=x*v.x+y*v.y+z*v.z;if(t<=0||t>REACH.switch+.2)continue;const m=Math.hypot(x-v.x*t,y-v.y*t,z-v.z*t);if(m<.13)take(t-.05,REACH.switch,.12,{kind:'switch',id:s.id})}
+ for(const d of HOUSE_DOORS){const H=d.H;if(Math.hypot(H.x-o.x,H.z-o.z)>60)continue;const [ox,oz]=toLocal(H,o.x,o.z),c=Math.cos(H.rot),sn=Math.sin(H.rot),vx=c*v.x-sn*v.z,vz=sn*v.x+c*v.z;if(Math.hypot(d.hinge[0]-ox,d.hinge[1]-oz)>REACH.door+d.w+.3)continue;
+  const a=d.garage?0:d.open,ca=Math.cos(a),sa=Math.sin(a),ux=d.dir[0]*ca+d.dir[1]*sa,uz=-d.dir[0]*sa+d.dir[1]*ca,nx=-uz,nz=ux,den=vx*nx+vz*nz;if(Math.abs(den)<1e-4)continue;
+  const t=((d.hinge[0]-ox)*nx+(d.hinge[1]-oz)*nz)/den;if(t<=0||t>REACH.door+(d.garage?1.6:0))continue;const u=(ox+vx*t-d.hinge[0])*ux+(oz+vz*t-d.hinge[1])*uz,y=o.y+v.y*t-(H.baseY||0);
+  if(u>-.03&&u<d.w+.03&&y>d.y0-.03&&y<d.y1+.03)take(t,REACH.door+(d.garage?1.6:0),.16,{kind:'door',door:d})}
+ const c=CARS&&CARS.look&&CARS.look(o,v,REACH.car);if(c)take(c.d,REACH.car,.02,{kind:'car',car:c.car,left:c.left,panel:c.panel});
+ return best}
+let CARS=null;const _av=new THREE.Vector3();
+/* the dot, and the few words beside it */
+const DOT=document.createElement('div'),DOTL=document.createElement('div');DOT.style.cssText='position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.45);opacity:0;transition:opacity .15s,transform .15s;pointer-events:none;z-index:6';
+DOTL.style.cssText='position:fixed;left:50%;top:calc(50% + 22px);transform:translateX(-50%);padding:4px 10px;background:rgba(0,0,0,.6);color:#f4f2ec;font:16px Unitblock,monospace;opacity:0;transition:opacity .15s;pointer-events:none;white-space:nowrap;z-index:6';document.body.append(DOT,DOTL);
+const aimWords=t=>{const pad=PAD&&PAD.used==='pad',tch=TOUCHED&&!pad,k=(a,b)=>tch?'Tap: ':(pad?b:a)+': ';
+ if(t.kind==='switch'){const on=LAMPS.some((L,i)=>L.id===t.id&&LU.lampP.value[i].w>0);return k('E','RB')+(on?'lights off':'lights on')}
+ if(t.kind==='door')return k('E','RB')+(t.door.want?'close ':'open ')+(t.door.garage?'garage':'door');
+ if(tch)return 'Tap: get in';return (pad?'Y':'Enter')+': get in'+(t.panel?'   '+(pad?'RB':'E')+': '+(t.panel.want?'close':'open')+' door':'')};
+let PAD=null,TOUCHED=false,aimS='';addEventListener('pointerdown',e=>{TOUCHED=e.pointerType==='touch'},true);
+function aimTick(){const show=started&&!PAUSED&&!(CARS&&CARS.on);if(!show){AIM.t=null}else if(frameN%2===0){cam.getWorldDirection(_av);AIM.t=aimAt(cam.position,_av)}
+ const t=AIM.t,w=t?aimWords(t):'';DOT.style.opacity=!show||(TOUCHED&&!t)?0:t?1:.38;DOT.style.transform=t?'scale(1.7)':'none';if(w&&w!==aimS){aimS=w;DOTL.textContent=w}DOTL.style.opacity=w?1:0}
+/* use it: E, RB or X, or a tap (which looks where you tapped) */
+function aimUse(t=AIM.t,tap=false){if(!started||!t)return false;if(t.kind==='switch')lightToggle(t.id);else if(t.kind==='door')doorUse(t.door);else if(t.panel&&!tap)CARS.door(t.car,t.panel);else CARS.enter(t.car);return true}
+function tapUse(x,y){const v=new THREE.Vector3(x/innerWidth*2-1,1-y/innerHeight*2,.5).unproject(cam).sub(cam.position).normalize();return aimUse(aimAt(cam.position,v),true)}
+function doorUse(best){if(!best)return;const want=!best.want;
  /* a double door: another leaf whose free edge meets this one's */
  const end=d=>[d.hinge[0]+d.dir[0]*d.w,d.hinge[1]+d.dir[1]*d.w],pair=HOUSE_DOORS.find(d=>d!==best&&d.H===best.H&&!d.garage&&!best.garage&&Math.abs(d.y0-best.y0)<.3&&d.dir[0]*best.dir[0]+d.dir[1]*best.dir[1]<-.9&&Math.hypot(end(d)[0]-end(best)[0],end(d)[1]-end(best)[1])<.15);
  for(const d of pair?[best,pair]:[best]){if(!want){d.want=0;continue}const [lx,lz]=toLocal(d.H,me.x,me.z),side=d.dir[0]*(lz-d.hinge[1])-d.dir[1]*(lx-d.hinge[0]);d.want=d.swing||(side>0?1.57:-1.57)}}
 function doorsTick(dt){yardTick();const k=Math.min(1,dt*6);for(const d of HOUSE_DOORS){
  if(d.garage){const step=dt*.9;d.open+=Math.max(-step,Math.min(step,d.want-d.open));const [A,B,C,D]=d.leaves,a=d.open;A.rotation.y=-a;B.rotation.y=2*a;D.rotation.y=a;C.rotation.y=-2*a}
  else{d.open+=(d.want-d.open)*k;d.m.rotation.y=d.open}}}
-addEventListener('keydown',e=>{if(e.code==='KeyE'&&!e.repeat)doorUse()});   /* E: open or shut the door you're nearest */
+addEventListener('keydown',e=>{if(e.code==='KeyE'&&!e.repeat)aimUse()});   /* E: use what the crosshair is on */
 const HOUSE_COLL={floor(x,z,feet){let b=null;for(const h of HOUSE_BUILT){const f=h.floor(x,z,feet);if(f!==null&&(b===null||f>b))b=f}return b},blocked(x,z,feet){return HOUSE_BUILT.some(h=>h.blocked(x,z,feet))},solid(x,z,feet){return HOUSE_BUILT.some(h=>h.solid(x,z,feet))}};
 
 U.treesU.value=[0,1,2,3,4,5,6,7].map(()=>new THREE.Vector4(1e5,1e5,1,0));
@@ -2170,7 +2204,7 @@ function updateAudio(t,g){if(!AC||muted)return;const now=AC.currentTime;
 /* ---------- moving around ---------- */
 const START={x:-1.55,z:13};
 const me={x:START.x,z:START.z,y:null,yaw:0,pitch:-.05},keys={};let started=false,drag=null;
-window.__dbg={setHour,LAMPS,SWITCHES,get HOUSE_DOORS(){return HOUSE_DOORS},ROOM_SHOTS,WOOD_U,MIR,me,hgt,SURF,U,ground,furGround,nearFur,HOUSE_COLL,HOUSES,HOUSE_BUILT,FAR:FAR_TERRAIN,get sea(){return window.__sea}};   /* lets a test browser stand you at a spot (used to check the sea on a real GPU) */
+window.__dbg={setHour,AIM,aimAt,aimUse,START,LAMPS,SWITCHES,get HOUSE_DOORS(){return HOUSE_DOORS},ROOM_SHOTS,WOOD_U,MIR,me,hgt,SURF,U,ground,furGround,nearFur,HOUSE_COLL,HOUSES,HOUSE_BUILT,FAR:FAR_TERRAIN,get sea(){return window.__sea}};   /* lets a test browser stand you at a spot (used to check the sea on a real GPU) */
 addEventListener('keydown',e=>keys[e.code]=true);addEventListener('keyup',e=>keys[e.code]=false);
 const cv=R.domElement;cv.style.touchAction='none';
 for(const ev of ['touchmove','gesturestart','gesturechange'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});   /* no page scroll or pinch-zoom while playing */
@@ -2656,7 +2690,11 @@ function checkDrawn(){const gl=R.getContext(),w=gl.drawingBufferWidth,h=gl.drawi
  for(const [fx,fy] of [[.5,.35],[.25,.6],[.75,.6],[.5,.8]]){gl.readPixels((w*fx|0)-1,(h*fy|0)-1,2,2,gl.RGBA,gl.UNSIGNED_BYTE,drawnPx);for(let i=0;i<16;i+=4)sum+=drawnPx[i]+drawnPx[i+1]+drawnPx[i+2]}
  if(sum/(16*3)>14||frameN>240){drawnSent=true;if(!started)PAUSED=true;try{parent.postMessage('manca-drawn',location.origin)}catch(_){}}}
 /* ---------- cars: game/vehicle/cars.js (Enter gets in and out, C opens the list) ---------- */
-const CARS=await import('../vehicle/cars.js').then(m=>m.default({THREE,scene,cam,R,hgt,me,keys,U,SUN,PLOT,FOOT,HOUSES,HOUSE_COLL,TG,TM,TP,treeAt,coverAt,pathAt,inHouse,doorUse,wall:HOUSE_COLL.solid,audio:()=>({AC,master,muted}),playing:()=>started&&!PAUSED}))
+PAD=(await import('../input/pad.js')).default;
+/* the first press on a controller counts as taking control, as a click or a key does */
+PAD.firstUse=()=>{try{startAudio()}catch(_){}try{if(AC&&AC.state==='suspended')AC.resume().catch(()=>{})}catch(_){}if(EMBED)try{parent.postMessage('manca-moved',location.origin)}catch(_){}};
+const PAD_ACT={flash:()=>{CC.flash=!CC.flash},look:()=>setLook(look+1),lamp:()=>{if(LAMPS.roomAt)lightToggle(LAMPS.roomAt(me.x,me.y+1,me.z))}};
+CARS=await import('../vehicle/cars.js').then(m=>m.default({PAD,act:PAD_ACT,THREE,scene,cam,R,hgt,me,keys,U,SUN,PLOT,FOOT,HOUSES,HOUSE_COLL,TG,TM,TP,treeAt,coverAt,pathAt,inHouse,aim:()=>AIM.t,use:aimUse,tap:tapUse,wall:HOUSE_COLL.solid,audio:()=>({AC,master,muted}),playing:()=>started&&!PAUSED}))
  .catch(e=>{console.error('cars did not load',e);return {on:false,tick(){},after(){},LIST:[]}});
 if(CARS.spawnAt){CARS.spawnAt('cruiser',4.5,17,2.1);CARS.spawnAt('rust',-38,34,.7)}   /* one parked behind where you start, one left out in the field */
 /* ---------- loop ---------- */
@@ -2690,7 +2728,7 @@ await new Promise(r=>setTimeout(r,120));   /* give the background compiles a mom
     {const hf=HOUSE_COLL.floor(me.x,me.z,me.y),gr=hgt(me.x,me.z),tgt=Math.max(gr,hf===null?-1e9:hf);me.y=tgt>me.y?tgt:me.y+(tgt-me.y)*Math.min(1,dt*10)}
     const bob=(f||s)?Math.sin(T*7)*.025:0;if(f||s){stepT+=dt*(RUN?2.2:1);if(stepT>.45){stepT=0;stepSound()}}cam.position.set(me.x,Math.max(me.y,-.3)+1.62+bob,me.z)}
   else if(!started){if(!EMBED)me.yaw+=dt*.02;cam.position.set(me.x,hgt(me.x,me.z)+1.62,me.z)}   /* embedded: hold the start view (the hub's picture is this view) */
-  CARS.tick(dt,T);doorsTick(dt);cam.rotation.set(me.pitch,me.yaw,0);camcorder(dt,T,!!(CARS.on||keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||TM.f||TM.s||WH.f||WH.s||PAN.mv));CARS.after();U.cam.value.copy(cam.position);sky.position.copy(cam.position);U.gorigin.value.set(Math.round(cam.position.x/4)*4,Math.round(cam.position.z/4)*4);SURF.material.uniforms.sorigin.value.set(Math.round(cam.position.x/2.375)*2.375,Math.round(cam.position.z/2.375)*2.375);if(frameN%30===0){shoreDistance(cam.position.x,cam.position.z);SURF.visible=SHORE_D<420;U.surfOn.value=SURF.visible?1:0}FAR_TERRAIN.update(cam.position.x,cam.position.z);streamTrees(cam.position.x,cam.position.z);treeLOD();furGround.material.uniforms.origin.value.set(Math.round(cam.position.x/.5)*.5,Math.round(cam.position.z/.5)*.5);
+  CARS.tick(dt,T);doorsTick(dt);cam.rotation.set(me.pitch,me.yaw,0);camcorder(dt,T,!!(CARS.on||keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||TM.f||TM.s||WH.f||WH.s||PAN.mv));CARS.after();cam.updateMatrixWorld();aimTick();U.cam.value.copy(cam.position);sky.position.copy(cam.position);U.gorigin.value.set(Math.round(cam.position.x/4)*4,Math.round(cam.position.z/4)*4);SURF.material.uniforms.sorigin.value.set(Math.round(cam.position.x/2.375)*2.375,Math.round(cam.position.z/2.375)*2.375);if(frameN%30===0){shoreDistance(cam.position.x,cam.position.z);SURF.visible=SHORE_D<420;U.surfOn.value=SURF.visible?1:0}FAR_TERRAIN.update(cam.position.x,cam.position.z);streamTrees(cam.position.x,cam.position.z);treeLOD();furGround.material.uniforms.origin.value.set(Math.round(cam.position.x/.5)*.5,Math.round(cam.position.z/.5)*.5);
   const mp=motes.geometry.attributes.position;for(let i=0;i<mp.count;i++){let x=mp.getX(i)+WIND_DIR.x*dt*(.6+g*1.6),z=mp.getZ(i)+WIND_DIR.y*dt*(.6+g*1.6),y=mp.getY(i)+Math.sin(T*1.3+i)*dt*.2;
     if(x-me.x>30)x-=60;if(z-me.z>30)z-=60;if(x-me.x<-30)x+=60;if(z-me.z<-30)z+=60;mp.setXYZ(i,x,y,z)}mp.needsUpdate=true;
   petalsStep(dt,T,g);leavesStep(dt,T,g);updateAudio(T,g);
@@ -2740,10 +2778,12 @@ const PAGES={
   return [...rows.slice(carPage*n,carPage*n+n),['More ('+(carPage+1)+' of '+pages+')',()=>{carPage++;sel=0;draw()}]]},
  music:()=>[['Music: '+(songOn?'on':'off'),()=>{songOn=!songOn;if(songOn)song.play().catch(()=>{songOn=false;draw()});else song.pause();draw()}]],
  settings:()=>[['Sound: '+(muted?'off':'on'),()=>{muteB.onclick();draw()}],['Look: '+['Film','DV','VHS','Analog'][look],()=>{setLook(look+1);draw()}],
-   ['FPS cap: '+(FPS_CAP||'off'),()=>{FPS_CAP=FPS_CAP===60?30:FPS_CAP===30?0:60;draw()}]],
+   ['FPS cap: '+(FPS_CAP||'off'),()=>{FPS_CAP=FPS_CAP===60?30:FPS_CAP===30?0:60;draw()}],['Controller',()=>turn('pad')]],
+ pad:()=>{const K=PAD.prefs,S=[.6,.8,1,1.3,1.7],set=f=>()=>{f();PAD.save();draw()};return [['Look speed: '+(S.indexOf(K.look)+1||3)+' of 5',set(()=>{K.look=S[(S.indexOf(K.look)+1)%S.length]})],
+   ['Invert look: '+(K.invert?'on':'off'),set(()=>{K.invert=!K.invert})],['Rumble: '+(K.rumble?'on':'off'),set(()=>{K.rumble=!K.rumble;if(K.rumble){PAD.used='pad';PAD.rumble(.6,.6,220)}})]]},
  mods:()=>[]};
 function mark(n){const b=list.querySelectorAll('button');if(!b.length)return;sel=(n+b.length)%b.length;b.forEach((x,i)=>x.classList.toggle('sel',i===sel));b[sel].focus({preventScroll:true})}
-function draw(){const rows=PAGES[page]();if(page!=='main')rows.push(['Back',()=>turn('main')]);
+function draw(){const rows=PAGES[page]();if(page!=='main')rows.push(['Back',()=>turn(page==='pad'?'settings':'main')]);
  list.textContent='';if(page==='mods'){const p=document.createElement('p');p.textContent='No mods yet';list.appendChild(p)}
  if(page==='cars'&&note){const p=document.createElement('p');p.textContent=note;list.appendChild(p);note=''}
  rows.forEach(([label,act,num],i)=>{const b=document.createElement('button');b.type='button';const n=document.createElement('span'),t=document.createElement('span');n.textContent=num||'';t.textContent=label;b.append(n,t);
@@ -2757,7 +2797,9 @@ function pause(){if(open||!started)return;open=true;PAUSED=true;still();
 function resume(byClick){if(!open)return;open=false;PAUSED=false;still();pm.classList.remove('show');document.activeElement&&document.activeElement.blur();
  song.pause();if(master)master.gain.setTargetAtTime(muted?0:BUS.master,AC.currentTime,.15);
  if(byClick&&matchMedia('(pointer:fine)').matches){try{const p=cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(_){}}}
-const back=()=>page==='main'?resume(false):turn('main');
+const back=()=>page==='main'?resume(false):turn(page==='pad'?'settings':'main');
+/* the controller went away (flat battery, unplugged): stop and wait */
+addEventListener('gamepaddisconnected',()=>{if(PAD.used==='pad')pause()});
 CARS.openMenu=()=>{if(open)return;pause();if(open)turn('cars')};
 /* Esc while the mouse is captured never reaches the page: the browser just lets the mouse go, so that is the pause */
 document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement)return;unlockedAt=performance.now();
@@ -2771,7 +2813,7 @@ addEventListener('wheel',e=>{if(!open)return;e.preventDefault();e.stopImmediateP
 addEventListener('message',e=>{if(e.source===parent&&e.data==='manca-pause')open?resume(false):pause()});
 addEventListener('resize',fit);
 /* controller: Start pauses, d-pad or left stick moves, A picks, B goes back */
-let was=[];(function pad(){const p=[...(navigator.getGamepads?navigator.getGamepads():[])].find(g=>g);
+let was=[];(function pad(){const p=PAD.pick();
  if(p){const on=i=>!!(p.buttons[i]&&p.buttons[i].pressed),now=[on(9),on(12)||p.axes[1]<-.6,on(13)||p.axes[1]>.6,on(0),on(1)],hit=i=>now[i]&&!was[i];
   if(hit(0))open?resume(false):pause();
   else if(open){if(hit(1))mark(sel-1);if(hit(2))mark(sel+1);if(hit(3)){const b=list.querySelectorAll('button')[sel];b&&b.click()}if(hit(4))back()}

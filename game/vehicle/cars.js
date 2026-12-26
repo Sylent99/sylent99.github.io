@@ -48,7 +48,7 @@ const WT={BRAKE:.28,BRAKE_MAX:.32,LAUNCH:.4,LAUNCH_MAX:.6,LOW:[4,17],TIP:[2,5]};
 const SHIFT={T:.32,FLOOR:.25,OUT:.3,IN:.35},MPS=2.237;
 const ss=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
 
-export default function makeCars(X){const {THREE,scene,cam,R,hgt,me,keys,U,SUN}=X;
+export default function makeCars(X){const {THREE,scene,cam,R,hgt,me,keys,U,SUN,PAD}=X;
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Q=()=>new THREE.Quaternion(),cl=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*t;
 const LAYER=2;cam.layers.enable(LAYER);   /* the cars live on their own layer: the baked sun shadows and room mirrors never see them, so a moving car leaves no stale shadow behind */
 const list=[],api={on:false,car:null,list,LIST:CARS,mine:null,openMenu:null};window.__cars=api;
@@ -94,7 +94,7 @@ function setup(c,src){const root=new THREE.Group(),body=new THREE.Group();c.root
  /* lamps: a glow at each one (and the lens itself, where the model has one) */
  const sp=(p,col,sz)=>[1,-1].map(q=>{const x=new THREE.Sprite(new THREE.SpriteMaterial({map:halo,color:col,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:0}));x.position.set(p[0]*q,p[1],p[2]+Math.sign(p[2])*.06);x.scale.set(sz,sz,1);body.add(x);return x});
  c.glow={head:sp(c.s.head,0xffedcc,.62),tail:sp(c.s.tail,0xff2a14,.46)};
- root.traverse(o=>{o.layers.set(LAYER);o.frustumCulled=true});scene.add(root);
+ root.traverse(o=>{o.layers.set(LAYER);o.frustumCulled=true;if(o.isSprite)o.raycast=()=>{}});   /* the glows are light, not something to point at */scene.add(root);
  if(c.skin){for(const [a,n] of own)if(a.name==='Skin'){const t=texL.load(BASE+'models/cars/skins/'+c.s.id+'_'+c.skin+'.png');t.flipY=false;t.encoding=THREE.sRGBEncoding;soft(t);n.map=t}}
  const g=new THREE.PlaneGeometry(1,1,6,12);g.rotateX(-Math.PI/2);c.shade=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:blob,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,opacity:.75}));c.shade.layers.set(LAYER);c.shade.frustumCulled=false;scene.add(c.shade);
  c.ready=true;c.shadeAt=null;pose(c)}
@@ -233,7 +233,7 @@ class Car{constructor(s,x,z,yaw){this.s=s;this.ready=false;this.h=s.r+.17;   /* 
   const [hx,hz]=s.half;for(const a of [1,-1])for(const b of [1,-1])for(const yy of [.42-this.h,s.top-this.h]){const top=yy>0,r=V(a*hx*(top?.72:.95),yy,b*hz*(top?.42:.96)-this.cz).applyQuaternion(this.q),g=hgt(this.p.x+r.x,this.p.z+r.z),d=g-(this.p.y+r.y);
    if(d>0){const e=.6,x=this.p.x+r.x,z=this.p.z+r.z,n=V(g-hgt(x+e,z),e,g-hgt(x,z+e)).normalize();const v=this.touch(r,n,.08,top?.5:.22);this.p.addScaledVector(n,d*.35);if(v>2)this.bang(v)}}
   this.odo+=flat*dt}
- bang(v){this.hit=Math.max(this.hit,v);if(v>1.6)thud(Math.min(1,v/12))}
+ bang(v){this.hit=Math.max(this.hit,v);if(api.car===this&&v>1)PAD.rumble(v/9,v/6,60+Math.min(240,v*28));if(v>1.6)thud(Math.min(1,v/12))}
  /* walls, trees and other cars: circles and points round the body */
  solid(){const s=this.s,[hx,hz]=s.half,fw=this.fwd,lf=this.left;if(this.v.lengthSq()<.0004)return;
   if(X.inHouse(this.p.x,this.p.z,hz+1)||plotNear(this.p.x,this.p.z)){for(const [a,b] of [[1,1],[-1,1],[1,-1],[-1,-1],[0,1],[0,-1],[1,.45],[-1,.45],[1,-.45],[-1,-.45],[1,0],[-1,0]]){const x=this.p.x+lf.x*a*hx+fw.x*(b*hz-this.cz),z=this.p.z+lf.z*a*hx+fw.z*(b*hz-this.cz),feet=this.p.y-this.h;
@@ -287,9 +287,14 @@ function spot(s){const y0=api.car?api.car.yaw+Math.PI:me.yaw,x0=api.car?api.car.
   for(let k=0;k<8&&ok;k++)if(X.wall(x+Math.cos(k*.785)*L,z+Math.sin(k*.785)*L,hgt(x,z)))ok=false;if(ok)return [x,z,y0+a+Math.PI/2]}return [x0-Math.sin(y0)*7,z0-Math.cos(y0)*7,y0+Math.PI/2]}
 api.spawn=id=>{const mine=id==='mine',s=mine?api.mine.s:CARS.find(c=>c.id===id);if(!s)return;const [x,z,y]=spot(s);if(mine)return add(new Car(s,x,z,y),api.mine.model);return api.spawnAt(id,x,z,y)};
 api.clear=()=>{for(const c of [...list])if(c!==api.car)drop(c)};
-const near=r=>{let b=null,bd=r;for(const c of list){if(!c.ready)continue;const dx=me.x-c.p.x,dz=me.z-c.p.z,l=c.left,f=c.fwd,d=Math.hypot(Math.max(0,Math.abs(dx*l.x+dz*l.z)-c.s.half[0]),Math.max(0,Math.abs(dx*f.x+dz*f.z+c.cz)-c.s.half[1]))+(Math.abs(me.y-c.p.y)>2.5?9:0);if(d<bd){bd=d;b=c}}return b};
 let going=0,CAM=null;
-function enter(){const c=near(2.4);if(!c||going)return false;going=1;const d=door(c,true,1);need('start');setTimeout(()=>{going=0;if(!list.includes(c))return;api.car=c;api.on=true;c.engine=true;c.asleep=0;c.lights=c.lights||U.night.value>.35;CAM=null;sound('start',.55);door(c,true,0);hud.style.display='block';tip('')},d?420:0);return true}
+/* what of a car a line of sight meets: the car, and the front door if that's the part */
+const RC=new THREE.Raycaster();RC.layers.set(LAYER);
+api.look=(o,v,max)=>{let best=null;for(const c of list){if(!c.ready)continue;const dx=c.p.x-o.x,dy=c.p.y-o.y,dz=c.p.z-o.z,t=dx*v.x+dy*v.y+dz*v.z,R0=c.s.half[1]+1.3;if(dx*dx+dy*dy+dz*dz>(max+R0)**2||t<-R0||Math.hypot(dx-v.x*t,dy-v.y*t,dz-v.z*t)>R0)continue;
+  c.root.updateMatrixWorld(true);RC.set(o,v);RC.near=0;RC.far=max;const h=RC.intersectObject(c.root,true).find(h=>h.object.isMesh);if(!h||(best&&h.distance>=best.d))continue;
+  let d=null;for(let k=h.object;k&&k!==c.root;k=k.parent){d=c.doors.find(q=>q.m===k);if(d)break}best={car:c,d:h.distance,panel:d||null}}return best};
+api.door=(c,d)=>door(c,d.left,d.want?0:1);
+function enter(c=(X.aim()||{}).car){if(!c||going)return false;going=1;const d=door(c,true,1);need('start');setTimeout(()=>{going=0;if(!list.includes(c))return;api.car=c;api.on=true;c.engine=true;c.asleep=0;c.lights=c.lights||U.night.value>.35;CAM=null;sound('start',.55);PAD.rumble(.25,.45,260);door(c,true,0);hud.style.display='block';tip('')},d?420:0);return true}
 function leave(){const c=api.car;if(!c||going)return;if(c.v.length()>7){tip('Slow down to get out',1.5);return}going=1;door(c,true,1);setTimeout(()=>{going=0;const l=c.left,f=c.fwd;
   for(const [a,b] of [[1,.1],[-1,.1],[1,-.7],[0,-1.4],[0,1.4]]){const k=c.s.half[0]+.55,x=c.p.x+l.x*a*k+f.x*b*(a?1:c.s.half[1]),z=c.p.z+l.z*a*k+f.z*b*(a?1:c.s.half[1]);me.x=x;me.z=z;if(!X.wall(x,z,c.p.y-c.h)&&!list.some(o=>o!==c&&Math.hypot(o.p.x-x,o.p.z-z)<1.2))break}
   me.y=ground(me.x,me.z,c.p.y-c.h+.5);me.yaw=c.yaw+Math.PI;me.pitch=-.05;api.on=false;api.car=null;c.engine=false;c.in={gas:0,brake:0,steer:0,hand:false};sound('stop',.45);engineSound(null);hud.style.display='none';setTimeout(()=>door(c,true,0),650);cam.fov=62;cam.updateProjectionMatrix()},380)}
@@ -302,24 +307,30 @@ const typing=()=>document.activeElement&&/INPUT|TEXTAREA/.test(document.activeEl
 addEventListener('keydown',e=>{if(!X.playing()||typing())return;const k=e.code,eat=()=>{e.preventDefault();e.stopImmediatePropagation()};
  if((k==='KeyC'||k==='F2')&&!e.repeat){eat();api.openMenu&&api.openMenu();return}
  if(k==='Enter'&&!e.repeat){if(api.on){eat();leave()}else if(enter())eat();return}
- if(!api.on){if(k==='KeyE'&&!e.repeat&&doorE())eat();return}
+ if(!api.on)return;
  const c=api.car;if(k==='KeyL'){eat();if(!e.repeat)c.lights=!c.lights}else if(k==='KeyH'){eat();if(!e.repeat)sound('horn',.6)}else if(k==='KeyR'){eat();if(!e.repeat)right(c)}else if(k==='KeyX'){eat();if(!e.repeat){side=(side+1)%3;CAM=null}}else if(k==='KeyE'||k==='KeyG'||k==='Space')e.preventDefault()},true);
-function doorE(){const c=near(1.6);if(!c||!c.doors.length)return false;const l=c.left,s=(me.x-c.p.x)*l.x+(me.z-c.p.z)*l.z>0,f=(me.x-c.p.x)*c.fwd.x+(me.z-c.p.z)*c.fwd.z;if(Math.abs(f)>1.9)return false;const d=c.doors.find(d=>d.left===s);door(c,s,d.want?0:1);return true}
 function right(c){let {x,z}=c.p;if(hgt(x,z)<-.2){x=c.dry.x;z=c.dry.z}c.place(x,z,c.yaw);CAM=null}
-let was=[],rsT=0;const dz=(v,d=.1)=>Math.abs(v)<d?0:(v-Math.sign(v)*d)/(1-d);
-function pad(dt){const p=[...(navigator.getGamepads?navigator.getGamepads():[])].find(g=>g&&g.connected);if(!p){if(was.length){was=[];X.TM.f=X.TM.s=0;X.TM.run=false}return null}
- const b=i=>p.buttons[i]?Math.max(p.buttons[i].value,p.buttons[i].pressed?1:0):0,now=p.buttons.map(x=>x.pressed),hit=i=>now[i]&&!was[i];
+let was=[],rsT=0,runOn=false,rumT=0;
+/* on foot: left stick walks, right stick looks, A or a click of the left stick runs, RB or X opens what's in front of you, Y gets in a car,
+   d-pad up the flashlight, down the room's lights, left the look, right the cars. In a car: see drive() below */
+function pad(dt){const p=PAD.pick();if(!p){if(was.length){was=[];X.TM.f=X.TM.s=0;X.TM.run=false}return null}
+ const b=i=>PAD.btn(p,i),now=p.buttons.map(x=>x.pressed||x.value>.5),hit=i=>now[i]&&!was[i],[lx,ly]=PAD.stick(p,0),[rx,ry]=PAD.stick(p,1),K=PAD.prefs;
  if(hit(15))api.openMenu&&api.openMenu();
- if(api.on){const c=api.car;if(hit(3))leave();if(hit(12))c.lights=!c.lights;if(hit(13))right(c);if(hit(14)){side=(side+1)%3;CAM=null}if(hit(10))sound('horn',.6);X.TM.f=X.TM.s=0}
- else{if(hit(3))enter();if(hit(5)&&!doorE())X.doorUse();X.TM.f=-dz(p.axes[1]||0,.15);X.TM.s=dz(p.axes[0]||0,.15);X.TM.run=now[0]||now[10];me.yaw-=dz(p.axes[2]||0,.12)*2.6*dt;me.pitch=cl(me.pitch-dz(p.axes[3]||0,.12)*1.9*dt,-1.3,1.2)}
- was=now;/* right stick down: a tap throws the drift, a hold is the handbrake */
+ if(api.on){const c=api.car;if(hit(3))leave();if(hit(12))c.lights=!c.lights;if(hit(13))right(c);if(hit(14)){side=(side+1)%3;CAM=null}if(hit(10))sound('horn',.6);X.TM.f=X.TM.s=0;runOn=false}
+ else if(X.playing()){if(hit(3))enter();if(hit(5)||hit(2))X.use();if(hit(12))X.act.flash();if(hit(13))X.act.lamp();if(hit(14))X.act.look();
+  X.TM.f=-ly;X.TM.s=lx;const m=Math.hypot(lx,ly);if(hit(10))runOn=!runOn;if(m<.2)runOn=false;X.TM.run=(now[0]||runOn)&&m>.2;
+  const q=Math.hypot(rx,ry),k=q>0?Math.pow(q,1.7)/q:0;me.yaw-=rx*k*2.9*K.look*dt;me.pitch=cl(me.pitch-ry*k*2.0*K.look*(K.invert?-1:1)*dt,-1.3,1.2)}
+ /* right stick down: a tap throws the drift, a hold is the handbrake */
  const rd=(p.axes[3]||0)>.6&&Math.abs(p.axes[2]||0)<.5;let tap=false;if(rd)rsT+=dt;else{tap=rsT>0&&rsT<.3;rsT=0}
- return {tap,gas:b(7),brake:b(6),steer:dz(p.axes[0]||0,.08),hand:now[0]||rsT>.15,lx:dz(p.axes[2]||0,.15),ly:Math.min(0,p.axes[3]||0)}}
+ was=now;return {tap,gas:PAD.dz(b(7),.04),brake:PAD.dz(b(6),.04),steer:PAD.dz(p.axes[0]||0,.08),hand:now[0]||rsT>.15,lx:rx,ly:Math.min(0,ry)}}
+/* what the car is doing, in your hands */
+function feel(c,dt){rumT-=dt;const landed=c.contacts>2&&c._air>.25;if(landed)PAD.rumble(Math.min(1,c._air*1.1),.4,200);c._air=c.air;if(rumT>0)return;rumT=.11;
+ const s=c.burn||(c.hook&&c.hook.k==='loose')?.5:c.drift?.32:c.skid>3?Math.min(.35,c.skid*.04):0,g=c.contacts&&!c.wh[2].hard?Math.min(.10,c.v.length()*.0035):0;if(s+g>.03)PAD.rumble(s*.35,Math.max(s,g),130)}
 let tch=null,tapAt=null;
 function touch(){const t=[...X.TP.values()];if(!t.length){tch=null;return null}if(!tch)tch={x:t[0].x,y:t[0].y};const u=Math.min(innerWidth,innerHeight)*.24,x=(t[0].x-tch.x)/u,y=(tch.y-t[0].y)/u;return {steer:cl(x,-1,1),gas:cl(y*1.3,0,1),brake:cl(-y*1.3,0,1),hand:t.length>1}}
 /* touch: tap a car to get in; drag up to go, down to brake, sideways to steer */
 R.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')tapAt={x:e.clientX,y:e.clientY,t:performance.now()}});
-addEventListener('pointerup',e=>{if(e.pointerType!=='touch'||!tapAt||api.on||!X.playing())return;if(performance.now()-tapAt.t<260&&Math.hypot(e.clientX-tapAt.x,e.clientY-tapAt.y)<12)enter()});
+addEventListener('pointerup',e=>{if(e.pointerType!=='touch'||!tapAt||api.on||!X.playing())return;if(performance.now()-tapAt.t<260&&Math.hypot(e.clientX-tapAt.x,e.clientY-tapAt.y)<12)X.tap(e.clientX,e.clientY)});
 
 /* ---------------------------------------------------------------- the frame */
 let acc=0,stk=0,hudT=0,tk=0;
@@ -328,12 +339,12 @@ api.tick=(dt,T)=>{light();const P=pad(dt),c=api.car;if(tipT>0)tipT-=dt;
  if(api.on&&c){const K=k=>keys[k]?1:0,t=touch(),ks=K('KeyD')+K('ArrowRight')-K('KeyA')-K('ArrowLeft'),I=c.in;I.gas=Math.max(K('KeyW'),K('ArrowUp'),P?P.gas:0,t?t.gas:0);I.brake=Math.max(K('KeyS'),K('ArrowDown'),P?P.brake:0,t?t.brake:0);
   let s=cl(ks,-1,1);if(!s&&P)s=P.steer;if(!s&&t)s=t.steer;stk+=cl(s-stk,-dt*5,dt*5);I.steer=P&&P.steer?P.steer:stk;I.hand=!!(K('Space')||(P&&P.hand)||(t&&t.hand));if(P&&P.tap)I.tap=true;if(going)I.gas=0;c.asleep=0;
   if(c.wet>2){c.place(c.dry.x,c.dry.z,c.dry.yaw);CAM=null}else if(c.contacts===4&&hgt(c.p.x,c.p.z)>.5&&Math.hypot(c.p.x-c.dry.x,c.p.z-c.dry.z)>12)c.dry={x:c.p.x,z:c.p.z,yaw:c.yaw};
-  if(c.up.y<.35&&c.v.length()<2)tip('R: back on its wheels');else if(tipT<=0)tip('')}
+  if(c.up.y<.35&&c.v.length()<2)tip((PAD.used==='pad'?'D-pad down':'R')+': back on its wheels');else if(tipT<=0)tip('')}
  acc=Math.min(acc+dt,.1);const h=1/240;while(acc>=h){acc-=h;if(tk++%4===0)for(const k of list)if(k.asleep<1&&k.ready)k.moves(1/60);for(const k of list)if(k.asleep<1&&k.ready)k.step(h);if(tk%4===0)for(const k of list)if(k.asleep<1&&k.ready)k.solid()}
  for(const k of list){if(!k.ready)continue;if(k!==c&&k.asleep<1){k.asleep=k.v.lengthSq()+k.w.lengthSq()<.01&&k.contacts>2?k.asleep+dt:0;if(k.asleep>=1){k.v.set(0,0,0);k.w.set(0,0,0)}}
   swing(k,dt);if(k.asleep<1||k===c||k.lights!==k._l){k._l=k.lights;pose(k)}k.hit*=Math.exp(-dt*6)}
- if(api.on&&c){me.x=c.p.x;me.z=c.p.z;me.y=c.p.y-c.h;camera(c,dt,P);engineSound(c);hudT-=dt;if(hudT<=0){hudT=.05;drawHud(c)}}
- else{look0=null;if(!going&&tipT<=0){const q=X.playing()&&near(2.4);tip(q?(P?'Y':matchMedia('(pointer:coarse)').matches?'Tap':'Enter')+': get in':'')}}};
+ if(api.on&&c){me.x=c.p.x;me.z=c.p.z;me.y=c.p.y-c.h;camera(c,dt,P);engineSound(c);feel(c,dt);hudT-=dt;if(hudT<=0){hudT=.05;drawHud(c)}}
+ else{look0=null;if(tipT<=0)tip('')}};
 /* the chase camera: behind the way you're going, easing round as you turn. X or d-pad left: the bonnet, then the side */
 function camera(c,dt,P){const s=c.s,f=c.fwd,sp=c.v.length(),vf=c.v.dot(f);
  if(look0){let d=me.yaw-look0.y;if(Math.abs(d)<1&&(d||me.pitch!==look0.p)&&!X.TP.size){orbit+=d;orbP=cl(orbP+(me.pitch-look0.p),-.5,.6);orbT=1.2}}
