@@ -1749,6 +1749,11 @@ function buildHouse(H){const {meta,bytes}=H;const lo=meta.lo,hi=meta.hi,grp=new 
     const a=((T[5]-T[8])*(lx-T[6])+(T[6]-T[3])*(lz-T[8]))/d,b=((T[8]-T[2])*(lx-T[6])+(T[0]-T[6])*(lz-T[8]))/d,c=1-a-b;if(a<-.001||b<-.001||c<-.001)continue;
     const y=a*T[1]+b*T[4]+c*T[7];if(y<=top&&(best===null||y>best))best=y}
    return best===null?null:base+best},
+  /* is this spot inside a wall, post or door leaf? (for cars: `blocked` below also asks where you stand) */
+  solid(x,z,feet){const [lx,lz]=toLocal(H,x,z);if(lx<X0-R||lz<Z0-R||lx>X0+NX*C+R||lz>Z0+NZ*C+R)return false;
+   for(const d of HOUSE_DOORS){if(d.H!==H||base+d.y1<feet+.4||base+d.y0>feet+1.6)continue;const ang=Math.abs(d.open)<=.7?0:d.open;if(d.garage&&ang)continue;
+    const c=Math.cos(ang),sn=Math.sin(ang),dir=d.garage?d.dir:[d.dir[0]*c+d.dir[1]*sn,-d.dir[0]*sn+d.dir[1]*c];if(doorDist({...d,dir},lx,lz)<R)return true}
+   return near(lx,lz,feet-base)<R},
   blocked(x,z,feet){const [lx,lz]=toLocal(H,x,z);if(lx<X0-R||lz<Z0-R||lx>X0+NX*C+R||lz>Z0+NZ*C+R)return false;
    const [ox,oz]=toLocal(H,me.x,me.z);
    for(const d of HOUSE_DOORS){if(d.H!==H||base+d.y1<feet+.4||base+d.y0>feet+1.6)continue;
@@ -1802,7 +1807,7 @@ function doorsTick(dt){yardTick();const k=Math.min(1,dt*6);for(const d of HOUSE_
  if(d.garage){const step=dt*.9;d.open+=Math.max(-step,Math.min(step,d.want-d.open));const [A,B,C,D]=d.leaves,a=d.open;A.rotation.y=-a;B.rotation.y=2*a;D.rotation.y=a;C.rotation.y=-2*a}
  else{d.open+=(d.want-d.open)*k;d.m.rotation.y=d.open}}}
 addEventListener('keydown',e=>{if(e.code==='KeyE'&&!e.repeat)doorUse()});   /* E: open or shut the door you're nearest */
-const HOUSE_COLL={floor(x,z,feet){let b=null;for(const h of HOUSE_BUILT){const f=h.floor(x,z,feet);if(f!==null&&(b===null||f>b))b=f}return b},blocked(x,z,feet){return HOUSE_BUILT.some(h=>h.blocked(x,z,feet))}};
+const HOUSE_COLL={floor(x,z,feet){let b=null;for(const h of HOUSE_BUILT){const f=h.floor(x,z,feet);if(f!==null&&(b===null||f>b))b=f}return b},blocked(x,z,feet){return HOUSE_BUILT.some(h=>h.blocked(x,z,feet))},solid(x,z,feet){return HOUSE_BUILT.some(h=>h.solid(x,z,feet))}};
 
 U.treesU.value=[0,1,2,3,4,5,6,7].map(()=>new THREE.Vector4(1e5,1e5,1,0));
 
@@ -2165,7 +2170,7 @@ function updateAudio(t,g){if(!AC||muted)return;const now=AC.currentTime;
 /* ---------- moving around ---------- */
 const START={x:-1.55,z:13};
 const me={x:START.x,z:START.z,y:null,yaw:0,pitch:-.05},keys={};let started=false,drag=null;
-window.__dbg={LAMPS,SWITCHES,get HOUSE_DOORS(){return HOUSE_DOORS},ROOM_SHOTS,WOOD_U,MIR,me,hgt,SURF,U,ground,furGround,nearFur,HOUSE_COLL,HOUSES,HOUSE_BUILT,FAR:FAR_TERRAIN,get sea(){return window.__sea}};   /* lets a test browser stand you at a spot (used to check the sea on a real GPU) */
+window.__dbg={setHour,LAMPS,SWITCHES,get HOUSE_DOORS(){return HOUSE_DOORS},ROOM_SHOTS,WOOD_U,MIR,me,hgt,SURF,U,ground,furGround,nearFur,HOUSE_COLL,HOUSES,HOUSE_BUILT,FAR:FAR_TERRAIN,get sea(){return window.__sea}};   /* lets a test browser stand you at a spot (used to check the sea on a real GPU) */
 addEventListener('keydown',e=>keys[e.code]=true);addEventListener('keyup',e=>keys[e.code]=false);
 const cv=R.domElement;cv.style.touchAction='none';
 for(const ev of ['touchmove','gesturestart','gesturechange'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});   /* no page scroll or pinch-zoom while playing */
@@ -2650,6 +2655,10 @@ let drawnSent=false;const drawnPx=new Uint8Array(4*16);
 function checkDrawn(){const gl=R.getContext(),w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;let sum=0;
  for(const [fx,fy] of [[.5,.35],[.25,.6],[.75,.6],[.5,.8]]){gl.readPixels((w*fx|0)-1,(h*fy|0)-1,2,2,gl.RGBA,gl.UNSIGNED_BYTE,drawnPx);for(let i=0;i<16;i+=4)sum+=drawnPx[i]+drawnPx[i+1]+drawnPx[i+2]}
  if(sum/(16*3)>14||frameN>240){drawnSent=true;if(!started)PAUSED=true;try{parent.postMessage('manca-drawn',location.origin)}catch(_){}}}
+/* ---------- cars: game/vehicle/cars.js (Enter gets in and out, C opens the list) ---------- */
+const CARS=await import('../vehicle/cars.js').then(m=>m.default({THREE,scene,cam,R,hgt,me,keys,U,SUN,PLOT,FOOT,HOUSES,HOUSE_COLL,TG,TM,TP,treeAt,coverAt,pathAt,inHouse,doorUse,wall:HOUSE_COLL.solid,audio:()=>({AC,master,muted}),playing:()=>started&&!PAUSED}))
+ .catch(e=>{console.error('cars did not load',e);return {on:false,tick(){},after(){},LIST:[]}});
+if(CARS.spawnAt){CARS.spawnAt('cruiser',4.5,17,2.1);CARS.spawnAt('rust',-38,34,.7)}   /* one parked behind where you start, one left out in the field */
 /* ---------- loop ---------- */
 let last=performance.now(),T=0;
 let FPS_CAP=60,frameN=0,PAUSED=false;   /* PAUSED: loaded early behind the hub's start screen, drawing nothing until started */
@@ -2667,7 +2676,7 @@ for(const o of scene.children){try{R.compile(o,cam)}catch(_){}await _yield()}
 for(const [sc,c] of [[cldScene,postCam],[filmScene,postCam],[kuwScene,postCam],[postScene,postCam],[warmScene,postCam],[blitScene,postCam]]){try{R.compile(sc,c)}catch(_){}await _yield()}
 await new Promise(r=>setTimeout(r,120));   /* give the background compiles a moment to finish before the first frame uses them */
 (function loop(now){if(PAUSED){last=now;requestAnimationFrame(loop);return}if(FPS_CAP&&now-last<1000/FPS_CAP-1.5){requestAnimationFrame(loop);return}frameN++;const _pt0=performance.now();const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;{let h=HOUR+dt*TIME_K*timePace(HOUR);if(h>=24){h-=24;SKY_DAY=(SKY_DAY+1)%7;SKY_DAYN++}setHour(h)}   /* the clock runs: a game day takes DAY_MINUTES real minutes; at midnight the next weekday's skies */LIVE.ang+=dt*PANO_SPIN*LIVE.k*(LIVE.dir.x>=0?1:-1);if(LIVE.ok)WIND_DIR.lerp(LIVE.dir,Math.min(1,dt*.05)).normalize();const g=Math.min(1.6,gust(T)*LIVE.k);U.t.value=T;U.gust.value=g;U.gustL.value+=(g-U.gustL.value)*Math.min(1,dt*(1.6-1.3*U.hDrag.value));
-  if(started){{const k=Math.exp(-dt*4);WH.f*=k;WH.s*=k;if(Math.abs(WH.f)<.02)WH.f=0;if(Math.abs(WH.s)<.02)WH.s=0}const RUN=keys.ShiftLeft||TM.run||Math.hypot(WH.f,WH.s)>1.25;const sp=1.8*dt*(RUN?2.2:1),f=Math.max(-1,Math.min(1,(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+TM.f+WH.f)),s=Math.max(-1,Math.min(1,(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+TM.s+WH.s));
+  if(started&&!CARS.on){{const k=Math.exp(-dt*4);WH.f*=k;WH.s*=k;if(Math.abs(WH.f)<.02)WH.f=0;if(Math.abs(WH.s)<.02)WH.s=0}const RUN=keys.ShiftLeft||TM.run||Math.hypot(WH.f,WH.s)>1.25;const sp=1.8*dt*(RUN?2.2:1),f=Math.max(-1,Math.min(1,(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+TM.f+WH.f)),s=Math.max(-1,Math.min(1,(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+TM.s+WH.s));
     if(me.y===null)me.y=HOUSE_COLL.floor(me.x,me.z,hgt(me.x,me.z)+1.5)??hgt(me.x,me.z);
     {const k=keys.KeyG?40:1,dx=(-Math.sin(me.yaw)*f+Math.cos(me.yaw)*s)*sp*k,dz=(-Math.cos(me.yaw)*f-Math.sin(me.yaw)*s)*sp*k;
      const ok=(x,z)=>(hgt(x,z)>-.4||keys.KeyG)&&!HOUSE_COLL.blocked(x,z,me.y);
@@ -2680,8 +2689,8 @@ await new Promise(r=>setTimeout(r,120));   /* give the background compiles a mom
      if(!drag&&(LOOKV.y||LOOKV.p)){const k=Math.exp(-dt*7);me.yaw+=LOOKV.y*dt*.5;me.pitch=Math.max(-1.3,Math.min(1.2,me.pitch+LOOKV.p*dt*.5));LOOKV.y*=k;LOOKV.p*=k;if(Math.abs(LOOKV.y)+Math.abs(LOOKV.p)<.01)LOOKV.y=LOOKV.p=0}}
     {const hf=HOUSE_COLL.floor(me.x,me.z,me.y),gr=hgt(me.x,me.z),tgt=Math.max(gr,hf===null?-1e9:hf);me.y=tgt>me.y?tgt:me.y+(tgt-me.y)*Math.min(1,dt*10)}
     const bob=(f||s)?Math.sin(T*7)*.025:0;if(f||s){stepT+=dt*(RUN?2.2:1);if(stepT>.45){stepT=0;stepSound()}}cam.position.set(me.x,Math.max(me.y,-.3)+1.62+bob,me.z)}
-  else{if(!EMBED)me.yaw+=dt*.02;cam.position.set(me.x,hgt(me.x,me.z)+1.62,me.z)}   /* embedded: hold the start view (the hub's picture is this view) */
-  doorsTick(dt);cam.rotation.set(me.pitch,me.yaw,0);camcorder(dt,T,!!(keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||TM.f||TM.s||WH.f||WH.s||PAN.mv));U.cam.value.copy(cam.position);sky.position.copy(cam.position);U.gorigin.value.set(Math.round(cam.position.x/4)*4,Math.round(cam.position.z/4)*4);SURF.material.uniforms.sorigin.value.set(Math.round(cam.position.x/2.375)*2.375,Math.round(cam.position.z/2.375)*2.375);if(frameN%30===0){shoreDistance(cam.position.x,cam.position.z);SURF.visible=SHORE_D<420;U.surfOn.value=SURF.visible?1:0}FAR_TERRAIN.update(cam.position.x,cam.position.z);streamTrees(cam.position.x,cam.position.z);treeLOD();furGround.material.uniforms.origin.value.set(Math.round(cam.position.x/.5)*.5,Math.round(cam.position.z/.5)*.5);
+  else if(!started){if(!EMBED)me.yaw+=dt*.02;cam.position.set(me.x,hgt(me.x,me.z)+1.62,me.z)}   /* embedded: hold the start view (the hub's picture is this view) */
+  CARS.tick(dt,T);doorsTick(dt);cam.rotation.set(me.pitch,me.yaw,0);camcorder(dt,T,!!(CARS.on||keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||TM.f||TM.s||WH.f||WH.s||PAN.mv));CARS.after();U.cam.value.copy(cam.position);sky.position.copy(cam.position);U.gorigin.value.set(Math.round(cam.position.x/4)*4,Math.round(cam.position.z/4)*4);SURF.material.uniforms.sorigin.value.set(Math.round(cam.position.x/2.375)*2.375,Math.round(cam.position.z/2.375)*2.375);if(frameN%30===0){shoreDistance(cam.position.x,cam.position.z);SURF.visible=SHORE_D<420;U.surfOn.value=SURF.visible?1:0}FAR_TERRAIN.update(cam.position.x,cam.position.z);streamTrees(cam.position.x,cam.position.z);treeLOD();furGround.material.uniforms.origin.value.set(Math.round(cam.position.x/.5)*.5,Math.round(cam.position.z/.5)*.5);
   const mp=motes.geometry.attributes.position;for(let i=0;i<mp.count;i++){let x=mp.getX(i)+WIND_DIR.x*dt*(.6+g*1.6),z=mp.getZ(i)+WIND_DIR.y*dt*(.6+g*1.6),y=mp.getY(i)+Math.sin(T*1.3+i)*dt*.2;
     if(x-me.x>30)x-=60;if(z-me.z>30)z-=60;if(x-me.x<-30)x+=60;if(z-me.z<-30)z+=60;mp.setXYZ(i,x,y,z)}mp.needsUpdate=true;
   petalsStep(dt,T,g);leavesStep(dt,T,g);updateAudio(T,g);
@@ -2719,12 +2728,16 @@ const pm=document.createElement('div');pm.className='pm';pm.setAttribute('role',
 pm.innerHTML='<div class="card"><img src="../../assets/ui/logo-pause.svg" alt="Sylent Interactive"><hr><div style="display:contents"></div></div>';
 document.body.appendChild(pm);
 const card=pm.firstChild,list=card.lastChild,song=new Audio('../../assets/audio/ui/pondering-the-cosmos.mp3');song.loop=true;song.preload='none';song.volume=.5;
-let open=false,page='main',sel=0,songOn=false,unlockedAt=0;
+let carPage=0,note='';let open=false,page='main',sel=0,songOn=false,unlockedAt=0;
 const fit=()=>{if(!open)return;const k=Math.min(Math.max(1,Math.min(innerWidth/960,innerHeight/540)),(innerHeight-16)/card.offsetHeight,(innerWidth-16)/310);
  card.style.transform=`scale(${k})`;card.style.right=card.style.bottom=Math.min(24*Math.max(1,k),Math.max(8,(innerHeight-card.offsetHeight*k)/2))+'px'};
 const quit=()=>{if(EMBED)parent.postMessage('manca-quit',location.origin);else location.href='../../'};
 const PAGES={
- main:()=>[['Resume',()=>resume(true),'02'],['Music',()=>turn('music'),'03'],['Settings',()=>turn('settings'),'04'],['Mods',()=>turn('mods'),'05'],['Quit',quit,'06']],
+ main:()=>[['Resume',()=>resume(true),'02'],['Cars',()=>turn('cars'),'03'],['Music',()=>turn('music'),'04'],['Settings',()=>turn('settings'),'05'],['Mods',()=>turn('mods'),'06'],['Quit',quit,'07']],
+ /* the car list: pick one and it's parked in front of you. Your own car is opened from your computer and never leaves it */
+ cars:()=>{const put=id=>()=>{CARS.spawn(id);resume(true)},rows=[...(CARS.on?[['Get out',()=>{resume(true);CARS.leave()}]]:[]),...CARS.LIST.map(c=>[c.name,put(c.id)]),...(CARS.mine?[[CARS.mine.s.name,put('mine')]]:[]),
+   ['Open your own car (.glb)',()=>CARS.loadMine().then(m=>{if(m)note=m;else if(CARS.mine){note='';put('mine')();return}draw()})],['Clear the cars',()=>{CARS.clear();resume(true)}]],n=6,pages=Math.ceil(rows.length/n);carPage%=pages;
+  return [...rows.slice(carPage*n,carPage*n+n),['More ('+(carPage+1)+' of '+pages+')',()=>{carPage++;sel=0;draw()}]]},
  music:()=>[['Music: '+(songOn?'on':'off'),()=>{songOn=!songOn;if(songOn)song.play().catch(()=>{songOn=false;draw()});else song.pause();draw()}]],
  settings:()=>[['Sound: '+(muted?'off':'on'),()=>{muteB.onclick();draw()}],['Look: '+['Film','DV','VHS','Analog'][look],()=>{setLook(look+1);draw()}],
    ['FPS cap: '+(FPS_CAP||'off'),()=>{FPS_CAP=FPS_CAP===60?30:FPS_CAP===30?0:60;draw()}]],
@@ -2732,9 +2745,10 @@ const PAGES={
 function mark(n){const b=list.querySelectorAll('button');if(!b.length)return;sel=(n+b.length)%b.length;b.forEach((x,i)=>x.classList.toggle('sel',i===sel));b[sel].focus({preventScroll:true})}
 function draw(){const rows=PAGES[page]();if(page!=='main')rows.push(['Back',()=>turn('main')]);
  list.textContent='';if(page==='mods'){const p=document.createElement('p');p.textContent='No mods yet';list.appendChild(p)}
+ if(page==='cars'&&note){const p=document.createElement('p');p.textContent=note;list.appendChild(p);note=''}
  rows.forEach(([label,act,num],i)=>{const b=document.createElement('button');b.type='button';const n=document.createElement('span'),t=document.createElement('span');n.textContent=num||'';t.textContent=label;b.append(n,t);
   b.onclick=act;b.onpointerenter=()=>mark(i);b.onfocus=()=>{if(sel!==i)mark(i)};list.appendChild(b)});mark(sel);fit()}
-function turn(p){const from=page;page=p;sel=p==='main'?Math.max(0,['music','settings','mods'].indexOf(from)+1):0;draw()}
+function turn(p){const from=page;page=p;sel=p==='main'?Math.max(0,['cars','music','settings','mods'].indexOf(from)+1):0;draw()}
 const still=()=>{for(const k in keys)keys[k]=false;drag=null;TP.clear();tPrev=null;PAN.f=PAN.s=PAN.vf=PAN.vs=0;PAN.held=false;LOOKV.y=LOOKV.p=0;WH.f=WH.s=0};
 function pause(){if(open||!started)return;open=true;PAUSED=true;still();
  if(document.pointerLockElement)document.exitPointerLock();
@@ -2744,6 +2758,7 @@ function resume(byClick){if(!open)return;open=false;PAUSED=false;still();pm.clas
  song.pause();if(master)master.gain.setTargetAtTime(muted?0:BUS.master,AC.currentTime,.15);
  if(byClick&&matchMedia('(pointer:fine)').matches){try{const p=cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(_){}}}
 const back=()=>page==='main'?resume(false):turn('main');
+CARS.openMenu=()=>{if(open)return;pause();if(open)turn('cars')};
 /* Esc while the mouse is captured never reaches the page: the browser just lets the mouse go, so that is the pause */
 document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement)return;unlockedAt=performance.now();
  if(!document.querySelector('#sp.show,#hp.show'))pause()});

@@ -20,6 +20,7 @@ Each part of this repository is licensed separately. The terms for each part are
 | Hero cloud atlas | `game/world/map/cloud_wdas.png` | CC BY-SA 3.0 | Walt Disney Animation Studios Cloud Data Set. See `docs/credits/map.md`. |
 | Sounds | `audio/field/` | CC0 1.0 or CC BY | See `docs/credits/audio.md` for each file's source and license |
 | Victorian house model | `models/victorian.glb` | CC0 1.0 | Source to be confirmed before release |
+| Cars and car sounds | `assets/models/cars/`, `assets/audio/cars/` | CC0 1.0 | GGBot, "PSX Style Cars" (ggbot.itch.io). The Cruiser is that pack's Car 05, reworked. |
 | Magnolia house plan | `game/homes/architect/plans/magnolia-2089.plan.json` | Public domain | Measured from the Sears, Roebuck "Honor Bilt" catalog (1921), page 10 |
 | three.js | Loaded from a CDN | MIT | three.js contributors |
 
