@@ -1457,8 +1457,14 @@ function creases(src){const g=src.index?src.toNonIndexed():src,P=g.attributes.po
  const gax=new Float32Array(n*3);T.forEach((f,t)=>{const d=face.get(find(t)).dir;if(d)for(let k=0;k<3;k++)gax.set([d.x,d.y,d.z],(t*3+k)*3)});   /* grain runs along each flat face's longest edge */
  g.setAttribute('gax',new THREE.BufferAttribute(gax,3));g.setAttribute('cav',new THREE.BufferAttribute(cav,4));return g}
 /* scanned wood (ambientCG WoodFloor015 and Wood099): colour, then normal x, normal y and roughness packed in one */
-const houseTex=n=>{const t=new THREE.TextureLoader().load('../../assets/textures/'+n+'.jpg');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return{value:t}};
-const WOOD_U={floorT:houseTex('floor'),floorD:houseTex('floor_nr'),woodT:houseTex('wood'),woodD:houseTex('wood_nr'),envT:{value:null},envP:{value:new THREE.Vector3()},envLo:{value:new THREE.Vector3()},envHi:{value:new THREE.Vector3()},envOn:{value:0},mirT:{value:null},mirRes:{value:new THREE.Vector2(1,1)},mirY:{value:0},mirOn:{value:0}};
+/* the four pictures share one layered texture: graphics cards allow 16 textures per material, and the house (with shadows,
+   room photograph and floor mirror) would need 17 with them apart, which makes the whole house vanish */
+const WOOD_T=(()=>{const N=1024,px=new Uint8Array(N*N*16),t=new THREE.DataTexture2DArray(px,N,N,4);t.format=THREE.RGBAFormat;t.type=THREE.UnsignedByteType;t.wrapS=t.wrapT=THREE.RepeatWrapping;
+ t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=8;let left=4;
+ ['floor','floor_nr','wood','wood_nr'].forEach((n,k)=>{const im=new Image(),done=()=>{if(!--left)t.needsUpdate=true};im.onerror=done;
+  im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');x.translate(0,N);x.scale(1,-1);x.drawImage(im,0,0,N,N);px.set(x.getImageData(0,0,N,N).data,k*N*N*4);done()};
+  im.src='../../assets/textures/'+n+'.jpg'});return{value:t}})();
+const WOOD_U={planks:WOOD_T,envT:{value:null},envP:{value:new THREE.Vector3()},envLo:{value:new THREE.Vector3()},envHi:{value:new THREE.Vector3()},envOn:{value:0},mirT:{value:null},mirRes:{value:new THREE.Vector2(1,1)},mirY:{value:0},mirOn:{value:0}};
 /* room reflections: each room is photographed once, from its middle, the first time you walk into it (house only), and
    polished wood mirrors that picture, bent to fit the room's walls. Taken again only if its lights or the daylight change */
 const ROOM_SHOTS=new Map(),PROBE_RAY=new THREE.Raycaster();
@@ -1515,7 +1521,7 @@ function mirrorPass(){WOOD_U.mirOn.value=0;const H=HOUSE_BUILT.find(h=>h.box);
   WOOD_U.mirT.value=MIR.rt.texture;WOOD_U.mirRes.value.set(WT.width,WT.height);WOOD_U.mirOn.value=1}
 const houseM=(c,hbv,age=0,rm=NO_ROOMS,lm=0)=>new THREE.ShaderMaterial({uniforms:{...U,...HS.u,shadowMixH:U.shadowMix,...WOOD_U,sidT:{value:SIDING_T},lmT:{value:LM_T},lmOn:{value:lm},inT:{value:rm.tex},inBox:{value:rm.box},inOrg:{value:rm.org},inOn:{value:rm.on},col:{value:new THREE.Vector3(c[0],c[1],c[2])},...LU,vic:{value:0},rough:{value:c[3]},pat:{value:c[4]},hb:{value:hbv},age:{value:age}},side:THREE.DoubleSide,
  vertexShader:`uniform vec3 cam;attribute vec2 guv,lmuv;attribute vec4 cav;attribute vec3 gax;varying vec3 vGax;varying vec4 vCav;varying vec2 vG,vLm;varying vec3 vW,vN,vL,vNl;varying float vF;void main(){vGax=gax;vCav=cav;vNl=normal;vG=guv;vLm=lmuv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vL=position;vN=normalize(mat3(modelMatrix)*normal);vF=length(vW-cam);gl_Position=projectionMatrix*viewMatrix*w;}`,
- fragmentShader:`uniform vec3 col,sun,fog,cam;uniform float rough,pat,age,night;uniform vec4 hb,inBox,inOrg;uniform float inOn;uniform sampler2D sidT,inT,lmT,roomT;uniform vec4 roomBox,lampP[40];uniform float vic;uniform float lmOn,envOn,mirOn,mirY;uniform sampler2D mirT;uniform vec2 mirRes;uniform samplerCube envT;uniform vec3 envP,envLo,envHi;uniform sampler2D floorT,floorD,woodT,woodD;varying vec3 vGax;varying vec4 vCav;varying vec2 vG,vLm;varying vec3 vW,vN,vL,vNl;varying float vF;${NOISE}${SHADOW}${HS_GLSL}
+ fragmentShader:`uniform vec3 col,sun,fog,cam;uniform float rough,pat,age,night;uniform vec4 hb,inBox,inOrg;uniform float inOn;uniform sampler2D sidT,inT,lmT,roomT;uniform vec4 roomBox,lampP[40];uniform float vic;uniform float lmOn,envOn,mirOn,mirY;uniform sampler2D mirT;uniform vec2 mirRes;uniform samplerCube envT;uniform vec3 envP,envLo,envHi;precision highp sampler2DArray;uniform sampler2DArray planks;varying vec3 vGax;varying vec4 vCav;varying vec2 vG,vLm;varying vec3 vW,vN,vL,vNl;varying float vF;${NOISE}${SHADOW}${HS_GLSL}
  vec3 bump(vec3 n,vec2 t,vec2 k){vec3 p1=dFdx(vW),p2=dFdy(vW);vec2 a=dFdx(t),b=dFdy(t);vec3 q2=cross(p2,n),q1=cross(n,p1),T=q2*a.x+q1*b.x,B=q2*a.y+q1*b.y;return normalize(n+(T*k.x+B*k.y)*inversesqrt(max(dot(T,T),dot(B,B))+1e-12));}
  void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 c=col;vec3 an=abs(normalize(vNl));
   vec2 uv=an.y>.6?vL.xz:(an.x>an.z?vL.zy:vL.xy);                                      /* house-local box mapping */
@@ -1597,11 +1603,11 @@ const houseM=(c,hbv,age=0,rm=NO_ROOMS,lm=0)=>new THREE.ShaderMaterial({uniforms:
    if(joinery||tread){bool pale=joinery&&pat>7.5&&pat<10.2;   /* blonde panelling; chestnut doors, frames, rails and treads */
      vec4 cd=abs(vCav-10.);pool=vCav.x>5.?1.-smoothstep(.003,.028,min(min(cd.x,cd.y),min(cd.z,cd.w))):0.;
      vec3 n=normalize(vNl),t=dot(vGax,vGax)>.5?vGax:(tread?vec3(1.,0.,0.):vec3(0.,1.,0.));t-=n*dot(t,n);if(dot(t,t)<.04){t=vec3(1.,0.,0.)-n*n.x;}t=normalize(t);
-     vec2 w=vec2(dot(vL,t)/1.6,dot(vL,cross(n,t))/.8);vec3 k=texture2D(woodD,w).rgb;
-     c=(pale?vec3(.76,.57,.35):vec3(.36,.18,.09))*mix(vec3(1.),texture2D(woodT,w).rgb/vec3(.56,.441,.326),1.);c=pow(max(c,0.),vec3(1.08,1.2,1.38))*1.07;c*=1.-pool*.45;
+     vec2 w=vec2(dot(vL,t)/1.6,dot(vL,cross(n,t))/.8);vec3 k=texture(planks,vec3(w,3.)).rgb;
+     c=(pale?vec3(.76,.57,.35):vec3(.36,.18,.09))*mix(vec3(1.),texture(planks,vec3(w,2.)).rgb/vec3(.56,.441,.326),1.);c=pow(max(c,0.),vec3(1.08,1.2,1.38))*1.07;c*=1.-pool*.45;
      if(pat>7.35&&pat<7.5)c*=.84;Np=bump(Np,w,(k.rg-.5)*.5);rg=clamp(.2+(k.b-.76)*.8,.1,.35);shine=.8;}
-   else if(pat>2.5&&pat<3.5&&an.y>.6){vec2 w=vL.xz/2.;vec3 k=texture2D(floorD,w).rgb;
-     c=vec3(.76,.57,.35)*mix(vec3(1.),texture2D(floorT,w).rgb/vec3(.594,.468,.378),1.1);c=pow(max(c,0.),vec3(1.06,1.16,1.32))*1.06;Np=bump(Np,w,(k.rg-.5)*.7);rg=clamp(k.b*.38,.06,.28);shine=1.;}
+   else if(pat>2.5&&pat<3.5&&an.y>.6){vec2 w=vL.xz/2.;vec3 k=texture(planks,vec3(w,1.)).rgb;
+     c=vec3(.76,.57,.35)*mix(vec3(1.),texture(planks,vec3(w,0.)).rgb/vec3(.594,.468,.378),1.1);c=pow(max(c,0.),vec3(1.06,1.16,1.32))*1.06;Np=bump(Np,w,(k.rg-.5)*.7);rg=clamp(k.b*.38,.06,.28);shine=1.;}
    if(pat>10.5){float nr=1.-smoothstep(3.,10.,vF);   /* sand-finish plaster */
      vec3 p=vW*170.;float g=fbm(p.xy+p.z*.73),g2=fbm(p.yz+p.x*.61+19.),g3=fbm(p.zx+p.y*.57+41.);
      Np=normalize(Np+(vec3(g,g2,g3)-.5)*.75*nr);c*=1.+(g-.5)*.3*nr;rg=.85;}
