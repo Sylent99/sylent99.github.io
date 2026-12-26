@@ -1443,10 +1443,21 @@ function creases(src){const g=src.index?src.toNonIndexed():src,P=g.attributes.po
  for(const f of T){const k=f.p.map(K);for(const x of k)up[x]=up[x]||x;up[root(k[1])]=root(k[0]);up[root(k[2])]=root(k[0])}
  const box=new Map();for(const f of T){const r=root(K(f.p[0]));let b=box.get(r);if(!b)box.set(r,b=new THREE.Box3());f.p.forEach(v=>b.expandByPoint(v));f.r=r}
  const small=r=>{const d=box.get(r).getSize(new THREE.Vector3());return Math.max(d.x,d.y,d.z)<.3};
- T.forEach((f,t)=>{const d=[9,9,9,9,9,9,9,9,9];
-  for(let e=0;e<3;e++){const a=f.p[e];if(small(f.r)||!E.get(f.id[e]).some(([u,o])=>u!==f&&f.N.dot(u.N)<.9&&f.N.dot(o.clone().sub(a))>.002))continue;
-   const ab=f.p[(e+1)%3].clone().sub(a),h=f.p[(e+2)%3].clone().sub(a).cross(ab).length()/(ab.length()||1);for(let k=0;k<3;k++)d[k*3+e]=k===(e+2)%3?h:0}
-  for(let k=0;k<3;k++)cav.set([d[k*3],d[k*3+1],d[k*3+2],2],(t*3+k)*4)});
+ /* darken a whole flat face or none of it: shading triangle by triangle filled one half of a strip and left the other (dark wedges).
+    A groove is a narrow flat face with a neighbour turning up toward it */
+ const fu=T.map((_,i)=>i),find=i=>{while(fu[i]!==i)i=fu[i]=fu[fu[i]];return i},at=new Map(T.map((f,i)=>[f,i]));
+ T.forEach((f,i)=>f.id.forEach(id=>E.get(id).forEach(([u])=>{if(u!==f&&f.N.dot(u.N)>.999)fu[find(i)]=find(at.get(u))})));
+ const face=new Map();
+ T.forEach((f,i)=>{const r=find(i);let q=face.get(r);if(!q)face.set(r,q={area:0,rim:0,inside:false,lines:new Map()});
+  q.area+=f.p[1].clone().sub(f.p[0]).cross(f.p[2].clone().sub(f.p[0])).length()/2;
+  for(let e=0;e<3;e++){const a=f.p[e],nb=E.get(f.id[e]).filter(([u])=>u!==f);
+   if(nb.some(([u])=>find(at.get(u))===r))continue;q.rim+=f.p[(e+1)%3].distanceTo(a);
+   if(!small(f.r)&&nb.some(([u,o])=>f.N.dot(u.N)<.9&&f.N.dot(o.clone().sub(a))>.002)){q.inside=true;
+    const m=f.N.clone().cross(f.p[(e+1)%3].clone().sub(a)).normalize();if(m.dot(f.p[(e+2)%3].clone().sub(a))<0)m.negate();
+    const c=m.dot(a);q.lines.set([m.x,m.y,m.z,c].map(x=>Math.round(x*200)).join(),{m,c})}}});
+ T.forEach((f,t)=>{const q=face.get(find(t)),groove=q.inside&&2*q.area/(q.rim||1)<.02,L=[...q.lines.values()];
+  for(let k=0;k<3;k++){const d=[19,19,19,19];   /* 10 + metres, signed, so it blends straight across both halves of a flat face */
+   if(groove)d.fill(10.012);else if(L.length<=4)L.forEach((l,j)=>d[j]=10+l.m.dot(f.p[k])-l.c);cav.set(d,(t*3+k)*4)}});
  g.setAttribute('cav',new THREE.BufferAttribute(cav,4));return g}
 const houseM=(c,hbv,age=0,rm=NO_ROOMS,lm=0)=>new THREE.ShaderMaterial({uniforms:{...U,...HS.u,shadowMixH:U.shadowMix,sidT:{value:SIDING_T},lmT:{value:LM_T},lmOn:{value:lm},inT:{value:rm.tex},inBox:{value:rm.box},inOrg:{value:rm.org},inOn:{value:rm.on},col:{value:new THREE.Vector3(c[0],c[1],c[2])},...LU,vic:{value:0},rough:{value:c[3]},pat:{value:c[4]},hb:{value:hbv},age:{value:age}},side:THREE.DoubleSide,
  vertexShader:`uniform vec3 cam;attribute vec2 guv,lmuv;attribute vec4 cav;varying vec4 vCav;varying vec2 vG,vLm;varying vec3 vW,vN,vL,vNl;varying float vF;void main(){vCav=cav;vNl=normal;vG=guv;vLm=lmuv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vL=position;vN=normalize(mat3(modelMatrix)*normal);vF=length(vW-cam);gl_Position=projectionMatrix*viewMatrix*w;}`,
@@ -1528,8 +1539,8 @@ const houseM=(c,hbv,age=0,rm=NO_ROOMS,lm=0)=>new THREE.ShaderMaterial({uniforms:
   vec3 lamp=vec3(0.);float gloss=0.,rg=rough;
   if(vic>.5&&inside>.5){
    if(pat>9.5&&pat<10.5){float cl=fbm(vW.xz*1.7+vW.y*.9),cl2=fbm(vW.zy*4.+vW.x*2.3);   /* amber shellac: no grain, soft brushed clouds */
-     float pool=vCav.w>1.5?1.-smoothstep(.003,.028,min(vCav.x,min(vCav.y,vCav.z))):0.;
-     c=mix(vec3(.75,.53,.28)*(.88+.18*cl+.06*cl2),vec3(.43,.24,.08),pool*.85);rg=.22+.18*cl;}
+     vec4 cd=abs(vCav-10.);float pool=vCav.x>5.?1.-smoothstep(.003,.028,min(min(cd.x,cd.y),min(cd.z,cd.w))):0.;
+     c=mix(vec3(.72,.55,.32)*(.88+.18*cl+.06*cl2),vec3(.42,.27,.12),pool*.85);rg=.22+.18*cl;}
    if(pat>10.5){float nr=1.-smoothstep(3.,9.,vF);Np=normalize(Np+(vec3(fbm(vW.xy*55.+vW.z*31.),fbm(vW.yz*55.+7.),fbm(vW.zx*55.+13.))-.5)*.22*nr);}   /* roller stipple */
    vec3 G=normalize(cross(dFdx(vW),dFdy(vW)));if(dot(G,cam-vW)<0.)G=-G;
    vec3 q=vW+G*.14-inOrg.xyz;vec4 rm=texture2D(roomT,(q.xz-roomBox.xy)*roomBox.zw);float id=floor((q.y<2.8?rm.r:rm.g)*255.+.5);
