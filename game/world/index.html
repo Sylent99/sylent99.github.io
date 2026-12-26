@@ -42,11 +42,9 @@ canvas{display:block;width:100vw;height:100vh}
 .hp small{display:block;margin-top:6px;color:#888}
 </style>
 <script>
-// ?embed: inside the home page's screen. ?solo: the bare page, for testing. Anything else goes to the home page.
-{const q=location.search;
- if(/[?&]embed\b/.test(q))document.documentElement.classList.add('embed');
- else if(/[?&]solo\b/.test(q))document.documentElement.classList.add('solo');
- else location.replace('../../')}
+// ?embed: inside the home page's screen. Anything else goes to the home page.
+if(/[?&]embed\b/.test(location.search))document.documentElement.classList.add('embed');
+else location.replace('../../')
 </script>
 <script>/* test hook, only with ?dbgtick in the address: frames run on a timer (so a hidden test browser still draws) and window.__cap=true grabs one frame into window.__img */
 if(/[?&]dbgtick\b/.test(location.search)){window.requestAnimationFrame=cb=>setTimeout(()=>{cb(performance.now());if(window.__cap){window.__cap=false;const cv=[...document.querySelectorAll('canvas')].sort((a,b)=>b.width*b.height-a.width*a.height)[0];const t=document.createElement('canvas');t.width=800;t.height=450;t.getContext('2d').drawImage(cv,0,0,800,450);window.__img=t.toDataURL('image/jpeg',.75)}},33)}</script>
@@ -2719,7 +2717,6 @@ let was=[];(function pad(){const p=[...(navigator.getGamepads?navigator.getGamep
   was=now}
  requestAnimationFrame(pad)})();
 }
-  if(!EMBED)begin(false);   // ?solo: loaded, so the loading card goes
   // Embedded in the hub (?embed): no title card. The hub loads the game as soon as its page opens, hidden
   // under its start picture. The game draws until the field is really on screen (checkDrawn), tells the hub
   // 'manca-drawn', then pauses completely (drawing nothing, so the site stays smooth). Pressing the key sends
