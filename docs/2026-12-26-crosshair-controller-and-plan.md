@@ -23,7 +23,15 @@ Beatrice's words are quoted exactly, next to what was done or decided. Check the
 5. She sent `Controller_UI.svg` with no words, during the controller work.
    - Read as "use this controller drawing". Its visible controller lines replaced the plain drawing on the loading screen. The file also holds
      a mouse, which is **not used** yet, and a hidden layer with a picture of an Xbox icon including its logo, which was **left out** of
-     the repo. Where the lines were first drawn is not recorded; she has been asked.
+     the repo. It is CC0, not her own drawing (see 6); where it came from is not recorded.
+6. "Looks great / Controller was cc0, not mine / and I'd like the crosshair to be invisible until ready to interact / And I want the click to
+   have the same splash effect as the cursor"
+   - Credit fixed: the note in `index.html` had called the drawing hers. It is now marked CC0 there and in the README's credits.
+   - The dot is now fully hidden unless there is something under it to use.
+   - The splash is the same ring the site's cursor makes (44 px, white, 0.42 s), at the crosshair. It plays when something is **used**: left
+     click, E, RB or X, and at the fingertip for a touch. A click on nothing makes no ring: that was a choice, not her words.
+   - Left click did nothing in the game before. It now uses what the crosshair is on, the same as E, because she spoke of "the click".
+     The first click, which hands the mouse to the game, uses nothing.
 
 ## The plan, in the agreed order
 
@@ -38,7 +46,8 @@ Beatrice's words are quoted exactly, next to what was done or decided. Check the
 
 ## Crosshair
 
-* A small faint dot in the middle of the screen. It brightens on something you can use and a short label says what the button does.
+* Nothing is shown until something usable is in the middle of the screen. Then a dot appears, with a short label for the button.
+* Left click, E, RB or X use it, with the site cursor's splash ring.
 * Use acts **only** on what the dot is on, within reach. Nothing under the dot: nothing happens. It never picks "the nearest thing" now.
 * It covers house doors, garage doors, light switches, cars, and a car's own front doors. Walls block it.
 * Getting in a car also needs the car under the dot. Standing beside it is no longer enough.
@@ -61,7 +70,7 @@ Code: `game/input/pad.js` (which pad, dead zones, rumble, saved settings), `pad(
 * Pause menu, Settings, Controller: look speed 1 to 5, invert look, rumble. Kept in the browser.
 * The most recently used controller is the one that counts; empty slots are skipped. Unplugging it pauses the game.
 * Hints name the buttons of whatever was used last, keyboard or controller.
-* Loading screen: her drawing, buttons light up as they are pressed. Her drawing has one shape on each shoulder, so LB and LT share it,
+* Loading screen: the CC0 drawing she sent, buttons light up as they are pressed. The drawing has one shape on each shoulder, so LB and LT share it,
   and so do RB and RT.
 
 ## Tested

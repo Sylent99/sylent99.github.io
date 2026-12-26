@@ -1829,10 +1829,14 @@ const aimWords=t=>{const pad=PAD&&PAD.used==='pad',tch=TOUCHED&&!pad,k=(a,b)=>tc
  if(tch)return 'Tap: get in';return (pad?'Y':'Enter')+': get in'+(t.panel?'   '+(pad?'RB':'E')+': '+(t.panel.want?'close':'open')+' door':'')};
 let PAD=null,TOUCHED=false,aimS='';addEventListener('pointerdown',e=>{TOUCHED=e.pointerType==='touch'},true);
 function aimTick(){const show=started&&!PAUSED&&!(CARS&&CARS.on);if(!show){AIM.t=null}else if(frameN%2===0){cam.getWorldDirection(_av);AIM.t=aimAt(cam.position,_av)}
- const t=AIM.t,w=t?aimWords(t):'';DOT.style.opacity=!show||(TOUCHED&&!t)?0:t?1:.38;DOT.style.transform=t?'scale(1.7)':'none';if(w&&w!==aimS){aimS=w;DOTL.textContent=w}DOTL.style.opacity=w?1:0}
+ const t=AIM.t,w=t?aimWords(t):'';DOT.style.opacity=t?1:0;DOT.style.transform=t?'scale(1.7)':'scale(.6)';   /* nothing to use: no dot */
+ if(w&&w!==aimS){aimS=w;DOTL.textContent=w}DOTL.style.opacity=w?1:0}
 /* use it: E, RB or X, or a tap (which looks where you tapped) */
-function aimUse(t=AIM.t,tap=false){if(!started||!t)return false;if(t.kind==='switch')lightToggle(t.id);else if(t.kind==='door')doorUse(t.door);else if(t.panel&&!tap)CARS.door(t.car,t.panel);else CARS.enter(t.car);return true}
-function tapUse(x,y){const v=new THREE.Vector3(x/innerWidth*2-1,1-y/innerHeight*2,.5).unproject(cam).sub(cam.position).normalize();return aimUse(aimAt(cam.position,v),true)}
+/* the ring the mouse cursor makes on the site when it clicks, here where you used something */
+{const c=document.createElement('style');c.textContent='.splash{position:fixed;width:44px;height:44px;margin:-22px 0 0 -22px;border:2px solid #fff;border-radius:50%;box-sizing:content-box;pointer-events:none;z-index:7;animation:splash .42s ease-out forwards}@keyframes splash{from{transform:scale(.15);opacity:.95}to{transform:scale(1);opacity:0}}';document.head.appendChild(c)}
+function splash(x=innerWidth/2,y=innerHeight/2){const d=document.createElement('i');d.className='splash';d.style.left=x+'px';d.style.top=y+'px';document.body.appendChild(d);setTimeout(()=>d.remove(),450)}
+function aimUse(t=AIM.t,tap=false,x,y){if(!started||!t)return false;splash(x,y);if(t.kind==='switch')lightToggle(t.id);else if(t.kind==='door')doorUse(t.door);else if(t.panel&&!tap)CARS.door(t.car,t.panel);else CARS.enter(t.car);return true}
+function tapUse(x,y){const v=new THREE.Vector3(x/innerWidth*2-1,1-y/innerHeight*2,.5).unproject(cam).sub(cam.position).normalize();return aimUse(aimAt(cam.position,v),true,x,y)}
 function doorUse(best){if(!best)return;const want=!best.want;
  /* a double door: another leaf whose free edge meets this one's */
  const end=d=>[d.hinge[0]+d.dir[0]*d.w,d.hinge[1]+d.dir[1]*d.w],pair=HOUSE_DOORS.find(d=>d!==best&&d.H===best.H&&!d.garage&&!best.garage&&Math.abs(d.y0-best.y0)<.3&&d.dir[0]*best.dir[0]+d.dir[1]*best.dir[1]<-.9&&Math.hypot(end(d)[0]-end(best)[0],end(d)[1]-end(best)[1])<.15);
@@ -1841,6 +1845,7 @@ function doorsTick(dt){yardTick();const k=Math.min(1,dt*6);for(const d of HOUSE_
  if(d.garage){const step=dt*.9;d.open+=Math.max(-step,Math.min(step,d.want-d.open));const [A,B,C,D]=d.leaves,a=d.open;A.rotation.y=-a;B.rotation.y=2*a;D.rotation.y=a;C.rotation.y=-2*a}
  else{d.open+=(d.want-d.open)*k;d.m.rotation.y=d.open}}}
 addEventListener('keydown',e=>{if(e.code==='KeyE'&&!e.repeat)aimUse()});   /* E: use what the crosshair is on */
+addEventListener('mousedown',e=>{if(e.button===0&&document.pointerLockElement&&!PAUSED&&!(CARS&&CARS.on))aimUse()});   /* so does a left click, once the mouse is steering the view (the click that catches the mouse does nothing else) */
 const HOUSE_COLL={floor(x,z,feet){let b=null;for(const h of HOUSE_BUILT){const f=h.floor(x,z,feet);if(f!==null&&(b===null||f>b))b=f}return b},blocked(x,z,feet){return HOUSE_BUILT.some(h=>h.blocked(x,z,feet))},solid(x,z,feet){return HOUSE_BUILT.some(h=>h.solid(x,z,feet))}};
 
 U.treesU.value=[0,1,2,3,4,5,6,7].map(()=>new THREE.Vector4(1e5,1e5,1,0));
