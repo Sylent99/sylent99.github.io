@@ -46,7 +46,7 @@ another name or account, it still needs to be compared against this archive.
 | `walk.rs` | SKIP | its walking numbers are THAW `walk_parameters`; `foot.js` uses its own |
 | `skater.rs`, `tricks.rs`, `trickset.rs`, `flick.rs`, `balance.rs`, `feet.rs`, `feet_tricks.rs`, `style.rs`, `tuning.rs` | SKIP | THPS 3+4 skater port; the skate demo (`skate/controls.js`) replaced it |
 | `retail.rs`, `thaw.rs` | SKIP | retail constants |
-| `car.rs` (235 KB) | REBUILD | she said the damage physics "aren't great"; read it for structure (wheels, gears, part list) and rewrite from `design/DAMAGE.md`, `CAR_STYLE.md` and `VEHICLE/` notes. Check first that nothing in it is Nitro-derived |
+| `car.rs` (235 KB) | DONE | rebuilt in `game/vehicle/cars.js`, 26 Dec 2026, with none of the Nitro-derived numbers. What came over and what is still missing: `docs/2026-12-26-cars.md` |
 | `interior.rs` | REBUILD | room/furniture rules go with the house rebuild ("needs proper models and upgraded generation") |
 | `world.rs`, `input.rs`, `tick.rs`, `layer.rs`, `rng.rs`, `lib.rs` | SKIP | Bevy plumbing; JS has its own loop, input and RNG |
 | `scenario_tests.rs`, `examples/qp_trace.rs` | SKIP | tests for the retired skater |
@@ -94,7 +94,8 @@ another name or account, it still needs to be compared against this archive.
 | file | verdict | why |
 |---|---|---|
 | `look.rs`, `film.rs` + `film.wgsl`, `sky.rs` + `sky.wgsl`, `painted_air.*`, `pixel_post.*`, `panini.*`, `datamosh.*`, `stop_motion.rs`, `camcorder.rs` | DONE / REBUILD | film, sky and camcorder already in the site (from `web/src`). Painted fog, pixel post, panini lens and datamosh: rewrite as three.js `ShaderMaterial` / post passes when wanted (`design/PAPER.md`, `POLISH.md`, handovers g2/g4) |
-| `cars.rs`, `car_parts.rs`, `car_fx.rs`, `car_lights.rs`, `dent_mesh.rs`, `clay_damage.*`, `clay.rs`, `rear_mirror.rs`, `dashboard.rs` | REBUILD | the parked, drivable car for Free skate. Keep the UI ideas (dashboard, mirror) ("UI stuff is good"); redo physics, damage and the dent mesh. No Nitro models or sounds |
+| `cars.rs`, `car_parts.rs`, `car_lights.rs`, `dashboard.rs` | DONE | in `game/vehicle/cars.js` (`docs/2026-12-26-cars.md`) |
+| `car_fx.rs`, `dent_mesh.rs`, `clay_damage.*`, `clay.rs`, `rear_mirror.rs` | REBUILD | smoke and dust, damage and dents, mirrors: not started. Damage from `design/DAMAGE.md`; no Nitro looks or sounds |
 | `car_sound.rs`, `sounds.rs`, `mixer.rs`, `mixer_core.rs`, `music.rs`, `music_pulse.rs`, `echoes.rs`, `world_voice.rs` | PORT (logic) | the mixer/echo/music-pulse logic maps onto WebAudio; samples follow `SOUND/README` (Kenney CC0 and her own recordings only). Part of the planned skating sound overhaul |
 | `house_view.rs`, `interiors.rs`, `liminal.rs`, `corner.rs` | REBUILD | goes with the houses rebuild |
 | `city.rs`, `city_draw.rs`, `city_collision.rs`, `buildings_view.rs`, `roads_view.rs`, `ground_view.rs`, `life_view.rs`, `vegetation_view.rs`, `osm_view.rs`, `gray_boxes.rs`, `maps.rs` | REBUILD | older copies of the ironclad_city views |
@@ -122,6 +123,6 @@ another name or account, it still needs to be compared against this archive.
 2. **Town:** port `city_layout` streets/lots/clutter → three.js views (the mountain town first, per the Dec refocus).
 3. **Sound:** WebAudio mixer from `mixer_core` / `echoes` / `music_pulse` + the skating sound overhaul.
 4. **Look:** painted fog / pixel post / panini as post passes.
-5. **Car:** parked in Free skate, enter/drive; new physics + damage from her notes; low-poly Blender model.
+5. **Car:** done 26 Dec 2026, except damage, smoke and mirrors (`docs/2026-12-26-cars.md`).
 
 Until batches 1–3 are done, keep the Ironclad folder on disk: the code is the reference for porting.

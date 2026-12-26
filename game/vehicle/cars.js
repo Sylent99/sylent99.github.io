@@ -12,19 +12,19 @@
 const BASE=new URL('../../assets/',import.meta.url).href;
 /* half = [half width, half length], axle = [front z, rear z], track = half track, r = wheel radius, lamps in the car's frame */
 const D=Math.PI/180,G=9.81;
-const SEDAN={mass:1650,half:[.90,2.66],axle:[1.652,-1.323],track:.76,r:.373,top:1.46,torque:345,gears:[2.75,1.57,1],final:3.08,red:4800,vmax:185,head:[.52,.73,2.62],tail:[.56,.75,-2.56],loop:'loop'};
+const SEDAN={wf:.55,lift0:1.5,mass:1650,half:[.90,2.66],axle:[1.652,-1.323],track:.76,r:.373,top:1.46,torque:345,gears:[2.75,1.57,1],final:3.08,red:4800,vmax:185,head:[.52,.73,2.62],tail:[.56,.75,-2.56],loop:'loop'};
 const CARS=[
  {id:'cruiser',name:'Cruiser',...SEDAN},
- {id:'police',name:'Police Cruiser',...SEDAN,hz:2.1,boost:1.25,torque:400,vmax:205,skins:['car5_police','car5_police_la']},
+ {id:'police',name:'Police Cruiser',...SEDAN,hz:2.1,lift0:1.9,boost:1.25,torque:400,vmax:205,skins:['car5_police','car5_police_la']},
  {id:'taxi',name:'Taxi',...SEDAN,torque:310,vmax:170},
- {id:'sedan',name:'Sedan',mass:1450,half:[.88,2.36],axle:[1.377,-1.312],track:.76,r:.334,top:1.46,torque:220,gears:[3.4,2.0,1.4,1.05,.82],final:3.7,red:6200,vmax:205,front:1,head:[.63,.73,2.32],tail:[.66,.84,-2.34],loop:'loop2',skins:['car2_red','car2_black','car2']},
- {id:'hatch',hz:2.05,name:'Hatchback',mass:930,half:[.80,1.90],axle:[1.19,-1.24],track:.70,r:.31,top:1.42,torque:140,gears:[3.45,1.95,1.3,.95],final:3.9,red:6400,vmax:175,front:1,head:[.52,.66,1.87],tail:[.46,.70,-1.86],loop:'loop2',skins:['car3_yellow','car3_red','car3']},
- {id:'wagon',name:'Old wagon',mass:1010,half:[.80,2.02],axle:[1.42,-1.02],track:.66,r:.30,top:1.38,torque:104,gears:[3.7,2.1,1.36,1],final:4.1,red:5600,vmax:142,head:[.55,.61,1.93],tail:[.61,.68,-1.93],loop:'loop2',skins:['car_blue','car_red','car_gray','car','car_snow_blue','car_snowcovered']},
- {id:'van',name:'Van',mass:1900,half:[1.0,2.26],axle:[1.61,-1.42],track:.86,r:.374,top:1.94,torque:330,gears:[3.0,1.6,1],final:3.4,red:4600,vmax:160,head:[.67,.84,2.12],tail:[.92,.95,-2.12],loop:'loop',skins:['car4','car4_grey','car4_lightgrey','car4_lightorange']},
- {id:'stepvan',hz:1.7,boost:1.08,name:'Step van',mass:3100,half:[1.15,2.75],axle:[1.58,-1.57],track:.98,r:.44,top:2.55,torque:430,gears:[3.2,1.9,1.2,.95],final:4.1,red:3800,vmax:115,head:[.82,.81,2.42],tail:[.92,.64,-2.86],loop:'loop',skins:['Car8','Car8_grey','Car8_purple','Car8_mail']},
- {id:'vintage',boost:1.06,name:'Thirties car',mass:1150,half:[.80,1.95],axle:[1.56,-1.48],track:.70,r:.435,top:1.96,torque:98,gears:[3.9,2.2,1.35,1],final:4.6,red:3600,vmax:88,head:[.40,1.0,1.75],tail:[.70,.87,-1.85],loop:'loop2',skins:['car7_brown','car7_red','car7_black','car7_green','car7_grey','car7']},
- {id:'rust',name:'Rust bucket',lift:.2,mass:1150,half:[.84,2.15],axle:[1.366,-1.2075],track:.62,r:.317,top:1.32,torque:180,gears:[3.3,1.9,1.25,.9],final:3.8,red:5200,vmax:150,head:[.52,.55,2.14],tail:[.69,.60,-2.12],loop:'loop'}];
-const MINE={mass:1450,half:[.98,2.2],axle:[1.24,-1.35],track:.80,r:.34,top:1.15,hz:2.2,boost:1.3,torque:470,gears:[2.5,1.55,1.05],final:3.1,red:6000,vmax:235,head:[.73,.57,1.94],tail:[.45,.63,-2.28],loop:'loop'};
+ {id:'sedan',wf:0.6,lift0:0,name:'Sedan',mass:1450,half:[.88,2.36],axle:[1.377,-1.312],track:.76,r:.334,top:1.46,torque:220,gears:[3.4,2.0,1.4,1.05,.82],final:3.7,red:6200,vmax:205,front:1,head:[.63,.73,2.32],tail:[.66,.84,-2.34],loop:'loop2',skins:['car2_red','car2_black','car2']},
+ {id:'hatch',wf:0.62,lift0:0,hz:2.05,name:'Hatchback',mass:930,half:[.80,1.90],axle:[1.19,-1.24],track:.70,r:.31,top:1.42,torque:140,gears:[3.45,1.95,1.3,.95],final:3.9,red:6400,vmax:175,front:1,head:[.52,.66,1.87],tail:[.46,.70,-1.86],loop:'loop2',skins:['car3_yellow','car3_red','car3']},
+ {id:'wagon',wf:0.53,lift0:0.5,name:'Old wagon',mass:1010,half:[.80,2.02],axle:[1.42,-1.02],track:.66,r:.30,top:1.38,torque:104,gears:[3.7,2.1,1.36,1],final:4.1,red:5600,vmax:142,head:[.55,.61,1.93],tail:[.61,.68,-1.93],loop:'loop2',skins:['car_blue','car_red','car_gray','car','car_snow_blue','car_snowcovered']},
+ {id:'van',wf:0.56,lift0:0.3,name:'Van',mass:1900,half:[1.0,2.26],axle:[1.61,-1.42],track:.86,r:.374,top:1.94,torque:330,gears:[3.0,1.6,1],final:3.4,red:4600,vmax:160,head:[.67,.84,2.12],tail:[.92,.95,-2.12],loop:'loop',skins:['car4','car4_grey','car4_lightgrey','car4_lightorange']},
+ {id:'stepvan',wf:0.52,lift0:0.1,hz:1.7,boost:1.08,name:'Step van',mass:3100,half:[1.15,2.75],axle:[1.58,-1.57],track:.98,r:.44,top:2.55,torque:430,gears:[3.2,1.9,1.2,.95],final:4.1,red:3800,vmax:115,head:[.82,.81,2.42],tail:[.92,.64,-2.86],loop:'loop',skins:['Car8','Car8_grey','Car8_purple','Car8_mail']},
+ {id:'vintage',wf:0.5,lift0:0.3,boost:1.06,name:'Thirties car',mass:1150,half:[.80,1.95],axle:[1.56,-1.48],track:.70,r:.435,top:1.96,torque:98,gears:[3.9,2.2,1.35,1],final:4.6,red:3600,vmax:88,head:[.40,1.0,1.75],tail:[.70,.87,-1.85],loop:'loop2',skins:['car7_brown','car7_red','car7_black','car7_green','car7_grey','car7']},
+ {id:'rust',wf:0.55,lift0:1,name:'Rust bucket',lift:.2,mass:1150,half:[.84,2.15],axle:[1.366,-1.2075],track:.62,r:.317,top:1.32,torque:180,gears:[3.3,1.9,1.25,.9],final:3.8,red:5200,vmax:150,head:[.52,.55,2.14],tail:[.69,.60,-2.12],loop:'loop'}];
+const MINE={wf:.54,lift0:3.4,mass:1450,half:[.98,2.2],axle:[1.24,-1.35],track:.80,r:.34,top:1.15,hz:2.2,boost:1.3,torque:470,gears:[2.5,1.55,1.05],final:3.1,red:6000,vmax:235,head:[.73,.57,1.94],tail:[.45,.63,-2.28],loop:'loop'};
 /* the feel, for every car */
 const FEEL={GRIP:1.0,GRASS:.86,STIFF:9,SHAPE:1.5,HAND_GRIP:.42,SPIN_GRIP:.55,LOCK:34*D,LOCK_FAST:5.5*D,FAST:38,COUNTER:.55,STEER_IN:2.6,STEER_OUT:4.2,YAW_DAMP:.55,CATCH:3.4,CLIMB:6,BRAKE:1.05,ROLL:.014,ROLL_GRASS:.045,ANTI:.55};
 /* THE SUSPENSION (Beatrice's design, Ironclad): show the weight. Soft going in, so the body drops onto its springs fast and
@@ -41,6 +41,10 @@ const DR={MIN:13,ENTRY:[.8,.45],HELD:[.75,.5],IN:9,OUT:6.5,ENTRY_T:.9,ANGLE:[15,
 /* THE 180s (Beatrice's design). Hook: slam the brake, then throttle and stick, and the back slings round to 180 and stops there.
    Burnout 180: both pedals and the stick, rolling. Burnout: both pedals standing still; the stick walks the back out */
 const HK={LOW:4.5,BURN_TOP:17.9,TOP:32,PEDAL:.98,STICK:.5,SLAM:.95,WINDOW:2,GRIP:.35,PACE:[190,250,310],ACC:900,DEC:450,REAR:.6,SCRUB:5,LET:2.5,OUT:300,LOSS:.35,LEAN:2,SWING:8};
+/* WEIGHT (Ironclad's design): it really moves, through the springs. On top of that, played up a little: braking lends the front tyres
+   grip from the back so the car turns in, power takes it off the front, and a hard launch pushes from low down, so the nose comes
+   up (`lift0`: a muscle car can pick its front wheels up, a van barely stirs). The numbers are ours */
+const WT={BRAKE:.28,BRAKE_MAX:.32,LAUNCH:.4,LAUNCH_MAX:.6,LOW:[4,17],TIP:[2,5]};
 const SHIFT={T:.32,FLOOR:.25,OUT:.3,IN:.35},MPS=2.237;
 const ss=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
 
@@ -104,9 +108,9 @@ const hard=(x,z)=>{const p=X.pathAt(x,z);return p[0]>.3||p[1]>.45||(plotNear(x,z
 class Car{constructor(s,x,z,yaw){this.s=s;this.ready=false;this.h=s.r+.17;   /* centre of mass, above the road */
   this.p=V(x,ground(x,z,hgt(x,z)+1)+this.h+.05,z);this.q=Q().setFromAxisAngle(V(0,1,0),yaw);this.v=V();this.w=V();
   const m=s.mass,[hx,hz]=s.half,H=s.top*.62;this.I=V(m/12*(4*hz*hz+H*H)*.95,m/12*(4*hx*hx+4*hz*hz)*.92,m/12*(4*hx*hx+H*H)*1.35);
-  const wb=s.axle[0]-s.axle[1];this.share=[-s.axle[1]/wb,s.axle[0]/wb];
+  const wb=s.axle[0]-s.axle[1],wf=s.wf||.54;this.share=[wf,1-wf];this.cz=s.axle[1]+wf*wb;   /* the balance point, ahead of the model's middle toward the engine */
   this.sag=G/((2*Math.PI*(s.hz||SUS.HZ))**2);this.bump=SUS.TRAVEL-this.sag;this.drift=null;this.hook=null;this.spent=false;this.free=false;this.burn=false;this.arm=0;this.flick=[0,9];this.jt=0;this.stuck=0;this.pv=V();this.acc=V();this.sw={c:[0,0,0,0],v:[0,0,0,0],heave:0,pitch:0,roll:0,yaw:0,yv:0};this.pathA=0;this.pBrake=0;this.spool=0;this.t=0;
-  this.wh=[];for(const f of [0,1])for(const sd of [1,-1])this.wh.push({f:f===0,ax:f,sd,P:V(s.track*sd,s.r-this.h,s.axle[f]),x:0,on:false,spin:0,om:0,N:0,slip:0});
+  this.wh=[];for(const f of [0,1])for(const sd of [1,-1])this.wh.push({f:f===0,ax:f,sd,P:V(s.track*sd,s.r-this.h,s.axle[f]-this.cz),x:0,on:false,spin:0,om:0,N:0,slip:0});
   this.st=0;this.gear=1;this.rpm=800;this.shift=0;this.asleep=0;this.lights=false;this.brakeOn=false;this.hit=0;this.odo=0;this.in={gas:0,brake:0,steer:0,hand:false};this.air=0;this.dry={x,z,yaw};this.engine=false}
  get fwd(){return V(0,0,1).applyQuaternion(this.q)}get up(){return V(0,1,0).applyQuaternion(this.q)}get left(){return V(1,0,0).applyQuaternion(this.q)}
  get yaw(){const f=this.fwd;return Math.atan2(f.x,f.z)}
@@ -120,7 +124,7 @@ class Car{constructor(s,x,z,yaw){this.s=s;this.ready=false;this.h=s.r+.17;   /* 
  torque(rpm){const x=rpm/this.s.red;return this.s.torque*cl(.62+1.35*x-1.32*x*x,.15,1)*(x>1.02?0:1)}
  /* how far the nose is off the way it's going: + when the slide is to the car's left (a right-hand drift) */
  get beta(){return Math.atan2(this.v.dot(this.left),this.v.dot(this.fwd))}
- yawTo(w,rear=0){const up=this.up,d=w-this.w.dot(up);this.w.addScaledVector(up,d);if(rear)this.v.add(V().crossVectors(up.multiplyScalar(d),this.fwd.multiplyScalar(-this.s.axle[0]*rear)))}
+ yawTo(w,rear=0){const up=this.up,d=w-this.w.dot(up);this.w.addScaledVector(up,d);if(rear)this.v.add(V().crossVectors(up.multiplyScalar(d),this.fwd.multiplyScalar(-(this.s.axle[0]-this.cz)*rear)))}
  moves(dt){const I=this.in,sp=Math.hypot(this.v.x,this.v.z),vf=this.v.dot(this.fwd),on=this.contacts>1,st=I.steer,sg=Math.abs(st)>.2?Math.sign(st):0,full=I.gas>=HK.PEDAL&&I.brake>=HK.PEDAL;this.t+=dt;
   if(this.free){if(I.brake<.3)this.free=false;else I.brake=0}
   if(vf<-4)this.jt=1.5;else this.jt=Math.max(0,this.jt-dt);
@@ -144,7 +148,7 @@ class Car{constructor(s,x,z,yaw){this.s=s;this.ready=false;this.h=s.r+.17;   /* 
    if(!on&&this.air>.4)this.hook=null}
   /* --- a standing burnout */
   const was=this.burn;this.burn=this.engine&&on&&full&&!this.hook&&!this.drift&&sp<HK.LOW&&!this.free;
-  if(was&&!this.burn&&Math.abs(this.sw.yaw)>.3){const a=this.sw.yaw*D,f0=this.fwd.multiplyScalar(this.s.axle[0]),c=this.p.clone().add(f0);this.q.premultiply(Q().setFromAxisAngle(this.up,a));this.p.copy(c).sub(this.fwd.multiplyScalar(this.s.axle[0]));this.sw.yaw=0;this.sw.yv=0}   /* it keeps the heading it swung to */
+  if(was&&!this.burn&&Math.abs(this.sw.yaw)>.3){const a=this.sw.yaw*D,f0=this.fwd.multiplyScalar(this.s.axle[0]-this.cz),c=this.p.clone().add(f0);this.q.premultiply(Q().setFromAxisAngle(this.up,a));this.p.copy(c).sub(this.fwd.multiplyScalar(this.s.axle[0]-this.cz));this.sw.yaw=0;this.sw.yv=0}   /* it keeps the heading it swung to */
   /* --- the held drift */
   const thrown=Math.abs(st)>.6?Math.sign(st):0;let go=0;this.flick[1]+=dt;if(thrown){if(thrown===-this.flick[0]&&this.flick[1]<=DR.FLICK_T&&I.brake>=DR.BRAKE)go=thrown;this.flick=[thrown,0]}
   if(I.hand&&sg)go=go||sg;if(I.tap){I.tap=false;this.arm=DR.ARM}if(this.arm>0){this.arm-=dt;if(sg){go=go||sg;this.arm=0}}
@@ -197,13 +201,14 @@ class Car{constructor(s,x,z,yaw){this.s=s;this.ready=false;this.h=s.r+.17;   /* 
   /* wheels */
   const C=[];for(const w of this.wh){const r=w.P.clone().applyQuaternion(this.q),hub=r.clone().add(this.p),gy=ground(hub.x,hub.z,hub.y-s.r);let x=(gy+s.r-hub.y)/Math.max(up.y,.35);w.on=x>-this.sag&&up.y>.2;w.x=cl(x,-Math.max(this.sag,.09),this.bump);
    if(w.on){const e=.6,t=hgt(hub.x,hub.z);w.n=gy>t+.02?V(0,1,0):V(t-hgt(hub.x+e,hub.z),e,t-hgt(hub.x,hub.z+e)).normalize();w.c=r.addScaledVector(up,x).addScaledVector(w.n,-s.r)}C.push(x)}
+  const af=this.acc.dot(fw)/G,quick=ss((sp-3)/6),lend=af<0?Math.min(WT.BRAKE_MAX,-af*WT.BRAKE)*Math.pow(br,1.5)*quick:0,push=af>0&&!this.drift?Math.min(WT.LAUNCH_MAX,af*WT.LAUNCH)*gas:0;let fxd=0;
   let contacts=0;this.spinning=false;this.skid=0;
   this.wh.forEach((w,i)=>{const mc=s.mass*this.share[w.ax]/2,N0=mc*G,k=N0/this.sag;
    if(!w.on){w.N=0;const free=s.front===1?w.f:!w.f;w.om+=((free?gas*(rev?-1:1)*60:vf/s.r)-w.om)*dt*2;w.spin+=w.om*dt;return}contacts++;
    const vc=this.velAt(w.c),xd=-vc.dot(w.n),other=C[i^1],comp=C[i]+this.sag,from=SUS.TRAVEL*SUS.STOP_FROM,nearS=Math.min(2,Math.max(0,comp-from)/(SUS.TRAVEL-from));
    const sv=xd>=0?Math.min(xd,SUS.BLOW_FROM)+SUS.BLOWOFF*cl(xd-SUS.BLOW_FROM,0,9):xd,dk=xd<0?SUS.REBOUND:SUS.BUMP+SUS.STOP*nearS;
    let N=k*comp+2*SUS.DAMP*Math.sqrt(k*mc)*dk*sv+FEEL.ANTI*k*(cl(C[i],-this.sag,.2)-cl(other,-this.sag,.2));N=cl(N,0,N0*SUS.MAX_G);w.N=N;const st=w.f?this.st:0,f=V(Math.sin(st),0,Math.cos(st)).applyQuaternion(this.q);f.addScaledVector(w.n,-f.dot(w.n)).normalize();const sd=V().crossVectors(w.n,f);
-   const a=vc.dot(f),b=vc.dot(sd),hp=this.p.x+w.c.x,hzz=this.p.z+w.c.z;w.hard=hard(hp,hzz);const mu=FEEL.GRIP*(w.hard?1:FEEL.GRASS),lim=mu*N,loose=this.hook&&this.hook.k!=='set',gk=loose?(w.f?.25:HK.GRIP):this.drift?(this.drift.held?DR.HELD:DR.ENTRY)[w.f?0:1]:1;
+   const a=vc.dot(f),b=vc.dot(sd),hp=this.p.x+w.c.x,hzz=this.p.z+w.c.z;w.hard=hard(hp,hzz);const mu=FEEL.GRIP*(w.hard?1:FEEL.GRASS)*(w.f?1+lend-(s.front?0:push):1-lend),lim=mu*N,loose=this.hook&&this.hook.k!=='set',gk=loose?(w.f?.25:HK.GRIP):this.drift?(this.drift.held?DR.HELD:DR.ENTRY)[w.f?0:1]:1;
    let Fy=-lim*Math.sin(FEEL.SHAPE*Math.atan(FEEL.STIFF*Math.atan2(b,Math.max(Math.abs(a),1.6))))*gk;
    /* driven wheels bite harder going up: the land is steep, and spinning on a bank is no fun */
    const bite=1+FEEL.CLIMB*cl(f.y*Math.sign(drive||1)-.08,0,.6);let Fx=(s.front===1?w.f:!w.f)?drive/2:0;w.spinning=Math.abs(Fx)>lim*bite*1.02;w.om=a/s.r;
@@ -211,8 +216,10 @@ class Car{constructor(s,x,z,yaw){this.s=s;this.ready=false;this.h=s.r+.17;   /* 
    const roll=(w.hard?FEEL.ROLL:FEEL.ROLL_GRASS)*N,stop=(loose?.12:this.drift?br*.35:br*FEEL.BRAKE*(w.f?1:this.burn?1:.72))*lim+roll;Fx-=cl(a/.35,-1,1)*stop;
    if((this.burn||(loose&&this.hook.k==='loose'))&&!w.f){w.om=s.red*.105/(s.gears[0]*s.final)*.8;w.spinning=true;this.spinning=true}
    if(I.hand&&!w.f&&!this.drift&&!loose){Fx=-cl(a/.4,-1,1)*lim*.62;Fy*=FEEL.HAND_GRIP;w.om=0}
-   const m=Math.hypot(Fx/bite,Fy);if(m>lim){Fx*=lim/m;Fy*=lim/m}w.slip=Math.abs(b)+(w.spinning?6:0)+(I.hand&&!w.f?Math.abs(a)*.6:0)+(this.burn&&!w.f?7:0);this.skid=Math.max(this.skid,w.slip);
+   const m=Math.hypot(Fx/bite,Fy);if(m>lim){Fx*=lim/m;Fy*=lim/m}if(!w.f&&drive*Fx>0)fxd+=Fx;w.slip=Math.abs(b)+(w.spinning?6:0)+(I.hand&&!w.f?Math.abs(a)*.6:0)+(this.burn&&!w.f?7:0);this.skid=Math.max(this.skid,w.slip);
    const f3=w.n.clone().multiplyScalar(N).addScaledVector(f,Fx).addScaledVector(sd,Fy);F.add(f3);Tq.add(V().crossVectors(w.c,f3));w.spin+=w.om*dt});
+  /* the launch: the drive pushes from low down, and lets go of the nose once it's up */
+  if(s.lift0&&!s.front&&fxd>0&&gas>.5&&!this.hook&&!this.drift){const wb=s.axle[0]-s.axle[1],tip=Math.atan(((C[2]+C[3])-(C[0]+C[1]))/2/wb)/D;Tq.addScaledVector(this.left,-fxd*this.h*s.lift0*(1-ss((sp-WT.LOW[0])/(WT.LOW[1]-WT.LOW[0])))*(1-ss((tip-WT.TIP[0])/(WT.TIP[1]-WT.TIP[0]))))}
   this.contacts=contacts;this.air=contacts?0:this.air+dt;
   /* air */
   const drag=s.torque*(s.boost||1.15)*s.gears[s.gears.length-1]*s.final*.62/s.r/((s.vmax/3.6)**2);F.addScaledVector(this.v,-drag*this.v.length());
@@ -223,33 +230,33 @@ class Car{constructor(s,x,z,yaw){this.s=s;this.ready=false;this.h=s.r+.17;   /* 
   if(contacts>2&&flat<.25&&gas<.03&&(I.brake<.03||!this.engine||I.hand)){this.v.x*=.8;this.v.z*=.8;this.w.y*=.8}
   this.p.addScaledVector(this.v,dt);const wq=new THREE.Quaternion(this.w.x*dt/2,this.w.y*dt/2,this.w.z*dt/2,0).multiply(this.q);this.q.set(this.q.x+wq.x,this.q.y+wq.y,this.q.z+wq.z,this.q.w+wq.w).normalize();
   /* the body on the ground */
-  const [hx,hz]=s.half;for(const a of [1,-1])for(const b of [1,-1])for(const yy of [.42-this.h,s.top-this.h]){const top=yy>0,r=V(a*hx*(top?.72:.95),yy,b*hz*(top?.42:.96)).applyQuaternion(this.q),g=hgt(this.p.x+r.x,this.p.z+r.z),d=g-(this.p.y+r.y);
+  const [hx,hz]=s.half;for(const a of [1,-1])for(const b of [1,-1])for(const yy of [.42-this.h,s.top-this.h]){const top=yy>0,r=V(a*hx*(top?.72:.95),yy,b*hz*(top?.42:.96)-this.cz).applyQuaternion(this.q),g=hgt(this.p.x+r.x,this.p.z+r.z),d=g-(this.p.y+r.y);
    if(d>0){const e=.6,x=this.p.x+r.x,z=this.p.z+r.z,n=V(g-hgt(x+e,z),e,g-hgt(x,z+e)).normalize();const v=this.touch(r,n,.08,top?.5:.22);this.p.addScaledVector(n,d*.35);if(v>2)this.bang(v)}}
   this.odo+=flat*dt}
  bang(v){this.hit=Math.max(this.hit,v);if(v>1.6)thud(Math.min(1,v/12))}
  /* walls, trees and other cars: circles and points round the body */
  solid(){const s=this.s,[hx,hz]=s.half,fw=this.fwd,lf=this.left;if(this.v.lengthSq()<.0004)return;
-  if(X.inHouse(this.p.x,this.p.z,hz+1)||plotNear(this.p.x,this.p.z)){for(const [a,b] of [[1,1],[-1,1],[1,-1],[-1,-1],[0,1],[0,-1],[1,.45],[-1,.45],[1,-.45],[-1,-.45],[1,0],[-1,0]]){const x=this.p.x+lf.x*a*hx+fw.x*b*hz,z=this.p.z+lf.z*a*hx+fw.z*b*hz,feet=this.p.y-this.h;
+  if(X.inHouse(this.p.x,this.p.z,hz+1)||plotNear(this.p.x,this.p.z)){for(const [a,b] of [[1,1],[-1,1],[1,-1],[-1,-1],[0,1],[0,-1],[1,.45],[-1,.45],[1,-.45],[-1,-.45],[1,0],[-1,0]]){const x=this.p.x+lf.x*a*hx+fw.x*(b*hz-this.cz),z=this.p.z+lf.z*a*hx+fw.z*(b*hz-this.cz),feet=this.p.y-this.h;
    if(!X.wall(x,z,feet))continue;let nx=0,nz=0;for(let k=0;k<12;k++){const t=k*Math.PI/6,c=Math.cos(t),n=Math.sin(t);if(!X.wall(x+c*.34,z+n*.34,feet)){nx+=c;nz+=n}}let l=Math.hypot(nx,nz);if(l<.3){nx=this.p.x-x;nz=this.p.z-z;l=Math.hypot(nx,nz)||1}
    const n=V(nx/l,0,nz/l);if(n.x*(this.p.x-x)+n.z*(this.p.z-z)<0)n.negate();const v=this.touch(V(x-this.p.x,-.05,z-this.p.z),n,.18,.35);this.p.addScaledVector(n,.03);if(v>.5)this.bang(v)}}
-  const round=(x,z,rad)=>{const dx=x-this.p.x,dz=z-this.p.z;if(dx*dx+dz*dz>(hz+rad+1)**2)return null;const a=dx*lf.x+dz*lf.z,b=dx*fw.x+dz*fw.z,ca=cl(a,-hx,hx),cb=cl(b,-hz,hz);let ex=a-ca,ez=b-cb,d=Math.hypot(ex,ez);if(d>=rad)return null;
+  const round=(x,z,rad)=>{const dx=x-this.p.x,dz=z-this.p.z;if(dx*dx+dz*dz>(hz+rad+1)**2)return null;const a=dx*lf.x+dz*lf.z,b=dx*fw.x+dz*fw.z+this.cz,ca=cl(a,-hx,hx),cb=cl(b,-hz,hz);let ex=a-ca,ez=b-cb,d=Math.hypot(ex,ez);if(d>=rad)return null;
    if(d<1e-4){if(hx-Math.abs(a)<hz-Math.abs(b)){ex=Math.sign(a)||1;ez=0;d=-(hx-Math.abs(a))}else{ex=0;ez=Math.sign(b)||1;d=-(hz-Math.abs(b))}}else{ex/=d;ez/=d}
-   return {n:V(-(lf.x*ex+fw.x*ez),0,-(lf.z*ex+fw.z*ez)),r:V(lf.x*ca+fw.x*cb,-.05,lf.z*ca+fw.z*cb),d:rad-d}};
+   return {n:V(-(lf.x*ex+fw.x*ez),0,-(lf.z*ex+fw.z*ez)),r:V(lf.x*ca+fw.x*(cb-this.cz),-.05,lf.z*ca+fw.z*(cb-this.cz)),d:rad-d}};
   const g=X.TG,i0=Math.round(this.p.x/g),j0=Math.round(this.p.z/g);for(let i=i0-1;i<=i0+1;i++)for(let j=j0-1;j<=j0+1;j++){const t=X.treeAt(i,j);if(!t)continue;const h=round(t.x,t.z,.3*t.sc);if(h){const v=this.touch(h.r,h.n,.12,.3);this.p.addScaledVector(h.n,h.d);if(v>.5)this.bang(v)}}
-  for(const o of list){if(o===this)continue;const of=o.fwd,L=o.s.half[1]-o.s.half[0]*.8;for(const k of [-1,-.33,.33,1]){const h=round(o.p.x+of.x*L*k,o.p.z+of.z*L*k,o.s.half[0]*.95);if(!h||Math.abs(o.p.y-this.p.y)>1.6)continue;
+  for(const o of list){if(o===this)continue;const of=o.fwd,L=o.s.half[1]-o.s.half[0]*.8;for(const k of [-1,-.33,.33,1]){const h=round(o.p.x+of.x*(L*k-o.cz),o.p.z+of.z*(L*k-o.cz),o.s.half[0]*.95);if(!h||Math.abs(o.p.y-this.p.y)>1.6)continue;
     const rel=this.velAt(h.r).sub(o.v).dot(h.n);if(rel<0){const M=this.s.mass*o.s.mass/(this.s.mass+o.s.mass),j=h.n.clone().multiplyScalar(-1.15*rel*M*.8);this.impulse(h.r,j);const ro=this.p.clone().add(h.r).sub(o.p);ro.y=-.05;o.impulse(ro,j.clone().negate());o.asleep=0;if(-rel>.5)this.bang(-rel)}
     this.p.addScaledVector(h.n,h.d*.6);o.p.addScaledVector(h.n,-h.d*.4)}}}
  place(x,z,yaw){this.drift=this.hook=null;this.pathA=0;this.sw.c.fill(0);this.sw.v.fill(0);this.pv.set(0,0,0);this.acc.set(0,0,0);this.p.set(x,ground(x,z,hgt(x,z)+1.2)+this.h+.12,z);this.q.setFromAxisAngle(V(0,1,0),yaw);this.v.set(0,0,0);this.w.set(0,0,0);this.asleep=0;this.st=0;this.gear=1}}
 
 /* ---------------------------------------------------------------- drawing it */
 const _q=Q();
-function pose(c){if(!c.ready)return;const s=c.s,r=c.root;r.position.copy(c.p).addScaledVector(c.up,-c.h);r.quaternion.copy(c.q);
+function pose(c){if(!c.ready)return;const s=c.s,r=c.root;r.position.copy(c.p).addScaledVector(c.up,-c.h).addScaledVector(c.fwd,-c.cz);r.quaternion.copy(c.q);
  for(const w of c.wheels){const p=c.wh.find(k=>k.f===w.front&&(k.sd>0)===w.left);w.h.position.y=s.r+p.x;w.h.rotation.set(0,w.front?c.st:0,0);if(w.base)w.m.quaternion.setFromAxisAngle(V(1,0,0),p.spin).multiply(w.base);else w.m.rotation.x=p.spin}
  const n=U.night.value,on=c.lights?1:0;for(const g of c.glow.head){g.material.opacity=on*lerp(.35,.95,n);g.visible=on>0}for(const g of c.glow.tail){const k=c.brakeOn&&c.engine?1:on*.45;g.material.opacity=k*lerp(.7,1,n);g.visible=k>0}
  for(const m of c.lens.head)m.emissiveIntensity=on*1.6;for(const m of c.lens.tail)m.emissiveIntensity=(c.brakeOn&&c.engine?2.2:on*.6);
  {const w=c.sw,b=c.body,a=s.axle[0];b.rotation.set(w.pitch*D,w.yaw*D,w.roll*D,'YXZ');b.position.set(-a*Math.sin(w.yaw*D),-w.heave*.01,a*(1-Math.cos(w.yaw*D)))}
  /* the soft shadow under it, laid over the ground */
- const k=c.p.x.toFixed(2)+c.p.z.toFixed(2)+c.q.y.toFixed(3);if(k!==c.shadeAt){c.shadeAt=k;const a=c.shade.geometry.attributes.position,f=c.fwd,l=c.left,fl=Math.hypot(f.x,f.z)||1,ll=Math.hypot(l.x,l.z)||1;let i=0;for(let z=0;z<=12;z++)for(let x=0;x<=6;x++,i++){const u=(x/6-.5)*2*s.half[0]*1.55,w=(z/12-.5)*2*s.half[1]*1.3,X0=c.p.x+l.x/ll*u+f.x/fl*w,Z0=c.p.z+l.z/ll*u+f.z/fl*w;a.setXYZ(i,X0,ground(X0,Z0,c.p.y-c.h+.2)+.035,Z0)}a.needsUpdate=true}
+ const k=c.p.x.toFixed(2)+c.p.z.toFixed(2)+c.q.y.toFixed(3);if(k!==c.shadeAt){c.shadeAt=k;const a=c.shade.geometry.attributes.position,f=c.fwd,l=c.left,fl=Math.hypot(f.x,f.z)||1,ll=Math.hypot(l.x,l.z)||1;let i=0;for(let z=0;z<=12;z++)for(let x=0;x<=6;x++,i++){const u=(x/6-.5)*2*s.half[0]*1.55,w=(z/12-.5)*2*s.half[1]*1.3-c.cz,X0=c.p.x+l.x/ll*u+f.x/fl*w,Z0=c.p.z+l.z/ll*u+f.z/fl*w;a.setXYZ(i,X0,ground(X0,Z0,c.p.y-c.h+.2)+.035,Z0)}a.needsUpdate=true}
  c.shade.material.opacity=.8*cl(1-c.air*3,0,1)}
 function swing(c,dt){for(const d of c.doors){if(d.open===d.want)continue;d.open+=cl(d.want-d.open,-dt*3.2,dt*3.2);const e=d.open*d.open*(3-2*d.open);d.m.rotation.y=(d.left?1:-1)*-1.13*e;if(d.open===d.want&&!d.want)sound('door_close',.55)}}
 const door=(c,left,to)=>{const d=c.doors.find(d=>d.left===left);if(d&&d.want!==to){d.want=to;if(to)sound('door_open',.5)}return d};
@@ -280,7 +287,7 @@ function spot(s){const y0=api.car?api.car.yaw+Math.PI:me.yaw,x0=api.car?api.car.
   for(let k=0;k<8&&ok;k++)if(X.wall(x+Math.cos(k*.785)*L,z+Math.sin(k*.785)*L,hgt(x,z)))ok=false;if(ok)return [x,z,y0+a+Math.PI/2]}return [x0-Math.sin(y0)*7,z0-Math.cos(y0)*7,y0+Math.PI/2]}
 api.spawn=id=>{const mine=id==='mine',s=mine?api.mine.s:CARS.find(c=>c.id===id);if(!s)return;const [x,z,y]=spot(s);if(mine)return add(new Car(s,x,z,y),api.mine.model);return api.spawnAt(id,x,z,y)};
 api.clear=()=>{for(const c of [...list])if(c!==api.car)drop(c)};
-const near=r=>{let b=null,bd=r;for(const c of list){if(!c.ready)continue;const dx=me.x-c.p.x,dz=me.z-c.p.z,l=c.left,f=c.fwd,d=Math.hypot(Math.max(0,Math.abs(dx*l.x+dz*l.z)-c.s.half[0]),Math.max(0,Math.abs(dx*f.x+dz*f.z)-c.s.half[1]))+(Math.abs(me.y-c.p.y)>2.5?9:0);if(d<bd){bd=d;b=c}}return b};
+const near=r=>{let b=null,bd=r;for(const c of list){if(!c.ready)continue;const dx=me.x-c.p.x,dz=me.z-c.p.z,l=c.left,f=c.fwd,d=Math.hypot(Math.max(0,Math.abs(dx*l.x+dz*l.z)-c.s.half[0]),Math.max(0,Math.abs(dx*f.x+dz*f.z+c.cz)-c.s.half[1]))+(Math.abs(me.y-c.p.y)>2.5?9:0);if(d<bd){bd=d;b=c}}return b};
 let going=0,CAM=null;
 function enter(){const c=near(2.4);if(!c||going)return false;going=1;const d=door(c,true,1);need('start');setTimeout(()=>{going=0;if(!list.includes(c))return;api.car=c;api.on=true;c.engine=true;c.asleep=0;c.lights=c.lights||U.night.value>.35;CAM=null;sound('start',.55);door(c,true,0);hud.style.display='block';tip('')},d?420:0);return true}
 function leave(){const c=api.car;if(!c||going)return;if(c.v.length()>7){tip('Slow down to get out',1.5);return}going=1;door(c,true,1);setTimeout(()=>{going=0;const l=c.left,f=c.fwd;
