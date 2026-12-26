@@ -1317,9 +1317,9 @@ const HOUSE_COL={"trim.paint":[.86,.84,.79,.5,0],"window.sash":[.84,.82,.77,.45,
  "cladding.cedar":[.44,.3,.19,.8,7],"wall.cedar":[.5,.35,.22,.7,7],"wall.stucco":[.8,.76,.68,.95,5],"wall.paneling":[.42,.28,.17,.5,7]};
 /* the Victorian's finishes, from the ground up: [r,g,b,roughness,pattern]. Change a colour here to repaint that component. */
 const VIC={ground:[.27,.26,.16,1,5],drive:[.54,.52,.48,.88,-5],foundation:[.44,.14,.09,.9,8],chimney:[.44,.14,.09,.9,8],
- deck:[.4,.24,.12,.55,-1],steps:[.4,.24,.12,.55,-1],fence:[.42,.28,.16,.85,-3],fenceBack:[.13,.08,.045,.95,-3],braceUp:[.5,.35,.21,.85,-3],braceFlat:[.5,.35,.21,.85,7],tread:[.46,.26,.12,.3,-4],doorBevel:[.45,.25,.13,.3,7],gate:[.34,.2,.1,.6,7],siding:[.45,.54,.43,.7,1],trim:[.9,.85,.72,.55,0],
+ deck:[.4,.24,.12,.55,-1],steps:[.4,.24,.12,.55,-1],fence:[.42,.28,.16,.85,-3],fenceBack:[.13,.08,.045,.95,-3],braceUp:[.5,.35,.21,.85,-3],braceFlat:[.5,.35,.21,.85,7],tread:[.46,.26,.12,.3,-4],doorBevel:[.45,.25,.13,.3,7],gate:[.34,.2,.1,.6,7],siding:[.45,.54,.43,.7,1],trim:[.9,.85,.72,.55,10],
  frontDoor:[.34,.06,.07,.35,7],door:[.72,.55,.32,.3,7],doorPanel:[.66,.45,.22,.35,7],woodTrim:[.9,.85,.72,.4,10],garage:[.4,.23,.11,.35,7],garageBevel:[.52,.32,.16,.35,7],garagePanel:[.27,.14,.07,.4,7],roof:[.2,.23,.28,.85,4],
- floor:[.5,.3,.15,.35,3],wall:[.82,.72,.58,.6,11],ceiling:[.9,.88,.82,.9,5],tile:[.7,.76,.74,.25,6],cupboard:[.62,.68,.6,.45,0],
+ floor:[.5,.3,.15,.35,3],wall:[.82,.72,.58,.6,11],ceiling:[.9,.88,.82,.9,5],tile:[.7,.76,.74,.25,6],cupboard:[.62,.68,.6,.45,10],
  bench:[.12,.16,.22,.15,0],porcelain:[.9,.9,.87,.1,0],chrome:[.62,.64,.66,.12,0],brass:[.62,.48,.2,.15,0],black:[.06,.06,.06,.4,0],red:[.6,.08,.06,.3,0],blue:[.08,.2,.55,.3,0]};
 function vicPaint(e){const n=e.part||'',m=e.mat||'',has=r=>r.test(n),mat=r=>r.test(m);
  if(mat(/Chrome|Stainless/i))return VIC.chrome;if(mat(/Brass/i))return VIC.brass;if(mat(/Black/i))return VIC.black;if(mat(/^Red/))return VIC.red;if(mat(/^Blue$|^Blue[._]?\d/))return VIC.blue;
@@ -1340,6 +1340,7 @@ function vicPaint(e){const n=e.part||'',m=e.mat||'',has=r=>r.test(n),mat=r=>r.te
  if(has(/Toilet|Basin|Bath|S[Ii]nk/)&&mat(/White.?Glossy/i))return VIC.porcelain;
  if(mat(/Blue.?Glossy/i))return VIC.bench;
  if(has(/Cupboard|Shelves/i))return VIC.cupboard;
+ if(has(/Switch/i))return [.9,.85,.72,.55,0];
  return /Skirting|Cornice|Frame|Architrave|Stair|Rail|Banist/i.test(n)?VIC.woodTrim:VIC.trim}
 /* the house's own sun shadows: two tight maps (one per sky photo's sun) holding only the house, ~2.5 cm a pixel, so trim,
    sills and railings shade the wall behind them. Redrawn when the sun moves on or a door swings. */
@@ -1508,14 +1509,15 @@ const houseM=(c,hbv,age=0,rm=NO_ROOMS,lm=0)=>new THREE.ShaderMaterial({uniforms:
    amb=mix(out_,in_,inside);aoD=1.;}
   vec3 lamp=vec3(0.);float gloss=0.;
   if(vic>.5&&inside>.5){
-   if(pat>9.5&&pat<10.5){float g=fbm(vec2((uv.x+uv.y)*3.,(uv.y-uv.x)*3.+fbm(uv*18.)*2.));c=mix(vec3(.76,.6,.36),vec3(.62,.42,.2),smoothstep(.35,.7,g));}   /* blonde maple and pine */
+   if(pat>9.5&&pat<10.5){float g=fbm(vec2(uv.x*3.,uv.y*30.));c=vec3(.72,.54,.32)*(.83+.34*g);}   /* blonde maple and pine */
    if(pat>10.5){float nr=1.-smoothstep(3.,9.,vF);Np=normalize(Np+(vec3(fbm(vW.xy*55.+vW.z*31.),fbm(vW.yz*55.+7.),fbm(vW.zx*55.+13.))-.5)*.22*nr);}   /* roller stipple */
    vec3 G=normalize(cross(dFdx(vW),dFdy(vW)));if(dot(G,cam-vW)<0.)G=-G;
    vec3 q=vW+G*.14-inOrg.xyz;vec4 rm=texture2D(roomT,(q.xz-roomBox.xy)*roomBox.zw);float id=floor((q.y<2.8?rm.r:rm.g)*255.+.5);
-   if(id>0.)for(int i=0;i<40;i++){if(abs(lampP[i].w-id)>.5)continue;vec3 d=lampP[i].xyz-q;float d2=dot(d,d),at=1./(1.+.45*d2);vec3 L=d/sqrt(d2+1e-4);
-    lamp+=vec3(1.,.72,.45)*at*(.2+.8*max(dot(Np,L),0.));gloss+=at*pow(max(dot(Np,normalize(L+normalize(cam-vW))),0.),mix(60.,10.,rough));}
+   float id2=rm.b>.5?floor((q.y<2.8?rm.g:rm.r)*255.+.5):-99.;
+   if(id>0.)for(int i=0;i<40;i++){if(abs(lampP[i].w-id)>.5&&abs(lampP[i].w-id2)>.5)continue;vec3 d=lampP[i].xyz-q;float d2=dot(d,d),at=1./(1.+.45*d2);vec3 L=d/sqrt(d2+1e-4);
+    lamp+=vec3(1.,.82,.63)*at*(.2+.8*max(dot(Np,L),0.));gloss+=at*pow(max(dot(Np,normalize(L+normalize(cam-vW))),0.),mix(60.,10.,rough));}
    amb*=.7;}
-  vec3 o=c*(sunT*vec3(.95,.93,.89)*dif*1.05+amb+lamp*1.5)+vec3(1.,.8,.55)*gloss*(1.-rough)*.35;
+  vec3 o=c*(sunT*vec3(.95,.93,.89)*dif*1.05+amb+lamp*1.15)+vec3(1.,.8,.55)*gloss*(1.-rough)*.35;
   vec3 V=normalize(cam-vW);o+=vec3(1.,.95,.85)*pow(max(dot(Np,normalize(sun+V)),0.),mix(80.,8.,rough))*(1.-rough)*.6*lit*(1.-selfSh);
   o*=1.+flashL(vW);gl_FragColor=vec4(o,1.);}`});
 const glassM=new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,side:THREE.DoubleSide,
@@ -1660,9 +1662,15 @@ const SWITCHES=[],LAMPS=[];
  const near=(f,x,z)=>{const [i,j]=cell(x,z);for(let r=0;r<6;r++)for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){const u=i+a,v=j+b;if(u>=0&&v>=0&&u<NX&&v<NZ&&ids[f][v*NX+u]>=0)return v*NX+u}return -1};
  for(const L of clusters(/Subsurfed_Lights(?! ?Switch)|Subsurfed_Lanterns/)){const f=L.y<2.8?0:1,g=ids[f],start=near(f,L.x,L.z);if(start<0)continue;let id=g[start];
   if(!id&&next<250){id=++next;const q=[start],seen=[start];g[start]=id;while(q.length){const k=q.pop(),i=k%NX,j=(k/NX)|0;for(const [u,v] of [[i+1,j],[i-1,j],[i,j+1],[i,j-1]]){const n=v*NX+u;if(u>=0&&v>=0&&u<NX&&v<NZ&&!g[n]){g[n]=id;q.push(n);seen.push(n)}}}
-   if(seen.length>9000)for(const k of seen)g[k]=251}   /* too big to be a room: that's outdoors */
+   if(seen.some(k=>k%NX===0||k%NX===NX-1||k<NX||k>=NX*(NZ-1)))for(const k of seen)g[k]=251}   /* reaches the edge of the plan: that's outdoors */
   if(LAMPS.length<40){const lp={id,x:L.x,y:L.y,z:L.z};LAMPS.push(lp);LU.lampP.value[LAMPS.length-1].set(L.x,L.y-.15,L.z,id===251?-999:id)}}
  for(let k=0;k<NX*NZ;k++){D[k*4]=ids[0][k]>0&&ids[0][k]<251?ids[0][k]:0;D[k*4+1]=ids[1][k]>0&&ids[1][k]<251?ids[1][k]:0}
+ /* wall and doorway cells belong to no room, which left black strips on floors and slanted walls: give them a neighbour's */
+ for(const c of [0,1])for(let pass=0;pass<2;pass++){const was=D.slice();for(let j=1;j<NZ-1;j++)for(let i=1;i<NX-1;i++){const k=j*NX+i;if(ids[c][k]!==-1||was[k*4+c])continue;D[k*4+c]=was[(k-1)*4+c]||was[(k+1)*4+c]||was[(k-NX)*4+c]||was[(k+NX)*4+c]}}
+ /* open to above: indoors on both storeys with no ground-floor ceiling or upper floor between, so both storeys' lamps reach it */
+ {const cover=new Uint8Array(NX*NZ);for(const e of H.direct){if(!/^(Ceiling_Ground_Floor|UVs_1st_Floor)$/.test(e.name||''))continue;const {P,I}=e;for(let t=0;t<I.length;t+=3){const a=I[t]*3,b=I[t+1]*3,c=I[t+2]*3,ax=P[a],az=P[a+2],bx=P[b],bz=P[b+2],cx=P[c],cz=P[c+2],den=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz);if(Math.abs(den)<1e-6)continue;
+   for(let j=Math.max(0,Math.floor((Math.min(az,bz,cz)-Z0)/C));j<=Math.min(NZ-1,Math.floor((Math.max(az,bz,cz)-Z0)/C));j++)for(let i=Math.max(0,Math.floor((Math.min(ax,bx,cx)-X0)/C));i<=Math.min(NX-1,Math.floor((Math.max(ax,bx,cx)-X0)/C));i++){const x=X0+(i+.5)*C,z=Z0+(j+.5)*C,u=((bz-cz)*(x-cx)+(cx-bx)*(z-cz))/den,v=((cz-az)*(x-cx)+(ax-cx)*(z-cz))/den;if(u>=-.02&&v>=-.02&&u+v<=1.02)cover[j*NX+i]=1}}}
+  for(let k=0;k<NX*NZ;k++)D[k*4+2]=!cover[k]&&D[k*4]&&D[k*4+1]?255:0}
  const t=new THREE.DataTexture(D,NX,NZ);t.needsUpdate=true;LU.roomT.value=t;LU.roomBox.value.set(X0,Z0,1/(NX*C),1/(NZ*C));
  for(const S of clusters(/Light.?Switch/)){const f=S.y<2.8?0:1,[i,j]=cell(S.x,S.z);let id=0;for(let r=1;r<9&&!id;r++)for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){const u=i+a,v=j+b;if(!id&&u>=0&&v>=0&&u<NX&&v<NZ)id=D[(v*NX+u)*4+f]}if(id)SWITCHES.push({id,x:H.x+S.x,y:(H.baseY||0)+S.y,z:H.z+S.z})}
  LAMPS.roomAt=(x,y,z)=>{const [i,j]=cell(x-H.x,z-H.z);return i>=0&&j>=0&&i<NX&&j<NZ?D[(j*NX+i)*4+(y-(H.baseY||0)<2.8?0:1)]:0};
