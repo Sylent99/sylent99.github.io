@@ -38,6 +38,7 @@ def walk(i, M, door):
             if leaf and leaf in fix:   # bake doors shut, as the game starts them
                 hx, hz, turn = fix[leaf][:3]; c, s = np.cos(turn), np.sin(turn)
                 R = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]]); H = np.array([hx, 0, hz]); P = (P-H) @ R.T + H; N = N @ R.T
+            if name.startswith('Outer_Walls_Top'): N = -N   # the attic gables are modelled inside out: light the street side, not the attic
             prims.append(dict(key=key, P=P.astype(np.float32), N=N.astype(np.float32), I=I.reshape(-1, 3), mat=mat, door=bool(leaf) or 'Garage_Door' in name))
     for c in nd.get('children', []): walk(c, M, leaf)
 for r in g['scenes'][0]['nodes']: walk(r, np.eye(4), '')
