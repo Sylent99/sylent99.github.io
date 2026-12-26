@@ -1458,7 +1458,7 @@ function creases(src){const g=src.index?src.toNonIndexed():src,P=g.attributes.po
  g.setAttribute('gax',new THREE.BufferAttribute(gax,3));g.setAttribute('cav',new THREE.BufferAttribute(cav,4));return g}
 /* scanned wood (ambientCG WoodFloor015 and Wood099): colour, then normal x, normal y and roughness packed in one */
 const houseTex=n=>{const t=new THREE.TextureLoader().load('../../assets/textures/'+n+'.jpg');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return{value:t}};
-const WOOD_U={floorT:houseTex('floor'),floorD:houseTex('floor_nr'),woodT:houseTex('wood'),woodD:houseTex('wood_nr'),envT:{value:null},envP:{value:new THREE.Vector3()},envLo:{value:new THREE.Vector3()},envHi:{value:new THREE.Vector3()},envOn:{value:0}};
+const WOOD_U={floorT:houseTex('floor'),floorD:houseTex('floor_nr'),woodT:houseTex('wood'),woodD:houseTex('wood_nr'),envT:{value:null},envP:{value:new THREE.Vector3()},envLo:{value:new THREE.Vector3()},envHi:{value:new THREE.Vector3()},envOn:{value:0},mirT:{value:null},mirRes:{value:new THREE.Vector2(1,1)},mirY:{value:0},mirOn:{value:0}};
 /* room reflections: each room is photographed once, from its middle, the first time you walk into it (house only), and
    polished wood mirrors that picture, bent to fit the room's walls. Taken again only if its lights or the daylight change */
 const ROOM_SHOTS=new Map(),PROBE_RAY=new THREE.Raycaster();
@@ -1476,9 +1476,46 @@ function roomShot(){const H=HOUSE_BUILT.find(h=>h.box),id=LAMPS.roomAt&&H&&H.box
     q.cube.children.forEach((c,i)=>{c.layers.set(1);R.setRenderTarget(q.rt,i);R.clear();R.render(scene,c)});
     U.cam.value.copy(eye);R.setRenderTarget(old)}
   WOOD_U.envT.value=q.rt.texture;WOOD_U.envP.value.copy(q.at);WOOD_U.envLo.value.copy(q.lo);WOOD_U.envHi.value.copy(q.hi);WOOD_U.envOn.value=1}
+/* floor mirror, the old way: the room drawn again upside down through the floor, into a half-size picture, with flat
+   colours and no textures. Ground floor only; other polished wood keeps the room photograph */
+const MIR={rt:new THREE.WebGLRenderTarget(16,16,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter}),cam:new THREE.PerspectiveCamera(),flip:new THREE.Matrix4(),list:null,y:0,
+  lamps:{value:Array.from({length:8},()=>new THREE.Vector4())},clear:new THREE.Color()};
+MIR.cam.matrixAutoUpdate=false;MIR.cam.layers.set(1);
+const flatM=src=>new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{col:src.uniforms.col,pat:src.uniforms.pat,lmOn:src.uniforms.lmOn,lmT:src.uniforms.lmT,ambT:U.ambT,lamps:MIR.lamps,mirY:WOOD_U.mirY},
+ vertexShader:`attribute vec2 lmuv;varying vec3 vW,vN,vNl;varying vec2 vLm;void main(){vLm=lmuv;vNl=normal;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`,
+ fragmentShader:`uniform vec3 col,ambT;uniform float pat,lmOn,mirY;uniform sampler2D lmT;uniform vec4 lamps[8];varying vec3 vW,vN,vNl;varying vec2 vLm;
+ void main(){if(vW.y<mirY+.02)discard;vec3 c=col;
+  if(pat>8.5&&pat<9.5){gl_FragColor=vec4(col*1.6,1.);return;}
+  bool joinery=pat>9.5&&pat<10.5||pat>7.2&&pat<7.5,tread=pat<-3.5&&pat>-4.5;
+  if(joinery||tread)c=pow(joinery&&pat>7.5&&pat<10.2?vec3(.76,.57,.35):vec3(.36,.18,.09),vec3(1.08,1.2,1.38))*1.07;
+  else if(pat>2.5&&pat<3.5&&abs(normalize(vNl).y)>.6)c=pow(vec3(.76,.57,.35),vec3(1.06,1.16,1.32))*1.06;
+  vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;
+  float L=lmOn>.5?texture2D(lmT,vLm).r:.6;L*=L;
+  vec3 light=(ambT*1.1*sqrt(L)+vec3(.18,.145,.11)*(.55+.6*pow(L,.35)))*.7;
+  for(int i=0;i<8;i++){if(lamps[i].w<.5)continue;vec3 d=lamps[i].xyz-vW;float d2=dot(d,d);light+=vec3(.94,.77,.6)/(1.+.45*d2)*(.2+.8*abs(dot(N,d))/sqrt(d2+1e-4));}
+  gl_FragColor=vec4(c*light,1.);}`});
+function mirrorPass(){WOOD_U.mirOn.value=0;const H=HOUSE_BUILT.find(h=>h.box);
+  if(!H||!LAMPS.roomAt||!H.box.containsPoint(cam.position)||LAMPS.floorAt(cam.position.y)!==0)return;
+  const id=LAMPS.roomAt(cam.position.x,cam.position.y,cam.position.z);if(!id)return;
+  if(!MIR.list){MIR.list=[];const area=new Map(),a=new THREE.Vector3(),b=new THREE.Vector3(),d=new THREE.Vector3();scene.traverse(m=>{if(!m.isMesh||!(m.layers.mask&2)||!m.material.uniforms||!m.material.uniforms.col)return;
+      if(m.userData.floor){m.updateWorldMatrix(true,false);const P=m.geometry.attributes.position,I=m.geometry.index,n=I?I.count:P.count;   /* the floor's height: where most of its flat area lies */
+        for(let t=0;t<n;t+=3){const v=[a,b,d];v.forEach((p,k)=>p.fromBufferAttribute(P,I?I.getX(t+k):t+k).applyMatrix4(m.matrixWorld));
+          if(Math.abs(a.y-b.y)>.005||Math.abs(a.y-d.y)>.005)continue;const key=Math.round(a.y*50);b.sub(a);d.sub(a);area.set(key,(area.get(key)||0)+b.cross(d).length())}}
+      MIR.list.push([m,flatM(m.material)])});const top=[...area].sort((p,q)=>q[1]-p[1]);MIR.levels=top.slice(0,4);MIR.y=top.length?top[0][0]/50:-1e9}
+  const Y=MIR.y;if(cam.position.y<=Y)return;
+  let n=0;for(const L of LAMPS){if(n<8&&L.id===id&&L.sp.visible){const p=L.sp.position;MIR.lamps.value[n++].set(p.x,p.y-.15,p.z,1)}}for(;n<8;n++)MIR.lamps.value[n].w=0;
+  const w=Math.max(16,WT.width>>1),h=Math.max(16,WT.height>>1);if(MIR.rt.width!==w||MIR.rt.height!==h)MIR.rt.setSize(w,h);
+  cam.updateMatrixWorld();const c=MIR.cam;c.projectionMatrix.copy(cam.projectionMatrix);c.projectionMatrixInverse.copy(cam.projectionMatrixInverse);
+  c.matrixWorld.multiplyMatrices(MIR.flip.set(1,0,0,0, 0,-1,0,2*Y, 0,0,1,0, 0,0,0,1),cam.matrixWorld);
+  WOOD_U.mirY.value=Y;const old=R.getRenderTarget(),alpha=R.getClearAlpha();R.getClearColor(MIR.clear);
+  for(const [m,fl] of MIR.list){fl.userData.back=m.material;m.material=fl}
+  R.setClearColor(new THREE.Color(U.ambT.value.x,U.ambT.value.y,U.ambT.value.z),1);R.setRenderTarget(MIR.rt);R.clear();R.render(scene,c);
+  for(const [m,fl] of MIR.list)m.material=fl.userData.back;
+  R.setRenderTarget(old);R.setClearColor(MIR.clear,alpha);
+  WOOD_U.mirT.value=MIR.rt.texture;WOOD_U.mirRes.value.set(WT.width,WT.height);WOOD_U.mirOn.value=1}
 const houseM=(c,hbv,age=0,rm=NO_ROOMS,lm=0)=>new THREE.ShaderMaterial({uniforms:{...U,...HS.u,shadowMixH:U.shadowMix,...WOOD_U,sidT:{value:SIDING_T},lmT:{value:LM_T},lmOn:{value:lm},inT:{value:rm.tex},inBox:{value:rm.box},inOrg:{value:rm.org},inOn:{value:rm.on},col:{value:new THREE.Vector3(c[0],c[1],c[2])},...LU,vic:{value:0},rough:{value:c[3]},pat:{value:c[4]},hb:{value:hbv},age:{value:age}},side:THREE.DoubleSide,
  vertexShader:`uniform vec3 cam;attribute vec2 guv,lmuv;attribute vec4 cav;attribute vec3 gax;varying vec3 vGax;varying vec4 vCav;varying vec2 vG,vLm;varying vec3 vW,vN,vL,vNl;varying float vF;void main(){vGax=gax;vCav=cav;vNl=normal;vG=guv;vLm=lmuv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vL=position;vN=normalize(mat3(modelMatrix)*normal);vF=length(vW-cam);gl_Position=projectionMatrix*viewMatrix*w;}`,
- fragmentShader:`uniform vec3 col,sun,fog,cam;uniform float rough,pat,age,night;uniform vec4 hb,inBox,inOrg;uniform float inOn;uniform sampler2D sidT,inT,lmT,roomT;uniform vec4 roomBox,lampP[40];uniform float vic;uniform float lmOn,envOn;uniform samplerCube envT;uniform vec3 envP,envLo,envHi;uniform sampler2D floorT,floorD,woodT,woodD;varying vec3 vGax;varying vec4 vCav;varying vec2 vG,vLm;varying vec3 vW,vN,vL,vNl;varying float vF;${NOISE}${SHADOW}${HS_GLSL}
+ fragmentShader:`uniform vec3 col,sun,fog,cam;uniform float rough,pat,age,night;uniform vec4 hb,inBox,inOrg;uniform float inOn;uniform sampler2D sidT,inT,lmT,roomT;uniform vec4 roomBox,lampP[40];uniform float vic;uniform float lmOn,envOn,mirOn,mirY;uniform sampler2D mirT;uniform vec2 mirRes;uniform samplerCube envT;uniform vec3 envP,envLo,envHi;uniform sampler2D floorT,floorD,woodT,woodD;varying vec3 vGax;varying vec4 vCav;varying vec2 vG,vLm;varying vec3 vW,vN,vL,vNl;varying float vF;${NOISE}${SHADOW}${HS_GLSL}
  vec3 bump(vec3 n,vec2 t,vec2 k){vec3 p1=dFdx(vW),p2=dFdy(vW);vec2 a=dFdx(t),b=dFdy(t);vec3 q2=cross(p2,n),q1=cross(n,p1),T=q2*a.x+q1*b.x,B=q2*a.y+q1*b.y;return normalize(n+(T*k.x+B*k.y)*inversesqrt(max(dot(T,T),dot(B,B))+1e-12));}
  void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 c=col;vec3 an=abs(normalize(vNl));
   vec2 uv=an.y>.6?vL.xz:(an.x>an.z?vL.zy:vL.xy);                                      /* house-local box mapping */
@@ -1578,7 +1615,11 @@ const houseM=(c,hbv,age=0,rm=NO_ROOMS,lm=0)=>new THREE.ShaderMaterial({uniforms:
   vec3 V=normalize(cam-vW);o+=vec3(1.,.95,.85)*pow(max(dot(Np,normalize(sun+V)),0.),mix(80.,8.,rg))*(1.-rg)*.6*lit*(1.-selfSh);
   {float fr=.04+.96*pow(1.-max(dot(Np,V),0.),5.),up=smoothstep(-.15,.7,reflect(-V,Np).y);   /* satin: the room's own light, seen at a slant */
    o+=(amb*1.4+lamp*.45)*mix(.25,1.,up)*fr*(1.-rg)*shine*(1.-.7*pool)*(1.-envOn);
-   if(shine>0.&&envOn>.5){vec3 d=reflect(-V,Np),m=max((envHi-vW)/d,(envLo-vW)/d),hit=vW+d*max(min(min(m.x,m.y),m.z),0.)-envP;
+   bool mirrored=shine>.9&&mirOn>.5&&abs(vW.y-mirY)<.06;
+   if(mirrored){vec2 m=gl_FragCoord.xy/mirRes+(Np.xz-N.xz)*.02,px=vec2(1.5,.5+rg*9.)/mirRes;   /* the old mirrored-room trick: flat copy of the room under the floor */
+     vec3 r=.25*(texture2D(mirT,m+px).rgb+texture2D(mirT,m-px).rgb+texture2D(mirT,m+vec2(px.x,-px.y)).rgb+texture2D(mirT,m-vec2(px.x,-px.y)).rgb);
+     o=mix(o,r,(.12+.6*pow(1.-max(dot(Np,V),0.),4.))*(1.-pool));}
+   if(!mirrored&&shine>0.&&envOn>.5){vec3 d=reflect(-V,Np),m=max((envHi-vW)/d,(envLo-vW)/d),hit=vW+d*max(min(min(m.x,m.y),m.z),0.)-envP;
      vec3 out3=max(max(envLo-vW,vW-envHi),0.);float near=1.-smoothstep(.05,.6,length(out3));   /* only the room that was photographed */
      float k=(.1+.9*pow(1.-max(dot(Np,V),0.),4.))*(1.-rg)*(shine>.9?.9:.42)*(1.-.7*pool)*near;   /* the floor shines; upright joinery is only oiled */
      o=mix(o,textureCube(envT,hit,rg*6.+(shine>.9?0.:2.5)).rgb*1.2,clamp(k,0.,.65));}}
@@ -1632,7 +1673,7 @@ function buildHouse(H){const {meta,bytes}=H;const lo=meta.lo,hi=meta.hi,grp=new 
     d={name:e.name,H,m:new THREE.Group(),hinge:h,turn:f?f[2]:0,dir,w,y0:b[1],y1:b[4],c:[h[0]+dir[0]*w/2,h[1]+dir[1]*w/2],swing,leaf:b,open:0,want:0};d.m.position.set(h[0],0,h[1]);grp.add(d.m);HOUSE_DOORS.push(d)}
    else{for(let k=0;k<3;k++){d.leaf[k]=Math.min(d.leaf[k],e.leaf[k]);d.leaf[k+3]=Math.max(d.leaf[k+3],e.leaf[k+3])}}
    g.translate(-d.hinge[0],0,-d.hinge[1]);g.rotateY(d.turn);d.m.add(m);continue}
-  if(e.handle)handles.push([m,e.P]);grp.add(m);tris.push([/^Ground_?Floor$|Driveway/.test(e.name)?'floor.down':e.role,e.P,e.I])}   /* floor.down: the Victorian's ground floorboards face downward in the model but you stand on them */   /* floor.slab: the structural slab looks like ceiling from below but is walkable (it fills the doorway gaps between rooms' floors) */
+  if(/^Ground_?Floor$/.test(e.name||''))m.userData.floor=true;if(e.handle)handles.push([m,e.P]);grp.add(m);tris.push([/^Ground_?Floor$|Driveway/.test(e.name)?'floor.down':e.role,e.P,e.I])}   /* floor.down: the Victorian's ground floorboards face downward in the model but you stand on them */   /* floor.slab: the structural slab looks like ceiling from below but is walkable (it fills the doorway gaps between rooms' floors) */
  for(const e of meta.meshes){const q=new Uint16Array(bytes.buffer.slice(e.off,e.off+e.nv*6)),n=new Int8Array(bytes.buffer.slice(e.noff,e.noff+e.nv*3));
   const I=e.big?new Uint32Array(bytes.buffer.slice(e.ioff,e.ioff+e.ni*4)):new Uint16Array(bytes.buffer.slice(e.ioff,e.ioff+e.ni*2));
   const P=new Float32Array(e.nv*3),Nn=new Float32Array(e.nv*3);for(let i=0;i<e.nv;i++)for(let k=0;k<3;k++){P[i*3+k]=lo[k]+q[i*3+k]/65535*(hi[k]-lo[k]);Nn[i*3+k]=n[i*3+k]/127}
@@ -2125,7 +2166,7 @@ function updateAudio(t,g){if(!AC||muted)return;const now=AC.currentTime;
 /* ---------- moving around ---------- */
 const START={x:-1.55,z:13};
 const me={x:START.x,z:START.z,y:null,yaw:0,pitch:-.05},keys={};let started=false,drag=null;
-window.__dbg={LAMPS,SWITCHES,get HOUSE_DOORS(){return HOUSE_DOORS},ROOM_SHOTS,WOOD_U,me,hgt,SURF,U,ground,furGround,nearFur,HOUSE_COLL,HOUSES,HOUSE_BUILT,FAR:FAR_TERRAIN,get sea(){return window.__sea}};   /* lets a test browser stand you at a spot (used to check the sea on a real GPU) */
+window.__dbg={LAMPS,SWITCHES,get HOUSE_DOORS(){return HOUSE_DOORS},ROOM_SHOTS,WOOD_U,MIR,me,hgt,SURF,U,ground,furGround,nearFur,HOUSE_COLL,HOUSES,HOUSE_BUILT,FAR:FAR_TERRAIN,get sea(){return window.__sea}};   /* lets a test browser stand you at a spot (used to check the sea on a real GPU) */
 addEventListener('keydown',e=>keys[e.code]=true);addEventListener('keyup',e=>keys[e.code]=false);
 const cv=R.domElement;cv.style.touchAction='none';
 for(const ev of ['touchmove','gesturestart','gesturechange'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});   /* no page scroll or pinch-zoom while playing */
@@ -2651,7 +2692,7 @@ await new Promise(r=>setTimeout(r,120));   /* give the background compiles a mom
    const cellF=Math.floor(c.x/200)+','+Math.floor(c.z/200);if(bakeFKey!==skF||bakeFCell!==cellF){bakeFKey=skF;bakeFCell=cellF;bakeShadowFar(st,c.x,c.z)}
    houseShadow(st);U.shadowMix.value=st.m}
    GLASS_IN.value=LAMPS.roomAt&&LAMPS.roomAt(cam.position.x,cam.position.y,cam.position.z)?1:0;   /* is the eye in one of the rooms of the floor plan? */
-   if(started)roomShot();
+   if(started){roomShot();mirrorPass()}
   const finalTex=composite(dt,T,g);
   if(look===0){filmU.t.value=T;filmU.frame.value=Math.floor(T*24);filmU.tex.value=finalTex;R.setRenderTarget(null);R.render(filmScene,postCam)}
   else if(look===1){blitU.tex.value=finalTex;R.setRenderTarget(RT);R.render(blitScene,postCam);
