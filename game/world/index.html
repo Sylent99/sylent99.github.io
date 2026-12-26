@@ -1588,10 +1588,12 @@ const houseM=(c,hbv,age=0,rm=NO_ROOMS,lm=0)=>new THREE.ShaderMaterial({uniforms:
      float k=(.1+.9*pow(1.-max(dot(Np,V),0.),4.))*(1.-rg)*(shine>.9?.9:.42)*(1.-.7*pool)*near;   /* the floor shines; upright joinery is only oiled */
      o=mix(o,textureCube(envT,hit,rg*6.+(shine>.9?0.:2.5)).rgb*1.2,clamp(k,0.,.65));}}
   o*=1.+flashL(vW);gl_FragColor=vec4(o,1.);}`});
-const glassM=new THREE.ShaderMaterial({uniforms:{...U,...WOOD_U},transparent:true,depthWrite:false,side:THREE.DoubleSide,
+const GLASS_IN={value:0};
+const glassM=new THREE.ShaderMaterial({uniforms:{...U,...WOOD_U,camIn:GLASS_IN},transparent:true,depthWrite:false,side:THREE.DoubleSide,
  vertexShader:`varying vec3 vW,vN;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`,
- fragmentShader:`uniform vec3 cam,sun,fog,envP,envLo,envHi;uniform float night,envOn;uniform samplerCube envT;varying vec3 vW,vN;void main(){vec3 N=normalize(vN);vec3 V=normalize(cam-vW);if(dot(N,V)<0.)N=-N;float fr=.06+.94*pow(1.-max(dot(N,V),0.),5.);
-  vec3 c=mix(vec3(.05,.07,.08),mix(fog,vec3(.25,.38,.7),.5),fr);c+=vec3(1.,.95,.85)*pow(max(dot(N,normalize(sun+V)),0.),300.)*2.*(1.-night);float lamp=smoothstep(.3,.8,night);c=mix(c,vec3(1.,.6,.22),lamp*(1.-fr*.5));float a=mix(.18+.6*fr,.92,lamp);
+ fragmentShader:`uniform vec3 cam,sun,fog,envP,envLo,envHi;uniform float night,envOn,camIn;uniform samplerCube envT;varying vec3 vW,vN;${SKYREFL}void main(){vec3 N=normalize(vN);vec3 V=normalize(cam-vW);if(dot(N,V)<0.)N=-N;float fr=.06+.94*pow(1.-max(dot(N,V),0.),5.);
+  vec3 r=reflect(-V,N),sk=mix(vec3(.05,.07,.05),skyRefl(r),smoothstep(-.08,.12,r.y));   /* the sky above, dark ground and trees below */
+  vec3 c=mix(vec3(.05,.07,.08),sk,clamp(mix(.85,.2,camIn)+fr,0.,.95));c+=vec3(1.,.95,.85)*pow(max(dot(N,normalize(sun+V)),0.),300.)*2.*(1.-night);float lamp=smoothstep(.3,.8,night);c=mix(c,vec3(1.,.6,.22),lamp*(1.-fr*.5));float a=mix(mix(.6+.35*fr,.18+.6*fr,camIn),.92,lamp);   /* a mirror from the street, a window from the room */
   if(envOn>.5){vec3 o3=max(max(envLo-vW,vW-envHi),0.);float near=1.-smoothstep(.1,.7,length(o3));   /* seen from inside: the lit room in the pane, the night behind it */
    if(near>0.&&all(greaterThan(cam,envLo-.3))&&all(lessThan(cam,envHi+.3))){vec3 d=reflect(-V,N),m=max((envHi-vW)/d,(envLo-vW)/d),hit=vW+d*max(min(min(m.x,m.y),m.z),0.)-envP;
     vec3 room=textureCube(envT,hit).rgb;float k=clamp(.22+.7*fr,0.,.85);c=mix(c,mix(vec3(.02,.03,.04),room,.85),near);a=mix(a,k,near);}}
@@ -2647,7 +2649,9 @@ await new Promise(r=>setTimeout(r,120));   /* give the background compiles a mom
   {const c=cam.position, st=SKYST, sk=st.key+'@'+Math.floor(HOUR*12), skF=st.key+'@'+Math.floor(HOUR*4), cell=Math.floor(c.x/12)+','+Math.floor(c.z/12);
    if(bakeKey!==sk||bakeCell!==cell){bakeKey=sk;bakeCell=cell;bakeShadow(st,c.x,c.z)}
    const cellF=Math.floor(c.x/200)+','+Math.floor(c.z/200);if(bakeFKey!==skF||bakeFCell!==cellF){bakeFKey=skF;bakeFCell=cellF;bakeShadowFar(st,c.x,c.z)}
-   houseShadow(st);U.shadowMix.value=st.m}probeStep();
+   houseShadow(st);U.shadowMix.value=st.m}
+   GLASS_IN.value=LAMPS.roomAt&&LAMPS.roomAt(cam.position.x,cam.position.y,cam.position.z)?1:0;   /* is the eye in one of the rooms of the floor plan? */
+   if(/[?&]reflect\b/.test(location.search))probeStep();   /* live room reflections cost too much: only with ?reflect in the address */
   const finalTex=composite(dt,T,g);
   if(look===0){filmU.t.value=T;filmU.frame.value=Math.floor(T*24);filmU.tex.value=finalTex;R.setRenderTarget(null);R.render(filmScene,postCam)}
   else if(look===1){blitU.tex.value=finalTex;R.setRenderTarget(RT);R.render(blitScene,postCam);
