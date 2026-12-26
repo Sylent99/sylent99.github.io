@@ -15,18 +15,34 @@ const D=Math.PI/180,G=9.81;
 const SEDAN={mass:1650,half:[.90,2.66],axle:[1.652,-1.323],track:.76,r:.373,top:1.46,torque:345,gears:[2.75,1.57,1],final:3.08,red:4800,vmax:185,head:[.52,.73,2.62],tail:[.56,.75,-2.56],loop:'loop'};
 const CARS=[
  {id:'cruiser',name:'Cruiser',...SEDAN},
- {id:'police',name:'Police Cruiser',...SEDAN,torque:400,vmax:205,skins:['car5_police','car5_police_la']},
+ {id:'police',name:'Police Cruiser',...SEDAN,hz:2.1,boost:1.25,torque:400,vmax:205,skins:['car5_police','car5_police_la']},
  {id:'taxi',name:'Taxi',...SEDAN,torque:310,vmax:170},
  {id:'sedan',name:'Sedan',mass:1450,half:[.88,2.36],axle:[1.377,-1.312],track:.76,r:.334,top:1.46,torque:220,gears:[3.4,2.0,1.4,1.05,.82],final:3.7,red:6200,vmax:205,front:1,head:[.63,.73,2.32],tail:[.66,.84,-2.34],loop:'loop2',skins:['car2_red','car2_black','car2']},
- {id:'hatch',name:'Hatchback',mass:930,half:[.80,1.90],axle:[1.19,-1.24],track:.70,r:.31,top:1.42,torque:140,gears:[3.45,1.95,1.3,.95],final:3.9,red:6400,vmax:175,front:1,head:[.52,.66,1.87],tail:[.46,.70,-1.86],loop:'loop2',skins:['car3_yellow','car3_red','car3']},
+ {id:'hatch',hz:2.05,name:'Hatchback',mass:930,half:[.80,1.90],axle:[1.19,-1.24],track:.70,r:.31,top:1.42,torque:140,gears:[3.45,1.95,1.3,.95],final:3.9,red:6400,vmax:175,front:1,head:[.52,.66,1.87],tail:[.46,.70,-1.86],loop:'loop2',skins:['car3_yellow','car3_red','car3']},
  {id:'wagon',name:'Old wagon',mass:1010,half:[.80,2.02],axle:[1.42,-1.02],track:.66,r:.30,top:1.38,torque:104,gears:[3.7,2.1,1.36,1],final:4.1,red:5600,vmax:142,head:[.55,.61,1.93],tail:[.61,.68,-1.93],loop:'loop2',skins:['car_blue','car_red','car_gray','car','car_snow_blue','car_snowcovered']},
  {id:'van',name:'Van',mass:1900,half:[1.0,2.26],axle:[1.61,-1.42],track:.86,r:.374,top:1.94,torque:330,gears:[3.0,1.6,1],final:3.4,red:4600,vmax:160,head:[.67,.84,2.12],tail:[.92,.95,-2.12],loop:'loop',skins:['car4','car4_grey','car4_lightgrey','car4_lightorange']},
- {id:'stepvan',name:'Step van',mass:3100,half:[1.15,2.75],axle:[1.58,-1.57],track:.98,r:.44,top:2.55,torque:430,gears:[3.2,1.9,1.2,.95],final:4.1,red:3800,vmax:115,head:[.82,.81,2.42],tail:[.92,.64,-2.86],loop:'loop',skins:['Car8','Car8_grey','Car8_purple','Car8_mail']},
- {id:'vintage',name:'Thirties car',mass:1150,half:[.80,1.95],axle:[1.56,-1.48],track:.70,r:.435,top:1.96,torque:98,gears:[3.9,2.2,1.35,1],final:4.6,red:3600,vmax:88,head:[.40,1.0,1.75],tail:[.70,.87,-1.85],loop:'loop2',skins:['car7_brown','car7_red','car7_black','car7_green','car7_grey','car7']},
+ {id:'stepvan',hz:1.7,boost:1.08,name:'Step van',mass:3100,half:[1.15,2.75],axle:[1.58,-1.57],track:.98,r:.44,top:2.55,torque:430,gears:[3.2,1.9,1.2,.95],final:4.1,red:3800,vmax:115,head:[.82,.81,2.42],tail:[.92,.64,-2.86],loop:'loop',skins:['Car8','Car8_grey','Car8_purple','Car8_mail']},
+ {id:'vintage',boost:1.06,name:'Thirties car',mass:1150,half:[.80,1.95],axle:[1.56,-1.48],track:.70,r:.435,top:1.96,torque:98,gears:[3.9,2.2,1.35,1],final:4.6,red:3600,vmax:88,head:[.40,1.0,1.75],tail:[.70,.87,-1.85],loop:'loop2',skins:['car7_brown','car7_red','car7_black','car7_green','car7_grey','car7']},
  {id:'rust',name:'Rust bucket',lift:.2,mass:1150,half:[.84,2.15],axle:[1.366,-1.2075],track:.62,r:.317,top:1.32,torque:180,gears:[3.3,1.9,1.25,.9],final:3.8,red:5200,vmax:150,head:[.52,.55,2.14],tail:[.69,.60,-2.12],loop:'loop'}];
-const MINE={mass:1450,half:[.98,2.2],axle:[1.24,-1.35],track:.80,r:.34,top:1.15,torque:520,gears:[2.5,1.55,1.05],final:3.1,red:6000,vmax:235,head:[.73,.57,1.94],tail:[.45,.63,-2.28],loop:'loop'};
+const MINE={mass:1450,half:[.98,2.2],axle:[1.24,-1.35],track:.80,r:.34,top:1.15,hz:2.2,boost:1.3,torque:470,gears:[2.5,1.55,1.05],final:3.1,red:6000,vmax:235,head:[.73,.57,1.94],tail:[.45,.63,-2.28],loop:'loop'};
 /* the feel, for every car */
-const FEEL={BUMP:.13,DROOP:.12,STOP:6,DAMP:[.42,.62],ANTI:.55,GRIP:1.0,GRASS:.86,STIFF:9,SHAPE:1.5,HAND_GRIP:.42,SPIN_GRIP:.55,LOCK:34*D,LOCK_FAST:5.5*D,FAST:38,COUNTER:.55,STEER_IN:2.6,STEER_OUT:4.2,YAW_DAMP:.55,CATCH:3.4,CLIMB:3.2,BRAKE:1.05,SHIFT:.28,ROLL:.014,ROLL_GRASS:.045};
+const FEEL={GRIP:1.0,GRASS:.86,STIFF:9,SHAPE:1.5,HAND_GRIP:.42,SPIN_GRIP:.55,LOCK:34*D,LOCK_FAST:5.5*D,FAST:38,COUNTER:.55,STEER_IN:2.6,STEER_OUT:4.2,YAW_DAMP:.55,CATCH:3.4,CLIMB:6,BRAKE:1.05,ROLL:.014,ROLL_GRASS:.045,ANTI:.55};
+/* THE SUSPENSION (Beatrice's design, Ironclad): show the weight. Soft going in, so the body drops onto its springs fast and
+   heavy; 2.2x harder coming out, so it rises slowly and can't fling the car; hit fast, the shock blows off instead of locking;
+   and the last tenth of the travel soaks a landing up (heavy damping, no extra spring) rather than firing it back.
+   HZ, how firm the springs are for the weight on them, is this game's own number (a car can carry its own `hz`). */
+const SUS={HZ:1.9,TRAVEL:.19,DAMP:.55,BUMP:.6,REBOUND:2.2,BLOW_FROM:1.5,BLOWOFF:.35,STOP_FROM:.9,STOP:6,MAX_G:10};
+/* THE BODY (Beatrice's design): drawn corner by corner, each a shock carrying a heavy car. Down, the weight drops; up, it has to be
+   lifted. It carries on about a tenth past where it's going and settles. cm and degrees; PITCH and ROLL (degrees per g) are ours */
+const SWAY={PITCH:3.2,ROLL:4.4,PMAX:6,RMAX:9,HEAVE:4,HMAX:12,HZ:1.6,DOWN:1.1,UP:.6,DAMP:.59,BOTTOM:22,REAR_BOTTOM:18,FROM:.75,STOP:6,REAR_DIP:1.1};
+/* THE HELD DRIFT (Beatrice's design): the throttle picks how far the back is out, the left stick how tight the line is, and
+   neither does the other's job. Entry speed and grips are ours */
+const DR={MIN:13,ENTRY:[.8,.45],HELD:[.75,.5],IN:9,OUT:6.5,ENTRY_T:.9,ANGLE:[15,50],GAS:[.25,.5],BRAKE:.25,FLICK:.8,FLICK_T:.5,SWING_HZ:.85,SWING_DAMP:.9,YAW:9,TURN:[15,60],GAIN:9,MAX:24,WHEEL:[6,16],ARM:.6};
+/* THE 180s (Beatrice's design). Hook: slam the brake, then throttle and stick, and the back slings round to 180 and stops there.
+   Burnout 180: both pedals and the stick, rolling. Burnout: both pedals standing still; the stick walks the back out */
+const HK={LOW:4.5,BURN_TOP:17.9,TOP:32,PEDAL:.98,STICK:.5,SLAM:.95,WINDOW:2,GRIP:.35,PACE:[190,250,310],ACC:900,DEC:450,REAR:.6,SCRUB:5,LET:2.5,OUT:300,LOSS:.35,LEAN:2,SWING:8};
+const SHIFT={T:.32,FLOOR:.25,OUT:.3,IN:.35},MPS=2.237;
+const ss=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
 
 export default function makeCars(X){const {THREE,scene,cam,R,hgt,me,keys,U,SUN}=X;
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Q=()=>new THREE.Quaternion(),cl=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*t;
@@ -47,8 +63,8 @@ const mats=new Set();
 let clear=1;function clearness(im){try{const c=document.createElement('canvas');c.width=128;c.height=64;const g=c.getContext('2d');g.drawImage(im,0,0,128,64);const d=g.getImageData(0,0,128,30).data;let m=0,mx=0;for(let i=0;i<d.length;i+=4){const l=(d[i]*.3+d[i+1]*.59+d[i+2]*.11)/255;m+=l;mx=Math.max(mx,l)}m/=d.length/4;clear=.22+.78*THREE.MathUtils.smoothstep(mx-m,.28,.55)}catch(_){clear=.7}}
 function light(){const n=U.night.value,k=(U.panoT.value&&U.panoT.value.uuid)+'|'+Math.round(U.panoOff.value*6)+'|'+Math.round(n*4);
  sun.position.copy(cam.position).addScaledVector(SUN,60);sun.target.position.copy(cam.position);sun.target.updateMatrixWorld();
- const s=U.sunT.value;sun.color.setRGB(s.x,s.y,s.z);sun.intensity=lerp(1.35*clear*THREE.MathUtils.smoothstep(SUN.y,-.02,.18),.12,n);
- if(k!==envKey&&U.panoT.value&&U.panoT.value.image){envKey=k;envU.panoT.value=U.panoT.value;envU.off.value=U.panoOff.value;envU.gain.value=lerp(1.5,.10,n);clearness(U.panoT.value.image);
+ const s=U.sunT.value;sun.color.setRGB(s.x,s.y,s.z);sun.intensity=lerp(1.35*clear*THREE.MathUtils.smoothstep(SUN.y,-.02,.18),.24,n);
+ if(k!==envKey&&U.panoT.value&&U.panoT.value.image){envKey=k;envU.panoT.value=U.panoT.value;envU.off.value=U.panoOff.value;envU.gain.value=lerp(.72,.16,n);clearness(U.panoT.value.image);
   const rt=R.getRenderTarget(),old=env;env=pm.fromScene(envS,0,.1,100);R.setRenderTarget(rt);if(old)old.dispose();for(const m of mats){m.envMap=env.texture;m.needsUpdate=!m.userData.lit;m.userData.lit=1}}}
 /* the world target holds finished (display) colours, so a car's colour is encoded as it leaves the shader */
 function dress(m){if(m.userData.dressed)return m;m.userData.dressed=1;m.side=THREE.DoubleSide;m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <encodings_fragment>',`vec3 cc=gl_FragColor.rgb;   /* one invalid pixel would spread through the film look's memory of past frames and black out the picture */
@@ -62,17 +78,17 @@ const loader=new THREE.GLTFLoader(),cache={};
 const model=id=>cache[id]||(cache[id]=new Promise((ok,no)=>loader.load(BASE+'models/cars/'+id+'.glb',g=>ok(g.scene),undefined,no)));
 const texL=new THREE.TextureLoader();
 function soft(t){t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=8;t.needsUpdate=true;return t}
-function setup(c,src){const root=new THREE.Group();c.root=root;c.wheels=[];c.doors=[];c.lens={head:[],tail:[]};const own=new Map();
+function setup(c,src){const root=new THREE.Group(),body=new THREE.Group();c.root=root;c.body=body;root.add(body);c.wheels=[];c.doors=[];c.lens={head:[],tail:[]};const own=new Map();
  const s=src.clone(true),kids=[...s.children];
- s.traverse(m=>{if(!m.isMesh)return;const mm=a=>{if(!own.has(a)){const n=a.clone();if(n.map)soft(n.map);if(a.name==='Skin'||a.name==='WheelSkin'){n.roughness=.42;n.metalness=0}
+ s.traverse(m=>{if(!m.isMesh)return;const mm=a=>{if(!own.has(a)){const n=a.clone();if(n.map)soft(n.map);if(a.name==='Skin'||a.name==='WheelSkin'){n.roughness=.42;n.metalness=0}if(n.clearcoat)n.clearcoat=.4
    if(/HeadLamp|HEADLIGHT/i.test(a.name)){n.emissive=new THREE.Color(1,.93,.8);n.emissiveMap=n.map;n.emissiveIntensity=0;c.lens.head.push(n)}
    if(/TailLamp|TAILLIGHT/i.test(a.name)){n.emissive=new THREE.Color(1,.12,.06);n.emissiveMap=n.map;n.emissiveIntensity=0;c.lens.tail.push(n)}own.set(a,dress(n))}return own.get(a)};
   m.material=Array.isArray(m.material)?m.material.map(mm):mm(m.material)});
- for(const k of kids){root.add(k);if(c.s.lift&&!/^Wheel/.test(k.name))k.position.y+=c.s.lift;const w=/^Wheel_([FR])([LR])/.exec(k.name),d=/^Door_([LR])/.exec(k.name);
+ for(const k of kids){(/^Wheel/.test(k.name)?root:body).add(k);if(c.s.lift&&!/^Wheel/.test(k.name))k.position.y+=c.s.lift;const w=/^Wheel_([FR])([LR])/.exec(k.name),d=/^Door_([LR])/.exec(k.name);
   if(w){const h=new THREE.Group();h.position.copy(k.position);k.position.set(0,0,0);root.add(h);h.add(k);c.wheels.push({h,m:k,front:w[1]==='F',left:w[2]==='L'})}
   if(d)c.doors.push({m:k,left:d[1]==='L',open:0,want:0,at:k.position.clone()})}
  /* lamps: a glow at each one (and the lens itself, where the model has one) */
- const sp=(p,col,sz)=>[1,-1].map(q=>{const x=new THREE.Sprite(new THREE.SpriteMaterial({map:halo,color:col,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:0}));x.position.set(p[0]*q,p[1],p[2]+Math.sign(p[2])*.06);x.scale.set(sz,sz,1);root.add(x);return x});
+ const sp=(p,col,sz)=>[1,-1].map(q=>{const x=new THREE.Sprite(new THREE.SpriteMaterial({map:halo,color:col,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:0}));x.position.set(p[0]*q,p[1],p[2]+Math.sign(p[2])*.06);x.scale.set(sz,sz,1);body.add(x);return x});
  c.glow={head:sp(c.s.head,0xffedcc,.62),tail:sp(c.s.tail,0xff2a14,.46)};
  root.traverse(o=>{o.layers.set(LAYER);o.frustumCulled=true});scene.add(root);
  if(c.skin){for(const [a,n] of own)if(a.name==='Skin'){const t=texL.load(BASE+'models/cars/skins/'+c.s.id+'_'+c.skin+'.png');t.flipY=false;t.encoding=THREE.sRGBEncoding;soft(t);n.map=t}}
@@ -89,6 +105,7 @@ class Car{constructor(s,x,z,yaw){this.s=s;this.ready=false;this.h=s.r+.17;   /* 
   this.p=V(x,ground(x,z,hgt(x,z)+1)+this.h+.05,z);this.q=Q().setFromAxisAngle(V(0,1,0),yaw);this.v=V();this.w=V();
   const m=s.mass,[hx,hz]=s.half,H=s.top*.62;this.I=V(m/12*(4*hz*hz+H*H)*.95,m/12*(4*hx*hx+4*hz*hz)*.92,m/12*(4*hx*hx+H*H)*1.35);
   const wb=s.axle[0]-s.axle[1];this.share=[-s.axle[1]/wb,s.axle[0]/wb];
+  this.sag=G/((2*Math.PI*(s.hz||SUS.HZ))**2);this.bump=SUS.TRAVEL-this.sag;this.drift=null;this.hook=null;this.spent=false;this.free=false;this.burn=false;this.arm=0;this.flick=[0,9];this.jt=0;this.stuck=0;this.pv=V();this.acc=V();this.sw={c:[0,0,0,0],v:[0,0,0,0],heave:0,pitch:0,roll:0,yaw:0,yv:0};this.pathA=0;this.pBrake=0;this.spool=0;this.t=0;
   this.wh=[];for(const f of [0,1])for(const sd of [1,-1])this.wh.push({f:f===0,ax:f,sd,P:V(s.track*sd,s.r-this.h,s.axle[f]),x:0,on:false,spin:0,om:0,N:0,slip:0});
   this.st=0;this.gear=1;this.rpm=800;this.shift=0;this.asleep=0;this.lights=false;this.brakeOn=false;this.hit=0;this.odo=0;this.in={gas:0,brake:0,steer:0,hand:false};this.air=0;this.dry={x,z,yaw};this.engine=false}
  get fwd(){return V(0,0,1).applyQuaternion(this.q)}get up(){return V(0,1,0).applyQuaternion(this.q)}get left(){return V(1,0,0).applyQuaternion(this.q)}
@@ -101,49 +118,113 @@ class Car{constructor(s,x,z,yaw){this.s=s;this.ready=false;this.h=s.r+.17;   /* 
   const j=-(1+bounce)*vn/k(n);this.impulse(r,n.clone().multiplyScalar(j));const t=v.addScaledVector(n,-vn),vt=t.length();
   if(vt>.05){t.multiplyScalar(1/vt);this.impulse(r,t.multiplyScalar(-Math.min(vt/k(t),fric*j)))}return -vn}
  torque(rpm){const x=rpm/this.s.red;return this.s.torque*cl(.62+1.35*x-1.32*x*x,.15,1)*(x>1.02?0:1)}
+ /* how far the nose is off the way it's going: + when the slide is to the car's left (a right-hand drift) */
+ get beta(){return Math.atan2(this.v.dot(this.left),this.v.dot(this.fwd))}
+ yawTo(w,rear=0){const up=this.up,d=w-this.w.dot(up);this.w.addScaledVector(up,d);if(rear)this.v.add(V().crossVectors(up.multiplyScalar(d),this.fwd.multiplyScalar(-this.s.axle[0]*rear)))}
+ moves(dt){const I=this.in,sp=Math.hypot(this.v.x,this.v.z),vf=this.v.dot(this.fwd),on=this.contacts>1,st=I.steer,sg=Math.abs(st)>.2?Math.sign(st):0,full=I.gas>=HK.PEDAL&&I.brake>=HK.PEDAL;this.t+=dt;
+  if(this.free){if(I.brake<.3)this.free=false;else I.brake=0}
+  if(vf<-4)this.jt=1.5;else this.jt=Math.max(0,this.jt-dt);
+  const slam=I.brake>=HK.SLAM&&this.pBrake<HK.SLAM&&I.gas<.2;this.pBrake=I.brake;if(I.brake<.3||I.gas<.3)this.spent=false;
+  /* --- the 180s */
+  const spinning=this.hook&&this.hook.k!=='set',side=Math.abs(st)>=HK.STICK?Math.sign(st):0;
+  if(this.engine&&on&&!spinning&&!this.drift&&vf>0&&!this.spent){
+   if(full&&side&&sp>=HK.LOW&&sp<=HK.BURN_TOP)this.hook={k:'loose',side,spun:0,burn:true,t:0};
+   else if(sp>HK.BURN_TOP&&sp<HK.TOP){if(!this.hook&&slam)this.hook={k:'set',side,t:0};
+    if(I.gas>.7&&I.brake>.7&&Math.abs(st)>.7)this.hook={k:'loose',side:Math.sign(st),spun:0,burn:false,t:0}}
+   if(this.hook&&this.hook.k==='set'){this.hook.t+=dt;if(this.hook.t>HK.WINDOW||sp<HK.LOW)this.hook=null;else if(I.gas>.3&&side)this.hook={k:'loose',side,spun:0,burn:false,t:0}}
+   if(this.hook&&this.hook.k==='loose')this.spent=true}
+  /* a j-turn: reversing fast, throw the wheel and the nose swings round to lead */
+  if(this.engine&&on&&!this.hook&&!this.drift&&vf<-5.5&&Math.abs(st)>.7)this.hook={k:'loose',j:true,side:-Math.sign(st),spun:0,burn:false,t:0};
+  const h=this.hook;if(h&&h.k!=='set'){h.t+=dt;const w=-this.w.dot(this.up)*h.side/D;   /* deg/s toward the side */
+   if(h.k==='loose'){h.spun+=w*dt;const pace=st*h.side,want=pace>0?lerp(HK.PACE[1],HK.PACE[2],pace):lerp(HK.PACE[1],HK.PACE[0],-pace);
+    if(!h.let&&!h.j&&(h.burn?I.gas<.7||I.brake<.7:I.gas<.3))h.let=true;
+    if(h.let){const n=Math.max(0,w-HK.DEC*HK.LET*dt);this.yawTo(-n*h.side*D);const b=this.beta,turn=Math.min(Math.abs(b),HK.OUT*D*dt)*Math.sign(b);if(sp>.5){const k=1-HK.LOSS*Math.abs(turn)/(Math.PI/2);this.v.applyAxisAngle(this.up,-turn).multiplyScalar(k)}if((n<5&&Math.abs(b)<.06)||h.t>3||sp<1)this.hook=null}
+    else{const left=180-h.spun,n=Math.min(w+HK.ACC*dt,want,Math.sqrt(Math.max(0,2*HK.DEC*left)));this.yawTo(-Math.max(0,n)*h.side*D,HK.REAR);if(left<2&&h.j){this.yawTo(0);this.gear=1;this.hook=null;this.free=I.brake>.3}else if(left<2){this.yawTo(0);h.k='catch';h.t=0;this.free=I.brake>.3}}}
+   else{this.yawTo(this.w.dot(this.up)*.8);const k=Math.exp(-HK.SCRUB*dt);this.v.x*=k;this.v.z*=k;if(sp<1.2||h.t>.9)this.hook=null}
+   if(!on&&this.air>.4)this.hook=null}
+  /* --- a standing burnout */
+  const was=this.burn;this.burn=this.engine&&on&&full&&!this.hook&&!this.drift&&sp<HK.LOW&&!this.free;
+  if(was&&!this.burn&&Math.abs(this.sw.yaw)>.3){const a=this.sw.yaw*D,f0=this.fwd.multiplyScalar(this.s.axle[0]),c=this.p.clone().add(f0);this.q.premultiply(Q().setFromAxisAngle(this.up,a));this.p.copy(c).sub(this.fwd.multiplyScalar(this.s.axle[0]));this.sw.yaw=0;this.sw.yv=0}   /* it keeps the heading it swung to */
+  /* --- the held drift */
+  const thrown=Math.abs(st)>.6?Math.sign(st):0;let go=0;this.flick[1]+=dt;if(thrown){if(thrown===-this.flick[0]&&this.flick[1]<=DR.FLICK_T&&I.brake>=DR.BRAKE)go=thrown;this.flick=[thrown,0]}
+  if(I.hand&&sg)go=go||sg;if(I.tap){I.tap=false;this.arm=DR.ARM}if(this.arm>0){this.arm-=dt;if(sg){go=go||sg;this.arm=0}}
+  if(go&&!this.drift&&!(this.hook&&this.hook.k!=='set')&&on&&sp>=DR.MIN&&vf>0){this.hook=null;this.drift={side:go,held:false,t:0,aim:Math.max(0,this.beta*go/D),av:0,sp}}
+  const d=this.drift;if(d){d.t+=dt;const out=this.beta*d.side/D,lt=I.brake>=DR.BRAKE;
+   if(lt&&st*d.side<=-DR.FLICK){this.drift={side:-d.side,held:false,t:0,aim:Math.max(0,-out),av:0,sp};return}
+   let end=false;if(!d.held){if(out>=DR.IN){d.held=true;d.t=0}else if(d.t>DR.ENTRY_T)end=true}
+   else end=(d.t>.25&&out<DR.OUT&&!lt)||(I.gas<DR.GAS[0]&&!lt&&!I.hand)||sp<2.3;
+   if(this.air>.15||this.hook)end=true;if(end){this.drift=null;this.pathA=0;return}
+   if(lt)d.sp=Math.min(d.sp,sp);
+   /* the throttle's angle, eased through a spring so the back steps out with weight */
+   const want=lerp(DR.ANGLE[0],DR.ANGLE[1],ss((I.gas-DR.GAS[1])/(1-DR.GAS[1]))),w0=2*Math.PI*DR.SWING_HZ;d.av+=(w0*w0*(want-d.aim)-2*DR.SWING_DAMP*w0*d.av)*dt;d.aim+=d.av*dt;
+   /* the stick's line: into the turn the tightest, full counter-steer the widest */
+   const ax=cl(.5-.5*st*d.side,0,1),rate=lerp(DR.TURN[1],DR.TURN[0],ax)*D,a=V(this.v.x,0,this.v.z),pv=d.pv||a,now=sp>1&&pv.lengthSq()>1?Math.asin(cl((pv.z*a.x-pv.x*a.z)/(pv.length()*sp),-1,1))/dt*-d.side:0;d.pv=a.clone();
+   this.pathA=cl(this.pathA+(rate-now)*sp*DR.GAIN*dt,-DR.MAX,DR.MAX);
+   const lat=V(-a.z,0,a.x).multiplyScalar(1/Math.max(sp,.1));   /* to the right of the way it's going */
+   this.v.addScaledVector(lat,this.pathA*d.side*dt);if(!lt)this.v.addScaledVector(a.normalize(),cl((d.sp-sp)*2,-3,6*I.gas)*dt);
+   const yaw=rate+(d.av+DR.YAW*(d.aim-out))*D;this.yawTo(lerp(this.w.dot(this.up),-d.side*cl(yaw,-2.4,3.6),Math.min(1,dt*12)));
+   d.steer=lerp(DR.WHEEL[0],DR.WHEEL[1],ax)*D*d.side}
+  /* on its side or roof and still: back on its wheels where it lies */
+  this.stuck=this.up.y<.45&&sp<.8?this.stuck+dt:0;if(this.stuck>2){this.place(this.p.x,this.p.z,this.yaw);this.stuck=0}
+  this.sway(dt)}
+ /* the drawn body, corner by corner */
+ sway(dt){const raw=this.v.clone().sub(this.pv).multiplyScalar(1/dt);this.pv.copy(this.v);if(raw.length()>400)raw.set(0,0,0);this.acc.lerp(raw,Math.min(1,dt/.06));const w=this.sw,g=this.acc,af=g.dot(this.fwd)/G,al=g.dot(this.left)/G,au=g.dot(this.up)/G,T=this.t*2*Math.PI;
+  let pt=cl(-af*SWAY.PITCH,-SWAY.PMAX,SWAY.PMAX),rt=cl(al*SWAY.ROLL,-SWAY.RMAX,SWAY.RMAX),ht=cl(au*SWAY.HEAVE,-SWAY.HMAX,SWAY.HMAX),yt=0;
+  if(this.burn){const rev=cl(this.rpm/this.s.red,0,1),surge=Math.sin(T*.45);pt-=3+.5*surge;rt+=1.2*rev+.3*Math.sin(T*.6);ht+=.3*surge;yt=-cl(this.in.steer,-1,1)*HK.SWING+.6*Math.sin(T*.12)}
+  const swing=this.hook&&this.hook.k!=='set';if(swing)rt+=cl(this.w.dot(this.up)/(280*D),-1.2,1.2)*HK.LEAN*-1;
+  const wb=(this.s.axle[0]-this.s.axle[1])/2*1.745,tr=this.s.track*1.745;
+  for(let i=0;i<4;i++){const fr=i<2?1:-1,ri=i%2?1:-1;let t=ht+pt*wb*fr+rt*tr*ri;const bot=i<2?SWAY.BOTTOM:SWAY.REAR_BOTTOM;if(i>1&&t>0)t/=SWAY.REAR_DIP;
+   const x=w.c[i],v=w.v[i],down=Math.abs(v)>1?v>0:t>x,om=2*Math.PI*SWAY.HZ*(down?SWAY.DOWN:SWAY.UP);let z=swing?.59:SWAY.DAMP;const f=bot*SWAY.FROM;if(x>f&&v>0)z+=SWAY.STOP*Math.min(1.5,(x-f)/(bot-f));
+   w.v[i]=v+(-om*om*(x-t)-2*z*om*v)*dt;w.c[i]=x+w.v[i]*dt;if(w.c[i]>bot){w.c[i]=bot;w.v[i]=Math.min(0,w.v[i])}}
+  const c=w.c;w.heave=(c[0]+c[1]+c[2]+c[3])/4;w.pitch=(c[0]+c[1]-c[2]-c[3])/4/wb;w.roll=(c[1]+c[3]-c[0]-c[2])/4/tr;
+  const yf=2*Math.PI*(this.burn?.22:1.5),yz=this.burn?1:.5;w.yv+=(-yf*yf*(w.yaw-yt)-2*yz*yf*w.yv)*dt;w.yaw+=w.yv*dt}
  step(dt){const s=this.s,I=this.in,up=this.up,fw=this.fwd,F=V(0,-G*s.mass,0),Tq=V(),vf=this.v.dot(fw),sp=Math.abs(vf),flat=Math.hypot(this.v.x,this.v.z);
   /* pedals: the brake is reverse once you've stopped */
   let gas=I.gas,br=I.brake,rev=this.gear===0;if(!rev&&br>.05&&vf<.6&&gas<.05){this.gear=0;rev=true}else if(rev&&gas>.05&&vf>-.8){this.gear=1;rev=false}
   if(rev){const g=gas;gas=br;br=g}this.brakeOn=br>.05;
   /* steering: less lock the faster you go, and a little help into a slide */
   const lock=lerp(FEEL.LOCK,FEEL.LOCK_FAST,Math.pow(cl(sp/FEEL.FAST,0,1),.55)),slide=flat>4&&vf>2?Math.atan2(this.v.dot(this.left),vf):0;
-  const want=cl(-I.steer*lock+cl(slide,-.6,.6)*FEEL.COUNTER,-FEEL.LOCK,FEEL.LOCK),rate=(Math.abs(want)>Math.abs(this.st)?FEEL.STEER_IN:FEEL.STEER_OUT)*dt*.6;this.st+=cl(want-this.st,-rate,rate);
+  const want=this.drift&&this.drift.steer!==undefined?this.drift.steer:this.burn?this.sw.yaw*-1.6*D:cl(-I.steer*lock+cl(slide,-.6,.6)*FEEL.COUNTER,-FEEL.LOCK,FEEL.LOCK),rate=(Math.abs(want)>Math.abs(this.st)?FEEL.STEER_IN:FEEL.STEER_OUT)*dt*.6;this.st+=cl(want-this.st,-rate,rate);
   /* engine and gearbox */
-  const ratio=(rev?s.gears[0]*1.05:s.gears[this.gear-1])*s.final,dr=this.wh.filter(w=>s.front?w.f:!w.f),wo=Math.abs(dr[0].om+dr[1].om)/2;
-  const rr=Math.max(wo*ratio*9.549,this.engine?750+gas*1500*(wo*ratio*9.549<2200?1:0):0);this.rpm+=(Math.min(rr,s.red*1.03)-this.rpm)*Math.min(1,dt*14);
-  if(this.shift>0)this.shift-=dt;else if(!rev&&!dr.some(w=>w.spinning)){const r=sp/s.r*ratio*9.549;
-   if(r>s.red*(.55+.38*gas)&&this.gear<s.gears.length){this.gear++;this.shift=FEEL.SHIFT}
-   else if(this.gear>1&&sp/s.r*s.gears[this.gear-2]*s.final*9.549<s.red*(.38+.36*gas)){this.gear--;this.shift=FEEL.SHIFT*.6}}
-  let drive=0;if(this.engine){drive=gas*this.torque(this.rpm)*ratio*.88/s.r;if(this.shift>0)drive*=.15;if(gas<.03&&sp>1)drive=-Math.sign(vf)*s.torque*.14*ratio/s.r*cl(this.rpm/s.red,0,1)*(rev?-1:1);if(rev)drive*=-1;if(rev&&vf<-9)drive=0}
+  const sk=this.shift>0?1-this.shift/SHIFT.T:1,ratio=(rev?s.gears[0]*1.05:lerp(s.gears[(this.from||this.gear)-1],s.gears[this.gear-1],ss(sk/SHIFT.OUT)))*s.final,dr=this.wh.filter(w=>s.front?w.f:!w.f),wo=Math.abs(dr[0].om+dr[1].om)/2;
+  const rr=Math.max(wo*ratio*9.549,this.engine?this.burn||(this.hook&&this.hook.k==='loose')?s.red*(.78+.05*Math.sin(this.t*2.8)):750+gas*1500*(wo*ratio*9.549<2200?1:0):0);this.rpm+=(Math.min(rr,s.red*1.03)-this.rpm)*Math.min(1,dt*14);
+  if(this.shift>0)this.shift-=dt;else if(!rev&&!dr.some(w=>w.spinning)&&!this.burn&&!this.hook){const r=sp/s.r*ratio*9.549;
+   if(r>s.red*(.55+.38*gas)&&this.gear<s.gears.length){this.from=this.gear++;this.shift=SHIFT.T}
+   else if(this.gear>1&&sp/s.r*s.gears[this.gear-2]*s.final*9.549<s.red*(.38+.36*gas)){this.from=this.gear--;this.shift=SHIFT.T}}
+  /* the blower: nothing at idle, all of it by two thirds of the revs, and nothing to press */
+  this.spool=this.engine?ss((this.rpm-750)/(s.red*.66-750)):0;const blow=1+((s.boost||1.15)-1)*this.spool
+  let drive=0;if(this.engine){drive=gas*this.torque(this.rpm)*blow*ratio*.88/s.r;if(this.shift>0)drive*=lerp(1,SHIFT.FLOOR,ss(sk/SHIFT.OUT)*(1-ss((sk-SHIFT.IN)/(1-SHIFT.IN))));if(gas<.03&&sp>1)drive=-Math.sign(vf)*s.torque*.14*ratio/s.r*cl(this.rpm/s.red,0,1)*(rev?-1:1);if(rev)drive*=-1;if(rev&&vf<-13)drive=0;if(this.burn||(this.hook&&this.hook.k!=='set'))drive=0}
   /* wheels */
-  const C=[];for(const w of this.wh){const r=w.P.clone().applyQuaternion(this.q),hub=r.clone().add(this.p),gy=ground(hub.x,hub.z,hub.y-s.r);let x=(gy+s.r-hub.y)/Math.max(up.y,.35);w.on=x>-FEEL.DROOP&&up.y>.2;w.x=cl(x,-FEEL.DROOP,FEEL.BUMP+.05);
+  const C=[];for(const w of this.wh){const r=w.P.clone().applyQuaternion(this.q),hub=r.clone().add(this.p),gy=ground(hub.x,hub.z,hub.y-s.r);let x=(gy+s.r-hub.y)/Math.max(up.y,.35);w.on=x>-this.sag&&up.y>.2;w.x=cl(x,-Math.max(this.sag,.09),this.bump);
    if(w.on){const e=.6,t=hgt(hub.x,hub.z);w.n=gy>t+.02?V(0,1,0):V(t-hgt(hub.x+e,hub.z),e,t-hgt(hub.x,hub.z+e)).normalize();w.c=r.addScaledVector(up,x).addScaledVector(w.n,-s.r)}C.push(x)}
   let contacts=0;this.spinning=false;this.skid=0;
-  this.wh.forEach((w,i)=>{const mc=s.mass*this.share[w.ax]/2,N0=mc*G,k=N0/FEEL.DROOP;
+  this.wh.forEach((w,i)=>{const mc=s.mass*this.share[w.ax]/2,N0=mc*G,k=N0/this.sag;
    if(!w.on){w.N=0;const free=s.front===1?w.f:!w.f;w.om+=((free?gas*(rev?-1:1)*60:vf/s.r)-w.om)*dt*2;w.spin+=w.om*dt;return}contacts++;
-   const vc=this.velAt(w.c),xd=-vc.dot(w.n),other=C[i^1];let N=N0+k*C[i]+2*FEEL.DAMP[xd>0?0:1]*Math.sqrt(k*mc)*xd+FEEL.ANTI*k*(cl(C[i],-.13,.2)-cl(other,-.13,.2));if(C[i]>FEEL.BUMP)N+=k*FEEL.STOP*(C[i]-FEEL.BUMP);
-   N=cl(N,0,N0*7);w.N=N;const st=w.f?this.st:0,f=V(Math.sin(st),0,Math.cos(st)).applyQuaternion(this.q);f.addScaledVector(w.n,-f.dot(w.n)).normalize();const sd=V().crossVectors(w.n,f);
-   const a=vc.dot(f),b=vc.dot(sd),hp=this.p.x+w.c.x,hzz=this.p.z+w.c.z;w.hard=hard(hp,hzz);const mu=FEEL.GRIP*(w.hard?1:FEEL.GRASS),lim=mu*N;
-   let Fy=-lim*Math.sin(FEEL.SHAPE*Math.atan(FEEL.STIFF*Math.atan2(b,Math.max(Math.abs(a),1.6))));
+   const vc=this.velAt(w.c),xd=-vc.dot(w.n),other=C[i^1],comp=C[i]+this.sag,from=SUS.TRAVEL*SUS.STOP_FROM,nearS=Math.min(2,Math.max(0,comp-from)/(SUS.TRAVEL-from));
+   const sv=xd>=0?Math.min(xd,SUS.BLOW_FROM)+SUS.BLOWOFF*cl(xd-SUS.BLOW_FROM,0,9):xd,dk=xd<0?SUS.REBOUND:SUS.BUMP+SUS.STOP*nearS;
+   let N=k*comp+2*SUS.DAMP*Math.sqrt(k*mc)*dk*sv+FEEL.ANTI*k*(cl(C[i],-this.sag,.2)-cl(other,-this.sag,.2));N=cl(N,0,N0*SUS.MAX_G);w.N=N;const st=w.f?this.st:0,f=V(Math.sin(st),0,Math.cos(st)).applyQuaternion(this.q);f.addScaledVector(w.n,-f.dot(w.n)).normalize();const sd=V().crossVectors(w.n,f);
+   const a=vc.dot(f),b=vc.dot(sd),hp=this.p.x+w.c.x,hzz=this.p.z+w.c.z;w.hard=hard(hp,hzz);const mu=FEEL.GRIP*(w.hard?1:FEEL.GRASS),lim=mu*N,loose=this.hook&&this.hook.k!=='set',gk=loose?(w.f?.25:HK.GRIP):this.drift?(this.drift.held?DR.HELD:DR.ENTRY)[w.f?0:1]:1;
+   let Fy=-lim*Math.sin(FEEL.SHAPE*Math.atan(FEEL.STIFF*Math.atan2(b,Math.max(Math.abs(a),1.6))))*gk;
    /* driven wheels bite harder going up: the land is steep, and spinning on a bank is no fun */
    const bite=1+FEEL.CLIMB*cl(f.y*Math.sign(drive||1)-.08,0,.6);let Fx=(s.front===1?w.f:!w.f)?drive/2:0;w.spinning=Math.abs(Fx)>lim*bite*1.02;w.om=a/s.r;
    if(w.spinning){Fx=Math.sign(Fx)*lim*bite*.92;Fy*=FEEL.SPIN_GRIP;w.om+=Math.sign(Fx)*(14+20*gas);this.spinning=true}
-   const roll=(w.hard?FEEL.ROLL:FEEL.ROLL_GRASS)*N,stop=br*FEEL.BRAKE*lim*(w.f?1:.72)+roll;Fx-=cl(a/.35,-1,1)*stop;
-   if(I.hand&&!w.f){Fx=-cl(a/.4,-1,1)*lim*.62;Fy*=FEEL.HAND_GRIP;w.om=0}
-   const m=Math.hypot(Fx/bite,Fy);if(m>lim){Fx*=lim/m;Fy*=lim/m}w.slip=Math.abs(b)+(w.spinning?6:0)+(I.hand&&!w.f?Math.abs(a)*.6:0);this.skid=Math.max(this.skid,w.slip);
+   const roll=(w.hard?FEEL.ROLL:FEEL.ROLL_GRASS)*N,stop=(loose?.12:this.drift?br*.35:br*FEEL.BRAKE*(w.f?1:this.burn?1:.72))*lim+roll;Fx-=cl(a/.35,-1,1)*stop;
+   if((this.burn||(loose&&this.hook.k==='loose'))&&!w.f){w.om=s.red*.105/(s.gears[0]*s.final)*.8;w.spinning=true;this.spinning=true}
+   if(I.hand&&!w.f&&!this.drift&&!loose){Fx=-cl(a/.4,-1,1)*lim*.62;Fy*=FEEL.HAND_GRIP;w.om=0}
+   const m=Math.hypot(Fx/bite,Fy);if(m>lim){Fx*=lim/m;Fy*=lim/m}w.slip=Math.abs(b)+(w.spinning?6:0)+(I.hand&&!w.f?Math.abs(a)*.6:0)+(this.burn&&!w.f?7:0);this.skid=Math.max(this.skid,w.slip);
    const f3=w.n.clone().multiplyScalar(N).addScaledVector(f,Fx).addScaledVector(sd,Fy);F.add(f3);Tq.add(V().crossVectors(w.c,f3));w.spin+=w.om*dt});
   this.contacts=contacts;this.air=contacts?0:this.air+dt;
   /* air */
-  const drag=s.torque*s.gears[s.gears.length-1]*s.final*.62/s.r/((s.vmax/3.6)**2);F.addScaledVector(this.v,-drag*this.v.length());
+  const drag=s.torque*(s.boost||1.15)*s.gears[s.gears.length-1]*s.final*.62/s.r/((s.vmax/3.6)**2);F.addScaledVector(this.v,-drag*this.v.length());
   const y=this.p.y-this.h;if(y<-.45){const d=cl((-.45-y)/1,0,1);F.y+=s.mass*G*1.15*d;F.addScaledVector(this.v,-s.mass*1.6*d);this.w.multiplyScalar(1-dt*2*d);this.wet=(this.wet||0)+dt}else this.wet=0;
   this.v.addScaledVector(F,dt/s.mass);this.w.addScaledVector(this.angAcc(Tq),dt);
-  const loose=contacts&&!I.hand&&Math.abs(slide)>.3?FEEL.CATCH*cl((Math.abs(slide)-.3)*3,0,1):0;this.w.addScaledVector(up,-this.w.dot(up)*Math.min(.5,(FEEL.YAW_DAMP+loose)*dt*(contacts?1:.2)));if(!contacts)this.w.multiplyScalar(1-dt*.35);
+  const loose=contacts&&!I.hand&&!this.drift&&!this.hook&&!(this.jt>0)&&Math.abs(slide)>.3?FEEL.CATCH*cl((Math.abs(slide)-.3)*3,0,1):0;this.w.addScaledVector(up,-this.w.dot(up)*Math.min(.5,(FEEL.YAW_DAMP+loose)*dt*(contacts?1:.2)));if(!contacts)this.w.multiplyScalar(1-dt*.35);
   /* parked: held where it stands */
   if(contacts>2&&flat<.25&&gas<.03&&(I.brake<.03||!this.engine||I.hand)){this.v.x*=.8;this.v.z*=.8;this.w.y*=.8}
   this.p.addScaledVector(this.v,dt);const wq=new THREE.Quaternion(this.w.x*dt/2,this.w.y*dt/2,this.w.z*dt/2,0).multiply(this.q);this.q.set(this.q.x+wq.x,this.q.y+wq.y,this.q.z+wq.z,this.q.w+wq.w).normalize();
   /* the body on the ground */
-  const [hx,hz]=s.half;for(const a of [1,-1])for(const b of [1,-1])for(const yy of [.24-this.h,s.top-this.h]){const top=yy>0,r=V(a*hx*(top?.72:.95),yy,b*hz*(top?.42:.96)).applyQuaternion(this.q),g=hgt(this.p.x+r.x,this.p.z+r.z),d=g-(this.p.y+r.y);
-   if(d>0){const e=.6,x=this.p.x+r.x,z=this.p.z+r.z,n=V(g-hgt(x+e,z),e,g-hgt(x,z+e)).normalize();const v=this.touch(r,n,.08,.5);this.p.addScaledVector(n,d*.35);if(v>2)this.bang(v)}}
+  const [hx,hz]=s.half;for(const a of [1,-1])for(const b of [1,-1])for(const yy of [.42-this.h,s.top-this.h]){const top=yy>0,r=V(a*hx*(top?.72:.95),yy,b*hz*(top?.42:.96)).applyQuaternion(this.q),g=hgt(this.p.x+r.x,this.p.z+r.z),d=g-(this.p.y+r.y);
+   if(d>0){const e=.6,x=this.p.x+r.x,z=this.p.z+r.z,n=V(g-hgt(x+e,z),e,g-hgt(x,z+e)).normalize();const v=this.touch(r,n,.08,top?.5:.22);this.p.addScaledVector(n,d*.35);if(v>2)this.bang(v)}}
   this.odo+=flat*dt}
  bang(v){this.hit=Math.max(this.hit,v);if(v>1.6)thud(Math.min(1,v/12))}
  /* walls, trees and other cars: circles and points round the body */
@@ -158,14 +239,15 @@ class Car{constructor(s,x,z,yaw){this.s=s;this.ready=false;this.h=s.r+.17;   /* 
   for(const o of list){if(o===this)continue;const of=o.fwd,L=o.s.half[1]-o.s.half[0]*.8;for(const k of [-1,-.33,.33,1]){const h=round(o.p.x+of.x*L*k,o.p.z+of.z*L*k,o.s.half[0]*.95);if(!h||Math.abs(o.p.y-this.p.y)>1.6)continue;
     const rel=this.velAt(h.r).sub(o.v).dot(h.n);if(rel<0){const M=this.s.mass*o.s.mass/(this.s.mass+o.s.mass),j=h.n.clone().multiplyScalar(-1.15*rel*M*.8);this.impulse(h.r,j);const ro=this.p.clone().add(h.r).sub(o.p);ro.y=-.05;o.impulse(ro,j.clone().negate());o.asleep=0;if(-rel>.5)this.bang(-rel)}
     this.p.addScaledVector(h.n,h.d*.6);o.p.addScaledVector(h.n,-h.d*.4)}}}
- place(x,z,yaw){this.p.set(x,ground(x,z,hgt(x,z)+1.2)+this.h+.12,z);this.q.setFromAxisAngle(V(0,1,0),yaw);this.v.set(0,0,0);this.w.set(0,0,0);this.asleep=0;this.st=0;this.gear=1}}
+ place(x,z,yaw){this.drift=this.hook=null;this.pathA=0;this.sw.c.fill(0);this.sw.v.fill(0);this.pv.set(0,0,0);this.acc.set(0,0,0);this.p.set(x,ground(x,z,hgt(x,z)+1.2)+this.h+.12,z);this.q.setFromAxisAngle(V(0,1,0),yaw);this.v.set(0,0,0);this.w.set(0,0,0);this.asleep=0;this.st=0;this.gear=1}}
 
 /* ---------------------------------------------------------------- drawing it */
 const _q=Q();
 function pose(c){if(!c.ready)return;const s=c.s,r=c.root;r.position.copy(c.p).addScaledVector(c.up,-c.h);r.quaternion.copy(c.q);
- for(const w of c.wheels){const p=c.wh.find(k=>k.f===w.front&&(k.sd>0)===w.left);w.h.position.y=s.r+cl(p.x,-FEEL.DROOP,FEEL.BUMP);w.h.rotation.set(0,w.front?c.st:0,0);if(w.base)w.m.quaternion.setFromAxisAngle(V(1,0,0),p.spin).multiply(w.base);else w.m.rotation.x=p.spin}
+ for(const w of c.wheels){const p=c.wh.find(k=>k.f===w.front&&(k.sd>0)===w.left);w.h.position.y=s.r+p.x;w.h.rotation.set(0,w.front?c.st:0,0);if(w.base)w.m.quaternion.setFromAxisAngle(V(1,0,0),p.spin).multiply(w.base);else w.m.rotation.x=p.spin}
  const n=U.night.value,on=c.lights?1:0;for(const g of c.glow.head){g.material.opacity=on*lerp(.35,.95,n);g.visible=on>0}for(const g of c.glow.tail){const k=c.brakeOn&&c.engine?1:on*.45;g.material.opacity=k*lerp(.7,1,n);g.visible=k>0}
  for(const m of c.lens.head)m.emissiveIntensity=on*1.6;for(const m of c.lens.tail)m.emissiveIntensity=(c.brakeOn&&c.engine?2.2:on*.6);
+ {const w=c.sw,b=c.body,a=s.axle[0];b.rotation.set(w.pitch*D,w.yaw*D,w.roll*D,'YXZ');b.position.set(-a*Math.sin(w.yaw*D),-w.heave*.01,a*(1-Math.cos(w.yaw*D)))}
  /* the soft shadow under it, laid over the ground */
  const k=c.p.x.toFixed(2)+c.p.z.toFixed(2)+c.q.y.toFixed(3);if(k!==c.shadeAt){c.shadeAt=k;const a=c.shade.geometry.attributes.position,f=c.fwd,l=c.left,fl=Math.hypot(f.x,f.z)||1,ll=Math.hypot(l.x,l.z)||1;let i=0;for(let z=0;z<=12;z++)for(let x=0;x<=6;x++,i++){const u=(x/6-.5)*2*s.half[0]*1.55,w=(z/12-.5)*2*s.half[1]*1.3,X0=c.p.x+l.x/ll*u+f.x/fl*w,Z0=c.p.z+l.z/ll*u+f.z/fl*w;a.setXYZ(i,X0,ground(X0,Z0,c.p.y-c.h+.2)+.035,Z0)}a.needsUpdate=true}
  c.shade.material.opacity=.8*cl(1-c.air*3,0,1)}
@@ -217,13 +299,15 @@ addEventListener('keydown',e=>{if(!X.playing()||typing())return;const k=e.code,e
  const c=api.car;if(k==='KeyL'){eat();if(!e.repeat)c.lights=!c.lights}else if(k==='KeyH'){eat();if(!e.repeat)sound('horn',.6)}else if(k==='KeyR'){eat();if(!e.repeat)right(c)}else if(k==='KeyX'){eat();if(!e.repeat){side=(side+1)%3;CAM=null}}else if(k==='KeyE'||k==='KeyG'||k==='Space')e.preventDefault()},true);
 function doorE(){const c=near(1.6);if(!c||!c.doors.length)return false;const l=c.left,s=(me.x-c.p.x)*l.x+(me.z-c.p.z)*l.z>0,f=(me.x-c.p.x)*c.fwd.x+(me.z-c.p.z)*c.fwd.z;if(Math.abs(f)>1.9)return false;const d=c.doors.find(d=>d.left===s);door(c,s,d.want?0:1);return true}
 function right(c){let {x,z}=c.p;if(hgt(x,z)<-.2){x=c.dry.x;z=c.dry.z}c.place(x,z,c.yaw);CAM=null}
-let was=[];const dz=(v,d=.1)=>Math.abs(v)<d?0:(v-Math.sign(v)*d)/(1-d);
+let was=[],rsT=0;const dz=(v,d=.1)=>Math.abs(v)<d?0:(v-Math.sign(v)*d)/(1-d);
 function pad(dt){const p=[...(navigator.getGamepads?navigator.getGamepads():[])].find(g=>g&&g.connected);if(!p){if(was.length){was=[];X.TM.f=X.TM.s=0;X.TM.run=false}return null}
  const b=i=>p.buttons[i]?Math.max(p.buttons[i].value,p.buttons[i].pressed?1:0):0,now=p.buttons.map(x=>x.pressed),hit=i=>now[i]&&!was[i];
  if(hit(15))api.openMenu&&api.openMenu();
  if(api.on){const c=api.car;if(hit(3))leave();if(hit(12))c.lights=!c.lights;if(hit(13))right(c);if(hit(14)){side=(side+1)%3;CAM=null}if(hit(10))sound('horn',.6);X.TM.f=X.TM.s=0}
  else{if(hit(3))enter();if(hit(5)&&!doorE())X.doorUse();X.TM.f=-dz(p.axes[1]||0,.15);X.TM.s=dz(p.axes[0]||0,.15);X.TM.run=now[0]||now[10];me.yaw-=dz(p.axes[2]||0,.12)*2.6*dt;me.pitch=cl(me.pitch-dz(p.axes[3]||0,.12)*1.9*dt,-1.3,1.2)}
- was=now;return {gas:b(7),brake:b(6),steer:dz(p.axes[0]||0,.08),hand:now[0]||(p.axes[3]||0)>.75,lx:dz(p.axes[2]||0,.15),ly:Math.min(0,p.axes[3]||0)}}
+ was=now;/* right stick down: a tap throws the drift, a hold is the handbrake */
+ const rd=(p.axes[3]||0)>.6&&Math.abs(p.axes[2]||0)<.5;let tap=false;if(rd)rsT+=dt;else{tap=rsT>0&&rsT<.3;rsT=0}
+ return {tap,gas:b(7),brake:b(6),steer:dz(p.axes[0]||0,.08),hand:now[0]||rsT>.15,lx:dz(p.axes[2]||0,.15),ly:Math.min(0,p.axes[3]||0)}}
 let tch=null,tapAt=null;
 function touch(){const t=[...X.TP.values()];if(!t.length){tch=null;return null}if(!tch)tch={x:t[0].x,y:t[0].y};const u=Math.min(innerWidth,innerHeight)*.24,x=(t[0].x-tch.x)/u,y=(tch.y-t[0].y)/u;return {steer:cl(x,-1,1),gas:cl(y*1.3,0,1),brake:cl(-y*1.3,0,1),hand:t.length>1}}
 /* touch: tap a car to get in; drag up to go, down to brake, sideways to steer */
@@ -231,13 +315,14 @@ R.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')tapAt
 addEventListener('pointerup',e=>{if(e.pointerType!=='touch'||!tapAt||api.on||!X.playing())return;if(performance.now()-tapAt.t<260&&Math.hypot(e.clientX-tapAt.x,e.clientY-tapAt.y)<12)enter()});
 
 /* ---------------------------------------------------------------- the frame */
-let acc=0,stk=0,hudT=0;
+let acc=0,stk=0,hudT=0,tk=0;
+api.sim=(c,sec,f)=>{for(let i=0;i<sec*240;i++){if(i%4===0){f&&f(i/240);c.moves(1/60)}c.step(1/240)}};   /* run one car with nothing drawn (for tests) */
 api.tick=(dt,T)=>{light();const P=pad(dt),c=api.car;if(tipT>0)tipT-=dt;
  if(api.on&&c){const K=k=>keys[k]?1:0,t=touch(),ks=K('KeyD')+K('ArrowRight')-K('KeyA')-K('ArrowLeft'),I=c.in;I.gas=Math.max(K('KeyW'),K('ArrowUp'),P?P.gas:0,t?t.gas:0);I.brake=Math.max(K('KeyS'),K('ArrowDown'),P?P.brake:0,t?t.brake:0);
-  let s=cl(ks,-1,1);if(!s&&P)s=P.steer;if(!s&&t)s=t.steer;stk+=cl(s-stk,-dt*5,dt*5);I.steer=P&&P.steer?P.steer:stk;I.hand=!!(K('Space')||(P&&P.hand)||(t&&t.hand));if(going)I.gas=0;c.asleep=0;
+  let s=cl(ks,-1,1);if(!s&&P)s=P.steer;if(!s&&t)s=t.steer;stk+=cl(s-stk,-dt*5,dt*5);I.steer=P&&P.steer?P.steer:stk;I.hand=!!(K('Space')||(P&&P.hand)||(t&&t.hand));if(P&&P.tap)I.tap=true;if(going)I.gas=0;c.asleep=0;
   if(c.wet>2){c.place(c.dry.x,c.dry.z,c.dry.yaw);CAM=null}else if(c.contacts===4&&hgt(c.p.x,c.p.z)>.5&&Math.hypot(c.p.x-c.dry.x,c.p.z-c.dry.z)>12)c.dry={x:c.p.x,z:c.p.z,yaw:c.yaw};
   if(c.up.y<.35&&c.v.length()<2)tip('R: back on its wheels');else if(tipT<=0)tip('')}
- acc=Math.min(acc+dt,.1);const h=1/240;let n=0;while(acc>=h){acc-=h;for(const k of list)if(k.asleep<1&&k.ready)k.step(h);if(++n%4===0)for(const k of list)if(k.asleep<1&&k.ready)k.solid()}
+ acc=Math.min(acc+dt,.1);const h=1/240;while(acc>=h){acc-=h;if(tk++%4===0)for(const k of list)if(k.asleep<1&&k.ready)k.moves(1/60);for(const k of list)if(k.asleep<1&&k.ready)k.step(h);if(tk%4===0)for(const k of list)if(k.asleep<1&&k.ready)k.solid()}
  for(const k of list){if(!k.ready)continue;if(k!==c&&k.asleep<1){k.asleep=k.v.lengthSq()+k.w.lengthSq()<.01&&k.contacts>2?k.asleep+dt:0;if(k.asleep>=1){k.v.set(0,0,0);k.w.set(0,0,0)}}
   swing(k,dt);if(k.asleep<1||k===c||k.lights!==k._l){k._l=k.lights;pose(k)}k.hit*=Math.exp(-dt*6)}
  if(api.on&&c){me.x=c.p.x;me.z=c.p.z;me.y=c.p.y-c.h;camera(c,dt,P);engineSound(c);hudT-=dt;if(hudT<=0){hudT=.05;drawHud(c)}}
@@ -289,8 +374,8 @@ function drawHud(c){const kmh=c.v.length()*3.6,mph=kmh/1.609,s=c.s,yaw=c.yaw;map
  win(x+3,5,60,42);g.fillStyle='#ebebe0';g.font=`900 25px ${FONT}`;g.fillText(Math.round(mph).toString(),x+33,24);g.fillStyle='#a5a598';g.font=`7px ${FONT}`;g.fillText('MPH',x+33,41);
  win(x+3,52,24,150);const y0=196,y1=58,f=cl(c.rpm/s.red,0,1.02),seg=23;for(let i=0;i<seg;i++){const u=(i+.5)/seg,on=u<=f,hot=u>.86;g.fillStyle=on?(hot?'#f22e1f':'#ffd980'):(hot?'#3a100c':'#26241c');g.fillRect(x+7,y0-(i+1)*(y0-y1)/seg+1,16,(y0-y1)/seg-2)}
  g.beginPath();g.moveTo(x+30,52);g.lineTo(x+62,52);g.lineTo(x+48.5,168);g.lineTo(x+30,168);g.closePath();g.fillStyle='#a8abb2';g.fill();g.beginPath();g.moveTo(x+32,54);g.lineTo(x+59.6,54);g.lineTo(x+46.6,166);g.lineTo(x+32,166);g.closePath();g.fillStyle='#050506';g.fill();
- /* throttle and brake, as bars that narrow with the case */
- g.save();g.clip();for(let i=0;i<12;i++){const y=158-i*9,on=c.in.gas>i/12,bo=c.brakeOn&&i<3;g.fillStyle=bo?'#f22e1f':on?'#ff8ccc':'#241b20';g.fillRect(x+34,y,11+i*1.15,6.5)}g.restore();
+ /* the boost: 12 bars of 2 psi, cool at the short end, hot at the tall one */
+ const psi=c.spool*24*cl(((c.s.boost||1.15)-1)/.3,.25,1);g.save();g.clip();for(let i=0;i<12;i++){const y=158-i*9,on=psi>i*2+.6,t=i/11,q=[.2+.8*t,.85-.45*t,.95-.8*t].map(v=>v*255*(on?1:.22)|0);g.fillStyle=`rgb(${q})`;g.fillRect(x+34,y,11+i*1.15,6.5)}g.restore();
  win(x+30,172,20,30);gearY+=(c.gear-gearY)*.45;g.save();g.beginPath();g.rect(x+32,174,16,26);g.clip();g.fillStyle='#ffd980';g.font=`900 18px ${FONT}`;for(let i=0;i<=s.gears.length;i++)g.fillText(i?i:'R',x+40,188+(gearY-i)*24);g.restore();
  /* lamps */
  const L=[['#7fc8ff',c.lights],['#f22e1f',c.in.hand],['#ffb71a',c.skid>3||c.spinning]];L.forEach(([q,on],i)=>{g.beginPath();g.arc(22+i*14,187,4.2,0,7);g.fillStyle=on?q:'#1b1c1f';g.fill();g.strokeStyle='#a8abb2';g.lineWidth=1;g.stroke()})}
