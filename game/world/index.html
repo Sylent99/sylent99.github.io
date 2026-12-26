@@ -1317,9 +1317,9 @@ const HOUSE_COL={"trim.paint":[.86,.84,.79,.5,0],"window.sash":[.84,.82,.77,.45,
  "cladding.cedar":[.44,.3,.19,.8,7],"wall.cedar":[.5,.35,.22,.7,7],"wall.stucco":[.8,.76,.68,.95,5],"wall.paneling":[.42,.28,.17,.5,7]};
 /* the Victorian's finishes, from the ground up: [r,g,b,roughness,pattern]. Change a colour here to repaint that component. */
 const VIC={ground:[.27,.26,.16,1,5],drive:[.54,.52,.48,.88,-5],foundation:[.44,.14,.09,.9,8],chimney:[.44,.14,.09,.9,8],
- deck:[.4,.24,.12,.55,-1],steps:[.4,.24,.12,.55,-1],fence:[.42,.28,.16,.85,-3],fenceBack:[.13,.08,.045,.95,-3],braceUp:[.5,.35,.21,.85,-3],braceFlat:[.5,.35,.21,.85,7],tread:[.46,.26,.12,.3,-4],doorBevel:[.45,.25,.13,.3,7],gate:[.34,.2,.1,.6,7],siding:[.45,.54,.43,.7,1],trim:[.9,.85,.72,.55,10],
- frontDoor:[.34,.06,.07,.35,7],door:[.72,.55,.32,.3,7],doorPanel:[.66,.45,.22,.35,7],woodTrim:[.9,.85,.72,.4,10],garage:[.4,.23,.11,.35,7],garageBevel:[.52,.32,.16,.35,7],garagePanel:[.27,.14,.07,.4,7],roof:[.2,.23,.28,.85,4],
- floor:[.5,.3,.15,.35,3],wall:[.82,.72,.58,.6,11],ceiling:[.9,.88,.82,.9,5],tile:[.7,.76,.74,.25,6],cupboard:[.62,.68,.6,.45,10],
+ deck:[.4,.24,.12,.55,-1],steps:[.4,.24,.12,.55,-1],fence:[.42,.28,.16,.85,-3],fenceBack:[.13,.08,.045,.95,-3],braceUp:[.5,.35,.21,.85,-3],braceFlat:[.5,.35,.21,.85,7],tread:[.46,.26,.12,.3,-4],doorBevel:[.45,.25,.13,.3,7.4],gate:[.34,.2,.1,.6,7],siding:[.45,.54,.43,.7,1],trim:[.9,.85,.72,.55,10],
+ frontDoor:[.34,.06,.07,.35,7.3],door:[.72,.55,.32,.3,7.3],doorPanel:[.66,.45,.22,.35,7.3],woodTrim:[.9,.85,.72,.4,10],blondeTrim:[.9,.85,.72,.4,10.3],garage:[.4,.23,.11,.35,7],garageBevel:[.52,.32,.16,.35,7],garagePanel:[.27,.14,.07,.4,7],roof:[.2,.23,.28,.85,4],
+ floor:[.8,.63,.39,.08,3],wall:[.82,.72,.58,.6,11],ceiling:[.9,.88,.82,.9,5],tile:[.7,.76,.74,.25,6],cupboard:[.62,.68,.6,.45,10],
  bench:[.12,.16,.22,.15,0],porcelain:[.9,.9,.87,.1,0],chrome:[.62,.64,.66,.12,0],brass:[.62,.48,.2,.15,0],black:[.06,.06,.06,.4,0],red:[.6,.08,.06,.3,0],blue:[.08,.2,.55,.3,0]};
 function vicPaint(e){const n=e.part||'',m=e.mat||'',has=r=>r.test(n),mat=r=>r.test(m);
  if(mat(/Chrome|Stainless/i))return VIC.chrome;if(mat(/Brass/i))return VIC.brass;if(mat(/Black/i))return VIC.black;if(mat(/^Red/))return VIC.red;if(mat(/^Blue$|^Blue[._]?\d/))return VIC.blue;
@@ -1341,6 +1341,7 @@ function vicPaint(e){const n=e.part||'',m=e.mat||'',has=r=>r.test(n),mat=r=>r.te
  if(mat(/Blue.?Glossy/i))return VIC.bench;
  if(has(/Cupboard|Shelves/i))return VIC.cupboard;
  if(has(/Switch/i))return [.9,.85,.72,.55,0];
+ if(has(/Windows?.?Frames|Door.?Frames|Stair.?Rails/i))return VIC.blondeTrim;
  return /Skirting|Cornice|Frame|Architrave|Stair|Rail|Banist/i.test(n)?VIC.woodTrim:VIC.trim}
 /* the house's own sun shadows: two tight maps (one per sky photo's sun) holding only the house, ~2.5 cm a pixel, so trim,
    sills and railings shade the wall behind them. Redrawn when the sun moves on or a door swings. */
@@ -1448,20 +1449,25 @@ function creases(src){const g=src.index?src.toNonIndexed():src,P=g.attributes.po
  const fu=T.map((_,i)=>i),find=i=>{while(fu[i]!==i)i=fu[i]=fu[fu[i]];return i},at=new Map(T.map((f,i)=>[f,i]));
  T.forEach((f,i)=>f.id.forEach(id=>E.get(id).forEach(([u])=>{if(u!==f&&f.N.dot(u.N)>.999)fu[find(i)]=find(at.get(u))})));
  const face=new Map();
- T.forEach((f,i)=>{const r=find(i);let q=face.get(r);if(!q)face.set(r,q={area:0,rim:0,inside:false,lines:new Map()});
+ T.forEach((f,i)=>{const r=find(i);let q=face.get(r);if(!q)face.set(r,q={area:0,rim:0,inside:false,lines:new Map(),long:0,dir:null});
   q.area+=f.p[1].clone().sub(f.p[0]).cross(f.p[2].clone().sub(f.p[0])).length()/2;
   for(let e=0;e<3;e++){const a=f.p[e],nb=E.get(f.id[e]).filter(([u])=>u!==f);
-   if(nb.some(([u])=>find(at.get(u))===r))continue;q.rim+=f.p[(e+1)%3].distanceTo(a);
+   if(nb.some(([u])=>find(at.get(u))===r))continue;const len=f.p[(e+1)%3].distanceTo(a);q.rim+=len;if(len>q.long){q.long=len;q.dir=f.p[(e+1)%3].clone().sub(a).normalize()}
    if(!small(f.r)&&nb.some(([u,o])=>f.N.dot(u.N)<.9&&f.N.dot(o.clone().sub(a))>.002)){q.inside=true;
     const m=f.N.clone().cross(f.p[(e+1)%3].clone().sub(a)).normalize();if(m.dot(f.p[(e+2)%3].clone().sub(a))<0)m.negate();
     const c=m.dot(a);q.lines.set([m.x,m.y,m.z,c].map(x=>Math.round(x*200)).join(),{m,c})}}});
  T.forEach((f,t)=>{const q=face.get(find(t)),groove=q.inside&&2*q.area/(q.rim||1)<.02,L=[...q.lines.values()];
   for(let k=0;k<3;k++){const d=[19,19,19,19];   /* 10 + metres, signed, so it blends straight across both halves of a flat face */
    if(groove)d.fill(10.012);else if(L.length<=4)L.forEach((l,j)=>d[j]=10+l.m.dot(f.p[k])-l.c);cav.set(d,(t*3+k)*4)}});
- g.setAttribute('cav',new THREE.BufferAttribute(cav,4));return g}
-const houseM=(c,hbv,age=0,rm=NO_ROOMS,lm=0)=>new THREE.ShaderMaterial({uniforms:{...U,...HS.u,shadowMixH:U.shadowMix,sidT:{value:SIDING_T},lmT:{value:LM_T},lmOn:{value:lm},inT:{value:rm.tex},inBox:{value:rm.box},inOrg:{value:rm.org},inOn:{value:rm.on},col:{value:new THREE.Vector3(c[0],c[1],c[2])},...LU,vic:{value:0},rough:{value:c[3]},pat:{value:c[4]},hb:{value:hbv},age:{value:age}},side:THREE.DoubleSide,
- vertexShader:`uniform vec3 cam;attribute vec2 guv,lmuv;attribute vec4 cav;varying vec4 vCav;varying vec2 vG,vLm;varying vec3 vW,vN,vL,vNl;varying float vF;void main(){vCav=cav;vNl=normal;vG=guv;vLm=lmuv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vL=position;vN=normalize(mat3(modelMatrix)*normal);vF=length(vW-cam);gl_Position=projectionMatrix*viewMatrix*w;}`,
- fragmentShader:`uniform vec3 col,sun,fog,cam;uniform float rough,pat,age,night;uniform vec4 hb,inBox,inOrg;uniform float inOn;uniform sampler2D sidT,inT,lmT,roomT;uniform vec4 roomBox,lampP[40];uniform float vic;uniform float lmOn;varying vec4 vCav;varying vec2 vG,vLm;varying vec3 vW,vN,vL,vNl;varying float vF;${NOISE}${SHADOW}${HS_GLSL}
+ const gax=new Float32Array(n*3);T.forEach((f,t)=>{const d=face.get(find(t)).dir;if(d)for(let k=0;k<3;k++)gax.set([d.x,d.y,d.z],(t*3+k)*3)});   /* grain runs along each flat face's longest edge */
+ g.setAttribute('gax',new THREE.BufferAttribute(gax,3));g.setAttribute('cav',new THREE.BufferAttribute(cav,4));return g}
+/* scanned wood (ambientCG WoodFloor015 and Wood099): colour, then normal x, normal y and roughness packed in one */
+const houseTex=n=>{const t=new THREE.TextureLoader().load('../../assets/textures/'+n+'.jpg');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return{value:t}};
+const WOOD_U={floorT:houseTex('floor'),floorD:houseTex('floor_nr'),woodT:houseTex('wood'),woodD:houseTex('wood_nr')};
+const houseM=(c,hbv,age=0,rm=NO_ROOMS,lm=0)=>new THREE.ShaderMaterial({uniforms:{...U,...HS.u,shadowMixH:U.shadowMix,...WOOD_U,sidT:{value:SIDING_T},lmT:{value:LM_T},lmOn:{value:lm},inT:{value:rm.tex},inBox:{value:rm.box},inOrg:{value:rm.org},inOn:{value:rm.on},col:{value:new THREE.Vector3(c[0],c[1],c[2])},...LU,vic:{value:0},rough:{value:c[3]},pat:{value:c[4]},hb:{value:hbv},age:{value:age}},side:THREE.DoubleSide,
+ vertexShader:`uniform vec3 cam;attribute vec2 guv,lmuv;attribute vec4 cav;attribute vec3 gax;varying vec3 vGax;varying vec4 vCav;varying vec2 vG,vLm;varying vec3 vW,vN,vL,vNl;varying float vF;void main(){vGax=gax;vCav=cav;vNl=normal;vG=guv;vLm=lmuv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vL=position;vN=normalize(mat3(modelMatrix)*normal);vF=length(vW-cam);gl_Position=projectionMatrix*viewMatrix*w;}`,
+ fragmentShader:`uniform vec3 col,sun,fog,cam;uniform float rough,pat,age,night;uniform vec4 hb,inBox,inOrg;uniform float inOn;uniform sampler2D sidT,inT,lmT,roomT;uniform vec4 roomBox,lampP[40];uniform float vic;uniform float lmOn;uniform sampler2D floorT,floorD,woodT,woodD;varying vec3 vGax;varying vec4 vCav;varying vec2 vG,vLm;varying vec3 vW,vN,vL,vNl;varying float vF;${NOISE}${SHADOW}${HS_GLSL}
+ vec3 bump(vec3 n,vec2 t,vec2 k){vec3 p1=dFdx(vW),p2=dFdy(vW);vec2 a=dFdx(t),b=dFdy(t);vec3 q2=cross(p2,n),q1=cross(n,p1),T=q2*a.x+q1*b.x,B=q2*a.y+q1*b.y;return normalize(n+(T*k.x+B*k.y)*inversesqrt(max(dot(T,T),dot(B,B))+1e-12));}
  void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 c=col;vec3 an=abs(normalize(vNl));
   vec2 uv=an.y>.6?vL.xz:(an.x>an.z?vL.zy:vL.xy);                                      /* house-local box mapping */
   if(pat>8.5&&pat<9.5){gl_FragColor=vec4(col*1.6,1.);return;}                                  /* lamps glow */
@@ -1536,20 +1542,30 @@ const houseM=(c,hbv,age=0,rm=NO_ROOMS,lm=0)=>new THREE.ShaderMaterial({uniforms:
    vec3 out_=ambT*.85*pow(L,.85)*mix(.6,1.,skyVis(vW))+vec3(.3,.33,.22)*sunT*max(sun.y,0.)*.45*(.5-.5*Np.y)*min(L*1.8,1.)*(1.-night);
    vec3 in_=ambT*1.1*sqrt(L)+vec3(.18,.145,.11)*(.55+.6*pow(L,.35));                      /* rooms: lifted so corners stay readable, warm */
    amb=mix(out_,in_,inside);aoD=1.;}
-  vec3 lamp=vec3(0.);float gloss=0.,rg=rough;
+  vec3 lamp=vec3(0.);float gloss=0.,rg=rough,shine=0.,pool=0.;
   if(vic>.5&&inside>.5){
-   if(pat>9.5&&pat<10.5){float cl=fbm(vW.xz*1.7+vW.y*.9),cl2=fbm(vW.zy*4.+vW.x*2.3);   /* amber shellac: no grain, soft brushed clouds */
-     vec4 cd=abs(vCav-10.);float pool=vCav.x>5.?1.-smoothstep(.003,.028,min(min(cd.x,cd.y),min(cd.z,cd.w))):0.;
-     c=mix(vec3(.72,.55,.32)*(.88+.18*cl+.06*cl2),vec3(.42,.27,.12),pool*.85);rg=.22+.18*cl;}
-   if(pat>10.5){float nr=1.-smoothstep(3.,9.,vF);Np=normalize(Np+(vec3(fbm(vW.xy*55.+vW.z*31.),fbm(vW.yz*55.+7.),fbm(vW.zx*55.+13.))-.5)*.22*nr);}   /* roller stipple */
+   bool joinery=pat>9.5&&pat<10.5||pat>7.2&&pat<7.5,tread=pat<-3.5&&pat>-4.5;
+   if(joinery||tread){bool pale=joinery&&pat>7.5&&pat<10.2;   /* blonde panelling; chestnut doors, frames, rails and treads */
+     vec4 cd=abs(vCav-10.);pool=vCav.x>5.?1.-smoothstep(.003,.028,min(min(cd.x,cd.y),min(cd.z,cd.w))):0.;
+     vec3 n=normalize(vNl),t=dot(vGax,vGax)>.5?vGax:(tread?vec3(1.,0.,0.):vec3(0.,1.,0.));t-=n*dot(t,n);if(dot(t,t)<.04){t=vec3(1.,0.,0.)-n*n.x;}t=normalize(t);
+     vec2 w=vec2(dot(vL,t)/1.6,dot(vL,cross(n,t))/.8);vec3 k=texture2D(woodD,w).rgb;
+     c=(pale?vec3(.76,.57,.35):vec3(.36,.18,.09))*mix(vec3(1.),texture2D(woodT,w).rgb/vec3(.56,.441,.326),.75);c*=1.-pool*.45;
+     if(pat>7.35&&pat<7.5)c*=.84;Np=bump(Np,w,(k.rg-.5)*.5);rg=clamp(.3+(k.b-.76)*.8,.18,.45);shine=.7;}
+   else if(pat>2.5&&pat<3.5&&an.y>.6){vec2 w=vL.xz/2.;vec3 k=texture2D(floorD,w).rgb;
+     c=vec3(.76,.57,.35)*mix(vec3(1.),texture2D(floorT,w).rgb/vec3(.594,.468,.378),.9);Np=bump(Np,w,(k.rg-.5)*.7);rg=clamp(k.b*.55,.1,.4);shine=1.;}
+   if(pat>10.5){float nr=1.-smoothstep(3.,10.,vF);   /* sand-finish plaster */
+     vec3 p=vW*170.;float g=fbm(p.xy+p.z*.73),g2=fbm(p.yz+p.x*.61+19.),g3=fbm(p.zx+p.y*.57+41.);
+     Np=normalize(Np+(vec3(g,g2,g3)-.5)*.75*nr);c*=1.+(g-.5)*.3*nr;rg=.85;}
    vec3 G=normalize(cross(dFdx(vW),dFdy(vW)));if(dot(G,cam-vW)<0.)G=-G;
    vec3 q=vW+G*.14-inOrg.xyz;vec4 rm=texture2D(roomT,(q.xz-roomBox.xy)*roomBox.zw);float id=floor((q.y<2.8?rm.r:rm.g)*255.+.5);
    float id2=rm.b>.5?floor((q.y<2.8?rm.g:rm.r)*255.+.5):-99.;
    if(id>0.)for(int i=0;i<40;i++){if(abs(lampP[i].w-id)>.5&&abs(lampP[i].w-id2)>.5)continue;vec3 d=lampP[i].xyz-q;float d2=dot(d,d),at=1./(1.+.45*d2);vec3 L=d/sqrt(d2+1e-4);
-    lamp+=vec3(1.,.82,.63)*at*(.2+.8*max(dot(Np,L),0.));gloss+=at*pow(max(dot(Np,normalize(L+normalize(cam-vW))),0.),mix(60.,10.,rg));}
+    lamp+=vec3(1.,.82,.63)*at*(.2+.8*max(dot(Np,L),0.));gloss+=at*pow(max(dot(Np,normalize(L+normalize(cam-vW))),0.),mix(220.,10.,sqrt(rg)));}
    amb*=.7;}
-  vec3 o=c*(sunT*vec3(.95,.93,.89)*dif*1.05+amb+lamp*1.15)+vec3(1.,.8,.55)*gloss*(1.-rg)*.35;
+  vec3 o=c*(sunT*vec3(.95,.93,.89)*dif*1.05+amb+lamp*1.15)+vec3(1.,.8,.55)*gloss*(1.-rg)*(.3+.75*shine)*(1.-.7*pool);
   vec3 V=normalize(cam-vW);o+=vec3(1.,.95,.85)*pow(max(dot(Np,normalize(sun+V)),0.),mix(80.,8.,rg))*(1.-rg)*.6*lit*(1.-selfSh);
+  {float fr=.04+.96*pow(1.-max(dot(Np,V),0.),5.),up=smoothstep(-.15,.7,reflect(-V,Np).y);   /* satin: the room's own light, seen at a slant */
+   o+=(amb*1.4+lamp*.45)*mix(.25,1.,up)*fr*(1.-rg)*shine*(1.-.7*pool);}
   o*=1.+flashL(vW);gl_FragColor=vec4(o,1.);}`});
 const glassM=new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,side:THREE.DoubleSide,
  vertexShader:`varying vec3 vW,vN;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`,
@@ -1575,7 +1591,7 @@ function buildHouse(H){const {meta,bytes}=H;const lo=meta.lo,hi=meta.hi,grp=new 
  const tris=[],handles=[],rm=roomMap(H,base);
  for(const e of (H.direct||[]).flatMap(layered)){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(e.P,3));g.setAttribute('normal',new THREE.BufferAttribute(e.N,3));g.setIndex(new THREE.BufferAttribute(e.I,1));if(e.U2)g.setAttribute('lmuv',new THREE.BufferAttribute(e.U2,2));if(e.guv)g.setAttribute('guv',new THREE.BufferAttribute(e.guv,2));
   const garage=/Garage_?Door/.test(e.name||''),twin=(e.leaf||garage)&&HOUSE_DOORS.find(d=>d.H===H&&d.name===e.name);
-  const pane=/^Glass/i.test(e.mat||'')||(e.role==='glass'&&!e.mat),pt=e.paint?VIC[e.paint]:vicPaint(e);const m=new THREE.Mesh(!pane&&!garage&&H.id==='victorian'&&pt[4]===10?creases(g):g,pane?glassM:houseM(pt,HB,H.age,rm,e.U2?1:0));m.frustumCulled=false;if(pane)m.renderOrder=5;else if(H.id==='victorian')m.material.uniforms.vic.value=1;
+  const pane=/^Glass/i.test(e.mat||'')||(e.role==='glass'&&!e.mat),pt=e.paint?VIC[e.paint]:vicPaint(e);const m=new THREE.Mesh(!pane&&!garage&&H.id==='victorian'&&(pt[4]===10||pt[4]===10.3)?creases(g):g,pane?glassM:houseM(pt,HB,H.age,rm,e.U2?1:0));m.frustumCulled=false;if(pane)m.renderOrder=5;else if(H.id==='victorian')m.material.uniforms.vic.value=1;
   if(garage){   /* bi-fold: four leaves, two folding to each side, out over the driveway */
    let d=twin;if(!d){g.computeBoundingBox();const b=g.boundingBox,x=(b.min.x+b.max.x)/2,w=(b.max.z-b.min.z)/4,z0=b.min.z;
     const leaf=(par,px,pz)=>{const G=new THREE.Group();G.position.set(px,0,pz);par.add(G);return G};
