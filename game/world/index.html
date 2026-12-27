@@ -241,20 +241,27 @@ async function housePlanMeshes(url){
  return {footprint:mr?mr.rect.map(v=>v/100):null,meta:{lo,hi,meshes:[]},direct:Object.values(acc).map(a=>({role:a.role,P:new Float32Array(a.P),N:new Float32Array(a.N),I:new Uint32Array(a.I)}))}}
 /* the Victorian (models/victorian.glb): every mesh baked into house-local metres in the model's own frame (Y up), so the walls, floors and
    fittings hold you up and stop you like the Magnolia's. Plain colours for now; textures come in the next stage. */
-/* the baked soft light (tools/bake-victorian.py): sky light and its bounces in one map, plus each mesh's coordinates into it */
-const LM_T=new THREE.Texture();LM_T.flipY=false;LM_T.format=THREE.LuminanceFormat;LM_T.generateMipmaps=false;LM_T.minFilter=THREE.LinearFilter;
+/* the Victorian's light, path traced in Blender (tools/bake-light.py) and laid over the untouched textures: three sheets in one texture array.
+   0: the sky's light and its bounces, 1: every lamp's, 2: the sun's bounces at 9:00, 13:00 and 17:00 in red, green and blue. All hold square roots */
+const LM_T=new THREE.DataTexture2DArray(null,1,1,3);LM_T.version=0;const LM_N=/iPhone|iPad|Android/i.test(navigator.userAgent)?2048:4096;
+const LM_IMG=['sky','lamps','suns'].map(n=>fetch('../../assets/models/light/'+n+'.webp').then(f=>f.blob()).then(b=>createImageBitmap(b,{colorSpaceConversion:'none',premultiplyAlpha:'none',resizeWidth:LM_N,resizeHeight:LM_N,resizeQuality:'medium'})));
+/* straight from the pictures to the graphics card, one sheet at a time, so nothing big passes through memory */
+async function lightSheets(R,done){const gl=R.getContext(),t=gl.createTexture(),n=Math.min(LM_N,gl.getParameter(gl.MAX_TEXTURE_SIZE)),A=gl.TEXTURE_2D_ARRAY;
+ const on=()=>{R.state.activeTexture(gl.TEXTURE0);R.state.bindTexture(A,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4)};
+ on();gl.texStorage3D(A,1,gl.RGBA8,n,n,3);for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(A,k,v);
+ const q=R.properties.get(LM_T);q.__webglTexture=t;q.__webglInit=true;
+ await Promise.all(LM_IMG.map(async(P,k)=>{try{const im=await P;on();gl.texSubImage3D(A,0,0,0,k,n,n,1,gl.RGBA,gl.UNSIGNED_BYTE,im);im.close()}catch(e){console.warn('light sheet did not load',k,e)}}));done()}   /* the reflections are pictured again in the finished light */
 async function lightUVs(){try{
-  const img=createImageBitmap(await (await fetch('../../assets/models/victorian_light.png')).blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'});
-  let buf=await (await fetch('../../assets/models/victorian_light.bin.gz')).arrayBuffer();const m=new Uint8Array(buf,0,2);
+  let buf=await (await fetch('../../assets/models/light/uv.bin.gz')).arrayBuffer();const m=new Uint8Array(buf,0,2);
   if(m[0]===31&&m[1]===139)buf=await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const n=new DataView(buf).getUint32(0,true),head=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n))),map=new Map();let off=4+n;
   for(const [key,corners] of head){map.set(key,new Uint16Array(buf,off,corners*2));off+=corners*4}
-  LM_T.image=await img;LM_T.needsUpdate=true;return map}catch(e){console.warn('house light map did not load',e);return new Map()}}
+  return map}catch(e){console.warn('house light map did not load',e);return new Map()}}
 /* one vertex per (model vertex, light-map point) pair */
-function withLight(P,N,I,uv){const at=new Map(),p=[],n=[],u=[],out=new Uint32Array(I.length);
+function withLight(P,N,I,uv,B){const at=new Map(),p=[],n=[],u=[],g=[],out=new Uint32Array(I.length);
  for(let i=0;i<I.length;i++){const v=I[i],k=v*4294967296+uv[i*2]*65536+uv[i*2+1];let j=at.get(k);
-  if(j===undefined){j=p.length/3;at.set(k,j);p.push(P[v*3],P[v*3+1],P[v*3+2]);n.push(N[v*3],N[v*3+1],N[v*3+2]);u.push(uv[i*2]/65535,uv[i*2+1]/65535)}out[i]=j}
- return {P:new Float32Array(p),N:new Float32Array(n),I:out,U2:new Float32Array(u)}}
+  if(j===undefined){j=p.length/3;at.set(k,j);p.push(P[v*3],P[v*3+1],P[v*3+2]);n.push(N[v*3],N[v*3+1],N[v*3+2]);u.push(uv[i*2]/65535,uv[i*2+1]/65535);if(B)g.push(B[v*4],B[v*4+1],B[v*4+2],B[v*4+3])}out[i]=j}
+ return {P:new Float32Array(p),N:new Float32Array(n),I:out,U2:new Float32Array(u),brd:B?new Float32Array(g):null}}
 async function glbHouseDirect(url){
  const LIGHT=await lightUVs();
  const gltf=await new Promise((ok,no)=>new THREE.GLTFLoader().load(url,ok,undefined,no));
@@ -264,14 +271,14 @@ async function glbHouseDirect(url){
  scene.traverse(o=>{if(!o.isMesh||o.name==='Ground')return;   /* 'Ground' is the big lawn plane under the house: the terrain already is the lawn */
   const g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);
   let P=new Float32Array(g.attributes.position.array),N=g.attributes.normal?new Float32Array(g.attributes.normal.array):new Float32Array(P.length);
-  let I=g.index?new Uint32Array(g.index.array):Uint32Array.from({length:P.length/3},(_,i)=>i),U2=null;
+  let I=g.index?new Uint32Array(g.index.array):Uint32Array.from({length:P.length/3},(_,i)=>i),U2=null,brd=g.attributes._board?g.attributes._board.array:null;
   {const a=o.geometry.attributes.position,w=o.matrixWorld.elements,f=(x,d)=>x.toFixed(d).replace(/^-(0\.0+)$/,'$1');
    const uv=LIGHT.get([a.count,I.length,f(a.getX(0),3),f(a.getY(0),3),f(a.getZ(0),3),f(w[12],2),f(w[13],2),f(w[14],2)].join());
-   if(uv&&uv.length===I.length*2)({P,N,I,U2}=withLight(P,N,I,uv))}
+   if(uv&&uv.length===I.length*2)({P,N,I,U2,brd}=withLight(P,N,I,uv,brd))}
   for(let i=0;i<P.length;i+=3)for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],P[i+k]);hi[k]=Math.max(hi[k],P[i+k])}
   /* a part with several materials loads as a group of meshes: the group carries the door's name */
   const nm=o.parent&&/^(Doors?_|UVs_Garage)/.test(o.parent.name)?o.parent.name:o.name;
-  const e={role:roleOf(nm),P,N,I,U2,name:nm,part:o.parent&&o.parent.isGroup&&o.parent.parent?o.parent.name:o.name,mat:(o.material&&o.material.name)||''};
+  const e={role:roleOf(nm),P,N,I,U2,brd,name:nm,part:o.parent&&o.parent.isGroup&&o.parent.parent?o.parent.name:o.name,mat:(o.material&&o.material.name)||''};
   if(/^Doors?_/.test(nm)&&!/Handle|Circle|Knob|Balcony_?Glass/.test(nm)){e.leaf=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(let i=0;i<P.length;i+=3)for(let k=0;k<3;k++){e.leaf[k]=Math.min(e.leaf[k],P[i+k]);e.leaf[k+3]=Math.max(e.leaf[k+3],P[i+k])}const a=[1e9,1e9],b=[-1e9,-1e9];for(let i=0;i<P.length;i+=3){a[0]=Math.min(a[0],P[i]);a[1]=Math.min(a[1],P[i+2]);b[0]=Math.max(b[0],P[i]);b[1]=Math.max(b[1],P[i+2])}
    e.centre=[(a[0]+b[0])/2,(a[1]+b[1])/2];const wide=(b[0]-a[0])>=(b[1]-a[1]);e.hinge=wide?[a[0],e.centre[1]]:[e.centre[0],a[1]];
    e.box=wide?[a[0]-.1,a[1]-.35,b[0]+.1,b[1]+.35]:[a[0]-.35,a[1]-.1,b[0]+.35,b[1]+.1]}   /* box: the wall gap the leaf closes */   /* hinge: the end of the leaf's long side (first guess; check in game) */
@@ -375,8 +382,11 @@ const SUN=new THREE.Vector3(-.55,.16,-.82).normalize();
 let HOUR=11;const SUN_PHI0=Math.atan2(-.82,-.55);
 /* the hour drives everything through the sky schedule (SKYS below): which photo shows, where the sun (or moon) is, how dark it is */
 let SKYST=null;
+/* which of the three baked sun bounces (9:00, 13:00, 17:00) the sun is nearest to, fading out as it sets */
+const SUN_AT=[[.39988,.34553,-.84894],[.72855,.68228,-.0609],[.5388,.32822,.77586]].map(v=>new THREE.Vector3(...v)),SUN_W={value:new THREE.Vector3(0,1,0)};
+function sunShare(){const w=SUN_AT.map(d=>Math.pow(Math.max(SUN.dot(d),0),6)),t=w[0]+w[1]+w[2]+1e-4,k=THREE.MathUtils.smoothstep(SUN.y,.0,.2)*(1-SKYST.night)/t;SUN_W.value.set(w[0]*k,w[1]*k,w[2]*k)}
 function setHour(h){HOUR=((h%24)+24)%24;SKYST=skyState(HOUR);SUN.copy(SKYST.sunA).lerp(SKYST.sunB,SKYST.m).normalize();
- if(typeof U!=='undefined'){U.night.value=SKYST.night;U.cloudCov.value=.5+(.72-.5)*U.night.value;skyApply()}}
+ if(typeof U!=='undefined'){U.night.value=SKYST.night;sunShare();U.cloudCov.value=.5+(.72-.5)*U.night.value;skyApply()}}
 addEventListener('keydown',e=>{if(e.code==='KeyT')setHour(HOUR+1);if(e.code==='KeyY'){SKY_DAY=(SKY_DAY+1)%7;SKY_DAYN++;setHour(HOUR)}});   /* T: an hour on; Y: next day's sky set (a "time rift") */
 /* what the camera can see this frame, for the layers that are drawn in patches around you */
 const VIEW=new THREE.Frustum(),VIEW_M=new THREE.Matrix4(),VIEW_S=new THREE.Sphere(),PATCHES=[];
@@ -1525,32 +1535,9 @@ function roomMap(H,base){if(!(H.direct||[]).some(e=>/^Ceiling/.test(e.name||''))
 /* every lamp's own shadows. From each lamp the house is pictured all the way round, as distances, and that ball is unfolded into one square of
    a shared 7 x 6 sheet (an octahedron opened flat, with straight down in the middle, so the seams lie along the ceiling).
    Taken once, one lamp a frame, nearest first; taken again when a door near it moves. */
-const LSH={S:384,X:7,Y:6,reach:12,rt:null,cube:null,todo:new Set(),doors:new Map(),settled:false};
-const LSH_GLSL=`uniform sampler2D lampT;
-vec2 octUV(vec3 d){d/=abs(d.x)+abs(d.y)+abs(d.z);vec2 p=d.y<=0.?d.xz:(1.-abs(d.zx))*vec2(d.x<0.?-1.:1.,d.z<0.?-1.:1.);return p*.5+.5;}
-float lampD(vec2 px,vec2 org){vec4 c=texture2D(lampT,(org+clamp(px,vec2(.5),vec2(${(384-.5).toFixed(1)})))/vec2(2688.,2304.));return dot(c.rgb,vec3(1.,1./255.,1./65025.))*12.;}
-float lampSee(int i,vec3 fromLamp,float dist,float ndl,bool own){vec2 org=vec2(mod(float(i),7.),floor(float(i)/7.))*384.,p=octUV(fromLamp/dist)*384.;float b=dist-(.03+.016*dist/max(ndl,.12));
- if(!own&&lampD(p,org)<dist-.45)return 0.;
- vec2 q=p-.5,f=fract(q),k=floor(q)+.5;float l=0.;for(int x=-1;x<=2;x++)for(int y=-1;y<=2;y++){float wx=x==-1?1.-f.x:x==2?f.x:1.,wy=y==-1?1.-f.y:y==2?f.y:1.;l+=wx*wy*step(b,lampD(k+vec2(float(x),float(y)),org));}return l/9.;}`;
 const LSH_DIST=new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{at:{value:new THREE.Vector3()},far:{value:12}},vertexShader:`varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
  fragmentShader:`uniform vec3 at;uniform float far;varying vec3 w;void main(){float d=length(w-at);if(d<.06)discard;d=min(d/far,.99999);vec3 e=fract(d*vec3(1.,255.,65025.));e-=e.yzz*vec3(1./255.,1./255.,0.);gl_FragColor=vec4(e,1.);}`});
-const LSH_FLAT=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{c:{value:null}},vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
- fragmentShader:`uniform samplerCube c;varying vec2 v;void main(){vec2 p=v*2.-1.;vec3 d=vec3(p.x,-(1.-abs(p.x)-abs(p.y)),p.y);if(d.y>0.){vec2 o=(1.-abs(p.yx))*vec2(p.x<0.?-1.:1.,p.y<0.?-1.:1.);d.x=o.x;d.z=o.y;}gl_FragColor=textureCube(c,d);}`});
-const LSH_SC=new THREE.Scene();{const q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),LSH_FLAT);q.frustumCulled=false;LSH_SC.add(q)}
-function lampShadows(all){const H=HOUSES.find(h=>h.inMap);if(!H||!LAMPS.length)return;const old=R.getRenderTarget(),Y0=H.baseY||0;
- if(!LSH.rt){const o={minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:false};LSH.rt=new THREE.WebGLRenderTarget(LSH.S*LSH.X,LSH.S*LSH.Y,o);LSH.rt.scissorTest=true;LSH.cube=new THREE.WebGLCubeRenderTarget(512,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter});LSH.cam=new THREE.CubeCamera(.05,LSH.reach,LSH.cube);
-  const cc=R.getClearColor(new THREE.Color()),a=R.getClearAlpha();R.setClearColor(0xffffff,1);LSH.rt.viewport.set(0,0,2688,2304);LSH.rt.scissor.set(0,0,2688,2304);R.setRenderTarget(LSH.rt);R.clear();R.setClearColor(cc,a);LU.lampT.value=LSH.rt.texture;LAMPS.forEach((_,i)=>LSH.todo.add(i))}   /* white: not taken yet, casts nothing */
- /* a door on the move: its lamps are due again, twice on the way and once when it stops */
- for(const d of HOUSE_DOORS){if(d.H!==H||d.garage)continue;const k=Math.round(d.open*2.5)+(Math.abs(d.open-d.want)<.01?'.':'~'),was=LSH.doors.get(d);if(was===k)continue;LSH.doors.set(d,k);if(was===undefined)continue;
-  LAMPS.forEach((L,i)=>{if(Math.hypot(L.x-d.c[0],L.z-d.c[1])<7&&L.y>d.y0&&L.y<d.y0+3.6)LSH.todo.add(i)})}
- if(!LSH.todo.size){R.setRenderTarget(old);return}
- const px=cam.position.x-H.x,py=cam.position.y-Y0,pz=cam.position.z-H.z,due=[...LSH.todo].sort((a,b)=>{const f=i=>{const L=LAMPS[i];return Math.hypot(L.x-px,(L.y-py)*2,L.z-pz)+(LU.lampP.value[i].w>0?0:1e3)};return f(a)-f(b)});
- for(const i of all?due:due.slice(0,1)){LSH.todo.delete(i);const L=LAMPS[i],at=LSH_DIST.uniforms.at.value.set(H.x+L.x,Y0+L.y-.15,H.z+L.z),q=LSH.cam;q.position.copy(at);q.updateMatrixWorld(true);
-  const cc=R.getClearColor(new THREE.Color()),a=R.getClearAlpha();R.setClearColor(0xffffff,1);scene.overrideMaterial=LSH_DIST;q.children.forEach((c,f)=>{c.layers.set(4);R.setRenderTarget(LSH.cube,f);R.clear();R.render(scene,c)});scene.overrideMaterial=null;R.setClearColor(cc,a);
-  LSH.rt.viewport.set(i%LSH.X*LSH.S,Math.floor(i/LSH.X)*LSH.S,LSH.S,LSH.S);LSH.rt.scissor.copy(LSH.rt.viewport);LSH_FLAT.uniforms.c.value=LSH.cube.texture;R.setRenderTarget(LSH.rt);R.render(LSH_SC,postCam)}
- if(!LSH.todo.size&&!LSH.settled){LSH.settled=true;ROOM_SHOTS.forEach(q=>q.key=null)}   /* the reflections were pictured before the shadows were in */
- R.setRenderTarget(old)}
-const LU={lampT:{value:null},roomT:{value:NO_ROOMS.tex},roomBox:{value:new THREE.Vector4(0,0,1,1)},lampP:{value:Array.from({length:40},()=>new THREE.Vector4(0,0,0,-999))}};
+const LU={sunW:SUN_W,roomT:{value:NO_ROOMS.tex},roomBox:{value:new THREE.Vector4(0,0,1,1)},lampP:{value:Array.from({length:40},()=>new THREE.Vector4(0,0,0,-999))}};
 /* inside corners of the joinery, found from the shape, so varnish can pool in the grooves without UVs: each corner of a
    triangle carries its distance to every edge where the neighbouring face turns up toward it. cav.w = 2 marks it as present */
 function creases(src){const g=src.index?src.toNonIndexed():src,P=g.attributes.position.array,Nv=g.attributes.normal.array,n=P.length/3,T=[],E=new Map();
@@ -1576,10 +1563,8 @@ function creases(src){const g=src.index?src.toNonIndexed():src,P=g.attributes.po
    if(!small(f.r)&&nb.some(([u,o])=>f.N.dot(u.N)<.9&&f.N.dot(o.clone().sub(a))>.002)){q.inside=true;
     const m=f.N.clone().cross(f.p[(e+1)%3].clone().sub(a)).normalize();if(m.dot(f.p[(e+2)%3].clone().sub(a))<0)m.negate();
     const c=m.dot(a);q.lines.set([m.x,m.y,m.z,c].map(x=>Math.round(x*200)).join(),{m,c})}}});
- T.forEach((f,t)=>{const q=face.get(find(t)),groove=q.inside&&2*q.area/(q.rim||1)<.02,L=[...q.lines.values()];
-  for(let k=0;k<3;k++){const d=[19,19,19,19];   /* 10 + metres, signed, so it blends straight across both halves of a flat face */
-   if(groove)d.fill(10.012);else if(L.length<=4)L.forEach((l,j)=>d[j]=10+l.m.dot(f.p[k])-l.c);cav.set(d,(t*3+k)*4)}});
  const gax=new Float32Array(n*3);T.forEach((f,t)=>{const d=face.get(find(t)).dir;if(d)for(let k=0;k<3;k++)gax.set([d.x,d.y,d.z],(t*3+k)*3)});   /* grain runs along each flat face's longest edge */
+ const bd=g.attributes.brd;if(bd){const B=bd.array;for(let i=0;i<n;i++)if(B[i*4+3]>0){gax.set([B[i*4],B[i*4+1],B[i*4+2]],i*3);cav[i*4]=B[i*4+3]}g.deleteAttribute('brd')}   /* paneling and doors know their boards (tools/house-boards.py) */
  g.setAttribute('gax',new THREE.BufferAttribute(gax,3));g.setAttribute('cav',new THREE.BufferAttribute(cav,4));return g}
 /* scanned wood (ambientCG WoodFloor015 and Wood099): colour, then normal x, normal y and roughness packed in one */
 /* stone and brick (tools/house-masonry.py): colour, then normal x, normal y and height packed in one */
@@ -1659,13 +1644,13 @@ const PHOTO_GLSL=` float photoD(vec3 v){vec3 c=textureLod(envD,v,0.).rgb;return 
   return c;}`;
 const houseM=(c,hbv,age=0,rm=NO_ROOMS,lm=0)=>new THREE.ShaderMaterial({defines:c[4]>19.5&&c[4]<20.5?{WALK:1}:{},uniforms:{...U,...HS.u,shadowMixH:U.shadowMix,...WOOD_U,sidT:{value:SIDING_T},lmT:{value:LM_T},lmOn:{value:lm},inT:{value:rm.tex},inBox:{value:rm.box},inOrg:{value:rm.org},inOn:{value:rm.on},col:{value:new THREE.Vector3(c[0],c[1],c[2])},...LU,vic:{value:0},rough:{value:c[3]},pat:{value:c[4]},hb:{value:hbv},age:{value:age}},side:THREE.DoubleSide,
  vertexShader:`uniform vec3 cam;attribute vec2 guv,lmuv;attribute vec4 cav;attribute vec3 gax;varying vec3 vGax;varying vec4 vCav;varying vec2 vG,vLm;varying vec3 vW,vN,vL,vNl;varying float vF;void main(){vGax=gax;vCav=cav;vNl=normal;vG=guv;vLm=lmuv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vL=position;vN=normalize(mat3(modelMatrix)*normal);vF=length(vW-cam);gl_Position=projectionMatrix*viewMatrix*w;}`,
- fragmentShader:`uniform vec3 col,sun,fog,cam;uniform float rough,pat,age,night;uniform vec4 hb,inBox,inOrg;uniform float inOn;uniform sampler2D sidT,inT,lmT,roomT;uniform vec4 roomBox,lampP[40];uniform float vic;uniform float lmOn,envOn,mirOn,mirY;uniform vec2 mirRes;uniform samplerCube envT;
+ fragmentShader:`uniform vec3 col,sun,fog,cam;uniform float rough,pat,age,night;uniform vec4 hb,inBox,inOrg;uniform float inOn;uniform sampler2D sidT,inT,roomT;uniform vec3 sunW;uniform vec4 roomBox,lampP[40];uniform float vic;uniform float lmOn,envOn,mirOn,mirY;uniform vec2 mirRes;uniform samplerCube envT;
 #ifdef WALK
 uniform samplerCube envD;
 #else
 uniform sampler2D mirT;
 #endif
-uniform vec3 envP,envLo,envHi;precision highp sampler2DArray;uniform sampler2DArray planks;varying vec3 vGax;varying vec4 vCav;varying vec2 vG,vLm;varying vec3 vW,vN,vL,vNl;varying float vF;${NOISE}${SHADOW}${HS_GLSL}${LSH_GLSL}
+uniform vec3 envP,envLo,envHi;precision highp sampler2DArray;uniform sampler2DArray planks,lmT;varying vec3 vGax;varying vec4 vCav;varying vec2 vG,vLm;varying vec3 vW,vN,vL,vNl;varying float vF;${NOISE}${SHADOW}${HS_GLSL}
 #ifdef WALK
 ${PHOTO_GLSL}
 #endif
@@ -1767,18 +1752,18 @@ ${PHOTO_GLSL}
   vec3 amb=ambT*.6*(.5+.5*Np.y)*mix(.6,1.,skyVis(vW))                                  /* the whole sky lights the shade (half of it for a wall) */
    +vec3(.3,.33,.22)*sunT*max(sun.y,0.)*.55*(.5-.5*Np.y)*(1.-night);amb*=aoD;                  /* sunlit ground bouncing light back up onto walls and eaves */
   amb=mix(amb,amb*.42+vec3(.07,.055,.035),inside);  /* rooms are dimmer, warm */
-  if(lmOn>.5){float L=texture2D(lmT,vLm).r;L*=L;                                       /* baked: how much sky light reaches this spot, bounces included */
-   vec3 out_=ambT*.85*pow(L,.85)*mix(.6,1.,skyVis(vW))+vec3(.3,.33,.22)*sunT*max(sun.y,0.)*.45*(.5-.5*Np.y)*min(L*1.8,1.)*(1.-night);
-   vec3 in_=ambT*1.1*sqrt(L)+vec3(.18,.145,.11)*(.55+.6*pow(L,.35));                      /* rooms: lifted so corners stay readable, warm */
-   amb=mix(out_,in_,inside);aoD=1.;}
+  vec3 lmS=vec3(0.),lmL=vec3(0.),lmB=vec3(0.);
+  if(lmOn>.5){lmS=texture(lmT,vec3(vLm,0.)).rgb;lmL=texture(lmT,vec3(vLm,1.)).rgb;lmB=texture(lmT,vec3(vLm,2.)).rgb;lmS*=lmS;lmL*=lmL*2.5;lmB*=lmB*.5;   /* path traced: sky, lamps, the sun's bounces */
+   float L=dot(lmS,vec3(.33));vec3 out_=ambT*.85*pow(L,.85)*mix(.6,1.,skyVis(vW))+vec3(.3,.33,.22)*sunT*max(sun.y,0.)*.45*(.5-.5*Np.y)*min(L*1.8,1.)*(1.-night);
+   amb=mix(out_,vec3(0.),inside);aoD=1.;}
   vec3 lamp=vec3(0.);float gloss=0.,rg=rough,shine=0.,pool=0.;
   if(vic>.5&&inside>.5){
    bool joinery=pat>9.5&&pat<10.5||pat>7.2&&pat<7.5,tread=pat<-3.5&&pat>-4.5;
    if(joinery||tread){bool pale=joinery&&pat>7.5&&pat<10.2;   /* blonde panelling; chestnut doors, frames, rails and treads */
-     vec4 cd=abs(vCav-10.);pool=0.;   /* the painted outlines are gone: victorian_seams follows the real corners */
+     float own=floor(vCav.x+.5);vec2 cut_=fract(own*vec2(.3819,.7237));   /* every board is cut from its own part of the scan, and a touch lighter or darker */
      vec3 n=normalize(vNl),t=dot(vGax,vGax)>.5?vGax:(tread?vec3(1.,0.,0.):vec3(0.,1.,0.));t-=n*dot(t,n);if(dot(t,t)<.04){t=vec3(1.,0.,0.)-n*n.x;}t=normalize(t);
-     vec2 w=vec2(dot(vL,t)/1.6,dot(vL,cross(n,t))/.8);vec3 k=texture(planks,vec3(w,3.)).rgb;
-     c=(pale?vec3(.76,.57,.35):vec3(.36,.18,.09))*mix(vec3(1.),texture(planks,vec3(w,2.)).rgb/vec3(.56,.441,.326),1.);c=pow(max(c,0.),vec3(1.08,1.2,1.38))*1.07;c*=1.-pool*.45;
+     vec2 w=vec2(dot(vL,t)/1.6,dot(vL,cross(n,t))/.8)+cut_;vec3 k=texture(planks,vec3(w,3.)).rgb;
+     c=(pale?vec3(.76,.57,.35):vec3(.36,.18,.09))*mix(vec3(1.),texture(planks,vec3(w,2.)).rgb/vec3(.56,.441,.326),1.);c=pow(max(c,0.),vec3(1.08,1.2,1.38))*1.07;if(own>0.)c*=.94+.12*fract(own*.6180);
      if(pat>7.35&&pat<7.5)c*=.84;Np=bump(Np,w,(k.rg-.5)*.5);rg=clamp(.34+(k.b-.76)*.8,.26,.46);shine=.7;}   /* one satin for all upright wood */
    else if(pat>2.5&&pat<3.5&&an.y>.6){vec2 w=vL.xz/2.;vec3 k=texture(planks,vec3(w,1.)).rgb;
 c=(pat>3.2?vec3(.36,.18,.09):vec3(.76,.57,.35))*mix(vec3(1.),texture(planks,vec3(w,0.)).rgb/vec3(.594,.468,.378),1.1);c=pow(max(c,0.),vec3(1.06,1.16,1.32))*1.06;Np=bump(Np,w,(k.rg-.5)*.7);rg=clamp(k.b*.38,.06,.28);shine=1.;}
@@ -1788,11 +1773,16 @@ c=(pat>3.2?vec3(.36,.18,.09):vec3(.76,.57,.35))*mix(vec3(1.),texture(planks,vec3
    vec3 G=normalize(cross(dFdx(vW),dFdy(vW)));if(dot(G,cam-vW)<0.)G=-G;
    vec3 q=vW+G*.14-inOrg.xyz;vec4 rm=texture2D(roomT,(q.xz-roomBox.xy)*roomBox.zw);float id=floor((q.y<2.8?rm.r:rm.g)*255.+.5);
    float id2=rm.b>.5?floor((q.y<2.8?rm.g:rm.r)*255.+.5):-99.;
-   {vec3 qs=vW+G*.02-inOrg.xyz;for(int i=0;i<40;i++){float w=lampP[i].w;if(w<=0.)continue;bool own=abs(w-id)<.5||abs(w-id2)<.5;vec3 d=lampP[i].xyz-qs;float d2=dot(d,d);if(!own&&d2>64.)continue;
-    float dl=sqrt(d2+1e-4),at=1.1/(1.25+.45*d2);vec3 L=d/dl;float ng=dot(G,L),ndl=max(dot(Np,L),0.);if(!own&&ng<=0.)continue;
-    float see=ng>0.?lampSee(i,-d,dl,ng,own):0.;if(!own)see*=1.-smoothstep(36.,64.,d2);   /* lamps of other rooms reach in through open doorways */
-    lamp+=vec3(1.04,.79,.55)*at*((own?.1:0.)+1.*ndl*see);gloss+=see*at*pow(max(dot(Np,normalize(L+normalize(cam-vW))),0.),mix(220.,10.,sqrt(rg)));}}
-   amb*=mix(.7,.26,night);}
+   /* the lamps' light and shadows are in the sheet, all lamps on. Here: how much of it is lit right now, which way it comes from (for the grain), and the glints */
+   {vec3 qs=vW+G*.02-inOrg.xyz,dir=N*.15;float lit_=0.,all_=1e-4;for(int i=0;i<40;i++){float w=lampP[i].w;if(w<-900.)continue;bool own=abs(abs(w)-id)<.5||abs(abs(w)-id2)<.5;vec3 d=lampP[i].xyz-qs;float d2=dot(d,d);if(!own&&d2>64.)continue;
+    float dl=sqrt(d2+1e-4),at=1./(1.25+.45*d2);vec3 L=d/dl;float a=at*(own?1.:.12)*(.15+max(dot(G,L),0.));all_+=a;if(w<=0.)continue;lit_+=a;dir+=L*a;
+    if(own&&dot(G,L)>0.)gloss+=at*pow(max(dot(Np,normalize(L+normalize(cam-vW))),0.),mix(220.,10.,sqrt(rg)));}
+    dir=normalize(dir);lamp=lmL*(lit_/all_);gloss*=smoothstep(.02,.3,dot(lamp,vec3(.33)));   /* no glint where the lamp's light doesn't reach */
+    float relief=clamp(1.+.9*(dot(Np,dir)-dot(N,dir)),.5,1.5);
+    /* light adds up as light, and only the sum is turned into a picture: that keeps corners dark and bright spots soft */
+    vec3 E=lmS*ambT*ambT*mix(5.,.35,night)+dot(lmB,sunW)*vec3(1.,.9,.74)*mix(7.,0.,night)+lamp*vec3(1.05,.78,.52)*mix(.55,1.1,night)+vec3(.012,.0105,.009);
+    amb=mix(amb,sqrt(E)*relief,inside);lamp=vec3(0.);}}
+
   vec3 o=c*(sunT*vec3(.95,.93,.89)*dif*mix(1.12,mix(1.9,.16,night),inside*vic)+amb+lamp*mix(1.25,2.3,night))+vec3(1.,.8,.55)*gloss*(1.-rg)*(.3+.75*shine)*(1.-.7*pool);
   vec3 V=normalize(cam-vW);o+=vec3(1.,.95,.85)*pow(max(dot(Np,normalize(sun+V)),0.),mix(80.,8.,rg))*(1.-rg)*.6*lit*(1.-selfSh);
   {float fr=.04+.96*pow(1.-max(dot(Np,V),0.),5.),up=smoothstep(-.15,.7,reflect(-V,Np).y);   /* satin: the room's own light, seen at a slant */
@@ -1862,7 +1852,7 @@ function buildHouse(H){const {meta,bytes}=H;const lo=meta.lo,hi=meta.hi,grp=new 
  const gradeY=base;base=gradeY-H.yoff;H.baseY=base;   /* the floors sit above the highest ground under the house, so the lawn never shows through */   /* the Magnolia's mesh has its grade at local y 0.91 */
  grp.position.set(H.x,base,H.z);grp.rotation.y=H.rot;
  const tris=[],handles=[],rm=roomMap(H,base);
- for(const e of (H.direct||[]).flatMap(layered)){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(e.P,3));g.setAttribute('normal',new THREE.BufferAttribute(e.N,3));g.setIndex(new THREE.BufferAttribute(e.I,1));if(e.U2)g.setAttribute('lmuv',new THREE.BufferAttribute(e.U2,2));if(e.guv)g.setAttribute('guv',new THREE.BufferAttribute(e.guv,2));if(e.gax)g.setAttribute('gax',new THREE.BufferAttribute(e.gax,3));
+ for(const e of (H.direct||[]).flatMap(layered)){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(e.P,3));g.setAttribute('normal',new THREE.BufferAttribute(e.N,3));g.setIndex(new THREE.BufferAttribute(e.I,1));if(e.U2)g.setAttribute('lmuv',new THREE.BufferAttribute(e.U2,2));if(e.guv)g.setAttribute('guv',new THREE.BufferAttribute(e.guv,2));if(e.gax)g.setAttribute('gax',new THREE.BufferAttribute(e.gax,3));if(e.brd)g.setAttribute('brd',new THREE.BufferAttribute(e.brd,4));
   const garage=/Garage_?Door/.test(e.name||''),twin=(e.leaf||garage)&&HOUSE_DOORS.find(d=>d.H===H&&d.name===e.name);
   const pane=/^Glass/i.test(e.mat||'')||(e.role==='glass'&&!e.mat),pt=e.paint?VIC[e.paint]:H.id==='victorian'?vicPaint(e):HOUSE_COL[e.role]||[.7,.7,.7,.6,0];   /* the other plan-built house (the Magnolia) keeps its own finishes */
   const m=new THREE.Mesh(!pane&&!garage&&H.id==='victorian'&&(pt[4]===10||pt[4]===10.3)?creases(g):g,pane?glassM:houseM(pt,HB,H.age,rm,e.U2?1:0));m.frustumCulled=false;if(/Subsurfed_(Lights(?!.?Switch)|Lanterns)/.test(e.name||''))m.userData.lamp=true;if(pane)m.renderOrder=5;else if(H.id==='victorian')m.material.uniforms.vic.value=1;
@@ -2429,7 +2419,8 @@ function updateAudio(t,g){if(!AC||muted)return;const now=AC.currentTime;
 /* ---------- moving around ---------- */
 const START={x:-1.55,z:13};
 const me={x:START.x,z:START.z,y:null,yaw:0,pitch:-.05},keys={};let started=false,drag=null;
-window.__dbg={LSH,setHour,AIM,aimAt,aimUse,START,LAMPS,SWITCHES,get HOUSE_DOORS(){return HOUSE_DOORS},ROOM_SHOTS,WOOD_U,PHOTO,me,hgt,SURF,U,ground,furGround,nearFur,HOUSE_COLL,HOUSES,HOUSE_BUILT,FAR:FAR_TERRAIN,get sea(){return window.__sea}};   /* lets a test browser stand you at a spot (used to check the sea on a real GPU) */
+lightSheets(R,()=>ROOM_SHOTS.forEach(q=>q.key=null));
+window.__dbg={LU,setHour,AIM,aimAt,aimUse,START,LAMPS,SWITCHES,get HOUSE_DOORS(){return HOUSE_DOORS},ROOM_SHOTS,WOOD_U,PHOTO,me,hgt,SURF,U,ground,furGround,nearFur,HOUSE_COLL,HOUSES,HOUSE_BUILT,FAR:FAR_TERRAIN,get sea(){return window.__sea}};   /* lets a test browser stand you at a spot (used to check the sea on a real GPU) */
 addEventListener('keydown',e=>keys[e.code]=true);addEventListener('keyup',e=>keys[e.code]=false);
 const cv=R.domElement;cv.style.touchAction='none';
 for(const ev of ['touchmove','gesturestart','gesturechange'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});   /* no page scroll or pinch-zoom while playing */
@@ -3020,7 +3011,7 @@ await new Promise(r=>setTimeout(r,120));   /* give the background compiles a mom
    houseShadow(st);U.shadowMix.value=st.m}
    patchTick();
    GLASS_IN.value=LAMPS.roomAt&&LAMPS.roomAt(cam.position.x,cam.position.y,cam.position.z)?1:0;   /* is the eye in one of the rooms of the floor plan? */
-   if(started){lampShadows();roomShot();shellPass()}
+   if(started){roomShot();shellPass()}
   const finalTex=composite(dt,T,g);
   if(look===0){filmU.t.value=T;filmU.frame.value=Math.floor(T*24);filmU.tex.value=finalTex;R.setRenderTarget(null);R.render(filmScene,postCam)}
   else if(look===1){blitU.tex.value=finalTex;R.setRenderTarget(RT);R.render(blitScene,postCam);

@@ -1,0 +1,15 @@
+READY: the paneling, the model and the bake tool are finished. Follow this for your layer (sky, lamps, sun_am, sun_noon or sun_pm).
+
+Install (Python 3.13 is needed; bpy is about 400 MB):
+    pip install --break-system-packages bpy==5.3.1 numpy pillow opencv-python-headless embreex pyoidn
+
+Bake, from the repo root, in the BACKGROUND, because it takes longer than one foreground command may run (about 15 minutes on 2 cores; the lamps up to 20):
+    nohup python3.13 tools/bake-light.py LAYER 24 > /tmp/bake.log 2>&1 &
+Then look at /tmp/bake.log every few minutes with foreground sleeps until it says "LAYER done:". Stay in the turn until then: a job left running after your reply ends is stopped.
+Never run "prep", "hidden" or "join": they belong to the lead chat, and a second "prep" would make every other layer useless.
+
+A good result: assets/models/light/LAYER.webp, 4096 x 4096, between 0.6 and 6 MB, "average" in the log near: sky .071, lamps .080, sun_am .010, sun_noon .012, sun_pm .013.
+The file already there is a rough draft of the same layer: yours should look like it, only cleaner (sun_am and sun_pm drafts are copies of sun_noon, so those two may differ).
+Look at it, scaled down, before pushing: soft gradients on many small pieces, no speckles.
+
+Commit only assets/models/light/LAYER.webp, git pull --rebase, git push origin HEAD:main.

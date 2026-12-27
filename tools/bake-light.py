@@ -1,0 +1,152 @@
+"""Path traces the Victorian's light in Blender's Cycles, one layer at a time, onto a sheet the game lays over the untouched textures.
+   pip install bpy numpy pillow opencv-python-headless xatlas embreex pyoidn   (bpy 5 needs Python 3.13)
+   python3.13 tools/bake-light.py prep            lays the house out flat: assets/models/light/uv.bin.gz (run again whenever victorian.glb changes)
+   python3.13 tools/bake-light.py hidden          marks what is tucked behind trim: assets/models/light/hidden.png (right after prep)
+   python3.13 tools/bake-light.py LAYER [samples] LAYER = sky | lamps | sun_am | sun_noon | sun_pm  ->  assets/models/light/LAYER.webp
+   python3.13 tools/bake-light.py join            packs the three sun layers into suns.webp, the one the game loads
+   Every layer holds sqrt(light / its scale), so 255 is SCALE[layer]. sky and lamps hold all of their light; the sun layers hold only what bounces, because the game draws
+   the direct sun itself. Doors: shut for the lamps, out of the way for daylight, as before."""
+import warnings; warnings.filterwarnings('ignore')
+import sys, json, struct, gzip, re, time, os, math, numpy as np
+t0 = time.time(); OUT = 'assets/models/light/'; SIZE = 4096; os.makedirs(OUT, exist_ok=True)
+SCALE = dict(sky=1., lamps=2.5, sun_am=.5, sun_noon=.5, sun_pm=.5)
+SUN = dict(sun_am=(.39988, .34553, -.84894), sun_noon=(.72855, .68228, -.0609), sun_pm=(.5388, .32822, .77586))      # toward the sun at 9:00, 13:00 and 17:00, from the game's sky
+LAMPS = json.load(open('tools/victorian_lamps.json'))                                                                # x, y, z in house metres, read from the game
+if sys.argv[1] == 'join':                               # the three sun layers become one picture: morning in red, midday in green, evening in blue
+    from PIL import Image
+    k = [np.asarray(Image.open(OUT+f'{n}.webp').convert('RGB')).astype(np.float32)/255 for n in ('sun_am', 'sun_noon', 'sun_pm')]
+    Image.fromarray(np.stack([np.sqrt((q*q).mean(2))*255+.5 for q in k], 2).astype(np.uint8)).save(OUT+'suns.webp', quality=93, method=4); print('suns.webp', os.path.getsize(OUT+'suns.webp')//1024, 'KB'); sys.exit()
+b = open('assets/models/victorian.glb', 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; g = json.loads(b[20:20+n]); blob = b[28+n:]
+def acc(i):
+    a = g['accessors'][i]; v = g['bufferViews'][a['bufferView']]; dt = {5126: np.float32, 5123: np.uint16, 5125: np.uint32}[a['componentType']]; k = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3}[a['type']]
+    w = k*np.dtype(dt).itemsize; o = v.get('byteOffset', 0)+a.get('byteOffset', 0); st = v.get('byteStride', 0) or w
+    raw = np.frombuffer(blob, np.uint8, (a['count']-1)*st+w, o); return raw[(np.arange(a['count'])[:, None]*st+np.arange(w)).ravel()].view(dt).reshape(a['count'], k)
+def loc(nd):
+    if 'matrix' in nd: return np.array(nd['matrix']).reshape(4, 4).T
+    x, y, z, w = nd.get('rotation', [0, 0, 0, 1]); M = np.eye(4)
+    M[:3, :3] = np.array([[1-2*(y*y+z*z), 2*(x*y-z*w), 2*(x*z+y*w)], [2*(x*y+z*w), 1-2*(x*x+z*z), 2*(y*z-x*w)], [2*(x*z-y*w), 2*(y*z+x*w), 1-2*(x*x+y*y)]])*nd.get('scale', [1, 1, 1]); M[:3, 3] = nd.get('translation', [0, 0, 0]); return M
+fix = json.loads(re.search(r'const DOOR_FIX=(\{.*?\});', open('game/world/index.html', encoding='utf-8').read(), re.S).group(1)); clean = lambda s: re.sub(r'[\[\]\.:/]', '', s.replace(' ', '_'))
+def colour(nm, m, inside=True):                         # roughly what light picks up when it bounces off this
+    for r, c in ((r'Glossy|Porcelain|Basin|Bath|Toilet', None), (r'Outer.?Wall', (.45, .52, .42)), (r'Ceiling', (.86, .84, .78)), (r'Inner.?Wall', (.76, .66, .53)), (r'Floorboards|^Ground Floor', (.5, .34, .18)), (r'1st.?Floor$', (.18, .08, .04)),
+                 (r'Doors?_|Door.?Frames|Window.?Frames|Rails|Step', (.16, .07, .035)), (r'Panel|Skirting|Cornice|Fireplace|Cupboard|Shelves|Stair', (.52, .35, .18)), (r'Roof', (.06, .06, .08)), (r'Brick|Chimney|Lower', (.25, .13, .09)), (r'Fence|Gate|Deck|Porch', (.25, .15, .09))):
+        if c and (re.search(r, nm, re.I) or re.search(r, m, re.I)): return c
+    return (.62, .56, .47)
+prims = []
+def walk(i, M, door):
+    nd = g['nodes'][i]; M = M@loc(nd); raw = nd.get('name', ''); name = clean(raw); leaf = name if re.match(r'Doors?_(?!.*(Handle|Circle|Knob))', name) else door
+    if 'mesh' in nd and raw != 'Ground':
+        for p in g['meshes'][nd['mesh']]['primitives']:
+            L = acc(p['attributes']['POSITION']); I = acc(p['indices']).astype(np.uint32).ravel(); P = L@M[:3, :3].T+M[:3, 3]; N = acc(p['attributes']['NORMAL'])@np.linalg.inv(M[:3, :3]); N /= np.linalg.norm(N, axis=1)[:, None]+1e-12
+            mat = g['materials'][p['material']]['name'] if 'material' in p else ''; z = lambda v, d: re.sub(r'^-(0\.0+)$', r'\1', f'%.{d}f' % v)
+            key = ','.join(['%d' % len(L), '%d' % len(I)]+[z(v, 3) for v in L[0]]+[z(v, 2) for v in M[:3, 3]])
+            if leaf and leaf in fix: hx, hz, turn = fix[leaf][:3]; c, s = np.cos(turn), np.sin(turn); R = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]]); H = np.array([hx, 0, hz]); P = (P-H)@R.T+H; N = N@R.T   # doors shut, as the game starts them
+            if name.startswith(('Outer_Walls_Top', 'Outer_Wall_02')): N = -N
+            if name.startswith('Under_Roof'): N[:, 1] = -np.abs(N[:, 1])
+            prims.append(dict(key=key, name=raw, mat=mat, P=P.astype(np.float32), N=N.astype(np.float32), I=I.reshape(-1, 3), door=bool(leaf) or 'Garage_Door' in name, sure=name.startswith(('Outer_Wall_02', 'Under_Roof')) or '_BOARD' in p['attributes'], lamp=bool(re.match(r'Subsurfed_(Lights(?!.?Switch)|Lanterns)', name))))
+    for c in nd.get('children', []): walk(c, M, leaf)
+for r in g['scenes'][0]['nodes']: walk(r, np.eye(4), '')
+lit = [p for p in prims if not p['mat'].lower().startswith('glass')]
+if sys.argv[1] == 'prep':
+    import xatlas
+    far = re.compile(r'Fence|Gate|Drive|Roof|Gutter|Outer.?Wall|Lower|Chimney|Garage|Porch|Deck|Balcony(?!_)|Attic|Rail', re.I); share = lambda p: .4 if far.search(p['name']) else 1.      # the outdoors gets coarser light, the rooms finer
+    tpu = 58.
+    while True:
+        at = xatlas.Atlas()
+        for p in lit: at.add_mesh(p['P']*share(p), p['I'], p['N'])
+        po = xatlas.PackOptions(); po.padding = 3; po.bilinear = True; po.create_image = False; po.texels_per_unit = tpu; po.resolution = 0; co = xatlas.ChartOptions(); co.max_iterations = 1
+        at.generate(chart_options=co, pack_options=po); W, H = at.width, at.height; print('laid out on', W, 'x', H, 'sheets', at.atlas_count, '%.1f texels per metre indoors' % tpu, round(time.time()-t0), 's', flush=True)
+        if at.atlas_count == 1 and max(W, H) <= SIZE: break
+        tpu *= min(.97, SIZE/max(W, H)*.995)
+    assert at.atlas_count == 1
+    head, body = [], []
+    for m, p in enumerate(lit): _, ind, uv = at[m]; head.append([p['key'], ind.size]); body.append(np.round(uv[ind].reshape(-1, 2)*[W, H]/SIZE*65535).astype(np.uint16))
+    h = json.dumps(head).encode(); h += b' '*(-(len(h)+4) % 4); open(OUT+'uv.bin.gz', 'wb').write(gzip.compress(struct.pack('<I', len(h))+h+np.concatenate(body).tobytes(), 9)); print('uv written', os.path.getsize(OUT+'uv.bin.gz')//1024, 'KB'); sys.exit()
+layer = sys.argv[1]; SAMPLES = int(sys.argv[2]) if len(sys.argv) > 2 else 48; SIZE = int(os.environ.get('SIZE', SIZE))
+raw = gzip.open(OUT+'uv.bin.gz').read(); n = struct.unpack('<I', raw[:4])[0]; off = 4+n
+for (key, k), p in zip(json.loads(raw[4:4+n]), lit): assert key == p['key'] and k == p['I'].size, 'uv.bin.gz is older than the model: run prep'; p['uv'] = np.frombuffer(raw, np.uint16, k*2, off).reshape(-1, 2)/65535.; off += k*4
+# every triangle must face the side it is seen from
+from embreex import rtcore_scene; from embreex.mesh_construction import TriangleMesh
+sc = rtcore_scene.EmbreeScene(); TriangleMesh(sc, np.concatenate([p['P'][p['I']] for p in lit]).astype(np.float32))
+for p in lit:
+    T = p['P'][p['I']]; Nc = p['N'][p['I']].copy(); f = np.cross(T[:, 1]-T[:, 0], T[:, 2]-T[:, 0]); f /= np.linalg.norm(f, axis=1)[:, None]+1e-12; f[(f*Nc.mean(1)).sum(1) < 0] *= -1
+    if re.match(r'Ground Floor$|UVs_Driveway', p['name']): turn = f[:, 1] < -.9; f[turn] *= -1; Nc[turn] *= -1          # one sheet each, modelled facing the dirt
+    elif not p['sure']:                                 # many walls are modelled facing their own cavity. The typical way to the next surface tells: a hand's width in a cavity, metres in a room
+        def room(s):
+            r = np.random.default_rng(7); q = 0
+            for k in range(48):
+                w = r.dirichlet((1, 1, 1), len(T)); o = (T*w[..., None]).sum(1); D = r.normal(size=f.shape); D /= np.linalg.norm(D, axis=1)[:, None]; D *= np.where((D*f*s).sum(1) < 0, -1, 1)[:, None]; t = sc.run((o+f*s*.008).astype(np.float32), D.astype(np.float32), output=1); q = q+np.where(t['primID'] < 0, 4., np.minimum(t['tfar'], 4.))
+            return q/48
+        # a flat wall decides as one: its top edge can be buried behind a cornice on both sides
+        Ar = np.linalg.norm(np.cross(T[:, 1]-T[:, 0], T[:, 2]-T[:, 0]), axis=1); up = list(range(len(T))); at_ = {}
+        def root(i):
+            while up[i] != i: up[i] = up[up[i]]; i = up[i]
+            return i
+        fr = np.round(f, 2)+0.; vk = np.round(T*200).astype(int)
+        for i in range(len(T)):
+            for c in range(3): k = (*vk[i, c], *fr[i]); up[root(at_.setdefault(k, i))] = root(i)
+        gp = np.unique([root(i) for i in range(len(T))], return_inverse=True)[1].ravel(); pool = lambda v: (np.bincount(gp, v*Ar)/np.maximum(np.bincount(gp, Ar), 1e-9))[gp]
+        a, b_ = pool(room(1)), pool(room(-1)); turn = b_ > a*(1.25 if 'Wall' in p['name'] else 1.8)+.05; f[turn] *= -1; Nc[turn] *= -1
+    p['f'] = f; p['Nc'] = Nc
+if layer == 'hidden':                                   # python3.13 tools/bake-light.py hidden: marks the spots tucked behind trim, where no light gets, so their black never bleeds into view
+    from PIL import Image
+    M = np.zeros((SIZE, SIZE), np.uint8); r = np.random.default_rng(5); X, Y_, PP, FF = [], [], [], []
+    for p in lit:
+        T = p['P'][p['I']]; U = p['uv'].reshape(-1, 3, 2)*SIZE; lo = np.maximum(np.floor(U.min(1)).astype(int), 0); hi = np.minimum(np.ceil(U.max(1)).astype(int), SIZE)
+        for t in np.where(((hi-lo).min(1) > 1))[0]:
+            (ax, ay), (bx, by), (cx, cy) = U[t]; d = (by-cy)*(ax-cx)+(cx-bx)*(ay-cy)
+            if abs(d) < 4: continue
+            xs = np.arange(lo[t, 0], hi[t, 0]); ys = np.arange(lo[t, 1], hi[t, 1])[:, None]; w0 = ((by-cy)*(xs+.5-cx)+(cx-bx)*(ys+.5-cy))/d; w1 = ((cy-ay)*(xs+.5-cx)+(ax-cx)*(ys+.5-cy))/d; m = (w0 > -.01) & (w1 > -.01) & (w0+w1 < 1.01); j, i = np.nonzero(m)
+            if len(i): X.append(i+lo[t, 0]); Y_.append(j+lo[t, 1]); q0, q1 = w0[m], w1[m]; PP.append((q0[:, None]*T[t, 0]+q1[:, None]*T[t, 1]+(1-q0-q1)[:, None]*T[t, 2]).astype(np.float32)); FF.append(np.tile(p['f'][t], (len(i), 1)).astype(np.float32))
+    X, Y_, PP, FF = map(np.concatenate, (X, Y_, PP, FF)); far = np.zeros(len(X), np.uint8)
+    for k in range(10):
+        for s0 in range(0, len(X), 2000000):
+            z = slice(s0, s0+2000000); D = r.normal(size=(len(X[z]), 3)).astype(np.float32); D /= np.linalg.norm(D, axis=1)[:, None]; D *= np.where((D*FF[z]).sum(1) < 0, -1, 1)[:, None]; far[z] += sc.run(PP[z]+FF[z]*.004, D.astype(np.float32), dists=np.full(len(D), .35, np.float32), query='OCCLUDED') < 0
+    M[Y_[far == 0], X[far == 0]] = 255; Image.fromarray(M).convert('1').save(OUT+'hidden.png'); print('hidden: %.1f%% of %d texels' % ((far == 0).mean()*100, len(X)), round(time.time()-t0), 's'); sys.exit()
+import bpy
+bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene; S.render.engine = 'CYCLES'; C = S.cycles; C.device = 'CPU'; C.samples = SAMPLES; C.use_adaptive_sampling = False; C.max_bounces = 5; C.diffuse_bounces = 5; C.use_denoising = False; C.sample_clamp_indirect = 4
+S.render.threads_mode = 'AUTO'; S.render.bake.margin = 0; S.render.bake.use_clear = True
+Y = lambda v: np.stack([v[..., 0], -v[..., 2], v[..., 1]], -1)                                                       # the game's y-up to Blender's z-up
+img = bpy.data.images.new('light', SIZE, SIZE, alpha=True, float_buffer=True); img.colorspace_settings.name = 'Non-Color'; img.generated_color = (0, 0, 0, 0)
+def mesh(name, ps):
+    T = np.concatenate([p['P'][p['I']] for p in ps]); F = np.concatenate([p['f'] for p in ps]); N = np.concatenate([p['Nc'] for p in ps]); U = np.concatenate([p['uv'].reshape(-1, 3, 2) for p in ps]).copy(); col = np.concatenate([np.tile(colour(p['name'], p['mat']), (len(p['I']), 1)) for p in ps])
+    bad = (np.cross(T[:, 1]-T[:, 0], T[:, 2]-T[:, 0])*F).sum(1) < 0
+    for q in (T, N, U): q[bad] = q[bad][:, ::-1]
+    m = bpy.data.meshes.new(name); nt = len(T); m.vertices.add(nt*3); m.vertices.foreach_set('co', Y(T).astype(np.float32).ravel()); m.loops.add(nt*3); m.loops.foreach_set('vertex_index', np.arange(nt*3, dtype=np.int32)); m.polygons.add(nt); m.polygons.foreach_set('loop_start', np.arange(0, nt*3, 3, dtype=np.int32)); m.update(calc_edges=True)
+    U[..., 1] = 1-U[..., 1]; m.uv_layers.new(name='uv').data.foreach_set('uv', U.astype(np.float32).ravel()); a = m.attributes.new('col', 'FLOAT_COLOR', 'FACE'); a.data.foreach_set('color', np.concatenate([col, np.ones((nt, 1))], 1).astype(np.float32).ravel())
+    m.polygons.foreach_set('use_smooth', np.ones(nt, bool)); m.normals_split_custom_set(Y(N).reshape(-1, 3).astype(np.float32).tolist())
+    M = bpy.data.materials.new(name); M.use_nodes = True; nt_ = M.node_tree; nt_.nodes.clear(); o = nt_.nodes.new('ShaderNodeOutputMaterial'); d = nt_.nodes.new('ShaderNodeBsdfDiffuse'); at_ = nt_.nodes.new('ShaderNodeAttribute'); at_.attribute_name = 'col'
+    nt_.links.new(at_.outputs['Color'], d.inputs['Color']); nt_.links.new(d.outputs[0], o.inputs[0]); t = nt_.nodes.new('ShaderNodeTexImage'); t.image = img; nt_.nodes.active = t; m.materials.append(M); ob = bpy.data.objects.new(name, m); S.collection.objects.link(ob); return ob
+doors = mesh('doors', [p for p in lit if p['door']]); lampO = mesh('lamps', [p for p in lit if p['lamp']]); house = mesh('house', [p for p in lit if not p['door'] and not p['lamp']])
+gm = bpy.data.meshes.new('ground'); gm.from_pydata([(-90, -90, -1.17), (90, -90, -1.17), (90, 90, -1.17), (-90, 90, -1.17)], [], [(0, 1, 2, 3)]); go = bpy.data.objects.new('ground', gm); S.collection.objects.link(go); mm = bpy.data.materials.new('g'); mm.use_nodes = True; mm.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.16, .2, .08, 1); mm.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = 0; gm.materials.append(mm)
+def ghost(ob): ob.visible_diffuse = ob.visible_glossy = ob.visible_transmission = ob.visible_shadow = False
+if layer != 'lamps': ghost(doors)
+ghost(lampO); W = bpy.data.worlds.new('w'); S.world = W; W.use_nodes = True; bg = W.node_tree.nodes['Background']; bg.inputs[0].default_value = (1, 1, 1, 1); bg.inputs[1].default_value = 1. if layer == 'sky' else 0.
+if layer in SUN:
+    from mathutils import Vector
+    l = bpy.data.lights.new('sun', 'SUN'); l.energy = math.pi; l.angle = .009; o = bpy.data.objects.new('sun', l); o.rotation_euler = Vector(Y(np.array(SUN[layer])).tolist()).to_track_quat('Z', 'Y').to_euler(); S.collection.objects.link(o)
+if layer == 'lamps':
+    for x, y, z in LAMPS: l = bpy.data.lights.new('l', 'POINT'); l.energy = 4*math.pi**2*1.1/.45*.55; l.shadow_soft_size = .07; o = bpy.data.objects.new('l', l); o.location = (x, -z, y); S.collection.objects.link(o)
+print('scene ready', round(time.time()-t0), 's', flush=True)
+S.render.bake.use_pass_direct = layer not in SUN; S.render.bake.use_pass_indirect = True; S.render.bake.use_pass_color = False
+for ob in (house, doors, lampO):
+    bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.bake(type='DIFFUSE', pass_filter={'INDIRECT'} if layer in SUN else {'DIRECT', 'INDIRECT'}, margin=0, use_clear=ob is house); print('baked', ob.name, round(time.time()-t0), 's', flush=True)
+A = np.empty(SIZE*SIZE*4, np.float32); img.pixels.foreach_get(A); A = A.reshape(SIZE, SIZE, 4)[::-1]
+import cv2
+E = A[..., :3].copy(); have = A[..., 3] > .5
+np.savez_compressed('/tmp/'+layer+'_raw.npz', E=E.astype(np.float16), have=have) if os.environ.get('RAW') else None
+def fill(E, have):                                       # the gaps between pieces take the colour of what is nearest, so the denoiser sees no black edges
+    if have.all() or min(have.shape) < 2: return E
+    w = have.astype(np.float32); k = E*w[..., None]; h, v = have.shape; w2 = w.reshape(h//2, 2, v//2, 2).sum((1, 3)); e2 = k.reshape(h//2, 2, v//2, 2, 3).sum((1, 3))/np.maximum(w2, 1e-6)[..., None]
+    big = cv2.resize(fill(e2, w2 > 0), (v, h), interpolation=cv2.INTER_LINEAR); return np.where(have[..., None], E, big).astype(np.float32)
+if os.path.exists(OUT+'hidden.png'): hid = cv2.resize(cv2.imread(OUT+'hidden.png', 0), (SIZE, SIZE), interpolation=cv2.INTER_NEAREST) > 0; shown = have & ~hid; have = shown if shown.any() else have
+import pyoidn
+E = np.minimum(E, 40*np.median(E[have & (E.max(2) > 1e-3)])+SCALE[layer]*2); D = np.ascontiguousarray(fill(E, have)); E = np.asarray(pyoidn.denoise(D, hdr=True, filter_type=pyoidn.OIDN_FILTER_TYPE_RT_LIGHTMAP)); E = np.where(have[..., None], np.maximum(E, 0), 0).astype(np.float32); print('denoised', round(time.time()-t0), 's', flush=True)
+E = np.sqrt(np.clip(E/SCALE[layer], 0, 1)); m = have.copy()
+for _ in range(6):                                                                                                    # bleed past the edges of each piece, so filtering never picks up black
+    s = np.zeros_like(E); c = np.zeros(E.shape[:2], np.float32)
+    for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)): q = np.roll(m, (dy, dx), (0, 1)); s += np.roll(E, (dy, dx), (0, 1))*q[..., None]; c += q
+    new = ~m & (c > 0); E[new] = (s[new]/c[new][:, None]); m |= new
+from PIL import Image
+Image.fromarray((E*255+.5).astype(np.uint8)).save(OUT+layer+'.webp', quality=88, method=4)
+v = E[have]**2; print(layer, 'done: average %.3f, brightest %.2f, black %.1f%%, clipped %.2f%%' % (v.mean(), v.max(), (v.max(1) < .0005).mean()*100, (v.max(1) > .995).mean()*100), os.path.getsize(OUT+layer+'.webp')//1024, 'KB', round(time.time()-t0), 's')

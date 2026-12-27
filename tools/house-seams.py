@@ -62,6 +62,11 @@ for j in range(len(L)):
             seen.add(key); ln = np.linalg.norm(q-p); m0 = min(w, ln*.45) if end(p, -D[j], FN[j], I[j]) else 0; m1 = min(w, ln*.45) if end(q, D[j], FN[j], I[j]) else 0
             o = FN[j]*.0006; rows.append([p+o, q+o, q+o+I[j]*w-D[j]*m1, p+o+I[j]*w+D[j]*m0])
         a = z+1
+import os
+if os.path.exists('tools/victorian_joints.npy'):        # joints between boards (tools/house-boards.py): a hairline on both sides
+    for a, b_, n_ in np.load('tools/victorian_joints.npy'):
+        d = b_-a; ln = np.linalg.norm(d); w = np.cross(n_, d/ln)*.0022; o = n_*.0006
+        for s in (1, -1): rows.append([a+o, b_+o, b_+o+w*s, a+o+w*s])
 V = np.array(rows, np.float32); lo = V.reshape(-1, 3).min(0); size = V.reshape(-1, 3).max(0)-lo
 out = struct.pack('<I', len(V))+np.concatenate([lo, size]).astype('<f4').tobytes()+np.round((V-lo)/size*65535).astype('<u2').tobytes()
 open('assets/models/victorian_seams.bin.gz', 'wb').write(gzip.compress(out, 9)); print(len(V), 'strips written', len(gzip.compress(out, 9))//1024, 'KB')
