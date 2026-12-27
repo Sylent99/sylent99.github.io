@@ -40,3 +40,22 @@ What changed (all in `game/world/index.html`):
 * **Beams**: 20 steps along each view ray, at half size, asking the sun's shadow maps at each step. Indoors that is the house's own 2.5 cm map. The air is dustier indoors.
 * Sun patches on indoor surfaces are brighter than white.
 * J turns beams and bloom off and on.
+
+## 2. Indoor shadows ("inside I want like actual shadows")
+
+* Each of the 38 lamps has its own shadow map (`lampShadows`, `LSH`). The house is pictured all the way round from the lamp, as distances, and unfolded into one 384 px
+  square of a shared sheet (2688 x 2304). One lamp is taken a frame, nearest first, and taken again while a door within 7 m moves and once when it stops.
+* Lamplight now reaches through open doorways into the next room, up to 8 m, wherever the lamp can really see. It used to stop at the room's edge.
+* The lamp fittings are left out of their own shadows (render layer 4 is everything that stops lamplight).
+* The house material was already at the 16 texture limit, so the two sun maps of the house now share one texture (`HS.rt`, side by side).
+* **Night.** The Analog look darkened the whole picture at night except pixels of lamp orange, which turned shaded lamplight into hard-edged blotches. Now only the
+  open air is darkened (it asks the indoors map), and rooms are lit by their lamps, a dim blue fill and faint moonlight. The other three looks (V) still use their own
+  camcorder night, which darkens rooms too.
+
+**Not checked:** a real graphics card, the phone, cars indoors (cars cast no lamp shadows, and neither do you).
+
+## 3. Light fixtures ("install all of the light fixtures (polyhaven)")
+
+Not started. Blender answered on 27 Dec (default cube scene, Poly Haven switched on). Later the same night the connection to her PC's Blender was gone from the session.
+Candidates found on Poly Haven, all CC0: Lantern Chandelier 01 (Victorian brass), Chandelier 01 to 03, Modern Ceiling Lamp 01 (glass globe), Industrial Wall
+Sconce, Street Lamp 02 (Victorian wall lantern, for the porches), Mounted Fluorescent Lights (garage).
