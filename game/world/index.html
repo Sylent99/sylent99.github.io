@@ -1780,7 +1780,7 @@ c=(pat>3.2?vec3(.36,.18,.09):vec3(.76,.57,.35))*mix(vec3(1.),texture(planks,vec3
     dir=normalize(dir);lamp=lmL*(lit_/all_);gloss*=smoothstep(.02,.3,dot(lamp,vec3(.33)));   /* no glint where the lamp's light doesn't reach */
     float relief=clamp(1.+.9*(dot(Np,dir)-dot(N,dir)),.5,1.5);
     /* light adds up as light, and only the sum is turned into a picture: that keeps corners dark and bright spots soft */
-    vec3 E=lmS*ambT*ambT*mix(5.,.35,night)+dot(lmB,sunW)*vec3(1.,.9,.74)*mix(7.,0.,night)+lamp*vec3(1.05,.78,.52)*mix(.55,1.1,night)+vec3(.012,.0105,.009);
+    vec3 E=lmS*ambT*ambT*mix(9.,.35,night)+dot(lmB,sunW)*vec3(1.,.9,.74)*mix(11.,0.,night)+lamp*vec3(1.05,.78,.52)*mix(.6,1.1,night)+vec3(.014,.0125,.011);
     amb=mix(amb,sqrt(E)*relief,inside);lamp=vec3(0.);}}
 
   vec3 o=c*(sunT*vec3(.95,.93,.89)*dif*mix(1.12,mix(1.9,.16,night),inside*vic)+amb+lamp*mix(1.25,2.3,night))+vec3(1.,.8,.55)*gloss*(1.-rg)*(.3+.75*shine)*(1.-.7*pool);

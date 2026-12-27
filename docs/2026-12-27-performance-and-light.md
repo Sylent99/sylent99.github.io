@@ -122,3 +122,33 @@ shaded again"
 * **Double check of the staircase:** all 1372 panel triangles and 727 step triangles have their winding matching their normals, none is baked darker or lighter than its flat neighbours
   (45 of 255 or more), and all sides were looked at in pictures.
 * **Seen, not fixed:** 55 odd baked triangles in the upstairs bathroom paneling. Panel frames are one flat piece in the model, so grain runs sideways across the upright boards too.
+
+## 8. Boards, inside-out faces and path-traced light
+
+Her words, with a picture of the access door under the stairs: "fix the upstairs bathroom if necessary and this access door / and then you can do everything else in the bigger ideas as planned /
+Go for it". Then: "You can make five cards for me to open in separate chats do drop this to about 20 minutes".
+
+### The access door and the bathroom
+* **Correction to section 7:** the staircase check there said no polygon was flipped. That was wrong. It only compared each polygon's winding with its own normal, and here both were flipped together.
+  The access door's second leaf is a mirrored copy that was never turned back over. The same fault was in most upstairs bathroom panels, the downstairs toilet's panels and every door slab.
+* `tools/house-boards.py` turns each patch of paneling toward the side with more open space. The access door is handled by name, because an open cupboard lies behind it.
+* In the rest of the house (ground floor, driveway, most inner walls, some cabinets and tiles) `tools/bake-light.py` turns the faces for the bake only. The game draws both sides, so only the light cared.
+
+### Boards
+* "Maybe the wood paneling needs a full rework in blender to get it to behave like real wood and shadows and stuff": every flat face of the paneling and doors (2,333 faces) is cut into 3,178 boards in
+  `victorian.glb` itself: rails across, stiles up, sloped rails along the stairs, fields with upright grain. The surface does not move; areas match to 0.01 m2 per part.
+* Each vertex of a board carries `_BOARD` (grain direction, board number). `creases()` hands it to the wood shader, so each board is cut from its own part of the scan and is a touch lighter or darker.
+* Joints between boards are hairlines in `victorian_seams.bin.gz` (from `tools/victorian_joints.npy`).
+
+### Light
+* "That or maybe Blender has path tracing we can do?" and "I wonder if we can strip the house of all of its baked shadows": the old sky-openness bake (`bake-victorian.py`) and the 38 live lamp shadow maps are gone.
+  `tools/bake-light.py` path traces in Blender's Cycles, 5 bounces, denoised with Intel Open Image Denoise's lightmap filter, onto one 4096 x 4096 sheet per layer (about 35 dots per metre indoors).
+* Layers in `assets/models/light/`: `sky`, `lamps`, `sun_am`, `sun_noon`, `sun_pm`; the three suns are packed into `suns.webp` (`join`). The game loads `sky`, `lamps`, `suns` into one texture array (`LM_T`).
+* What stays live: direct sun and its shadows, light switches (the lamp sheet is scaled by how much of a spot's lamplight is on), and the blend between sun layers (`sunShare`).
+* Known limits: lamplight is baked with doors shut, so opening a door does not let lamplight through; you and the cars cast no lamp shadows.
+* Order when the model changes: `house-boards.py`, `house-seams.py`, `bake-light.py prep`, `hidden`, the five layers, `join`. The layers can run in separate chats (`docs/cards/`).
+
+### Her list of rendering ideas (16:13) and what was decided
+* "My game does have fixed sun times / Yeah blob shadows are pretty dated / skip matcaps". Blob shadows and MatCaps are off the table.
+* In the code each sky photo has a fixed sun height, but the sun's compass direction turns with the hour (`skyAz`). Fixing the direction per sky as well would let the direct sun be baked too. Not decided.
+* "Also wanted to bring up stylizing, and I want to know how Naissence does it": NaissanceE is Unreal Engine 3. Lesson suggested: let corners go properly dark, one strong light per space, haze for scale. Not decided.

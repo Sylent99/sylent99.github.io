@@ -3,6 +3,7 @@
    python3.13 tools/bake-light.py prep            lays the house out flat: assets/models/light/uv.bin.gz (run again whenever victorian.glb changes)
    python3.13 tools/bake-light.py hidden          marks what is tucked behind trim: assets/models/light/hidden.png (right after prep)
    python3.13 tools/bake-light.py LAYER [samples] LAYER = sky | lamps | sun_am | sun_noon | sun_pm  ->  assets/models/light/LAYER.webp
+   python3.13 tools/bake-light.py patch LAYER [samples]   bakes only the furniture pieces that were still inside out and lays them over the finished layer (a full bake now has them too)
    python3.13 tools/bake-light.py join            packs the three sun layers into suns.webp, the one the game loads
    Every layer holds sqrt(light / its scale), so 255 is SCALE[layer]. sky and lamps hold all of their light; the sun layers hold only what bounces, because the game draws
    the direct sun itself. Doors: shut for the lamps, out of the way for daylight, as before."""
@@ -61,6 +62,8 @@ if sys.argv[1] == 'prep':
     head, body = [], []
     for m, p in enumerate(lit): _, ind, uv = at[m]; head.append([p['key'], ind.size]); body.append(np.round(uv[ind].reshape(-1, 2)*[W, H]/SIZE*65535).astype(np.uint16))
     h = json.dumps(head).encode(); h += b' '*(-(len(h)+4) % 4); open(OUT+'uv.bin.gz', 'wb').write(gzip.compress(struct.pack('<I', len(h))+h+np.concatenate(body).tobytes(), 9)); print('uv written', os.path.getsize(OUT+'uv.bin.gz')//1024, 'KB'); sys.exit()
+PATCH = sys.argv[1] == 'patch'                         # patch LAYER [samples]: bakes only the pieces turned in the second look (furniture and tiles) and lays them over a finished layer
+if PATCH: sys.argv.pop(1)
 layer = sys.argv[1]; SAMPLES = int(sys.argv[2]) if len(sys.argv) > 2 else 48; SIZE = int(os.environ.get('SIZE', SIZE))
 raw = gzip.open(OUT+'uv.bin.gz').read(); n = struct.unpack('<I', raw[:4])[0]; off = 4+n
 for (key, k), p in zip(json.loads(raw[4:4+n]), lit): assert key == p['key'] and k == p['I'].size, 'uv.bin.gz is older than the model: run prep'; p['uv'] = np.frombuffer(raw, np.uint16, k*2, off).reshape(-1, 2)/65535.; off += k*4
@@ -85,7 +88,8 @@ for p in lit:
         for i in range(len(T)):
             for c in range(3): k = (*vk[i, c], *fr[i]); up[root(at_.setdefault(k, i))] = root(i)
         gp = np.unique([root(i) for i in range(len(T))], return_inverse=True)[1].ravel(); pool = lambda v: (np.bincount(gp, v*Ar)/np.maximum(np.bincount(gp, Ar), 1e-9))[gp]
-        a, b_ = pool(room(1)), pool(room(-1)); turn = b_ > a*(1.25 if 'Wall' in p['name'] else 1.8)+.05; f[turn] *= -1; Nc[turn] *= -1
+        a, b_ = pool(room(1)), pool(room(-1)); turn = b_ > a*(1.25 if 'Wall' in p['name'] else 1.8)+.05
+        late = ~turn & (pool(room(-1)) > a*1.35+.05) & bool(re.search(r'Cupboard|Shelves|Fireplace|Bench|Tiles|Stairs', p['name'])) & (Ar > .002); p['late'] = late; turn = turn | late; f[turn] *= -1; Nc[turn] *= -1
     p['f'] = f; p['Nc'] = Nc
 if layer == 'hidden':                                   # python3.13 tools/bake-light.py hidden: marks the spots tucked behind trim, where no light gets, so their black never bleeds into view
     from PIL import Image
@@ -116,6 +120,8 @@ def mesh(name, ps):
     m.polygons.foreach_set('use_smooth', np.ones(nt, bool)); m.normals_split_custom_set(Y(N).reshape(-1, 3).astype(np.float32).tolist())
     M = bpy.data.materials.new(name); M.use_nodes = True; nt_ = M.node_tree; nt_.nodes.clear(); o = nt_.nodes.new('ShaderNodeOutputMaterial'); d = nt_.nodes.new('ShaderNodeBsdfDiffuse'); at_ = nt_.nodes.new('ShaderNodeAttribute'); at_.attribute_name = 'col'
     nt_.links.new(at_.outputs['Color'], d.inputs['Color']); nt_.links.new(d.outputs[0], o.inputs[0]); t = nt_.nodes.new('ShaderNodeTexImage'); t.image = img; nt_.nodes.active = t; m.materials.append(M); ob = bpy.data.objects.new(name, m); S.collection.objects.link(ob); return ob
+if PATCH:
+    cut = lambda p, m: dict(p, I=p['I'][m], f=p['f'][m], Nc=p['Nc'][m], uv=p['uv'].reshape(-1, 3, 2)[m].reshape(-1, 2)); L_ = [p for p in lit if 'late' in p and p['late'].any()]; new_ = mesh('new', [cut(p, p['late']) for p in L_]); ids = {id(p) for p in L_}; lit = [cut(p, ~p['late']) if id(p) in ids else p for p in lit]
 doors = mesh('doors', [p for p in lit if p['door']]); lampO = mesh('lamps', [p for p in lit if p['lamp']]); house = mesh('house', [p for p in lit if not p['door'] and not p['lamp']])
 gm = bpy.data.meshes.new('ground'); gm.from_pydata([(-90, -90, -1.17), (90, -90, -1.17), (90, 90, -1.17), (-90, 90, -1.17)], [], [(0, 1, 2, 3)]); go = bpy.data.objects.new('ground', gm); S.collection.objects.link(go); mm = bpy.data.materials.new('g'); mm.use_nodes = True; mm.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.16, .2, .08, 1); mm.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = 0; gm.materials.append(mm)
 def ghost(ob): ob.visible_diffuse = ob.visible_glossy = ob.visible_transmission = ob.visible_shadow = False
@@ -128,9 +134,9 @@ if layer == 'lamps':
     for x, y, z in LAMPS: l = bpy.data.lights.new('l', 'POINT'); l.energy = 4*math.pi**2*1.1/.45*.55; l.shadow_soft_size = .07; o = bpy.data.objects.new('l', l); o.location = (x, -z, y); S.collection.objects.link(o)
 print('scene ready', round(time.time()-t0), 's', flush=True)
 S.render.bake.use_pass_direct = layer not in SUN; S.render.bake.use_pass_indirect = True; S.render.bake.use_pass_color = False
-for ob in (house, doors, lampO):
+for ob in ((new_,) if PATCH else (house, doors, lampO)):
     bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active = ob
-    bpy.ops.object.bake(type='DIFFUSE', pass_filter={'INDIRECT'} if layer in SUN else {'DIRECT', 'INDIRECT'}, margin=0, use_clear=ob is house); print('baked', ob.name, round(time.time()-t0), 's', flush=True)
+    bpy.ops.object.bake(type='DIFFUSE', pass_filter={'INDIRECT'} if layer in SUN else {'DIRECT', 'INDIRECT'}, margin=0, use_clear=PATCH or ob is house); print('baked', ob.name, round(time.time()-t0), 's', flush=True)
 A = np.empty(SIZE*SIZE*4, np.float32); img.pixels.foreach_get(A); A = A.reshape(SIZE, SIZE, 4)[::-1]
 import cv2
 E = A[..., :3].copy(); have = A[..., 3] > .5
@@ -148,5 +154,6 @@ for _ in range(6):                                                              
     for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)): q = np.roll(m, (dy, dx), (0, 1)); s += np.roll(E, (dy, dx), (0, 1))*q[..., None]; c += q
     new = ~m & (c > 0); E[new] = (s[new]/c[new][:, None]); m |= new
 from PIL import Image
+if PATCH: m = cv2.dilate(have.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0; E = np.where(m[..., None], E, np.asarray(Image.open(OUT+layer+'.webp').convert('RGB').resize((SIZE, SIZE))).astype(np.float32)/255)
 Image.fromarray((E*255+.5).astype(np.uint8)).save(OUT+layer+'.webp', quality=88, method=4)
 v = E[have]**2; print(layer, 'done: average %.3f, brightest %.2f, black %.1f%%, clipped %.2f%%' % (v.mean(), v.max(), (v.max(1) < .0005).mean()*100, (v.max(1) > .995).mean()*100), os.path.getsize(OUT+layer+'.webp')//1024, 'KB', round(time.time()-t0), 's')
