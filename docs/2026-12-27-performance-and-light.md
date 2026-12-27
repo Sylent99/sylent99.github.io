@@ -156,3 +156,8 @@ Go for it". Then: "You can make five cards for me to open in separate chats do d
   is also partly why I'm a huge fan of vectorized graphics and Star Fox 2". Proposal, not started: draw the sunlight coming through windows as shapes. Every window opening and bar is a rectangle, so a
   spot on the floor can work out exactly whether its line to the sun passes through one. The edge then has no pixels at any distance and can soften the further it is from the window. The bake keeps the gradients.
   "When you're done we'll run the 5 cards in the separate chats": the lamps layer was finished in the lead chat (24 samples, 12 min), so four cards are left.
+
+### The light cards are in (17:26)
+Her words: "running the cards", then "all 4 done". `sky`, `sun_am`, `sun_noon` and `sun_pm` arrived at full quality from four card chats (24 samples, 4096 x 4096 each) and were joined into `suns.webp`.
+Looked at in still pictures: kitchen at 9:00 and 22:30, hall and staircase at 13:00, stairs at 17:00, upstairs bathroom at 13:00. The draft blotches are gone. Still visible: tiny pale specks along some
+panel edges, and the middle of the day in the hall is on the dark side. Not checked on a real graphics card or a phone. `docs/cards/READY` was removed so an old card cannot start a bake by accident.

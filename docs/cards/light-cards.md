@@ -1,4 +1,4 @@
-# Light cards: five chats, one light layer each
+# Light cards: five chats, one light layer each (ALL FINISHED 2026-12-27, nothing left to run)
 
 Beatrice's words (2026-12-27): "You can make five cards for me to open in separate chats do drop this to about 20 minutes". This follows her earlier "fix the upstairs bathroom if necessary and this
 access door / and then you can do everything else in the bigger ideas as planned / Go for it".
