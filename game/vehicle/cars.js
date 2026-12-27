@@ -15,7 +15,7 @@ const D=Math.PI/180,G=9.81;
 const SEDAN={wf:.55,lift0:1.5,mass:1650,half:[.90,2.66],axle:[1.652,-1.323],track:.76,r:.373,top:1.46,torque:345,gears:[2.75,1.57,1],final:3.08,red:4800,vmax:185,head:[.52,.73,2.62],tail:[.56,.75,-2.56],loop:'loop'};
 const CARS=[
  {id:'cruiser',name:'Cruiser',...SEDAN},
- {id:'police',name:'Police Cruiser',...SEDAN,hz:2.1,lift0:1.9,boost:1.25,torque:400,vmax:205,skins:['car5_police','car5_police_la']},
+ {id:'police',name:'Police cruiser',...SEDAN,hz:2.1,lift0:1.9,boost:1.25,torque:400,vmax:205,skins:['car5_police','car5_police_la']},
  {id:'taxi',name:'Taxi',...SEDAN,torque:310,vmax:170},
  {id:'sedan',wf:0.6,lift0:0,name:'Sedan',mass:1450,half:[.88,2.36],axle:[1.377,-1.312],track:.76,r:.334,top:1.46,torque:220,gears:[3.4,2.0,1.4,1.05,.82],final:3.7,red:6200,vmax:205,front:1,head:[.63,.73,2.32],tail:[.66,.84,-2.34],loop:'loop2',skins:['car2_red','car2_black','car2']},
  {id:'hatch',wf:0.62,lift0:0,hz:2.05,name:'Hatchback',mass:930,half:[.80,1.90],axle:[1.19,-1.24],track:.70,r:.31,top:1.42,torque:140,gears:[3.45,1.95,1.3,.95],final:3.9,red:6400,vmax:175,front:1,head:[.52,.66,1.87],tail:[.46,.70,-1.86],loop:'loop2',skins:['car3_yellow','car3_red','car3']},
