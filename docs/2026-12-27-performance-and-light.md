@@ -79,3 +79,34 @@ standing still: no second house, but the ray walk costs a few percent. Taking a 
 
 **Known limits:** one photograph cannot see behind things, so a reflection can smear at the edge of a counter or behind the banister. Window reflections are a little broken up by
 their bars. Cars, you and moving doors mid-swing are not in it. Not checked on a real graphics card or phone.
+
+## 5. Reflections, second version: the photograph laid on a bare shell
+
+Her words, on section 4: "Window reflections don't need to be broken up by their bars, the reflection can apply to the whole glass area, and the bars simply cover it /
+It's one window "reflection" per window frame rather than per pane / Hmm, but Forza Horizon had cubemapped reflections / RX 580 > Xbox 360 / And that didn't have nearly the
+level of performance we have / but they looked great and the game ran smooth / While it costs a few more percent before oprimization, maybe it's still worth it in the long run /
+UNLESS if we can vectorize the model underneath the floor rather than cubemapping it / It would be surfaces drawn by lines, only the interior / It sounds like that could be super
+cheap"
+
+And during the work: "And actually the flat colors wasn't my issue with the reflection, it was how blurry it looked and how it took time to load that model and how every room
+has that hard transition trying to load"
+
+* **The shell** (`SHELL`, `shellBuild`, `shellPass`): only the surfaces that face a room, as plain triangles with a colour and nothing else, built once when the house loads, in 4 m blocks.
+  It is drawn mirrored under the floor you stand on, now upstairs too, at full size. The room photograph is laid straight onto it.
+* **Windows** are one flat pane with the photograph on it. Bars are surfaces in front.
+* **No loading, no hard change:** the shell is always there. Two photographs are used at once, this spot's and the last one's: they cross-fade over 0.7 s, and each fills in what the
+  other could not see. The nearest spots, next room's too, are photographed ahead of time while nothing else is due.
+* Mirrors and window glass still walk the ray through the photograph (section 4).
+* **Cost** (no graphics card, 800 x 500): the shell is 29 draws and about 1% of a frame, like the old second house. The rest of the frame was no slower than with section 4.
+
+## 6. Not started: path-traced light, and the wood paneling
+
+Her words: "I wonder if we can strip the house of all of its baked shadows and vectorize those too / Maybe the textures themselves remain untouched and we apply our own layer overtop?
+Just trying to think how things can be optimized without sacrificing fidelity, other than an LOD pass, since we haven't touched look.rs and that stuff in Ironclad yet [...] Idk, take it with
+a grain of salt / and I'm still not satisfied with the shadows? Like the shadows on the paneling on the stairs is especially weird looking / I think the paneling, the details, make it hard to
+create accurate shadows, but idk what to do about it / Maybe the wood paneling needs a full rework in blender to get it to behave like real wood and shadows and stuff / That or maybe
+Blender has path tracing we can do? idk"
+
+* The dark outlines on the paneling are not shadows. `creases()` paints them where it finds an edge between triangles, so where the model's triangles don't line up the outline is broken.
+* Blender 5.3 installs in the cloud workspace (`pip install bpy`), so light can be path traced there without her PC.
+* `victorian_light.png` already is a layer over untouched textures, but it holds only how open each spot is to the sky, and coarsely.
