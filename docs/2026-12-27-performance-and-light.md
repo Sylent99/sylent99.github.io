@@ -59,3 +59,23 @@ What changed (all in `game/world/index.html`):
 Not started. Blender answered on 27 Dec (default cube scene, Poly Haven switched on). Later the same night the connection to her PC's Blender was gone from the session.
 Candidates found on Poly Haven, all CC0: Lantern Chandelier 01 (Victorian brass), Chandelier 01 to 03, Modern Ceiling Lamp 01 (glass globe), Industrial Wall
 Sconce, Street Lamp 02 (Victorian wall lantern, for the porches), Mounted Fluorescent Lights (garage).
+
+## 4. Reflections: room photographs with depth, instead of a second house
+
+Her words: "Hey so I was wondering if the second copy of the house under the floor can be turned into a high resolution cubemap that responds to where you are in the
+house but it acts like AR rather than creating that actual second space. But having created it made perfect reflections, just gotta make them look higher res and less
+taxing on performance"
+
+* **Before:** the house was drawn again upside down through the ground floor every frame (`mirrorPass`), at half size, in flat colours. Removed.
+* **Now** (`roomShot`, `PHOTO`, and `photo()` in the house shader): a picture all the way round, 1024 px a side (512 on phones), in full quality with textures, lamp shadows and
+  sun patches, plus a second one holding how far away everything is. A polished floor or mirror walks its reflected ray through the picture until it meets what was really there,
+  so the reflection stays pinned to the right place as you move.
+* **Responds to where you are:** there are clear spots about 2.5 m apart in every room (`room.probes`). The nearest one you can see is used. The last 6 are kept (3 on phones).
+* A new spot fills in over about 20 frames; until then the last one is still shown. It is refreshed when a lamp, a door near it, or the time of day changes, over about 50 frames.
+* Upstairs floors and the bathroom mirrors use it too. They only had the soft 256 px picture before.
+
+**Cost, measured without a graphics card at 800 x 500.** The old second house was cheap: 70 draws and about 1% of a frame. So this is **not** a big saving while
+standing still: no second house, but the ray walk costs a few percent. Taking a photograph is about 5 frames' worth of work, spread out.
+
+**Known limits:** one photograph cannot see behind things, so a reflection can smear at the edge of a counter or behind the banister. Window reflections are a little broken up by
+their bars. Cars, you and moving doors mid-swing are not in it. Not checked on a real graphics card or phone.
