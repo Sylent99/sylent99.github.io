@@ -1519,14 +1519,19 @@ function finePlan(D,NX,NZ){const S=3,W=NX*S,Q=NZ*S,O=new Uint8Array(W*Q*4);
    gone within 13 mm. It multiplies what is under it, so the wood and the light on it stay as they are */
 async function seams(grp){try{const f=await fetch('../../assets/models/victorian_seams.bin.gz');if(!f.ok)return;let u=new Uint8Array(await f.arrayBuffer());
  if(u[0]===31&&u[1]===139)u=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
- const n=new DataView(u.buffer).getUint32(0,true),b=new Float32Array(u.buffer.slice(4,28)),q=new Uint16Array(u.buffer.slice(28)),by=new Map();
+ const hl=new DataView(u.buffer).getUint32(0,true),head=JSON.parse(new TextDecoder().decode(u.slice(4,4+hl))),n=head[0],b=new Float32Array(u.buffer.slice(4+hl,28+hl)),q=new Uint16Array(u.buffer.slice(28+hl)),by=new Map();
  for(let i=0;i<n;i++){const x=b[0]+q[i*12]/65535*b[3],y=b[1]+q[i*12+1]/65535*b[4],z=b[2]+q[i*12+2]/65535*b[5],k=Math.floor(x/4)+','+Math.floor(z/4)+','+(y>2.85);(by.get(k)||by.set(k,[]).get(k)).push(i)}
+ {let at=n;for(const [name,c] of head.slice(1)){by.set(name,Array.from({length:c},(_,k)=>at+k));at+=c}}   /* doors carry their own lines, so they swing with the leaf */
  const mat=new THREE.ShaderMaterial({side:THREE.DoubleSide,transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.ZeroFactor,blendDst:THREE.SrcColorFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2,uniforms:{cam:U.cam},
   vertexShader:`uniform vec3 cam;attribute float a;varying float v,far;void main(){v=a;vec4 w=modelMatrix*vec4(position,1.);far=length(w.xyz-cam);gl_Position=projectionMatrix*viewMatrix*w;}`,
   fragmentShader:`varying float v,far;void main(){float k=pow(clamp(v,0.,1.),1.5)*min(1.,.55/max(fwidth(v),.001))*(1.-smoothstep(8.,15.,far));gl_FragColor=vec4(mix(vec3(1.),vec3(.52,.42,.35),k),1.);}`});
- for(const ids of by.values()){const P=new Float32Array(ids.length*12),A=new Float32Array(ids.length*4),I=new Uint32Array(ids.length*6);
+ for(const [key,ids] of by){const P=new Float32Array(ids.length*12),A=new Float32Array(ids.length*4),I=new Uint32Array(ids.length*6);
   ids.forEach((i,j)=>{for(let c=0;c<12;c++)P[j*12+c]=b[c%3]+q[i*12+c]/65535*b[3+c%3];A.set([1,1,0,0],j*4);I.set([0,1,2,0,2,3].map(v=>v+j*4),j*6)});
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('a',new THREE.BufferAttribute(A,1));g.setIndex(new THREE.BufferAttribute(I,1));const m=new THREE.Mesh(g,mat);m.renderOrder=3;m.userData.pre=true;m.layers.enable(5);grp.add(m)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('a',new THREE.BufferAttribute(A,1));g.setIndex(new THREE.BufferAttribute(I,1));const m=new THREE.Mesh(g,mat);m.renderOrder=3;m.userData.pre=true;m.layers.enable(5);
+  const d=HOUSE_DOORS.find(d=>d.name===key);if(!d){grp.add(m);continue}
+  g.translate(-d.hinge[0],0,-d.hinge[1]);g.rotateY(d.turn);d.m.add(m);
+  if(d.fold){const ox=d.dir[0]*d.w/2,oz=d.dir[1]*d.w/2,ia=[],ib=[];for(let k=0;k<ids.length;k++){const t=k*12,s=(P[t]+P[t+3])/2*d.dir[0]+(P[t+2]+P[t+5])/2*d.dir[1];(s>d.w/2?ib:ia).push(...I.subarray(k*6,k*6+6))}   /* a bifold's outer half takes its share along */
+   g.setIndex(ia);const h=g.clone();h.setIndex(ib);h.translate(-ox,0,-oz);const k=new THREE.Mesh(h,mat);k.renderOrder=3;k.userData.pre=true;k.layers.enable(5);d.fold.add(k)}}
  ROOM_SHOTS.forEach(o=>o.key=null)}catch(e){console.warn('seams',e)}}
 function roomMapBox(H){const C=.1,NX=Math.ceil((H.hi[0]-H.lo[0])/C),NZ=Math.ceil((H.hi[1]-H.lo[1])/C);return [new THREE.Vector4(H.lo[0],H.lo[1],1/(NX*C),1/(NZ*C)),new THREE.Vector4(H.x,H.baseY||0,H.z,H.rot)]}
 function roomMap(H,base){if(!(H.direct||[]).some(e=>/^Ceiling/.test(e.name||'')))return NO_ROOMS;
@@ -1754,7 +1759,7 @@ ${PHOTO_GLSL}
   amb=mix(amb,amb*.42+vec3(.07,.055,.035),inside);  /* rooms are dimmer, warm */
   vec3 lmS=vec3(0.),lmL=vec3(0.),lmB=vec3(0.);
   if(lmOn>.5){lmS=texture(lmT,vec3(vLm,0.)).rgb;lmL=texture(lmT,vec3(vLm,1.)).rgb;lmB=texture(lmT,vec3(vLm,2.)).rgb;lmS*=lmS;lmL*=lmL*2.5;lmB*=lmB*.5;   /* path traced: sky, lamps, the sun's bounces */
-   float L=dot(lmS,vec3(.33));vec3 out_=ambT*.85*pow(L,.85)*mix(.6,1.,skyVis(vW))+vec3(.3,.33,.22)*sunT*max(sun.y,0.)*.45*(.5-.5*Np.y)*min(L*1.8,1.)*(1.-night);
+   vec3 out_=sqrt(lmS*ambT*ambT*.62+dot(lmB,sunW)*vec3(1.,.95,.84)*2.2*(1.-night)+lmL*vec3(1.05,.78,.52)*mix(.12,.8,night))*mix(.75,1.,skyVis(vW));   /* outdoors: the same sum. Porches get the sun bouncing off the lawn, and their lanterns at night */
    amb=mix(out_,vec3(0.),inside);aoD=1.;}
   vec3 lamp=vec3(0.);float gloss=0.,rg=rough,shine=0.,pool=0.;
   if(vic>.5&&inside>.5){
@@ -1763,8 +1768,8 @@ ${PHOTO_GLSL}
      float own=floor(vCav.x+.5);vec2 cut_=fract(own*vec2(.3819,.7237));   /* every board is cut from its own part of the scan, and a touch lighter or darker */
      vec3 n=normalize(vNl),t=dot(vGax,vGax)>.5?vGax:(tread?vec3(1.,0.,0.):vec3(0.,1.,0.));t-=n*dot(t,n);if(dot(t,t)<.04){t=vec3(1.,0.,0.)-n*n.x;}t=normalize(t);
      vec2 w=vec2(dot(vL,t)/1.6,dot(vL,cross(n,t))/.8)+cut_;vec3 k=texture(planks,vec3(w,3.)).rgb;
-     c=(pale?vec3(.76,.57,.35):vec3(.36,.18,.09))*mix(vec3(1.),texture(planks,vec3(w,2.)).rgb/vec3(.56,.441,.326),1.);c=pow(max(c,0.),vec3(1.08,1.2,1.38))*1.07;if(own>0.)c*=.94+.12*fract(own*.6180);
-     if(pat>7.35&&pat<7.5)c*=.84;Np=bump(Np,w,(k.rg-.5)*.5);rg=clamp(.34+(k.b-.76)*.8,.26,.46);shine=.7;}   /* one satin for all upright wood */
+     c=(pale?vec3(.76,.57,.35):vec3(.36,.18,.09))*mix(vec3(1.),texture(planks,vec3(w,2.)).rgb/vec3(.56,.441,.326),pale?.45:.7);   /* the grain whispers */c=pow(max(c,0.),vec3(1.08,1.2,1.38))*1.07;if(own>0.)c*=.94+.12*fract(own*.6180);
+     if(pat>7.35&&pat<7.5)c*=.84;Np=bump(Np,w,(k.rg-.5)*.28);rg=clamp(.2+(k.b-.76)*.5,.14,.3);shine=.88;}   /* one satin for all upright wood */
    else if(pat>2.5&&pat<3.5&&an.y>.6){vec2 w=vL.xz/2.;vec3 k=texture(planks,vec3(w,1.)).rgb;
 c=(pat>3.2?vec3(.36,.18,.09):vec3(.76,.57,.35))*mix(vec3(1.),texture(planks,vec3(w,0.)).rgb/vec3(.594,.468,.378),1.1);c=pow(max(c,0.),vec3(1.06,1.16,1.32))*1.06;Np=bump(Np,w,(k.rg-.5)*.7);rg=clamp(k.b*.38,.06,.28);shine=1.;}
    if(pat>10.5&&pat<12.){float nr=1.-smoothstep(3.,10.,vF);   /* sand-finish plaster */
@@ -1778,9 +1783,9 @@ c=(pat>3.2?vec3(.36,.18,.09):vec3(.76,.57,.35))*mix(vec3(1.),texture(planks,vec3
     float dl=sqrt(d2+1e-4),at=1./(1.25+.45*d2);vec3 L=d/dl;float a=at*(own?1.:.12)*(.15+max(dot(G,L),0.));all_+=a;if(w<=0.)continue;lit_+=a;dir+=L*a;
     if(own&&dot(G,L)>0.)gloss+=at*pow(max(dot(Np,normalize(L+normalize(cam-vW))),0.),mix(220.,10.,sqrt(rg)));}
     dir=normalize(dir);lamp=lmL*(lit_/all_);gloss*=smoothstep(.02,.3,dot(lamp,vec3(.33)));   /* no glint where the lamp's light doesn't reach */
-    float relief=clamp(1.+.9*(dot(Np,dir)-dot(N,dir)),.5,1.5);
+    float relief=clamp(1.+.7*(dot(Np,dir)-dot(N,dir)),.8,1.2);
     /* light adds up as light, and only the sum is turned into a picture: that keeps corners dark and bright spots soft */
-    vec3 E=lmS*ambT*ambT*mix(9.,.35,night)+dot(lmB,sunW)*vec3(1.,.9,.74)*mix(11.,0.,night)+lamp*vec3(1.05,.78,.52)*mix(.6,1.1,night)+vec3(.014,.0125,.011);
+    vec3 E=lmS*ambT*ambT*mix(15.,.35,night)+dot(lmB,sunW)*vec3(1.,.9,.74)*mix(16.,0.,night)+lamp*vec3(1.05,.78,.52)*mix(.6,1.1,night)+vec3(.014,.0125,.011);
     amb=mix(amb,sqrt(E)*relief,inside);lamp=vec3(0.);}}
 
   vec3 o=c*(sunT*vec3(.95,.93,.89)*dif*mix(1.12,mix(1.9,.16,night),inside*vic)+amb+lamp*mix(1.25,2.3,night))+vec3(1.,.8,.55)*gloss*(1.-rg)*(.3+.75*shine)*(1.-.7*pool);
@@ -1794,8 +1799,8 @@ c=(pat>3.2?vec3(.36,.18,.09):vec3(.76,.57,.35))*mix(vec3(1.),texture(planks,vec3
      o=mix(o,r,(.12+.6*pow(1.-max(dot(Np,V),0.),4.))*(1.-pool));}
 #endif
    if(!mirrored&&shine>0.&&envOn>.5){vec3 d=reflect(-V,Np),m=max((envHi-vW)/d,(envLo-vW)/d),hit=vW+d*max(min(min(m.x,m.y),m.z),0.)-envP;float near=envNear;
-     float k=(.1+.9*pow(1.-max(dot(Np,V),0.),4.))*(1.-rg)*(shine>.9?.9:.24)*(1.-.7*pool)*near;   /* the floor shines; upright joinery is only oiled */
-     o=mix(o,textureCube(envT,hit,rg*6.+(shine>.9?0.:2.5)).rgb*1.2,clamp(k,0.,shine>.9?.65:.3));}}
+     float k=(.1+.9*pow(1.-max(dot(Np,V),0.),4.))*(1.-rg)*(shine>.9?.9:.5)*(1.-.7*pool)*near;   /* the floor shines; upright joinery is only oiled */
+     o=mix(o,textureCube(envT,hit,rg*6.+(shine>.9?0.:1.4)).rgb*1.2,clamp(k,0.,shine>.9?.65:.3));}}
    if(pat>19.5&&pat<25.){vec3 d=reflect(-V,Np),e=mix(ambT*.55,ambT*1.1,smoothstep(-.3,.6,d.y))+lamp*.35;   /* mirrors and metal: the room's photograph, or just its light where there is none */
     if(envNear>0.){vec3 m=max((envHi-vW)/d,(envLo-vW)/d),hit=vW+d*max(min(min(m.x,m.y),m.z),0.)-envP;
 #ifdef WALK

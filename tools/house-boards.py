@@ -19,7 +19,7 @@ def loc(nd):
     if 'matrix' in nd: return np.array(nd['matrix']).reshape(4, 4).T
     x, y, z, w = nd.get('rotation', [0, 0, 0, 1]); M = np.eye(4)
     M[:3, :3] = np.array([[1-2*(y*y+z*z), 2*(x*y-z*w), 2*(x*z+y*w)], [2*(x*y+z*w), 1-2*(x*x+z*z), 2*(y*z-x*w)], [2*(x*z-y*w), 2*(y*z+x*w), 1-2*(x*x+y*y)]])*nd.get('scale', [1, 1, 1]); M[:3, 3] = nd.get('translation', [0, 0, 0]); return M
-new, joints, stat = {}, [], collections.Counter()
+new, joints, owner, stat = {}, [], [], collections.Counter()
 from embreex import rtcore_scene; from embreex.mesh_construction import TriangleMesh
 ALL = []
 def every(i, M):
@@ -118,7 +118,7 @@ def rebuild(name, pr, M):
             mine = [k for k, q in zip(m, pl) if poly.buffer(1e-4).contains(q.representative_point())]
             if not mine: continue
             out, J = cut(poly); done[mine] = True; stat['faces'] += 1; stat['boards'] += len(out)
-            for a, c in J: joints.append(np.stack([o+a[0]*u+a[1]*v, o+c[0]*u+c[1]*v, nn]))
+            for a, c in J: joints.append(np.stack([o+a[0]*u+a[1]*v, o+c[0]*u+c[1]*v, nn])); owner.append(name)
             for q, ang in out:
                 bid += 1; rings = [np.array(r.coords)[:-1] for r in [q.exterior, *q.interiors]]; V = np.concatenate(rings)
                 tr = earcut.triangulate_float64(V, np.cumsum([len(r) for r in rings]).astype(np.uint32)).reshape(-1, 3)
@@ -165,4 +165,4 @@ if new:
     while len(out) % 4: out.append(0)
     g['bufferViews'] = views; g['accessors'] = accs; g['buffers'] = [{'byteLength': len(out)}]; j = json.dumps(g, separators=(',', ':')).encode(); j += b' '*(-len(j) % 4)
     open(F, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28+len(j)+len(out))+struct.pack('<I4s', len(j), b'JSON')+j+struct.pack('<I4s', len(out), b'BIN\0')+out)
-    np.save('tools/victorian_joints.npy', np.array(joints, np.float32)); print('written', (28+len(j)+len(out))//1024, 'KB')
+    np.save('tools/victorian_joints.npy', np.array(joints, np.float32)); json.dump(owner, open('tools/victorian_joints.json', 'w')); print('written', (28+len(j)+len(out))//1024, 'KB')

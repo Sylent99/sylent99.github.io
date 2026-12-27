@@ -5,6 +5,7 @@
    python3.13 tools/bake-light.py LAYER [samples] LAYER = sky | lamps | sun_am | sun_noon | sun_pm  ->  assets/models/light/LAYER.webp
    python3.13 tools/bake-light.py patch LAYER [samples]   bakes only the furniture pieces that were still inside out and lays them over the finished layer (a full bake now has them too)
    python3.13 tools/bake-light.py join            packs the three sun layers into suns.webp, the one the game loads
+   python3.13 tools/bake-light.py trim sky lamps suns   last of all: evens out the light along mouldings and edges thinner than the sheet can draw (needs scipy)
    Every layer holds sqrt(light / its scale), so 255 is SCALE[layer]. sky and lamps hold all of their light; the sun layers hold only what bounces, because the game draws
    the direct sun itself. Doors: shut for the lamps, out of the way for daylight, as before."""
 import warnings; warnings.filterwarnings('ignore')
@@ -64,7 +65,7 @@ if sys.argv[1] == 'prep':
     h = json.dumps(head).encode(); h += b' '*(-(len(h)+4) % 4); open(OUT+'uv.bin.gz', 'wb').write(gzip.compress(struct.pack('<I', len(h))+h+np.concatenate(body).tobytes(), 9)); print('uv written', os.path.getsize(OUT+'uv.bin.gz')//1024, 'KB'); sys.exit()
 PATCH = sys.argv[1] == 'patch'                         # patch LAYER [samples]: bakes only the pieces turned in the second look (furniture and tiles) and lays them over a finished layer
 if PATCH: sys.argv.pop(1)
-layer = sys.argv[1]; SAMPLES = int(sys.argv[2]) if len(sys.argv) > 2 else 48; SIZE = int(os.environ.get('SIZE', SIZE))
+layer = sys.argv[1]; TRIM = sys.argv[2:]; SAMPLES = int(sys.argv[2]) if len(sys.argv) > 2 and layer != 'trim' else 48; SIZE = int(os.environ.get('SIZE', SIZE))
 raw = gzip.open(OUT+'uv.bin.gz').read(); n = struct.unpack('<I', raw[:4])[0]; off = 4+n
 for (key, k), p in zip(json.loads(raw[4:4+n]), lit): assert key == p['key'] and k == p['I'].size, 'uv.bin.gz is older than the model: run prep'; p['uv'] = np.frombuffer(raw, np.uint16, k*2, off).reshape(-1, 2)/65535.; off += k*4
 # every triangle must face the side it is seen from
@@ -91,17 +92,39 @@ for p in lit:
         a, b_ = pool(room(1)), pool(room(-1)); turn = b_ > a*(1.25 if 'Wall' in p['name'] else 1.8)+.05
         late = ~turn & (pool(room(-1)) > a*1.35+.05) & bool(re.search(r'Cupboard|Shelves|Fireplace|Bench|Tiles|Stairs', p['name'])) & (Ar > .002); p['late'] = late; turn = turn | late; f[turn] *= -1; Nc[turn] *= -1
     p['f'] = f; p['Nc'] = Nc
-if layer == 'hidden':                                   # python3.13 tools/bake-light.py hidden: marks the spots tucked behind trim, where no light gets, so their black never bleeds into view
-    from PIL import Image
-    M = np.zeros((SIZE, SIZE), np.uint8); r = np.random.default_rng(5); X, Y_, PP, FF = [], [], [], []
+def texels(least):                                     # every texel of the sheet with its place and facing in the house
+    X, Y_, PP, FF = [], [], [], []
     for p in lit:
         T = p['P'][p['I']]; U = p['uv'].reshape(-1, 3, 2)*SIZE; lo = np.maximum(np.floor(U.min(1)).astype(int), 0); hi = np.minimum(np.ceil(U.max(1)).astype(int), SIZE)
         for t in np.where(((hi-lo).min(1) > 1))[0]:
             (ax, ay), (bx, by), (cx, cy) = U[t]; d = (by-cy)*(ax-cx)+(cx-bx)*(ay-cy)
-            if abs(d) < 4: continue
+            if abs(d) < least: continue
             xs = np.arange(lo[t, 0], hi[t, 0]); ys = np.arange(lo[t, 1], hi[t, 1])[:, None]; w0 = ((by-cy)*(xs+.5-cx)+(cx-bx)*(ys+.5-cy))/d; w1 = ((cy-ay)*(xs+.5-cx)+(ax-cx)*(ys+.5-cy))/d; m = (w0 > -.01) & (w1 > -.01) & (w0+w1 < 1.01); j, i = np.nonzero(m)
             if len(i): X.append(i+lo[t, 0]); Y_.append(j+lo[t, 1]); q0, q1 = w0[m], w1[m]; PP.append((q0[:, None]*T[t, 0]+q1[:, None]*T[t, 1]+(1-q0-q1)[:, None]*T[t, 2]).astype(np.float32)); FF.append(np.tile(p['f'][t], (len(i), 1)).astype(np.float32))
-    X, Y_, PP, FF = map(np.concatenate, (X, Y_, PP, FF)); far = np.zeros(len(X), np.uint8)
+    return map(np.concatenate, (X, Y_, PP, FF))
+if layer == 'trim':                                     # python3.13 tools/bake-light.py trim FILE...: mouldings are thinner than a dot or two, so each one's light is averaged along its length with its neighbours'
+    import cv2; from PIL import Image; from scipy.spatial import cKDTree
+    X, Y_, PP, FF = texels(.05); have = np.zeros((SIZE, SIZE), np.uint8); have[Y_, X] = 1; wide = cv2.morphologyEx(have, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)); thin = wide[Y_, X] == 0
+    hid = (cv2.imread(OUT+'hidden.png', 0) > 0)[Y_, X]; use = ~hid; key = np.concatenate([PP, FF*.12], 1).astype(np.float32); tr = cKDTree(key[use]); q = np.where(thin)[0]; ux, uy = X[use], Y_[use]; print('thin texels', len(q), 'of', len(X), round(time.time()-t0), 's', flush=True)
+    im = {f: np.asarray(Image.open(OUT+f+'.webp').convert('RGB')).astype(np.float32)/255 for f in TRIM}; new = {f: v.copy() for f, v in im.items()}
+    q = np.arange(len(X)); isthin = thin
+    for s0 in range(0, len(q), 200000):                 # sky and sun bounces are smooth by nature, so every spot is averaged with its neighbours and stray bright dots are held back; the lamps keep their shadow edges, only trim is evened out
+        z = q[s0:s0+200000]; d, n_ = tr.query(key[z], k=48, workers=-1)
+        for f in im:
+            v = im[f][uy[n_], ux[n_]]; v = v*v; md = np.median(v, 1)[:, None]; v = np.minimum(v, md*1.6+.0004); w = np.exp(-(d/(np.where(isthin[z], .07, .035 if f == 'sky' else .09)[:, None]))**2)+1e-6; w /= w.sum(1)[:, None]
+            r_ = np.sqrt((v*w[..., None]).sum(1)); own_ = im[f][Y_[z], X[z]]; new[f][Y_[z], X[z]] = r_ if f != 'lamps' else np.where(isthin[z][:, None], r_, np.minimum(own_, np.sqrt(md[:, 0]*2.2+.002)))
+    for f in im:
+        E, m = new[f], have > 0
+        for _ in range(3):
+            s_ = np.zeros_like(E); c = np.zeros((SIZE, SIZE), np.float32)
+            for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)): k_ = np.roll(m, (dy, dx), (0, 1)); s_ += np.roll(E, (dy, dx), (0, 1))*k_[..., None]; c += k_
+            g_ = ~m & (c > 0); E[g_] = s_[g_]/c[g_][:, None]; m |= g_
+        Image.fromarray((np.clip(E, 0, 1)*255+.5).astype(np.uint8)).save(OUT+f+'.webp', quality=92 if f == 'suns' else 89, method=4); print(f, 'trim smoothed', round(time.time()-t0), 's', flush=True)
+    sys.exit()
+if layer == 'hidden':                                   # python3.13 tools/bake-light.py hidden: marks the spots tucked behind trim, where no light gets, so their black never bleeds into view
+    from PIL import Image
+    M = np.zeros((SIZE, SIZE), np.uint8); r = np.random.default_rng(5); X, Y_, PP, FF = texels(4)
+    far = np.zeros(len(X), np.uint8)
     for k in range(10):
         for s0 in range(0, len(X), 2000000):
             z = slice(s0, s0+2000000); D = r.normal(size=(len(X[z]), 3)).astype(np.float32); D /= np.linalg.norm(D, axis=1)[:, None]; D *= np.where((D*FF[z]).sum(1) < 0, -1, 1)[:, None]; far[z] += sc.run(PP[z]+FF[z]*.004, D.astype(np.float32), dists=np.full(len(D), .35, np.float32), query='OCCLUDED') < 0

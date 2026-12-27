@@ -161,3 +161,16 @@ Go for it". Then: "You can make five cards for me to open in separate chats do d
 Her words: "running the cards", then "all 4 done". `sky`, `sun_am`, `sun_noon` and `sun_pm` arrived at full quality from four card chats (24 samples, 4096 x 4096 each) and were joined into `suns.webp`.
 Looked at in still pictures: kitchen at 9:00 and 22:30, hall and staircase at 13:00, stairs at 17:00, upstairs bathroom at 13:00. The draft blotches are gone. Still visible: tiny pale specks along some
 panel edges, and the middle of the day in the hall is on the dark side. Not checked on a real graphics card or a phone. `docs/cards/READY` was removed so an old card cannot start a bake by accident.
+
+## 9. After she walked around it (17:46)
+
+Her words: "I ran it btw / there's something that doesn't move with the front door when it opens / make sure lines are clean / and give the wood some more polish / do the things, i'd notice and the next up /
+make the grain on the panels more subtle too / I think you should make light placement really accurate and set up the fixtures too (based on room type, bathroom lights go above mirror / blender is open w/ polyhaven"
+
+* **Something that stays when the front door opens:** the hairlines between the door's boards were part of the house, not of the door. `house-seams.py` now writes each door's lines separately (35 doors) and
+  `seams()` hangs them on the leaf; bifold closet doors split them between their halves. Doors also gained corner shading, which they did not have.
+* **Clean lines:** runs along the same corner are merged (`tidy`), from 44,000 bits to about 20,000 whole lines. The dashes on mouldings were noise in the light: those strips are thinner than one or two dots of
+  the sheet. `bake-light.py trim sky lamps suns` averages light along them, smooths the sky and sun-bounce layers, and holds back stray bright dots. It overwrites the layers; the untouched card bakes are in git at `b65744e`.
+* **Polish:** upright wood is glossier and reflects the room about twice as strongly. **Subtler grain:** contrast at 45% on the pale panels, 70% on dark wood, and flatter relief.
+* **"the things i'd notice":** pale specks gone (above); indoor daylight raised for the dark hall at midday.
+* **Regression fixed:** the path-traced light had made the porch and shaded outer walls nearly black by day. Outdoors now adds light the same way as indoors, sun bounce and lanterns included.
