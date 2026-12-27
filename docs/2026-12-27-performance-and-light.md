@@ -152,3 +152,7 @@ Go for it". Then: "You can make five cards for me to open in separate chats do d
 * "My game does have fixed sun times / Yeah blob shadows are pretty dated / skip matcaps". Blob shadows and MatCaps are off the table.
 * In the code each sky photo has a fixed sun height, but the sun's compass direction turns with the hour (`skyAz`). Fixing the direction per sky as well would let the direct sun be baked too. Not decided.
 * "Also wanted to bring up stylizing, and I want to know how Naissence does it": NaissanceE is Unreal Engine 3. Lesson suggested: let corners go properly dark, one strong light per space, haze for scale. Not decided.
+* "Another thing Naissence did was sharp lines for light and shadows, and also like nice gradients? shading? so like light takes a real shape? rather than perceivable pixels/aliasing on the edges / So this
+  is also partly why I'm a huge fan of vectorized graphics and Star Fox 2". Proposal, not started: draw the sunlight coming through windows as shapes. Every window opening and bar is a rectangle, so a
+  spot on the floor can work out exactly whether its line to the sun passes through one. The edge then has no pixels at any distance and can soften the further it is from the window. The bake keeps the gradients.
+  "When you're done we'll run the 5 cards in the separate chats": the lamps layer was finished in the lead chat (24 samples, 12 min), so four cards are left.

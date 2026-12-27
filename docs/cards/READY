@@ -1,9 +1,10 @@
-READY: the paneling, the model and the bake tool are finished. Follow this for your layer (sky, lamps, sun_am, sun_noon or sun_pm).
+READY: the paneling, the model and the bake tool are finished. Follow this for your layer (sky, sun_am, sun_noon or sun_pm).
+The lamps layer is already finished at full quality by the lead chat: if yours is card 2, there is nothing to do. Say so and stop.
 
 Install (Python 3.13 is needed; bpy is about 400 MB):
     pip install --break-system-packages bpy==5.3.1 numpy pillow opencv-python-headless embreex pyoidn
 
-Bake, from the repo root, in the BACKGROUND, because it takes longer than one foreground command may run (about 15 minutes on 2 cores; the lamps up to 20):
+Bake, from the repo root, in the BACKGROUND, because it takes longer than one foreground command may run (about 12 to 15 minutes on 2 cores):
     nohup python3.13 tools/bake-light.py LAYER 24 > /tmp/bake.log 2>&1 &
 Then look at /tmp/bake.log every few minutes with foreground sleeps until it says "LAYER done:". Stay in the turn until then: a job left running after your reply ends is stopped.
 Never run "prep", "hidden" or "join": they belong to the lead chat, and a second "prep" would make every other layer useless.

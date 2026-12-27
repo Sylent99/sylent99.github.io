@@ -9,7 +9,7 @@ in the game. Each card chat bakes ONE layer and changes nothing else.
 | Card | Layer | What it holds |
 |---|---|---|
 | 1 | `sky` | soft daylight from the sky and its bounces |
-| 2 | `lamps` | light from every ceiling lamp and lantern, with its bounces |
+| 2 | `lamps` | light from every ceiling lamp and lantern, with its bounces (DONE by the lead chat) |
 | 3 | `sun_am` | sunlight bouncing around the rooms in the morning |
 | 4 | `sun_noon` | sunlight bouncing around the rooms at midday |
 | 5 | `sun_pm` | sunlight bouncing around the rooms in the evening |
@@ -25,3 +25,7 @@ in the game. Each card chat bakes ONE layer and changes nothing else.
 6. Tell Beatrice in a line or two that the layer is in. The lead chat does the joining and the testing in the game.
 
 Do not touch `game/world/index.html`, the model, or another card's layer.
+
+## After all layers are in (lead chat)
+
+`python3.13 tools/bake-light.py join`, look at the rooms at 9:00, 13:00, 17:00 and at night, push `suns.webp`.
