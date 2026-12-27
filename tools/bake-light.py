@@ -108,11 +108,15 @@ if layer == 'trim':                                     # python3.13 tools/bake-
     hid = (cv2.imread(OUT+'hidden.png', 0) > 0)[Y_, X]; use = ~hid; key = np.concatenate([PP, FF*.12], 1).astype(np.float32); tr = cKDTree(key[use]); q = np.where(thin)[0]; ux, uy = X[use], Y_[use]; print('thin texels', len(q), 'of', len(X), round(time.time()-t0), 's', flush=True)
     im = {f: np.asarray(Image.open(OUT+f+'.webp').convert('RGB')).astype(np.float32)/255 for f in TRIM}; new = {f: v.copy() for f, v in im.items()}
     q = np.arange(len(X)); isthin = thin
+    # the model has copies of some panels lying in the same place, and the buried one baked black: anything much darker than what lies within 2 cm on the same plane is left out, and takes its neighbours' light
+    lum = sum((im[f][Y_, X]**2).mean(1) for f in im); t0_ = cKDTree(key); bur = np.zeros(len(X), bool)
+    for s0 in range(0, len(q), 400000): z = q[s0:s0+400000]; d, n_ = t0_.query(key[z], k=8, distance_upper_bound=.02, workers=-1); bur[z] = lum[z] < .2*np.where(np.isfinite(d), np.append(lum, 0)[n_], 0).max(1)
+    use = ~hid & ~bur; tr = cKDTree(key[use]); ux, uy = X[use], Y_[use]; print('buried', int(bur.sum()), flush=True)
     for s0 in range(0, len(q), 200000):                 # sky and sun bounces are smooth by nature, so every spot is averaged with its neighbours and stray bright dots are held back; the lamps keep their shadow edges, only trim is evened out
         z = q[s0:s0+200000]; d, n_ = tr.query(key[z], k=48, workers=-1)
         for f in im:
             v = im[f][uy[n_], ux[n_]]; v = v*v; md = np.median(v, 1)[:, None]; v = np.minimum(v, md*1.6+.0004); w = np.exp(-(d/(np.where(isthin[z], .07, .035 if f == 'sky' else .09)[:, None]))**2)+1e-6; w /= w.sum(1)[:, None]
-            r_ = np.sqrt((v*w[..., None]).sum(1)); own_ = im[f][Y_[z], X[z]]; new[f][Y_[z], X[z]] = r_ if f != 'lamps' else np.where(isthin[z][:, None], r_, np.minimum(own_, np.sqrt(md[:, 0]*2.2+.002)))
+            r_ = np.sqrt((v*w[..., None]).sum(1)); own_ = im[f][Y_[z], X[z]]; new[f][Y_[z], X[z]] = r_ if f != 'lamps' else np.where(isthin[z][:, None], r_, np.where(bur[z][:, None], r_, np.minimum(own_, np.sqrt(md[:, 0]*2.2+.002))))
     for f in im:
         E, m = new[f], have > 0
         for _ in range(3):

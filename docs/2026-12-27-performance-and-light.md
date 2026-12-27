@@ -174,3 +174,11 @@ make the grain on the panels more subtle too / I think you should make light pla
 * **Polish:** upright wood is glossier and reflects the room about twice as strongly. **Subtler grain:** contrast at 45% on the pale panels, 70% on dark wood, and flatter relief.
 * **"the things i'd notice":** pale specks gone (above); indoor daylight raised for the dark hall at midday.
 * **Regression fixed:** the path-traced light had made the porch and shaded outer walls nearly black by day. Outdoors now adds light the same way as indoors, sun bounce and lanterns included.
+
+### Sharp sunlight ("the next up")
+* `tools/house-windows.py` measures 412 openings (111 panes and the shut outside glass doors, split into cells between bars) at 25 depths of their frames, plus five doorways for open doors, into `assets/models/victorian_windows.json`.
+* In the game (`WIN`, `windowBoxes`, `windowMap`, `WIN_GLSL`) an indoor spot follows its line to the sun back to the window plane and measures the distance to the opening's edge. No pixels at any distance;
+  the edge softens by 9.3 mm per metre, which is the sun's own width. The shadow picture (`HS`) is drawn without sashes and still decides what stands in the light (stairs, furniture, walls).
+* No opening on the line means no sun, so light no longer leaks around frames. Trees and hills shade a beam just outside its window. Interior glass doors (kitchen) still use the shadow picture.
+* The table of openings is refreshed as the sun moves (beams glide); the big plan 20 times per game hour.
+* Mistake made and fixed on the way: smoothing the light sheets first mixed in buried copies of some hall panels and left ragged dark patches (live between about 18:05 and this push).

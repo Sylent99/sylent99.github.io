@@ -1413,14 +1413,51 @@ float hsOne(vec3 p,mat4 M,float side){vec4 c=M*vec4(p,1.);vec3 q=c.xyz*.5+.5;if(
  vec2 uv=q.xy*2048.-.5,i=floor(uv),f=uv-i;float l=0.;for(int x=-1;x<=2;x++)for(int y=-1;y<=2;y++){float wx=x==-1?1.-f.x:x==2?f.x:1.,wy=y==-1?1.-f.y:y==2?f.y:1.;
   l+=wx*wy*step(q.z-.0004,texture2D(hsA,vec2(clamp(i.x+float(x)+.5,.5,2047.5)/4096.+side,(i.y+float(y)+.5)/2048.)).r);}return l/9.;}
 float houseSun(vec3 p){if(hsOn<.5)return 1.;if(shadowMixH<.004)return hsOne(p,hsMA,0.);if(shadowMixH>.996)return hsOne(p,hsMB,.5);return mix(hsOne(p,hsMA,0.),hsOne(p,hsMB,.5),shadowMixH);}`;
-function houseShadow(st){const h=HOUSE_BUILT.find(h=>h.box);if(!h)return;const key=st.key+'@'+Math.floor(HOUR*12)+'|'+HOUSE_DOORS.map(d=>Math.round(d.open*5)).join('');if(key===HS.key)return;HS.key=key;
+/* sunbeams with drawn edges. The shadow picture below decides whether anything stands in the light; where the beam ENDS comes from the windows' real
+   shapes (tools/house-windows.py): a spot's line to the sun crosses the window's plane, and the distance to the opening's edge there is exact, so the edge has no
+   pixels however close you look, and it softens with distance the way the sun's own width makes it. winT holds, for both suns, a 512 x 512 plan of which openings
+   (up to four) each line may pass, and below them each opening: middle, facing, and the box that is clear at every depth of its frame, seen along the sun */
+const WIN={N:512,list:null,d:new Float32Array(512*1032*4),tex:null,u:{winT:{value:null},winOn:{value:0},winA:{value:new THREE.Vector3()},winB:{value:new THREE.Vector3()}}};
+WIN.tex=new THREE.DataTexture(WIN.d,512,1032,THREE.RGBAFormat,THREE.FloatType);WIN.tex.minFilter=WIN.tex.magFilter=THREE.NearestFilter;WIN.u.winT.value=WIN.tex;WIN.near=new Float32Array(512*512*4);WIN.box=[new Float32Array(4096),new Float32Array(4096)];WIN.zero=new THREE.Vector2(0,1024);WIN.rows=new THREE.DataTexture(WIN.d.subarray(1024*512*4),512,8,THREE.RGBAFormat,THREE.FloatType);
+fetch('../../assets/models/victorian_windows.json').then(f=>f.json()).then(j=>{WIN.list=j;HS.key=''}).catch(e=>console.warn('windows',e));
+/* the openings as this sun sees them: cheap, so it runs as the sun moves and the beams glide */
+function windowBoxes(i,sun,H){const N=WIN.N,D=WIN.d,X=H.x,Y=H.baseY||0,Z=H.z,B=WIN.box[i];
+ WIN.list.forEach(([cx,cy,cz,nx,nz,sl],k)=>{const sn=sun.x*nx+sun.z*nz,o=k*4;if(sn<.04){B[o]=9;B[o+1]=-9;return}const ku=(sun.x*nz-sun.z*nx)/sn,kv=sun.y/sn;let a=-9,b=9,c=-9,d=9;
+  for(let j=0;j<sl.length;j++){const e=sl[j],t=e[0];a=Math.max(a,e[1]-t*ku);b=Math.min(b,e[2]-t*ku);c=Math.max(c,e[3]-t*kv);d=Math.min(d,e[4]-t*kv)}
+  if(b-a<.003||d-c<.003)a=b=c=d=0;   /* the sun is too slanted to get past the frame: an opening with no light in it still marks the place */
+  B[o]=a;B[o+1]=b;B[o+2]=c;B[o+3]=d;const v=[cx+X,cy+Y,cz+Z,nx,nz,a,b,c,d,0,0,0];for(let j=0;j<12;j++){const t=k*3+(j>>2);D[((1024+i*4+(t>>9))*N+(t&511))*4+(j&3)]=v[j]}})}
+function windowTick(st){const H=HOUSES.find(h=>h.id==='victorian');if(!WIN.u.winOn.value||!H)return;const h=Math.floor(HOUR*1200);if(h===WIN.at)return;WIN.at=h;
+ if(st.m<=.996)windowBoxes(0,st.sunA,H);if(st.m>=.004)windowBoxes(1,st.sunB,H);WIN.u.winA.value.copy(st.sunA);WIN.u.winB.value.copy(st.sunB);R.copyTextureToTexture(WIN.zero,WIN.rows,WIN.tex)}
+function windowMap(i,sun,M,H){const N=WIN.N,D=WIN.d,E=M.elements,o0=i*N*N*4,near=WIN.near.fill(9);windowBoxes(i,sun,H);D.fill(-1,o0,o0+N*N*4);
+ const X=H.x,Y=H.baseY||0,Z=H.z,uv=(x,y,z)=>[((E[0]*x+E[4]*y+E[8]*z+E[12])*.5+.5)*N,((E[1]*x+E[5]*y+E[9]*z+E[13])*.5+.5)*N];
+ WIN.list.forEach(([cx,cy,cz,nx,nz,sl,door],k)=>{const sn=sun.x*nx+sun.z*nz;if(sn<.04||door&&(door[0]==='+'?WIN.shut.has(door.slice(1)):!WIN.shut.has(door)))return;const B=WIN.box[i],a=B[k*4],b=B[k*4+1],c=B[k*4+2],d=B[k*4+3];
+  const g=.2,O=uv(cx+X,cy+Y,cz+Z),U=uv(cx+X+nz,cy+Y,cz+Z-nx).map((v,j)=>v-O[j]),V=uv(cx+X,cy+Y+1,cz+Z).map((v,j)=>v-O[j]),det=U[0]*V[1]-U[1]*V[0];if(Math.abs(det)<1e-3)return;
+  const xs=[],ys=[];for(const u of [a-g,b+g])for(const v of [c-g,d+g]){xs.push(O[0]+U[0]*u+V[0]*v);ys.push(O[1]+U[1]*u+V[1]*v)}
+  for(let y=Math.max(0,Math.floor(Math.min(...ys)));y<=Math.min(N-1,Math.max(...ys));y++)for(let x=Math.max(0,Math.floor(Math.min(...xs)));x<=Math.min(N-1,Math.max(...xs));x++){
+   const px=x+.5-O[0],py=y+.5-O[1],u=(px*V[1]-py*V[0])/det,v=(py*U[0]-px*U[1])/det,q=Math.max(a-u,u-b,c-v,v-d);if(q>g)continue;
+   const t=(y*N+x)*4;let s=3;if(q>=near[t+3])continue;while(s>0&&near[t+s-1]>q){near[t+s]=near[t+s-1];D[o0+t+s]=D[o0+t+s-1];s--}near[t+s]=q;D[o0+t+s]=k}})}
+const WIN_GLSL=`uniform highp sampler2D winT;uniform float winOn;uniform vec3 winA,winB;
+vec4 winF(int t,int i){return texelFetch(winT,ivec2(t&511,1024+i*4+(t>>9)),0);}
+float winFar=0.;   /* how far back along the sun the opening is */
+float winSun(vec3 p,mat4 M,vec3 s,int i,float px){vec2 q=(M*vec4(p,1.)).xy*.5+.5;if(q.x<0.||q.y<0.||q.x>=1.||q.y>=1.)return 1.;
+ vec4 id=texelFetch(winT,ivec2(q*512.)+ivec2(0,i*512),0);if(id.x<-.5)return 0.;float A=0.;   /* indoors, sunlight only comes in through an opening */
+ for(int k=0;k<4;k++){if(id[k]<-.5)break;int j=int(id[k]+.5)*3;vec4 a=winF(j,i),b=winF(j+1,i),c=winF(j+2,i);vec3 n=vec3(a.w,0.,b.x);
+  float t=dot(a.xyz-p,n)/dot(s,n);if(t<.03)continue;vec3 h=p+s*t-a.xyz;float u=dot(h,vec3(n.z,0.,-n.x)),w=max(px,t*.0093);
+  vec4 e=clamp(vec4(u-b.y,b.z-u,h.y-b.w,c.x-h.y)/w+.5,0.,1.);float g=e.x*e.y*e.z*e.w;if(g>0.)winFar=max(winFar,t);A+=g;}
+ return min(A,1.);}
+float windowSun(vec3 p,float px){if(winOn<.5)return 1.;if(shadowMixH<.004)return winSun(p,hsMA,winA,0,px);if(shadowMixH>.996)return winSun(p,hsMB,winB,1,px);return mix(winSun(p,hsMA,winA,0,px),winSun(p,hsMB,winB,1,px),shadowMixH);}`;
+function houseShadow(st){const h=HOUSE_BUILT.find(h=>h.box);if(!h)return;const key=st.key+'@'+Math.floor(HOUR*(WIN.list?20:12))+(st.m<.004?'a':st.m>.996?'b':'')+'|'+HOUSE_DOORS.map(d=>(Math.abs(d.open)<.01?'x':Math.round(d.open*5))).join('');if(key===HS.key){windowTick(st);return}HS.key=key;const HV=HOUSES.find(h=>h.id==='victorian')||{},S=(HV.sashes||[]).slice();
+ if(WIN.list){WIN.shut=new Set();for(const d of HOUSE_DOORS)if((d.garage||/^Doors_(Back_Glass|Front$|Balcony$)/.test(d.name))&&Math.abs(d.open)<.01){WIN.shut.add(d.name);if(!d.garage)S.push(d.m)}}   /* an outside door with glass is drawn as shapes while it is shut */
  if(!HS.rt){const rt=HS.rt=new THREE.WebGLRenderTarget(4096,2048);rt.depthTexture=new THREE.DepthTexture(4096,2048);rt.depthTexture.type=THREE.UnsignedIntType;rt.scissorTest=true}
  const c=h.box.getCenter(new THREE.Vector3()),cm=HS.cam,v=new THREE.Vector3();
- [st.sunA,st.sunB].forEach((sun,i)=>{cm.position.copy(c).addScaledVector(sun,60);cm.lookAt(c);cm.updateMatrixWorld();cm.matrixWorldInverse.copy(cm.matrixWorld).invert();
+ [st.sunA,st.sunB].forEach((sun,i)=>{if(i?st.m<.004:st.m>.996)return;   /* only the sun that is up */
+  cm.position.copy(c).addScaledVector(sun,60);cm.lookAt(c);cm.updateMatrixWorld();cm.matrixWorldInverse.copy(cm.matrixWorld).invert();
   const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(let k=0;k<8;k++){v.set(k&1?h.box.max.x:h.box.min.x,k&2?h.box.max.y:h.box.min.y,k&4?h.box.max.z:h.box.min.z).applyMatrix4(cm.matrixWorldInverse);[v.x,v.y,v.z].forEach((x,j)=>{lo[j]=Math.min(lo[j],x);hi[j]=Math.max(hi[j],x)})}
   Object.assign(cm,{left:lo[0],right:hi[0],bottom:lo[1],top:hi[1],near:-hi[2]-1,far:-lo[2]+1});cm.updateProjectionMatrix();
   (i?HS.u.hsMB:HS.u.hsMA).value.multiplyMatrices(cm.projectionMatrix,cm.matrixWorldInverse);
-  cm.layers.set(1);HS.rt.viewport.set(i*2048,0,2048,2048);HS.rt.scissor.set(i*2048,0,2048,2048);R.setRenderTarget(HS.rt);scene.overrideMaterial=HS.depth;R.clear();R.render(scene,cm);scene.overrideMaterial=null});
+  cm.layers.set(1);HS.rt.viewport.set(i*2048,0,2048,2048);HS.rt.scissor.set(i*2048,0,2048,2048);R.setRenderTarget(HS.rt);scene.overrideMaterial=HS.depth;for(const m of S)m.visible=!WIN.list;R.clear();R.render(scene,cm);for(const m of S)m.visible=true;scene.overrideMaterial=null;   /* the sashes and bars are drawn as shapes instead */
+  if(WIN.list)windowMap(i,sun,(i?HS.u.hsMB:HS.u.hsMA).value,HV)});
+ if(WIN.list){WIN.tex.needsUpdate=true;WIN.u.winOn.value=1;WIN.u.winA.value.copy(st.sunA);WIN.u.winB.value.copy(st.sunB)}
  HS.u.hsA.value=HS.rt.depthTexture;HS.u.hsOn.value=1}
 /* the garage door split by depth: the front is the frame, the back of each recess is a panel, and a sloped moulding joins them */
 function garageLayers(e){const {P,I}=e;let front=1e9,back=-1e9;for(let i=0;i<P.length;i+=3){front=Math.min(front,P[i]);back=Math.max(back,P[i])}
@@ -1647,7 +1684,7 @@ const PHOTO_GLSL=` float photoD(vec3 v){vec3 c=textureLod(envD,v,0.).rgb;return 
   vec3 c=textureLod(envT,v,blur*clamp(t*.45,.12,1.)).rgb;
   if(night>0.){vec3 q=(hit?p-d*.15:p+normalize(v)*max(photoD(v)-length(v)-.2,0.))-inOrg.xyz;vec2 m=(q.xz-inBox.xy)*inBox.zw;float in_=0.;if(m.x>0.&&m.y>0.&&m.x<1.&&m.y<1.&&q.y>-1.4&&q.y<6.2){vec4 k=texture2D(inT,m);in_=step(.5,q.y<2.8?k.r:k.g);}c*=mix(vec3(1.),vec3(.08,.1,.17),night*(1.-in_));}   /* outdoors seen in the floor is as dark as outdoors */
   return c;}`;
-const houseM=(c,hbv,age=0,rm=NO_ROOMS,lm=0)=>new THREE.ShaderMaterial({defines:c[4]>19.5&&c[4]<20.5?{WALK:1}:{},uniforms:{...U,...HS.u,shadowMixH:U.shadowMix,...WOOD_U,sidT:{value:SIDING_T},lmT:{value:LM_T},lmOn:{value:lm},inT:{value:rm.tex},inBox:{value:rm.box},inOrg:{value:rm.org},inOn:{value:rm.on},col:{value:new THREE.Vector3(c[0],c[1],c[2])},...LU,vic:{value:0},rough:{value:c[3]},pat:{value:c[4]},hb:{value:hbv},age:{value:age}},side:THREE.DoubleSide,
+const houseM=(c,hbv,age=0,rm=NO_ROOMS,lm=0)=>new THREE.ShaderMaterial({defines:c[4]>19.5&&c[4]<20.5?{WALK:1}:{},uniforms:{...U,...HS.u,...WIN.u,shadowMixH:U.shadowMix,...WOOD_U,sidT:{value:SIDING_T},lmT:{value:LM_T},lmOn:{value:lm},inT:{value:rm.tex},inBox:{value:rm.box},inOrg:{value:rm.org},inOn:{value:rm.on},col:{value:new THREE.Vector3(c[0],c[1],c[2])},...LU,vic:{value:0},rough:{value:c[3]},pat:{value:c[4]},hb:{value:hbv},age:{value:age}},side:THREE.DoubleSide,
  vertexShader:`uniform vec3 cam;attribute vec2 guv,lmuv;attribute vec4 cav;attribute vec3 gax;varying vec3 vGax;varying vec4 vCav;varying vec2 vG,vLm;varying vec3 vW,vN,vL,vNl;varying float vF;void main(){vGax=gax;vCav=cav;vNl=normal;vG=guv;vLm=lmuv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vL=position;vN=normalize(mat3(modelMatrix)*normal);vF=length(vW-cam);gl_Position=projectionMatrix*viewMatrix*w;}`,
  fragmentShader:`uniform vec3 col,sun,fog,cam;uniform float rough,pat,age,night;uniform vec4 hb,inBox,inOrg;uniform float inOn;uniform sampler2D sidT,inT,roomT;uniform vec3 sunW;uniform vec4 roomBox,lampP[40];uniform float vic;uniform float lmOn,envOn,mirOn,mirY;uniform vec2 mirRes;uniform samplerCube envT;
 #ifdef WALK
@@ -1655,7 +1692,7 @@ uniform samplerCube envD;
 #else
 uniform sampler2D mirT;
 #endif
-uniform vec3 envP,envLo,envHi;precision highp sampler2DArray;uniform sampler2DArray planks,lmT;varying vec3 vGax;varying vec4 vCav;varying vec2 vG,vLm;varying vec3 vW,vN,vL,vNl;varying float vF;${NOISE}${SHADOW}${HS_GLSL}
+uniform vec3 envP,envLo,envHi;precision highp sampler2DArray;uniform sampler2DArray planks,lmT;varying vec3 vGax;varying vec4 vCav;varying vec2 vG,vLm;varying vec3 vW,vN,vL,vNl;varying float vF;${NOISE}${SHADOW}${HS_GLSL}${WIN_GLSL}
 #ifdef WALK
 ${PHOTO_GLSL}
 #endif
@@ -1752,7 +1789,9 @@ ${PHOTO_GLSL}
     vec4 im=texture2D(inT,m);inside=step(0.,m.x)*step(m.x,1.)*step(0.,m.y)*step(m.y,1.)*step(-1.4,q.y)*step(q.y,6.2)*step(.5,q.y<2.8?im.r:im.g);}
    vec3 gn=normalize(cross(dFdx(vW),dFdy(vW)));if(dot(gn,cam-vW)<0.)gn=-gn;
    float envNear=0.;if(envOn>.5){vec3 o3=max(max(envLo-vW,vW-envHi),0.);envNear=1.-smoothstep(.05,.6,length(o3));}   /* only the room that was photographed */
-  float lit=0.;if(dot(N,sun)>-.35||dot(Np,sun)>0.){lit=houseSun(vW+gn*.035);if(lit>0.)lit=min(lit,sunLit(vW+N*.06));}   /* a wall facing away needs no shadow */
+  float winPx=.75*max(length(dFdx(vW)),length(dFdy(vW)));
+  float lit=0.;if(dot(N,sun)>-.35||dot(Np,sun)>0.){lit=houseSun(vW+gn*.035);if(lit>0.)lit=min(lit,1.);
+   if(lit>0.){if(inside>.5&&winOn>.5){lit*=windowSun(vW,winPx);if(lit>.004)lit*=sunLit(vW+sun*(winFar+.9));}else lit=min(lit,sunLit(vW+N*.06));}}   /* trees and hills shade a beam before it reaches the window */   /* a wall facing away needs no shadow */
   float dif=max(dot(Np,sun),0.)*lit*(1.-selfSh*.92);
   vec3 amb=ambT*.6*(.5+.5*Np.y)*mix(.6,1.,skyVis(vW))                                  /* the whole sky lights the shade (half of it for a wall) */
    +vec3(.3,.33,.22)*sunT*max(sun.y,0.)*.55*(.5-.5*Np.y)*(1.-night);amb*=aoD;                  /* sunlit ground bouncing light back up onto walls and eaves */
@@ -1860,7 +1899,7 @@ function buildHouse(H){const {meta,bytes}=H;const lo=meta.lo,hi=meta.hi,grp=new 
  for(const e of (H.direct||[]).flatMap(layered)){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(e.P,3));g.setAttribute('normal',new THREE.BufferAttribute(e.N,3));g.setIndex(new THREE.BufferAttribute(e.I,1));if(e.U2)g.setAttribute('lmuv',new THREE.BufferAttribute(e.U2,2));if(e.guv)g.setAttribute('guv',new THREE.BufferAttribute(e.guv,2));if(e.gax)g.setAttribute('gax',new THREE.BufferAttribute(e.gax,3));if(e.brd)g.setAttribute('brd',new THREE.BufferAttribute(e.brd,4));
   const garage=/Garage_?Door/.test(e.name||''),twin=(e.leaf||garage)&&HOUSE_DOORS.find(d=>d.H===H&&d.name===e.name);
   const pane=/^Glass/i.test(e.mat||'')||(e.role==='glass'&&!e.mat),pt=e.paint?VIC[e.paint]:H.id==='victorian'?vicPaint(e):HOUSE_COL[e.role]||[.7,.7,.7,.6,0];   /* the other plan-built house (the Magnolia) keeps its own finishes */
-  const m=new THREE.Mesh(!pane&&!garage&&H.id==='victorian'&&(pt[4]===10||pt[4]===10.3)?creases(g):g,pane?glassM:houseM(pt,HB,H.age,rm,e.U2?1:0));m.frustumCulled=false;if(/Subsurfed_(Lights(?!.?Switch)|Lanterns)/.test(e.name||''))m.userData.lamp=true;if(pane)m.renderOrder=5;else if(H.id==='victorian')m.material.uniforms.vic.value=1;
+  const m=new THREE.Mesh(!pane&&!garage&&H.id==='victorian'&&(pt[4]===10||pt[4]===10.3)?creases(g):g,pane?glassM:houseM(pt,HB,H.age,rm,e.U2?1:0));m.frustumCulled=false;if(/Subsurfed_(Lights(?!.?Switch)|Lanterns)/.test(e.name||''))m.userData.lamp=true;if(/windows.?frames/i.test(e.name||''))m.userData.sash=true;if(pane)m.renderOrder=5;else if(H.id==='victorian')m.material.uniforms.vic.value=1;
   if(garage){   /* bi-fold: four leaves, two folding to each side, out over the driveway */
    let d=twin;if(!d){g.computeBoundingBox();const b=g.boundingBox,x=(b.min.x+b.max.x)/2,w=(b.max.z-b.min.z)/4,z0=b.min.z;
     const leaf=(par,px,pz)=>{const G=new THREE.Group();G.position.set(px,0,pz);par.add(G);return G};
@@ -1908,7 +1947,7 @@ function buildHouse(H){const {meta,bytes}=H;const lo=meta.lo,hi=meta.hi,grp=new 
    for(const m of pre){const d=new THREE.Mesh(m.geometry,PRE_M);d.renderOrder=-10;d.layers.set(3);d.userData.pre=true;m.add(d);PRE.push([d,H])}}
   scene.add(grp);let box=null;
  if(H.id==='victorian'){seams(grp);SHELL.src=[H,grp];grp.traverse(m=>{if(m.isMesh&&m.material===glassM)m.layers.enable(6)});   /* 6: glass, solid only to the photographs' distances */
-  grp.updateMatrixWorld(true);box=new THREE.Box3().setFromObject(grp);grp.traverse(m=>{if(m.isMesh&&m.material!==glassM&&!m.userData.pre){m.layers.enable(1);if(!m.userData.lamp)m.layers.enable(4)}})}   /* 4: what stops lamplight (everything but the glass and the lamp fittings themselves) */
+  grp.updateMatrixWorld(true);box=new THREE.Box3().setFromObject(grp);grp.traverse(m=>{if(m.isMesh&&m.material!==glassM&&!m.userData.pre){m.layers.enable(1);if(!m.userData.lamp)m.layers.enable(4)}});if(H.id==='victorian'){H.sashes=[];grp.traverse(m=>{if(m.userData.sash)H.sashes.push(m)})}}   /* 4: what stops lamplight (everything but the glass and the lamp fittings themselves) */
  /* walking: collision against the model's own triangles (house space), bucketed on a 50 cm plan grid */
  const C=.5,R=.2,X0=H.lo[0]-.5,Z0=H.lo[1]-.5,NX=Math.ceil((H.hi[0]-H.lo[0]+1)/C),NZ=Math.ceil((H.hi[1]-H.lo[1]+1)/C),cells=new Array(NX*NZ);
  const cl=(v,n)=>Math.max(0,Math.min(n-1,Math.floor(v/C)));
