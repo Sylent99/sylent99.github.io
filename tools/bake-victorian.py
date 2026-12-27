@@ -38,8 +38,9 @@ def walk(i, M, door):
             if leaf and leaf in fix:   # bake doors shut, as the game starts them
                 hx, hz, turn = fix[leaf][:3]; c, s = np.cos(turn), np.sin(turn)
                 R = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]]); H = np.array([hx, 0, hz]); P = (P-H) @ R.T + H; N = N @ R.T
-            if name.startswith('Outer_Walls_Top'): N = -N   # the attic gables are modelled inside out: light the street side, not the attic
-            prims.append(dict(key=key, P=P.astype(np.float32), N=N.astype(np.float32), I=I.reshape(-1, 3), mat=mat, door=bool(leaf) or 'Garage_Door' in name))
+            if name.startswith(('Outer_Walls_Top', 'Outer_Wall_02')): N = -N   # the attic gables and the back porch's column and beam are modelled inside out: light the street side, not the attic
+            if name.startswith('Under_Roof'): N[:, 1] = -np.abs(N[:, 1])   # soffits: some triangles face the attic
+            prims.append(dict(key=key, P=P.astype(np.float32), N=N.astype(np.float32), I=I.reshape(-1, 3), mat=mat, door=bool(leaf) or 'Garage_Door' in name, box=name.startswith(('Outer_Wall_02', 'Under_Roof'))))
     for c in nd.get('children', []): walk(c, M, leaf)
 for r in g['scenes'][0]['nodes']: walk(r, np.eye(4), '')
 
@@ -100,7 +101,8 @@ def room(sign):
 front, back = room(1), room(-1)
 T_ = tid[ys, xs]; C_ = np.maximum(np.bincount(T_), 1)          # decide once per triangle, not per texel
 front, back = (np.bincount(T_, front)/C_)[T_], (np.bincount(T_, back)/C_)[T_]
-flip = (front < .35) & (back > front*2 + .1)
+sure = np.concatenate([[0]] + [np.full(len(p['I']), p['box']) for p in lit]).astype(bool)[T_]   # already turned the right way by name: leave alone
+flip = (front < .35) & (back > front*2 + .1) & ~sure
 N[flip] *= -1
 print('flipped', int(flip.sum()), 'of', len(P), round(time.time()-t0), 's', flush=True)
 rng = np.random.default_rng(1)

@@ -7,11 +7,11 @@ Step 2 of the plan in `2026-12-26-crosshair-controller-and-plan.md`. Beatrice se
 | Her words | Group | State |
 |---|---|---|
 | "If the house is facing north, then the east side fence texture is botched. Here's both east facing surfaces" | 2 | **Done early.** The boards were lit from behind on every face looking toward +x or -z (triangle winding was trusted over the normals). Fixed for the whole house |
-| "lighting issue in the back area and the steps should be long planks running along the length (no short pieces), meeting at the corner, 45 degree cut" | 2 | Not started. The black column and beam are partly the baked light |
-| "The underside of the roof could use a texture (soffit) (it's typically like aluminum "planks" running perpendicular unlike stairs, and sometimes it has holes" | 2 | Not started |
-| "The textures need a depth pass, especially the bricks. Even though it's a flat surface, work on the Magnolia (for some reason its textures are missing currently) has shown on the siding with substance" | 2 | Depth not started. **Magnolia fixed:** the Victorian's paint rules were being applied to it, so all of it fell back to plain trim |
-| "also attached is stacked stone material for foundation" | 2 | Not started. Read as: the house's foundation, now brick |
-| "then shown is how the back porch is confused for an interior / It has no soffit, and the textures assumed interior rules like the windows" | 1 | **Done** (it is outdoors now). Its soffit is group 2 |
+| "lighting issue in the back area and the steps should be long planks running along the length (no short pieces), meeting at the corner, 45 degree cut" | 2 | **Done.** Full-length boards along each edge, mitred at the corner. The column and beam are modelled inside out, so the bake had lit their hollow insides; re-baked |
+| "The underside of the roof could use a texture (soffit) (it's typically like aluminum "planks" running perpendicular unlike stairs, and sometimes it has holes" | 2 | **Done.** Cream folded aluminium planks running out from the wall, every third one with vent holes; re-baked, because half the soffit faces the attic in the model |
+| "The textures need a depth pass, especially the bricks. Even though it's a flat surface, work on the Magnolia (for some reason its textures are missing currently) has shown on the siding with substance" | 2 | **Done for brick** (fireplace, chimney): walked through a height map, with its own shadows. Siding already had this. Trim, plaster and roof tiles have not been given depth. **Magnolia fixed:** the Victorian's paint rules were being applied to it |
+| "also attached is stacked stone material for foundation" | 2 | **Done.** On the foundation, with real relief from the material's own height map |
+| "then shown is how the back porch is confused for an interior / It has no soffit, and the textures assumed interior rules like the windows" | 1 | **Done**, soffit included |
 | "When we make it into the house, we find that appliances like the stove and mirrors are made of wood" | 1 | **Done.** Cream enamel stove with dark iron, real mirrors. Ceiling lamp shades, light switches and shower trays were wood too |
 | "and there's these horrible black spaces where pieces come together, but you notice them most in between two rooms. and the diagonal walls and windows show it like stepping" | 1 | **Done** |
 | "As for the wood paneling, some of it shows gloss, but most doesnt" | 1 | **Done.** One satin for all upright wood, also in rooms you are not standing in |
@@ -22,11 +22,11 @@ Step 2 of the plan in `2026-12-26-crosshair-controller-and-plan.md`. Beatrice se
 | "The kicker for each step should be painted rather than the wood panel texture" | 1 | **Done.** Cream |
 | "and I want the upstairs floor and trim to match the steps and railings" | 1 | **Done.** Floor, skirting and cornices upstairs. Wall panels in the upstairs bathrooms are still blonde |
 | "I'd like the fireplace mantle to match the windows" | 1 | **Done.** The dark window frame wood |
-| "the closet doors: this is not a texture issue, though they should be bifold, or if not bifold, then they should open outwards from the closet if it's not a walk-in" | 3 | Not started |
+| "the closet doors: this is not a texture issue, though they should be bifold, or if not bifold, then they should open outwards from the closet if it's not a walk-in" | 3 | **Done.** Bedroom 3 and games room pairs are bifold. Single closets and the two narrow pairs (hall, small upstairs one) open into the room. Walk-ins unchanged |
 | "The double door handles should be metal" | 1 | **Done.** All handles and knobs. Metal now reflects the room |
-| "Also a note for stuff like exterior steps, the lines in between the boards should be visible on the ends and line up" | 2 | Not started |
+| "Also a note for stuff like exterior steps, the lines in between the boards should be visible on the ends and line up" | 2 | **Done**, front porch and its steps too: one formula colours the tops and the ends |
 | "Also the garage stairs and railing are all off" | 1 | **Done.** Dark treads and railing, painted sides |
-| "And front door frame/window trim" | 3 | Not started |
+| "And front door frame/window trim" | 3 | Looks right in stills since the indoors map and satin were fixed. **She needs to say whether anything is still off** |
 
 ## How it works now (all in `game/world/index.html`)
 
@@ -40,6 +40,24 @@ Step 2 of the plan in `2026-12-26-crosshair-controller-and-plan.md`. Beatrice se
   the bottom step and the garage steps get tread tops and painted sides.
 * **Mirrors** show the room's photograph (256 px, taken once per room), so they are soft and do not show you or moving doors.
 * **Normals** face whoever is looking, instead of trusting the model's winding.
+
+## Outside pass and closets
+
+She approved it with: "Go for it, I set you to medium since it will be faster and you've got everything planned".
+
+While it was being finished: "make front porch top level go left to right righter than front to back / Keep up the great work". Read "righter" as
+"rather". The top level first ran front to back; it now runs left to right, full length, the same way as its steps, with the seams showing on the left and right ends.
+The balcony still runs front to back.
+
+* **Slanted steps, second cause:** which lamps reach a spot is also read from a 10 cm plan. `finePlan` redraws both plans three times finer and straightens slanted
+  boundaries. A thin line of hall light still shows under a shut door.
+* **Stone and brick** (patterns 30 and 31): `tools/house-masonry.py` packs them. Stone is the CC0 Poly Haven material she sent, at 1024 px; the brick was drawn from
+  scratch by that script. Both live in the same layered texture as the woods, because a material may only use 16 textures. That texture is now 8 layers
+  (about 43 MB of graphics memory, was 21).
+* **Soffits** (pattern 32): `eaveLines` finds which way the eave runs for each triangle; both porch ceilings run front to back.
+* **Porch boards** (pattern 33): `deckBoards` stores two distances in from the outer edges. The smaller one picks the board, which gives the mitre.
+* **Bifold doors**: cut in half when the house is built; `d.fold` is the outer half. The closet side of a door is the smaller space next to it.
+* **Light bake**: re-run `tools/bake-victorian.py` if the model changes (about 10 minutes on 2 cores).
 
 ## Checked
 

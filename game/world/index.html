@@ -1331,8 +1331,8 @@ const HOUSE_COL={"trim.paint":[.86,.84,.79,.5,0],"window.sash":[.84,.82,.77,.45,
  "floor.carpet_stained":[.36,.31,.27,1.,5],"floor.carpet":[.45,.38,.32,1.,5],"floor.vinyl_worn":[.6,.58,.52,.5,6],"floor.marble":[.84,.83,.79,.15,6],"cladding.vinyl":[.8,.81,.78,.6,1],"cladding.stucco":[.78,.74,.66,.95,5],
  "cladding.cedar":[.44,.3,.19,.8,7],"wall.cedar":[.5,.35,.22,.7,7],"wall.stucco":[.8,.76,.68,.95,5],"wall.paneling":[.42,.28,.17,.5,7]};
 /* the Victorian's finishes, from the ground up: [r,g,b,roughness,pattern]. Change a colour here to repaint that component. */
-const VIC={ground:[.27,.26,.16,1,5],drive:[.54,.52,.48,.88,-5],foundation:[.44,.14,.09,.9,8],chimney:[.44,.14,.09,.9,8],
- deck:[.4,.24,.12,.55,-1],steps:[.4,.24,.12,.55,-1],fence:[.42,.28,.16,.85,-3],fenceBack:[.13,.08,.045,.95,-3],braceUp:[.5,.35,.21,.85,-3],braceFlat:[.5,.35,.21,.85,7],tread:[.46,.26,.12,.3,10.3],kicker:[.84,.78,.66,.5,0],floorDark:[.36,.18,.09,.1,3.3],edge:[.36,.18,.09,.35,10.3],mirror:[.8,.84,.85,.02,20],enamel:[.86,.79,.6,.12,0],iron:[.2,.2,.21,.4,0],shade:[.95,.91,.82,.35,0],doorBevel:[.45,.25,.13,.3,7.4],gate:[.34,.2,.1,.6,7],siding:[.45,.54,.43,.7,1],trim:[.9,.85,.72,.55,10],
+const VIC={ground:[.27,.26,.16,1,5],drive:[.54,.52,.48,.88,-5],foundation:[.36,.22,.15,.9,30],chimney:[.44,.14,.09,.9,31],cap:[.5,.47,.42,.9,5],soffit:[.88,.86,.79,.45,32],
+deck:[.44,.26,.14,.5,33],steps:[.4,.24,.12,.55,-1],fence:[.42,.28,.16,.85,-3],fenceBack:[.13,.08,.045,.95,-3],braceUp:[.5,.35,.21,.85,-3],braceFlat:[.5,.35,.21,.85,7],tread:[.46,.26,.12,.3,10.3],kicker:[.84,.78,.66,.5,0],floorDark:[.36,.18,.09,.1,3.3],edge:[.36,.18,.09,.35,10.3],mirror:[.8,.84,.85,.02,20],enamel:[.86,.79,.6,.12,0],iron:[.2,.2,.21,.4,0],shade:[.95,.91,.82,.35,0],doorBevel:[.45,.25,.13,.3,7.4],gate:[.34,.2,.1,.6,7],siding:[.45,.54,.43,.7,1],trim:[.9,.85,.72,.55,10],
  frontDoor:[.34,.06,.07,.35,7.3],door:[.72,.55,.32,.3,7.3],doorPanel:[.66,.45,.22,.35,7.3],woodTrim:[.9,.85,.72,.4,10],blondeTrim:[.9,.85,.72,.4,10.3],garage:[.4,.23,.11,.35,7],garageBevel:[.52,.32,.16,.35,7],garagePanel:[.27,.14,.07,.4,7],roof:[.2,.23,.28,.85,4],
  floor:[.8,.63,.39,.08,3],wall:[.82,.72,.58,.6,11],ceiling:[.9,.88,.82,.9,5],tile:[.7,.76,.74,.25,6],cupboard:[.62,.68,.6,.45,10],
  bench:[.12,.16,.22,.15,0],porcelain:[.9,.9,.87,.1,0],chrome:[.62,.64,.66,.12,21],brass:[.62,.48,.2,.15,21],black:[.06,.06,.06,.4,0],red:[.6,.08,.06,.3,0],blue:[.08,.2,.55,.3,0]};
@@ -1344,7 +1344,7 @@ if(has(/^Doors_/)&&!has(/Handle/))return VIC.frontDoor;
  if(has(/^Door_/)&&!has(/Handle/))return mat(/Grey/i)?VIC.doorPanel:VIC.door;
  if(has(/^Ground$/))return VIC.ground;if(has(/Driveway/i))return VIC.drive;
  if(has(/Lower.?Outer.?Wall/i))return VIC.foundation;
- if(mat(/Brick/i))return VIC.chimney;
+ if(mat(/Brick/i))return VIC.chimney;if(has(/Chimney/i))return VIC.cap;
  if(has(/Stove/i))return mat(/Yellow/i)?VIC.enamel:VIC.iron;
  if(has(/Switch/i))return [.9,.85,.72,.55,0];
  if(has(/Subsurfed.?Lights/i))return VIC.shade;if(has(/Shower.?Floors/i))return VIC.porcelain;
@@ -1431,11 +1431,29 @@ function stairLayers(e){const tread=new Map(),G=new Float32Array(e.P.length/3*2)
   const th=.5*Math.atan2(2*xz,xx-zz),c=Math.cos(th),s=Math.sin(th);for(const i of vs){const x=e.P[i*3]-mx,z=e.P[i*3+2]-mz;G[i*2]=x*c+z*s+mx;G[i*2+1]=-x*s+z*c+e.P[i*3+1]}
   for(const t of pc.ts)tread.set(t,1)}
  return splitPaint(e,(t,m,n)=>tread.has(t)||n[1]>.6?'tread':'kicker').map(q=>({...q,guv:null}))}   /* the box under the bottom step is painted, its top is a tread */
+/* soffits: which way the eave runs, for every triangle: its longest edge that lies along the outline of the piece (never a diagonal).
+   The porch ceilings are too broad for that, so their panels simply run out from the front and back walls */
+function eaveLines(e){const {P,I}=e,n=I.length,key=i=>[0,1,2].map(k=>Math.round(P[i*3+k]*200)).join(),cnt=new Map(),ek=(a,b)=>[key(a),key(b)].sort().join('|');
+ for(let t=0;t<n;t+=3)for(let k=0;k<3;k++){const q=ek(I[t+k],I[t+(k+1)%3]);cnt.set(q,(cnt.get(q)||0)+1)}
+ const dir=(a,b)=>{const d=[0,1,2].map(k=>P[b*3+k]-P[a*3+k]),l=Math.hypot(...d)||1;return [d.map(x=>x/l),l]},rim=[];
+ for(let t=0;t<n;t+=3)for(let k=0;k<3;k++){const a=I[t+k],b=I[t+(k+1)%3];if(cnt.get(ek(a,b))===1){const [d,l]=dir(a,b);if(l>.4)rim.push(d)}}
+ const out={P:new Float32Array(n*3),N:new Float32Array(n*3),U2:e.U2?new Float32Array(n*2):null,gax:new Float32Array(n*3)};
+ for(let t=0;t<n;t+=3){let best=null,L=0;for(let k=0;k<3;k++){const [d,l]=dir(I[t+k],I[t+(k+1)%3]);if(l>L&&rim.some(q=>Math.abs(q[0]*d[0]+q[1]*d[1]+q[2]*d[2])>.996)){best=d;L=l}}
+  if(!best||P[I[t]*3+1]<3)best=[1,0,0];
+  for(let k=0;k<3;k++){const i=I[t+k],o=t+k;for(let c=0;c<3;c++){out.P[o*3+c]=P[i*3+c];out.N[o*3+c]=e.N[i*3+c];out.gax[o*3+c]=best[c]}if(out.U2){out.U2[o*2]=e.U2[i*2];out.U2[o*2+1]=e.U2[i*2+1]}}}
+ return {...e,...out,I:Uint32Array.from({length:n},(_,i)=>i)}}
+/* porch boards: two distances in from the outer edges. The nearer edge wins, so boards run along it and two runs meet in a 45 degree cut;
+   the same numbers are read on the vertical faces, so the lines carry on over the ends of the boards */
+function deckBoards(e){const G=new Float32Array(e.P.length/3*2);for(const pc of pieces(e.P,e.I)){const {lo,hi}=pc,back=/Deck_Back/.test(e.part||''),step=/Porch/.test(e.part||'')||!back&&hi[2]-lo[2]<1;   /* the whole front porch runs left to right, like its steps */
+  for(const t of pc.ts)for(let k=0;k<3;k++){const i=e.I[t+k],x=e.P[i*3],z=e.P[i*3+2];G[i*2]=step?100+x:hi[0]-x;G[i*2+1]=back?z-lo[2]:step?hi[2]-z:100+z}}
+ return {...e,guv:G}}
 function layered(e){const n=e.part||'';if(/^Glass/i.test(e.mat||''))return [e];
  if(/Garage.?Door/i.test(e.name||''))return garageLayers(e);
  if(e.leaf&&/White/.test(e.mat||''))return doorLayers(e);
  if(/UVs_Fence|UVs_Gate/.test(n))return fenceLayers(e);
  if(/UVs_Stairs/.test(n)&&/Step.?Base/i.test(e.mat||''))return stairLayers(e);
+ if(/^Under_Roof$/.test(n))return splitPaint(e,(t,m,v)=>Math.abs(v[1])<.5?'trim':'soffit').map(q=>q.paint==='soffit'?eaveLines(q):q);
+ if(/Deck.?Wood/i.test(e.mat||''))return [deckBoards(e)];
  if(/^UVs_1st_Floor$/.test(n))return splitPaint(e,(t,m,v)=>Math.abs(v[1])<.6?'edge':'floorDark');   /* the cut side of a floor is plain wood, not floorboards */
  if(/^Ground_Floor$/.test(n)&&/Floorboards/.test(e.mat||''))return splitPaint(e,(t,m,v)=>Math.abs(v[1])<.6||m[1]>.3?'edge':'floor');   /* the stairs' landing is part of this mesh */
  if(/^Garage_Steps$/.test(n))return splitPaint(e,(t,m,v)=>Math.abs(v[1])>.6?'tread':'kicker');
@@ -1447,6 +1465,15 @@ fetch('../../assets/textures/field/siding005_nhl.png').then(r=>r.blob()).then(b=
 /* "indoors": a 10 cm plan of each storey (red: ground floor, green: upstairs), filled in further down once the rooms are known.
    Anything the open air can reach with the doors and windows shut is outdoors, so a roofed porch is outdoors and a doorway between two rooms is not. */
 const NO_ROOMS={tex:new THREE.DataTexture(new Uint8Array(4),1,1),box:new THREE.Vector4(0,0,1,1),org:new THREE.Vector4(),on:0};NO_ROOMS.tex.needsUpdate=true;
+/* a 10 cm plan drawn three times finer: along every boundary each small cell takes the value most of its surroundings hold,
+   which turns the staircase of a slanted wall or door back into a straight line */
+function finePlan(D,NX,NZ){const S=3,W=NX*S,Q=NZ*S,O=new Uint8Array(W*Q*4);
+ for(let c=0;c<3;c++)for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const v=D[(j*NX+i)*4+c];let same=true;
+  for(let b=-1;b<=1&&same;b++)for(let a=-1;a<=1;a++){const u=i+a,w=j+b;if(u>=0&&w>=0&&u<NX&&w<NZ&&D[(w*NX+u)*4+c]!==v){same=false;break}}
+  for(let y=0;y<S;y++)for(let x=0;x<S;x++){let best=v;if(!same){const fx=(x+.5)/S-.5,fy=(y+.5)/S-.5,sum=new Map();let top=0;
+    for(let b=-2;b<=2;b++)for(let a=-2;a<=2;a++){const u=i+a,w=j+b;if(u<0||w<0||u>=NX||w>=NZ)continue;const q=D[(w*NX+u)*4+c],t=(sum.get(q)||0)+Math.exp(-((a-fx)**2+(b-fy)**2));sum.set(q,t);if(t>top){top=t;best=q}}}
+   O[((j*S+y)*W+i*S+x)*4+c]=best}}
+ return {data:O,width:W,height:Q}}
 function roomMap(H,base){if(!(H.direct||[]).some(e=>/^Ceiling/.test(e.name||'')))return NO_ROOMS;
  const C=.1,X0=H.lo[0],Z0=H.lo[1],NX=Math.ceil((H.hi[0]-X0)/C),NZ=Math.ceil((H.hi[1]-Z0)/C),D=new Uint8Array(NX*NZ*4),tex=new THREE.DataTexture(D,NX,NZ);tex.needsUpdate=true;H.inMap=tex;
  return {tex,box:new THREE.Vector4(X0,Z0,1/(NX*C),1/(NZ*C)),org:new THREE.Vector4(H.x,base,H.z,H.rot),on:1}}
@@ -1482,11 +1509,12 @@ function creases(src){const g=src.index?src.toNonIndexed():src,P=g.attributes.po
  const gax=new Float32Array(n*3);T.forEach((f,t)=>{const d=face.get(find(t)).dir;if(d)for(let k=0;k<3;k++)gax.set([d.x,d.y,d.z],(t*3+k)*3)});   /* grain runs along each flat face's longest edge */
  g.setAttribute('gax',new THREE.BufferAttribute(gax,3));g.setAttribute('cav',new THREE.BufferAttribute(cav,4));return g}
 /* scanned wood (ambientCG WoodFloor015 and Wood099): colour, then normal x, normal y and roughness packed in one */
-/* the four pictures share one layered texture: graphics cards allow 16 textures per material, and the house (with shadows,
+/* stone and brick (tools/house-masonry.py): colour, then normal x, normal y and height packed in one */
+/* the eight pictures share one layered texture: graphics cards allow 16 textures per material, and the house (with shadows,
    room photograph and floor mirror) would need 17 with them apart, which makes the whole house vanish */
-const WOOD_T=(()=>{const N=1024,px=new Uint8Array(N*N*16),t=new THREE.DataTexture2DArray(px,N,N,4);t.format=THREE.RGBAFormat;t.type=THREE.UnsignedByteType;t.wrapS=t.wrapT=THREE.RepeatWrapping;
- t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=8;let left=4;
- ['floor','floor_nr','wood','wood_nr'].forEach((n,k)=>{const im=new Image(),done=()=>{if(!--left)t.needsUpdate=true};im.onerror=done;
+const WOOD_T=(()=>{const N=1024,px=new Uint8Array(N*N*32),t=new THREE.DataTexture2DArray(px,N,N,8);t.format=THREE.RGBAFormat;t.type=THREE.UnsignedByteType;t.wrapS=t.wrapT=THREE.RepeatWrapping;
+ t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=8;let left=8;
+ ['floor','floor_nr','wood','wood_nr','stone','stone_nh','brick','brick_nh'].forEach((n,k)=>{const im=new Image(),done=()=>{if(!--left)t.needsUpdate=true};im.onerror=done;
   im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');x.translate(0,N);x.scale(1,-1);x.drawImage(im,0,0,N,N);px.set(x.getImageData(0,0,N,N).data,k*N*N*4);done()};
   im.src='../../assets/textures/'+n+'.jpg'});return{value:t}})();
 const WOOD_U={planks:WOOD_T,envT:{value:null},envP:{value:new THREE.Vector3()},envLo:{value:new THREE.Vector3()},envHi:{value:new THREE.Vector3()},envOn:{value:0},mirT:{value:null},mirRes:{value:new THREE.Vector2(1,1)},mirY:{value:0},mirOn:{value:0}};
@@ -1577,7 +1605,31 @@ const houseM=(c,hbv,age=0,rm=NO_ROOMS,lm=0)=>new THREE.ShaderMaterial({uniforms:
   /* relief: boards, shingles, bricks and battens get real depth from the sun's actual direction (tilted faces, drip edges,
      the shadow each course casts on the one below, dark creases), not just a painted brightness ramp */
   vec3 Np=N;float selfSh=0.,aoD=1.;
-  if(an.y<.6&&pat>.5&&pat<1.5){
+   if(pat>29.5&&pat<31.5){   /* stone and brick with real relief: the picture is walked through its own height map, and casts its own shadows */
+    float ly=pat<30.5?4.:6.,tile=pat<30.5?1.7:1.8,deep=pat<30.5?.05:.014;bool lie=an.y>.6;
+    vec3 Ts=lie?vec3(1.,0.,0.):normalize(cross(vec3(0.,1.,0.),N)),Bs=cross(N,Ts),V=normalize(cam-vW);vec2 t0=vec2(dot(vL,Ts),dot(vL,Bs))/tile,gx=dFdx(t0),gy=dFdy(t0),tu=t0;
+    vec3 vt=vec3(dot(V,Ts),dot(V,Bs),max(dot(V,N),.18)),lt=vec3(dot(sun,Ts),dot(sun,Bs),dot(sun,N));float nr=1.-smoothstep(9.,22.,vF);
+    if(nr>0.){float n=mix(26.,10.,vt.z),ld=1./n,cd=0.,hh=1.-textureGrad(planks,vec3(tu,ly+1.),gx,gy).b,ph=hh,pd=0.;vec2 dd=vt.xy/vt.z*deep/tile*nr/n;
+     for(int i=0;i<26;i++){if(float(i)>=n||cd>=hh)break;tu-=dd;ph=hh;pd=cd;cd+=ld;hh=1.-textureGrad(planks,vec3(tu,ly+1.),gx,gy).b;}
+     float a=ph-pd,b=cd-hh;tu+=dd*clamp(b/max(a+b,1e-4),0.,1.)*step(1e-4,cd);}
+    vec3 k=textureGrad(planks,vec3(tu,ly+1.),gx,gy).rgb;vec2 nx=(k.rg*2.-1.)*mix(.55,1.,nr);
+    c=textureGrad(planks,vec3(tu,ly),gx,gy).rgb*(pat<30.5?1.25:1.1);Np=normalize(Ts*nx.x+Bs*nx.y+N*sqrt(max(1.-dot(nx,nx),.05)));aoD=mix(.38,1.,smoothstep(.1,.75,k.b));c*=mix(.6,1.,smoothstep(.05,.6,k.b));
+    if(lt.z>0.&&nr>0.){float oc=0.;for(int i=1;i<=8;i++){float st=float(i)/8.;float hs=textureGrad(planks,vec3(tu+lt.xy/max(lt.z,.15)*deep/tile*st,ly+1.),gx,gy).b;oc=max(oc,smoothstep(k.b+st+.02,k.b+st+.12,hs));}selfSh=oc*nr;}}
+   else if(pat>31.5&&pat<32.5){   /* soffit: folded aluminium planks running out from the wall, every third one punched with vent holes */
+    vec3 n=normalize(vNl),a=normalize(vGax);a=normalize(a-n*dot(a,n));vec3 b=cross(n,a);float s=dot(vL,a)/.13,f=fract(s),t=dot(vL,b),w=fwidth(s),nr=1.-smoothstep(.12,.5,w);
+    float d=min(f,1.-f),groove=1.-smoothstep(.035,.035+max(w,.03),d);c*=mix(1.,.985+.03*h(vec2(floor(s),2.)),nr);
+    c*=1.-.5*groove*mix(.35,1.,nr);aoD=1.-.35*groove*nr;Np=normalize(N+a*(f<.5?1.:-1.)*(1.-smoothstep(.03,.1,d))*.55*nr);
+    if(mod(floor(s),3.)<.5){vec2 q=vec2((f-.5)*.13/.0145,t/.0145);float px=max(fwidth(q.x),fwidth(q.y)),row=step(abs(f-.5),.3)*step(.12,fract(t/.42));
+     float hole=1.-smoothstep(.24-px*.5,.24+px*.5,length(fract(q)-.5));c*=1.-.82*row*mix(.18,hole,1.-smoothstep(.35,.9,px));}}
+   else if(pat>32.5&&pat<33.5){   /* porch boards: full length, mitred where two runs meet, seams carried over the ends */
+    float W=.145,ac=min(vG.x,vG.y)+1e-4,al=vG.x<vG.y?vG.y:vG.x,k=floor(ac/W),f=fract(ac/W),w=fwidth(ac/W),side=step(vG.x,vG.y);
+    float d=min(f,1.-f)*W,px=w*W,seam=(1.-smoothstep(.0028,.0028+max(px,.002),k<.5&&f<.5?1.:d))*min(1.,.0056/max(px,.0001)+.25);
+    float mi=abs(vG.x-vG.y)*.7071,mp=fwidth(mi);seam=max(seam,1.-smoothstep(.0022,.0022+max(mp,.0015),mi));
+    float id=h(vec2(k,side*7.+3.));vec2 g=an.y>.6?vec2(al/1.6+id*7.,ac/.8+id*3.):vec2(ac/.8+id*3.,vL.y/.8+al*.01);
+    vec3 gr=texture(planks,vec3(g,2.)).rgb/vec3(.56,.441,.326),b=texture(planks,vec3(g,3.)).rgb;
+    c*=mix(vec3(1.),gr,.9)*(.78+.44*id);if(an.y<=.6)c*=.8;aoD=1.-.55*seam;c*=1.-.86*seam;
+    if(an.y>.6)Np=normalize(bump(N,g,(b.rg-.5)*.6));}
+   else if(an.y<.6&&pat>.5&&pat<1.5){
    /* photo-scanned siding: parallax occlusion (the boards step in and out as you move), the photo's normals, and each board's
       shadow on the one below marched toward the real sun through the height map */
    vec2 tu=vec2(uv.x,-uv.y)/1.84;
@@ -1655,7 +1707,7 @@ c=(pat>3.2?vec3(.36,.18,.09):vec3(.76,.57,.35))*mix(vec3(1.),texture(planks,vec3
    if(!mirrored&&shine>0.&&envOn>.5){vec3 d=reflect(-V,Np),m=max((envHi-vW)/d,(envLo-vW)/d),hit=vW+d*max(min(min(m.x,m.y),m.z),0.)-envP;float near=envNear;
      float k=(.1+.9*pow(1.-max(dot(Np,V),0.),4.))*(1.-rg)*(shine>.9?.9:.24)*(1.-.7*pool)*near;   /* the floor shines; upright joinery is only oiled */
      o=mix(o,textureCube(envT,hit,rg*6.+(shine>.9?0.:2.5)).rgb*1.2,clamp(k,0.,shine>.9?.65:.3));}}
-   if(pat>19.5){vec3 d=reflect(-V,Np),e=mix(ambT*.55,ambT*1.1,smoothstep(-.3,.6,d.y))+lamp*.35;   /* mirrors and metal: the room's photograph, or just its light where there is none */
+   if(pat>19.5&&pat<25.){vec3 d=reflect(-V,Np),e=mix(ambT*.55,ambT*1.1,smoothstep(-.3,.6,d.y))+lamp*.35;   /* mirrors and metal: the room's photograph, or just its light where there is none */
     if(envNear>0.){vec3 m=max((envHi-vW)/d,(envLo-vW)/d),hit=vW+d*max(min(min(m.x,m.y),m.z),0.)-envP;e=mix(e,textureCube(envT,hit,pat>20.5?2.:0.).rgb*1.15,envNear);}
     o=pat>20.5?mix(o,e*col*1.5+gloss*.35,.72):mix(o*.4,e*col*1.15,.94);}
 o*=1.+flashL(vW);gl_FragColor=vec4(o,1.);}`});
@@ -1687,7 +1739,7 @@ function buildHouse(H){const {meta,bytes}=H;const lo=meta.lo,hi=meta.hi,grp=new 
  const gradeY=base;base=gradeY-H.yoff;H.baseY=base;   /* the floors sit above the highest ground under the house, so the lawn never shows through */   /* the Magnolia's mesh has its grade at local y 0.91 */
  grp.position.set(H.x,base,H.z);grp.rotation.y=H.rot;
  const tris=[],handles=[],rm=roomMap(H,base);
- for(const e of (H.direct||[]).flatMap(layered)){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(e.P,3));g.setAttribute('normal',new THREE.BufferAttribute(e.N,3));g.setIndex(new THREE.BufferAttribute(e.I,1));if(e.U2)g.setAttribute('lmuv',new THREE.BufferAttribute(e.U2,2));if(e.guv)g.setAttribute('guv',new THREE.BufferAttribute(e.guv,2));
+ for(const e of (H.direct||[]).flatMap(layered)){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(e.P,3));g.setAttribute('normal',new THREE.BufferAttribute(e.N,3));g.setIndex(new THREE.BufferAttribute(e.I,1));if(e.U2)g.setAttribute('lmuv',new THREE.BufferAttribute(e.U2,2));if(e.guv)g.setAttribute('guv',new THREE.BufferAttribute(e.guv,2));if(e.gax)g.setAttribute('gax',new THREE.BufferAttribute(e.gax,3));
   const garage=/Garage_?Door/.test(e.name||''),twin=(e.leaf||garage)&&HOUSE_DOORS.find(d=>d.H===H&&d.name===e.name);
   const pane=/^Glass/i.test(e.mat||'')||(e.role==='glass'&&!e.mat),pt=e.paint?VIC[e.paint]:H.id==='victorian'?vicPaint(e):HOUSE_COL[e.role]||[.7,.7,.7,.6,0];   /* the other plan-built house (the Magnolia) keeps its own finishes */
   const m=new THREE.Mesh(!pane&&!garage&&H.id==='victorian'&&(pt[4]===10||pt[4]===10.3)?creases(g):g,pane?glassM:houseM(pt,HB,H.age,rm,e.U2?1:0));m.frustumCulled=false;if(pane)m.renderOrder=5;else if(H.id==='victorian')m.material.uniforms.vic.value=1;
@@ -1720,6 +1772,13 @@ function buildHouse(H){const {meta,bytes}=H;const lo=meta.lo,hi=meta.hi,grp=new 
  for(const [m,P] of handles){const c=[0,0,0];for(let i=0;i<P.length;i++)c[i%3]+=P[i]*3/P.length;
   const d=HOUSE_DOORS.find(d=>d.H===H&&d.leaf&&c[0]>d.leaf[0]-.2&&c[0]<d.leaf[3]+.2&&c[1]>d.leaf[1]&&c[1]<d.leaf[4]&&c[2]>d.leaf[2]-.2&&c[2]<d.leaf[5]+.2);
   if(d){m.geometry.translate(-d.hinge[0],0,-d.hinge[1]);m.geometry.rotateY(d.turn);d.m.add(m)}}
+ /* wide closet pairs are bifold: each leaf is cut down the middle, and its outer half folds back on the inner one */
+ for(const d of HOUSE_DOORS)if(d.H===H&&/^Door_(Bed_03|Games_Room)_Closet/.test(d.name)){const th=Math.atan2(d.dir[1],d.dir[0])-Math.PI/2,G=new THREE.Group();G.position.set(d.dir[0]*d.w/2,0,d.dir[1]*d.w/2);
+  for(const m of d.m.children.slice()){const g=m.geometry;if(!g.index)g.setIndex(new THREE.BufferAttribute(Uint32Array.from({length:g.attributes.position.count},(_,i)=>i),1));g.rotateY(th);
+   const a=slab(g,-9,d.w/2),b=slab(g,d.w/2,9);b.translate(0,0,-d.w/2);a.rotateY(-th);b.rotateY(-th);
+   if(b.attributes.position.count){const k=new THREE.Mesh(b,m.material);k.frustumCulled=false;k.layers.mask=m.layers.mask;k.renderOrder=m.renderOrder;G.add(k)}
+   if(a.attributes.position.count)m.geometry=a;else d.m.remove(m)}
+  d.m.add(G);d.fold=G}
  /* a foundation skirt down to the low side of the slope */
  if(gradeY-low>.5){
   /* a plan house: the skirt is the main block's own footprint, topped just under grade (porches and steps stay clear of it) */
@@ -1770,13 +1829,13 @@ function buildHouse(H){const {meta,bytes}=H;const lo=meta.lo,hi=meta.hi,grp=new 
   /* is this spot inside a wall, post or door leaf? (for cars: `blocked` below also asks where you stand) */
   solid(x,z,feet){const [lx,lz]=toLocal(H,x,z);if(lx<X0-R||lz<Z0-R||lx>X0+NX*C+R||lz>Z0+NZ*C+R)return false;
    for(const d of HOUSE_DOORS){if(d.H!==H||base+d.y1<feet+.4||base+d.y0>feet+1.6)continue;const ang=Math.abs(d.open)<=.7?0:d.open;if(d.garage&&ang)continue;
-    const c=Math.cos(ang),sn=Math.sin(ang),dir=d.garage?d.dir:[d.dir[0]*c+d.dir[1]*sn,-d.dir[0]*sn+d.dir[1]*c];if(doorDist({...d,dir},lx,lz)<R)return true}
+    const c=Math.cos(ang),sn=Math.sin(ang),dir=d.garage?d.dir:[d.dir[0]*c+d.dir[1]*sn,-d.dir[0]*sn+d.dir[1]*c];if(doorDist({...d,dir,w:d.fold&&ang?d.w/2:d.w},lx,lz)<R)return true}
    return near(lx,lz,feet-base)<R},
   blocked(x,z,feet){const [lx,lz]=toLocal(H,x,z);if(lx<X0-R||lz<Z0-R||lx>X0+NX*C+R||lz>Z0+NZ*C+R)return false;
    const [ox,oz]=toLocal(H,me.x,me.z);
    for(const d of HOUSE_DOORS){if(d.H!==H||base+d.y1<feet+.4||base+d.y0>feet+1.6)continue;
     const ang=Math.abs(d.open)<=.7?0:d.open,c=Math.cos(ang),sn=Math.sin(ang),dir=d.garage?d.dir:[d.dir[0]*c+d.dir[1]*sn,-d.dir[0]*sn+d.dir[1]*c];
-    if(d.garage&&ang)continue;const dd=doorDist({...d,dir},lx,lz);if(dd<R&&dd<doorDist({...d,dir},ox,oz)-1e-4)return true}   /* leaves stop you where they are, open or shut */
+    if(d.garage&&ang)continue;const dd=doorDist({...d,dir,w:d.fold&&ang?d.w/2:d.w},lx,lz);if(dd<R&&dd<doorDist({...d,dir,w:d.fold&&ang?d.w/2:d.w},ox,oz)-1e-4)return true}   /* leaves stop you where they are, open or shut */
    const n=near(lx,lz,feet-base);return n<R&&n<near(ox,oz,feet-base)-1e-4}}}   /* already touching something: you may still walk away from it */
 await _yield();
 const HOUSE_BUILT=HOUSES.map(buildHouse);
@@ -1796,12 +1855,16 @@ const SWITCHES=[],LAMPS=[];
   if(!id&&next<250){id=++next;const q=[start],seen=[start];g[start]=id;while(q.length){const k=q.pop(),i=k%NX,j=(k/NX)|0;for(const [u,v] of [[i+1,j],[i-1,j],[i,j+1],[i,j-1]]){const n=v*NX+u;if(u>=0&&v>=0&&u<NX&&v<NZ&&!g[n]){g[n]=id;q.push(n);seen.push(n)}}}
    if(seen.some(k=>k%NX===0||k%NX===NX-1||k<NX||k>=NX*(NZ-1)))for(const k of seen)g[k]=251}   /* reaches the edge of the plan: that's outdoors */
   if(LAMPS.length<40){const lp={id,x:L.x,y:L.y,z:L.z};LAMPS.push(lp);LU.lampP.value[LAMPS.length-1].set(L.x,L.y-.15,L.z,id===251?-999:id)}}
+ /* closets open outward, into the room: the smaller space beside the door is the closet. Walk-ins (WIR) swing away from whoever opens them */
+ for(const d of HOUSE_DOORS){if(d.H!==H||!/Closet|Coats/.test(d.name))continue;const f=d.y0<2?0:1,g=ids[f],size=s=>{const [i,j]=cell(d.c[0]-d.dir[1]*s*.35,d.c[1]+d.dir[0]*s*.35),k0=j*NX+i,v=g[k0];if(v===undefined||v<0)return 0;
+   const seen=new Set([k0]),q=[k0];while(q.length&&seen.size<4000){const k=q.pop();for(const n of [k+1,k-1,k+NX,k-NX])if(g[n]===v&&!seen.has(n)){seen.add(n);q.push(n)}}return seen.size};
+  const a=size(1),b=size(-1);d.closet=[a,b];d.swing=(a<b?1:-1)*(d.fold?1.36:1.57)}
  /* indoors: whatever the open air can't reach. A wall cell counts as outdoors only when it touches the open air */
  if(H.inMap){const M=H.inMap.image.data;for(const f of [0,1]){const g=ids[f],air=new Uint8Array(NX*NZ),q=[],put=(i,j)=>{if(i<0||j<0||i>=NX||j>=NZ)return;const k=j*NX+i;if(!air[k]&&g[k]!==-1){air[k]=1;q.push(k)}};
    for(let i=0;i<NX;i++){put(i,0);put(i,NZ-1)}for(let j=0;j<NZ;j++){put(0,j);put(NX-1,j)}
    while(q.length){const k=q.pop(),i=k%NX,j=(k/NX)|0;put(i+1,j);put(i-1,j);put(i,j+1);put(i,j-1)}
    for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const k=j*NX+i;let out=air[k];if(!out&&g[k]===-1)for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const u=i+a,v=j+b;if(u>=0&&v>=0&&u<NX&&v<NZ&&air[v*NX+u])out=1}M[k*4+f]=out?0:255}}
-  H.inMap.needsUpdate=true}
+  H.inMap.image=finePlan(M,NX,NZ);H.inMap.needsUpdate=true}
  for(let k=0;k<NX*NZ;k++){D[k*4]=ids[0][k]>0&&ids[0][k]<251?ids[0][k]:0;D[k*4+1]=ids[1][k]>0&&ids[1][k]<251?ids[1][k]:0}
  /* slivers shut in between two faces of one wall are wall too, not little dark rooms */
  for(const f of [0,1]){const g=ids[f],seen=new Uint8Array(NX*NZ);for(let k0=0;k0<NX*NZ;k0++){if(g[k0]!==0||seen[k0])continue;const q=[k0],c=[k0];seen[k0]=1;while(q.length){const k=q.pop();for(const n of [k+1,k-1,k+NX,k-NX])if(n>=0&&n<NX*NZ&&g[n]===0&&!seen[n]){seen[n]=1;q.push(n);c.push(n)}}if(c.length<13)for(const k of c)g[k]=-1}}
@@ -1811,7 +1874,7 @@ for(const c of [0,1])for(let pass=0;pass<3;pass++){const was=D.slice();for(let j
  {const cover=new Uint8Array(NX*NZ);for(const e of H.direct){if(!/^(Ceiling_Ground_Floor|UVs_1st_Floor)$/.test(e.name||''))continue;const {P,I}=e;for(let t=0;t<I.length;t+=3){const a=I[t]*3,b=I[t+1]*3,c=I[t+2]*3,ax=P[a],az=P[a+2],bx=P[b],bz=P[b+2],cx=P[c],cz=P[c+2],den=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz);if(Math.abs(den)<1e-6)continue;
    for(let j=Math.max(0,Math.floor((Math.min(az,bz,cz)-Z0)/C));j<=Math.min(NZ-1,Math.floor((Math.max(az,bz,cz)-Z0)/C));j++)for(let i=Math.max(0,Math.floor((Math.min(ax,bx,cx)-X0)/C));i<=Math.min(NX-1,Math.floor((Math.max(ax,bx,cx)-X0)/C));i++){const x=X0+(i+.5)*C,z=Z0+(j+.5)*C,u=((bz-cz)*(x-cx)+(cx-bx)*(z-cz))/den,v=((cz-az)*(x-cx)+(ax-cx)*(z-cz))/den;if(u>=-.02&&v>=-.02&&u+v<=1.02)cover[j*NX+i]=1}}}
   for(let k=0;k<NX*NZ;k++)D[k*4+2]=!cover[k]&&D[k*4]&&D[k*4+1]?255:0}
- const t=new THREE.DataTexture(D,NX,NZ);t.needsUpdate=true;LU.roomT.value=t;LU.roomBox.value.set(X0,Z0,1/(NX*C),1/(NZ*C));
+ const fp=finePlan(D,NX,NZ),t=new THREE.DataTexture(fp.data,fp.width,fp.height);t.needsUpdate=true;LU.roomT.value=t;LU.roomBox.value.set(X0,Z0,1/(NX*C),1/(NZ*C));
  for(const S of clusters(/Light.?Switch/)){const f=S.y<2.8?0:1,[i,j]=cell(S.x,S.z);let id=0;for(let r=1;r<9&&!id;r++)for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){const u=i+a,v=j+b;if(!id&&u>=0&&v>=0&&u<NX&&v<NZ)id=D[(v*NX+u)*4+f]}if(id)SWITCHES.push({id,x:H.x+S.x,y:(H.baseY||0)+S.y,z:H.z+S.z})}
  LAMPS.roomAt=(x,y,z)=>{const [i,j]=cell(x-H.x,z-H.z);return i>=0&&j>=0&&i<NX&&j<NZ?D[(j*NX+i)*4+(y-(H.baseY||0)<2.8?0:1)]:0};
  /* each room's floor area and a standing spot near its middle, for its reflection picture */
@@ -1861,7 +1924,7 @@ function doorUse(best){if(!best)return;const want=!best.want;
  for(const d of pair?[best,pair]:[best]){if(!want){d.want=0;continue}const [lx,lz]=toLocal(d.H,me.x,me.z),side=d.dir[0]*(lz-d.hinge[1])-d.dir[1]*(lx-d.hinge[0]);d.want=d.swing||(side>0?1.57:-1.57)}}
 function doorsTick(dt){yardTick();const k=Math.min(1,dt*6);for(const d of HOUSE_DOORS){
  if(d.garage){const step=dt*.9;d.open+=Math.max(-step,Math.min(step,d.want-d.open));const [A,B,C,D]=d.leaves,a=d.open;A.rotation.y=-a;B.rotation.y=2*a;D.rotation.y=a;C.rotation.y=-2*a}
- else{d.open+=(d.want-d.open)*k;d.m.rotation.y=d.open}}}
+ else{d.open+=(d.want-d.open)*k;d.m.rotation.y=d.open;if(d.fold)d.fold.rotation.y=-2*d.open}}}
 addEventListener('keydown',e=>{if(e.code==='KeyE'&&!e.repeat)aimUse()});   /* E: use what the crosshair is on */
 addEventListener('mousedown',e=>{if(e.button===0&&document.pointerLockElement&&!PAUSED&&!(CARS&&CARS.on))aimUse()});   /* so does a left click, once the mouse is steering the view (the click that catches the mouse does nothing else) */
 const HOUSE_COLL={floor(x,z,feet){let b=null;for(const h of HOUSE_BUILT){const f=h.floor(x,z,feet);if(f!==null&&(b===null||f>b))b=f}return b},blocked(x,z,feet){return HOUSE_BUILT.some(h=>h.blocked(x,z,feet))},solid(x,z,feet){return HOUSE_BUILT.some(h=>h.solid(x,z,feet))}};

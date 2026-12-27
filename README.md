@@ -16,6 +16,8 @@ Each part of this repository is licensed separately. The terms for each part are
 | Eskargot font | `ui/fonts/` | Freeware (Apostrophic Laboratory) | © 2001 Graham Meade & Apostrophic Lab, apostrophiclab.com. Not to be modified, repackaged or sold. |
 | Unitblock font | `ui/fonts/` | CC0 1.0 | None required |
 | Textures | `textures/field/` | CC0 1.0 | ambientCG and Poly Haven |
+| Stacked stone | `textures/stone*.jpg` | CC0 1.0 | Poly Haven, "Stacked Stone Wall" |
+| Brick | `textures/brick*.jpg` | MIT, like the code | Drawn by `tools/house-masonry.py` |
 | Skies and map textures | `game/world/map/` (except the cloud atlas) | CC0 1.0 | Poly Haven |
 | Hero cloud atlas | `game/world/map/cloud_wdas.png` | CC BY-SA 3.0 | Walt Disney Animation Studios Cloud Data Set. See `docs/credits/map.md`. |
 | Sounds | `audio/field/` | CC0 1.0 or CC BY | See `docs/credits/audio.md` for each file's source and license |
