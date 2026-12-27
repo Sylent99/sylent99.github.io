@@ -110,3 +110,15 @@ Blender has path tracing we can do? idk"
 * The dark outlines on the paneling are not shadows. `creases()` paints them where it finds an edge between triangles, so where the model's triangles don't line up the outline is broken.
 * Blender 5.3 installs in the cloud workspace (`pip install bpy`), so light can be path traced there without her PC.
 * `victorian_light.png` already is a layer over untouched textures, but it holds only how open each spot is to the sky, and coarsely.
+
+## 7. The lines around the wood panels
+
+Her words: "See the lines around the wood panels / They look off" and "Please double check the wood paneling for the whole staircase, there's probably issues with which polys are being
+shaded again"
+
+* **Cause:** `creases()` darkened everything near the endless line through an inside edge, so lines ran past corners, and it skipped any face touching more than four panels.
+* **Now:** `tools/house-seams.py` probes the model for true inside corners (44,324 strips, 661 KB, run again if the model changes) and `seams()` draws a thin strip of contact shading along
+  each, gone within 13 mm. It covers paneling, skirting, cornices, door and window frames, cupboards and the fireplace. Moving doors have none. `creases()` still sets the grain direction.
+* **Double check of the staircase:** all 1372 panel triangles and 727 step triangles have their winding matching their normals, none is baked darker or lighter than its flat neighbours
+  (45 of 255 or more), and all sides were looked at in pictures.
+* **Seen, not fixed:** 55 odd baked triangles in the upstairs bathroom paneling. Panel frames are one flat piece in the model, so grain runs sideways across the upright boards too.
