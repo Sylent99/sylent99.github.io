@@ -75,7 +75,12 @@ if(/[?&]dbgtick\b/.test(location.search)){window.requestAnimationFrame=cb=>setTi
 /* Loading: the map files and the houses all download and decode at the same time (they used to go one after another). */
 /* The world is built in pieces with a breath between them (await _yield()), and the trees one at a time, so the page
    never locks up for long while it loads: the hub's LOADING panel and keyboard keep moving. */
-const _yield=()=>new Promise(r=>setTimeout(r,0));
+const MARK=n=>{try{performance.mark('manca:'+n)}catch(_){}};   /* time marks: performance.getEntriesByType('mark') says where a load spends its time */
+const _yield=n=>{if(n)MARK(n);return new Promise(r=>setTimeout(r,0))};
+const FRESH='?v='+(/[?&]v=(\d+)/.exec(location.search)||[0,Date.now()])[1];   /* these files always match this page: never an old copy from the browser's cache beside a new game */
+/* everything needed later is asked for now, all at once, so building the world never stops to wait for a small file (they used to be asked for one after another, half a second each) */
+const EARLY=Object.fromEntries(['input/pad','vehicle/cars','player/move','player/eyes','player/skate'].map(f=>{const P=import('../'+f+'.js'+FRESH);P.catch(()=>{});return [f,P]}));
+for(const f of [...['board','controls','ride'].map(f=>'../physics/'+f+'.js'+FRESH),...['victorian_seams.bin.gz?v=2','victorian_edges.bin.gz','victorian_probes.bin.gz?v=1','victorian_windows.json','fixtures.glb.gz?v=1','cars/cruiser.glb','cars/rust.glb','shoe.glb','rider.glb'].map(f=>'../../assets/models/'+f),...['brick','brick_nh','stone','stone_nh','floor','floor_nr','wood','wood_nr'].map(f=>'../../assets/textures/'+f+'.jpg'),'../../assets/textures/field/siding005_nhl.png','map/cloud_wdas.png'])fetch(f).then(r=>r.arrayBuffer()).catch(()=>{});
 /* ===== the clouds (Nubis / Horizon Zero Dawn recipe): noise baked in a worker while the page loads ===== */
 function cloudBakeAll(N){
  const ih=(x,y,z,s)=>{let h=(x*374761393+y*668265263+z*1274126177+s*2246822519)|0;h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return (h>>>0)/4294967296};
@@ -305,7 +310,7 @@ const MAP_P=(async()=>{
    const cv=document.createElement('canvas');cv.width=bm.width;cv.height=bm.height;const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(bm,0,0);return g.getImageData(0,0,bm.width,bm.height).data};
  const [j,hp,cp]=await Promise.all([jP,px(hR),px(cR)]),H=new Float32Array(j.cols*j.rows),k=(j.hmax-j.hmin)/65535;for(let i=0;i<H.length;i++)H[i]=j.hmin+(hp[i*4]*256+hp[i*4+1])*k;   /* heights: 16 bits in red (high) and green (low) */
  const C=new Uint8Array(j.cols*j.rows);for(let i=0;i<C.length;i++)C[i]=cp[i*4];return {...j,H,C}})();
-const [MAP,HOUSES]=await Promise.all([MAP_P,HOUSES_P]);
+MARK('script');const [MAP,HOUSES]=await Promise.all([MAP_P,HOUSES_P]);MARK('files in');
 /* the lawn under the hand-built Victorian is levelled to its highest grade, so the ground meets the floor and nothing shows through.
    Runs before the height texture is made (below), so the grass and the walk both see the level ground. */
 for(const h of HOUSES){if(!h.glb)continue;
@@ -501,7 +506,7 @@ const PM=document.createElement('canvas');PM.width=PM.height=1024;const PMS=200/
    for(let i=0;i<PATH.length;i++){const [x,z]=PATH[i],[nx,nz]=PATH[Math.min(i+1,PATH.length-1)],[px,pz]=PATH[Math.max(i-1,0)];let dx=nx-px,dz=nz-pz;const L=Math.hypot(dx,dz)||1;dx/=L;dz/=L;
      const p=toP(x-dz*off,z+dx*off);i?g.lineTo(...p):g.moveTo(...p)}g.stroke();g.restore()};
  g.globalCompositeOperation='lighter';tr(0,2.6,'#00ff00',4);tr(.78,.5,'#ff0000',1.2);tr(-.78,.5,'#ff0000',1.2)}
-await _yield();
+await _yield('build 1');
 const PMD=PM.getContext('2d').getImageData(0,0,1024,1024).data;
 const pathAt=(x,z)=>{const i=Math.floor((x+100)/PMS),j=Math.floor((z+100)/PMS);if(i<0||j<0||i>1023||j>1023)return[0,0];const k=(j*1024+i)*4;return[PMD[k]/255,PMD[k+1]/255]};
 const pathT=new THREE.CanvasTexture(PM);pathT.flipY=false;
@@ -563,7 +568,7 @@ const HZ_RT=new THREE.WebGLRenderTarget(2048,2048,{depthBuffer:false,stencilBuff
  R.setRenderTarget(HZ_RT);R.render(sc,new THREE.OrthographicCamera(-1,1,1,-1,0,1));R.setRenderTarget(null);m.dispose();q.geometry.dispose()}
 const colT=new THREE.TextureLoader().load('map/manca_colour.jpg');colT.flipY=false;colT.anisotropy=8;
 /* the clouds' noise: baked in a worker since the page started (top of the script) */
-const _cb=await CLOUD_BAKE;await _yield();
+MARK('before clouds');const _cb=await CLOUD_BAKE;await _yield('clouds');
 const _tex3=(d,n)=>{const x=new THREE.DataTexture3D(d,n,n,n);x.format=THREE.RGBAFormat;x.type=THREE.UnsignedByteType;   /* 3D uploads need RGBA on this driver */
  x.minFilter=x.magFilter=THREE.LinearFilter;x.wrapS=x.wrapT=x.wrapR=THREE.RepeatWrapping;x.unpackAlignment=1;x.needsUpdate=true;return x};
 const _cv=_tex3(_cb.shape,_cb.N),_cd=_tex3(_cb.det,32);
@@ -752,7 +757,7 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(22000,48,24),new THREE.ShaderM
   gl_FragColor=vec4(c,1.);}`}));sky.renderOrder=50;   /* after everything solid, so it is only painted where it shows */scene.add(sky);
 
 /* ---------- ground ---------- */
-await _yield();
+await _yield('build 2');
 const groundMat=new THREE.ShaderMaterial({uniforms:U,
  vertexShader:`uniform vec2 gorigin;${HGT}varying vec3 w,vTN;void main(){vec3 p=position;p.xz+=gorigin;p.y=hgtF(p.x,p.z)-.02;float e=3.;
   vTN=normalize(vec3(-(hgtF(p.x+e,p.z)-hgtF(p.x-e,p.z))/(2.*e),1.,-(hgtF(p.x,p.z+e)-hgtF(p.x,p.z-e))/(2.*e)));w=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
@@ -916,7 +921,7 @@ const furGround=(()=>{const pg=new THREE.PlaneGeometry(72,72,96,96);pg.rotateX(-
 
 
 /* ---------- NEAR FUR: real strands within ~9 m (layers show rings/dashes up close) ---------- */
-await _yield();
+await _yield('build 3');
 const nearFur=(()=>{const S=16,strands=(SEG,LOCKS,PER)=>{const strand=[];for(let i=0;i<=SEG;i++){const y=i/SEG;strand.push(-1,y,0,1,y,0)}
  const idx=[];for(let i=0;i<SEG;i++){const q=i*2;idx.push(q,q+1,q+2,q+1,q+3,q+2)}
  const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(strand,3));g.setIndex(idx);
@@ -1040,7 +1045,7 @@ function bladeField(count,radius,opts){
    const thin=()=>{g.instanceCount=Math.ceil(ids.length*TIER.grass)};thin();GFX.on.push(thin);const q=new THREE.Mesh(g,mat);q.frustumCulled=false;G.add(q);return [q,(i0+.5)*Q,(lo+hi)/2+.4,(j0+.5)*Q,15+(hi-lo)/2+1]});
   PATCHES.push(()=>{const c=cam.position;for(const [q,x,y,z,rad] of cells)q.visible=Math.hypot(x-c.x,z-c.z)<reach+rad&&inView(x,y,z,rad)&&groundSeen(x,z,Q/2+.5,2.2)});
   return G}
-await _yield();
+await _yield('build 4');
 const grassCol=(x,z)=>{const n=Math.sin(x*.05)*Math.cos(z*.04)*.5+.5,dry=Math.random()*.3+n*.4;
   return [THREE.MathUtils.lerp(.22,.66,dry),THREE.MathUtils.lerp(.5,.6,dry),THREE.MathUtils.lerp(.08,.16,dry)]};
 const N=Math.min(220000,Math.round(120000*Math.min(1.6,innerWidth*innerHeight/1.2e6)+60000));
@@ -1092,7 +1097,7 @@ const FLOWERS=30000,stems=bladeField(FLOWERS,60,{w:.025,h:[.55,.3],tuft:1,tint:1
  m.frustumCulled=false;scene.add(m)}
 
 /* ---------- broad-leaved ground plants: rosettes (plantain / dandelion) and clover, under the grass ---------- */
-await _yield();
+await _yield('build 5');
 function leafField(count,radius,opts){
   const g=new THREE.InstancedBufferGeometry();const pos=[],uv=[],idx=[];const n=opts.leaves;
   for(let k=0;k<n;k++){const a=k/n*Math.PI*2+Math.random()*.4,L=opts.len*(.75+Math.random()*.5),W=opts.wid*(.8+Math.random()*.4),tilt=opts.tilt*(.7+Math.random()*.6);
@@ -1196,7 +1201,7 @@ const crownM=new THREE.ShaderMaterial({uniforms:{...U,leaf:{value:leafTex}},side
   float l=lam*lit;c*=.42*ambT/.89+.85*l*sunT;c=mix(c*ambT*.93,c,l);                     // bluish shade
   vec3 vd=normalize(vW-cam);c+=vec3(.55,.62,.15)*pow(max(dot(vd,sun),0.),4.)*.35*vIn*lit; // light through the leaves
   c*=1.+flashL(vW);gl_FragColor=vec4(c,1.);}`});
-await _yield();
+await _yield('build 6');
 const FT_SHELLS=30;
 const furTreeM=new THREE.ShaderMaterial({uniforms:U,
  vertexShader:`uniform float t,gust,gustL,hStiff,hDrag,hBrown;uniform vec2 wind;uniform vec3 cam;attribute vec4 aC;attribute float aS;varying vec3 vW,vNr,vLp,vDir,vSeg;varying float vS,vF,vR,vPh;${TREEBEND}
@@ -1320,7 +1325,7 @@ function hairCrown(tufts,rnd,per=4200){const SEG=7;const strand=[];for(let i=0;i
    aRoot.set([cx+dx*rr,cy+dy*rr*.6,cz+dz*rr,L[3]+(rnd()-.5)*.004],k*4);aDir.set([dx,dy*.5+.15,dz,cr*L[4]*(1.3+rnd()*.6)],k*4);aTuft.set([cx,cy,cz,cr],k*4);k++}}
  g.setAttribute('aRoot',new THREE.InstancedBufferAttribute(aRoot,4));g.setAttribute('aDir',new THREE.InstancedBufferAttribute(aDir,4));g.setAttribute('aTuft',new THREE.InstancedBufferAttribute(aTuft,4));
  g.instanceCount=n;const m=new THREE.Mesh(g,hairM);m.frustumCulled=false;return m}
-await _yield();
+await _yield('build 7');
 function taperTube(pts,r0,r1,rad=8,seg=10,flare=0,seed=0,fur=0){const curve=new THREE.CatmullRomCurve3(pts);const g=new THREE.TubeGeometry(curve,seg,1,rad,false);const p=g.attributes.position,v=new THREE.Vector3();
  const Lc=curve.getLength(),reps=Math.max(1,Math.round(6.283*r0/.95)),bk=new Float32Array((seg+1)*(rad+1)*4);
  for(let i=0;i<=seg;i++){const u=i/seg,c=curve.getPointAt(u);const r=r0+(r1-r0)*Math.pow(u,.8);
@@ -2231,7 +2236,7 @@ function buildHouse(H){const {meta,bytes}=H;const lo=meta.lo,hi=meta.hi,grp=new 
     const ang=Math.abs(d.open)<=.7?0:d.open,c=Math.cos(ang),sn=Math.sin(ang),dir=d.garage?d.dir:[d.dir[0]*c+d.dir[1]*sn,-d.dir[0]*sn+d.dir[1]*c];
     if(d.garage&&ang)continue;const dd=doorDist({...d,dir,w:d.fold&&ang?d.w/2:d.w},lx,lz);if(dd<BODY.r()&&dd<doorDist({...d,dir,w:d.fold&&ang?d.w/2:d.w},ox,oz)-1e-4)return true}   /* leaves stop you where they are, open or shut */
    const n=near(lx,lz,feet-base);return n<BODY.r()&&n<near(ox,oz,feet-base)-1e-4}}}   /* already touching something: you may still walk away from it */
-await _yield();
+await _yield('build 8');
 const HOUSE_BUILT=HOUSES.map(buildHouse);
 const yardTick=()=>{if(nearFur.userData.lawn)nearFur.userData.lawn.visible=inPlot(me.x,me.z,9)};
 /* rooms: flood out from each lamp across a 10 cm plan of the walls (doors count as shut), so light stays in its own room */
@@ -2448,7 +2453,7 @@ const FAR=(()=>{
  const blob=(()=>{const g=new THREE.IcosahedronGeometry(1,0).toNonIndexed(),p=g.attributes.position,n=g.attributes.normal;for(let i=0;i<p.count;i++){const v=new THREE.Vector3(p.getX(i),p.getY(i),p.getZ(i)).normalize();n.setXYZ(i,v.x,v.y,v.z)}g.scale(3.5,3.4,3.5);g.translate(0,4.6,0);return merge([[g,1]])})();
  const cone=(()=>{const g=new THREE.ConeGeometry(2.6,9.8,5,1,true).toNonIndexed(),p=g.attributes.position,n=g.attributes.normal;for(let i=0;i<p.count;i++){const m=new THREE.Vector3(p.getX(i),0,p.getZ(i)).normalize().multiplyScalar(.8).add(new THREE.Vector3(0,.55,0)).normalize();n.setXYZ(i,m.x,m.y,m.z)}g.translate(0,6.2,0);return merge([[g,1]])})();
  return {domeA:far(leafy(1),leafy(0,true),0,120),domeB:far(leafy(0,true),blob,0),spireA:far(spruce(14,8),spruce(7,5),1,120),spireB:far(spruce(7,5),cone,1)}})();
-await _yield();
+await _yield('build 9');
 let streamAt=null,farAt=null;const POOL_KEY_B=new Array(POOL_B.length).fill(null),POOL_KEY_P=new Array(POOL_P.length).fill(null);
 function fillPool(pool,keys,want){   /* keep trees that are still wanted where they are; move the rest */
  const wantK=new Map(want.map(t=>[t.key,t]));for(let k=0;k<pool.length;k++){if(keys[k]&&wantK.has(keys[k]))wantK.delete(keys[k]);else keys[k]=null}
@@ -2534,7 +2539,7 @@ function petalsStep(dt,T,g){for(let i=0;i<PN;i++){const k=i*3,s=petS[i];let x=pe
    and ring-modulated, so further out things sound simulated. The mic's automatic gain is what makes
    a phone video sound like the room it was shot in: quiet moments swell, loud ones duck.
    src: crates/skate_app/src/mixer_core.rs (BusParams and the voice chain), mixer.rs, sounds.rs */
-await _yield();
+await _yield('build 10');
 let AC=null,master=null,dry=null,micHP=null,micLP=null,agcGain=null,agcLim=null,roomSend=null,roomWet=null,conv=null,probe=null,probeBuf=null;
 const AMB=.45;   /* wind, grass, surf and its hiss: they were loud enough to sit on top of the cues rather than
                     under them, so everything always-on is mixed through this one level */
@@ -2650,7 +2655,7 @@ function owl(){if(!AC)return;const nt=U.night.value;
   setTimeout(owl,15000+Math.random()*30000)}
 let steps=[];
 function loadSteps(){for(let i=0;i<5;i++)fetch('../../assets/audio/field/footstep_grass_00'+i+'.ogg').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(buf=>steps.push(buf)).catch(()=>{})}
-await _yield();
+await _yield('build 11');
 function stepSound(v=1){if(!AC||muted||!steps.length)return;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=steps[Math.random()*steps.length|0];
   s.playbackRate.value=.85+Math.random()*.3;g.gain.value=(.35+Math.random()*.15)*v;s.connect(g).connect(master);s.start()}
 /* ---------- the surf: waves roll in toward the shore, steepen in the shallows, break into foam and wash up the sand ----------
@@ -2998,7 +3003,7 @@ const airScene=new THREE.Scene();airScene.add(air);air.frustumCulled=false;
    redrawn on its own staggered cycle; near everything is true, far out it smears and snaps back.
    Ironclad feeds it a motion-vector prepass; here the world does not move, so the motion is the
    camera's own, worked out exactly from the depth and last frame's view-projection. -- */
-await _yield();
+await _yield('build 12');
 const LEAD_REACH=.7;
 const moshU={tex:{value:null},hist:{value:null},depthT:{value:null},res:{value:new THREE.Vector2(16,16)},
  windStep:{value:new THREE.Vector2()},
@@ -3107,7 +3112,7 @@ void main(){
  float g=(h2g(v*res.xy+floor(t*24.)*13.7)-.5)*.012;   /* a breath of grain */
  c+=g*vec3(1.,.97,.9);
  gl_FragColor=vec4(c,1.);}`}));
-await _yield();
+await _yield('build 13');
 const warmScene=new THREE.Scene();warmScene.add(warm);warm.frustumCulled=false;
 
 // how wide the output plane may be: all of the picture's width if its corners still land inside it,
@@ -3259,22 +3264,21 @@ function camcorder(dt,t,moving){const turn=Math.hypot(me.yaw-CC.ly,me.pitch-CC.l
 let drawnSent=false;const drawnPx=new Uint8Array(4*16);
 function checkDrawn(){const gl=R.getContext(),w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;let sum=0;
  for(const [fx,fy] of [[.5,.35],[.25,.6],[.75,.6],[.5,.8]]){gl.readPixels((w*fx|0)-1,(h*fy|0)-1,2,2,gl.RGBA,gl.UNSIGNED_BYTE,drawnPx);for(let i=0;i<16;i+=4)sum+=drawnPx[i]+drawnPx[i+1]+drawnPx[i+2]}
- if(sum/(16*3)>14||frameN>240){drawnSent=true;if(!started)PAUSED=true;try{parent.postMessage('manca-drawn',location.origin)}catch(_){}}}
+ if(sum/(16*3)>14||frameN>240){drawnSent=true;MARK('drawn');if(!started)PAUSED=true;try{parent.postMessage('manca-drawn',location.origin)}catch(_){}}}
 /* ---------- cars: game/vehicle/cars.js (Enter gets in and out, C opens the list) ---------- */
-const FRESH='?v='+(/[?&]v=(\d+)/.exec(location.search)||[0,Date.now()])[1];   /* these files always match this page: never an old copy from the browser's cache beside a new game */
-PAD=(await import('../input/pad.js'+FRESH)).default;
+MARK('before modules');PAD=(await EARLY['input/pad']).default;
 /* the first press on a controller counts as taking control, as a click or a key does */
 PAD.firstUse=function first(){if(!started){PAD.firstUse=first;return}   /* the home page loads the game early: a press on its menu is not a press in here */
  try{startAudio()}catch(_){}try{if(AC&&AC.state==='suspended')AC.resume().catch(()=>{})}catch(_){}if(EMBED)try{parent.postMessage('manca-moved',location.origin)}catch(_){}};
 const PAD_ACT={flash:()=>{CC.flash=!CC.flash},look:()=>setLook(look+1),lamp:()=>{if(LAMPS.roomAt)lightToggle(LAMPS.roomAt(me.x,me.y+1,me.z))}};
-CARS=await import('../vehicle/cars.js'+FRESH).then(m=>m.default({PAD,act:PAD_ACT,THREE,scene,cam,R,hgt,me,keys,U,SUN,PLOT,FOOT,HOUSES,HOUSE_COLL,TG,TM,TP,treeAt,coverAt,pathAt,inHouse,aim:()=>AIM.t,use:aimUse,tap:tapUse,wall:HOUSE_COLL.solid,body:()=>BODY.k,cast:BODY_WORLD.cast,indoor:()=>GLASS_IN.value,room:(x,y,z)=>LAMPS.roomAt?LAMPS.roomAt(x,y,z):0,audio:()=>({AC,master,muted}),playing:()=>started&&!PAUSED,busy:()=>!!(SKATE&&SKATE.on),ride:()=>!!(SKATE&&SKATE.near()&&SKATE.enter())}))
+CARS=await EARLY['vehicle/cars'].then(m=>m.default({PAD,act:PAD_ACT,THREE,scene,cam,R,hgt,me,keys,U,SUN,PLOT,FOOT,HOUSES,HOUSE_COLL,TG,TM,TP,treeAt,coverAt,pathAt,inHouse,aim:()=>AIM.t,use:aimUse,tap:tapUse,wall:HOUSE_COLL.solid,body:()=>BODY.k,cast:BODY_WORLD.cast,indoor:()=>GLASS_IN.value,room:(x,y,z)=>LAMPS.roomAt?LAMPS.roomAt(x,y,z):0,audio:()=>({AC,master,muted}),playing:()=>started&&!PAUSED,busy:()=>!!(SKATE&&SKATE.on),ride:()=>!!(SKATE&&SKATE.near()&&SKATE.enter())}))
  .catch(e=>{console.error('cars did not load',e);return {on:false,tick(){},after(){},LIST:[]}});
 if(CARS.spawnAt){CARS.spawnAt('cruiser',4.5,17,2.1);CARS.spawnAt('rust',-38,34,.7)}   /* one parked behind where you start, one left out in the field */
 /* ---------- on foot: game/player/move.js moves you, game/player/eyes.js carries the camera ---------- */
-const MOVER=await import('../player/move.js'+FRESH).then(m=>m.default({THREE,W:BODY_WORLD,BODY,me,on:{jump:()=>EYES&&EYES.jump(),land:(v,h)=>{EYES&&EYES.land(v);if(v>4)PAD.rumble(Math.min(1,v*.06),.3,140)},move:k=>{EYES&&EYES.move(k);PAD.rumble(.25,.35,90)}}}));
-var EYES=await import('../player/eyes.js'+FRESH).then(m=>m.default({cam,me,BODY,mover:MOVER,step:v=>stepSound(v)}));let FOOT_OUT=true;Object.assign(window.__dbg,{MOVER,EYES,BODY_WORLD,WIRE});
+const MOVER=await EARLY['player/move'].then(m=>m.default({THREE,W:BODY_WORLD,BODY,me,on:{jump:()=>EYES&&EYES.jump(),land:(v,h)=>{EYES&&EYES.land(v);if(v>4)PAD.rumble(Math.min(1,v*.06),.3,140)},move:k=>{EYES&&EYES.move(k);PAD.rumble(.25,.35,90)}}}));
+var EYES=await EARLY['player/eyes'].then(m=>m.default({cam,me,BODY,mover:MOVER,step:v=>stepSound(v)}));let FOOT_OUT=true;Object.assign(window.__dbg,{MOVER,EYES,BODY_WORLD,WIRE});
 /* ---------- the desk-toy skateboard: game/player/skate.js (in the C menu; Enter takes it and lets it go) ---------- */
-SKATE=CARS.dress?await import('../player/skate.js'+FRESH).then(m=>m.default({THREE,scene,cam,me,PAD,BODY,floor:BODY_WORLD.floor,wall:HOUSE_COLL.solid,cast:BODY_WORLD.cast,dress:CARS.dress,tip:CARS.tip,audio:()=>({AC,master,muted}),playing:()=>started&&!PAUSED})).catch(e=>{console.error('the skateboard did not load',e);return null}):null;window.__dbg.SKATE=SKATE;
+SKATE=CARS.dress?await EARLY['player/skate'].then(m=>m.default({THREE,scene,cam,me,PAD,BODY,floor:BODY_WORLD.floor,wall:HOUSE_COLL.solid,cast:BODY_WORLD.cast,dress:CARS.dress,tip:CARS.tip,audio:()=>({AC,master,muted}),playing:()=>started&&!PAUSED})).catch(e=>{console.error('the skateboard did not load',e);return null}):null;window.__dbg.SKATE=SKATE;
 addEventListener('keydown',e=>{if(e.code==='Space')e.preventDefault()});   /* jump, never a page scroll or a button press */
 /* ---------- loop ---------- */
 let last=performance.now(),T=0;
@@ -3295,9 +3299,9 @@ function perfTick(now,cpu){PERF.n++;PERF.cpu+=cpu;PERF.calls+=R.info.render.call
  if(now-PERF.t0>=500){adaptTick(now,PERF.n*1000/(now-PERF.t0));if(PERF.on&&PERF.el){const n=PERF.n,ws=new THREE.Vector2();R.getDrawingBufferSize(ws);PERF.el.textContent=`${TIERS[GFX.level].name}${GFX.auto?' (auto)':''}  ${(n*1000/(now-PERF.t0)).toFixed(0)} fps  cap ${FPS_CAP||'off'} (F)\ncpu ${(PERF.cpu/n).toFixed(1)} ms/frame\nworld ${WT.width}x${WT.height}  screen ${ws.x}x${ws.y}\ndraws ${(PERF.calls/n|0)}  tris ${((PERF.tris/n)/1000|0)}k\ncores ${navigator.hardwareConcurrency||'?'}`}PERF.n=0;PERF.cpu=0;PERF.calls=0;PERF.tris=0;PERF.t0=now}}
 /* warm-up before the first frame: compile every shader one object at a time with a breath in between, so the
    page (and the hub's LOADING panel) never freezes on one long compile at the first frame */
-for(const o of scene.children){try{R.compile(o,cam)}catch(_){}await _yield()}
+MARK('modules');for(const o of scene.children){try{R.compile(o,cam)}catch(_){}await _yield()}
 for(const [sc,c] of [[cldScene,postCam],[filmScene,postCam],[kuwScene,postCam],[postScene,postCam],[warmScene,postCam],[blitScene,postCam]]){try{R.compile(sc,c)}catch(_){}await _yield()}
-await PRB.keptP;
+MARK('shaders');await PRB.keptP;
 await new Promise(r=>setTimeout(r,120));   /* give the background compiles a moment to finish before the first frame uses them */
 (function loop(now){if(PAUSED){last=now;requestAnimationFrame(loop);return}if(FPS_CAP&&now-last<1000/FPS_CAP-1.5){requestAnimationFrame(loop);return}frameN++;const _pt0=performance.now();const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;{let h=HOUR+dt*TIME_K*timePace(HOUR);if(h>=24){h-=24;SKY_DAY=(SKY_DAY+1)%7;SKY_DAYN++}setHour(h)}   /* the clock runs: a game day takes DAY_MINUTES real minutes; at midnight the next weekday's skies */LIVE.ang+=dt*PANO_SPIN*LIVE.k*(LIVE.dir.x>=0?1:-1);if(LIVE.ok)WIND_DIR.lerp(LIVE.dir,Math.min(1,dt*.05)).normalize();const g=Math.min(1.6,gust(T)*LIVE.k);U.t.value=T;U.gust.value=g;U.gustL.value+=(g-U.gustL.value)*Math.min(1,dt*(1.6-1.3*U.hDrag.value));
   if(started){BODY.tick(dt);const q=BODY.near();if(Math.abs(cam.near-q)>1e-4){cam.near=q;cam.updateProjectionMatrix();for(const u of [beamU,litU,airU,moshU])u.npc.value=q}}
