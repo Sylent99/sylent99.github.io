@@ -806,7 +806,7 @@ const furGround=(()=>{const pg=new THREE.PlaneGeometry(72,72,96,96);pg.rotateX(-
    if(vS>0.){float st=vF<14.?1.:2.;if(mod(floor(vS*${(FUR_SHELLS-1).toFixed(1)}+.5),st)>.5)discard;}if(vS>0.&&length(vW.xz-cam.xz)<6.4+h(gl_FragCoord.xy*1.7)*1.4)discard;   /* near you: real strands instead */
    // locks: hairs converge toward the centre of their clump as they rise
    vec2 cq=vRoot*9.;vec2 ci=floor(cq),best=vec2(0.);float bd=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=ci+vec2(float(x),float(y));vec2 fp=o+vec2(h(o),h(o+17.));float dd=length(fp-cq);if(dd<bd){bd=dd;best=fp;}}
-   float cs=pow(vS,exp2(-hShape*2.));vec2 bj=(vec2(h(best+floor(t*6.)),h(best+31.+floor(t*6.)))-.5);   // children gather toward the lock centre (clump, shape)
+   float cs=pow(max(vS,0.),exp2(-hShape*2.));vec2 bj=(vec2(h(best+floor(t*6.)),h(best+31.+floor(t*6.)))-.5);   // children gather toward the lock centre (clump, shape)
    vec2 wq=mix(vRoot,best/9.+bj*hBrown*.012*vS,cs*hClump);float lockD=bd;
    float dens=mix(58.,120.,vDirt)*hAmount;dens/=exp2(floor(log2(max(1.,dens*vF/260.))));   /* fewer, thicker hairs with distance (in whole halvings, so they don't swim): hairs thinner than a pixel only flicker as green noise */vec2 uv=wq*dens;vec2 dc=vSeg*dens*(1.-cs*hClump);float sl=length(dc);if(sl>1.4)dc*=1.4/sl;vec2 id=floor(uv);float sh=h(id*.731+3.);
    float lockH=.72+.28*h(best*1.31+4.);                 // whole locks differ in length -> tufts, not a lawn
@@ -817,9 +817,9 @@ const furGround=(()=>{const pg=new THREE.PlaneGeometry(72,72,96,96);pg.rotateX(-
    float vN=fbm(vW.xz*.03);
    vec3 deep=vec3(.04,.09,.04),mid=vec3(.17,.32,.14),fresh=vec3(.22,.4,.16),gold=vec3(.45,.46,.2),soil=vec3(.32,.25,.14),dry=vec3(.5,.5,.24);   /* same greens as the ground's far grass (they were ~3x darker, so the grass went dark as you walked up to it) */
    vec3 tip=mix(mix(mid,fresh,smoothstep(.3,.7,vN)),gold,smoothstep(.62,.9,vN)*.7);tip=mix(tip,dry,step(.93,sh)*.8);tip=mix(tip,soil*1.35,vDirt);tip=mix(tip,gold,smoothstep(12.,70.,vF)*.25);
-   vec3 c=mix(mix(deep,soil*.6,vDirt),tip,mown?1.:pow(vS,.8));c*=.93+.14*h(best+5.);
+   vec3 c=mix(mix(deep,soil*.6,vDirt),tip,mown?1.:pow(max(vS,0.),.8));c*=.93+.14*h(best+5.);
    float lit=sunLit(vW);c*=mix(ambT,sunT,lit);float cl=cshade(vW,t,sun);
-   float ao=mix(mown?.7:.38,1.,pow(vS,1.1))*mix(1.,.85,smoothstep(.25,.7,lockD)*(1.-vS));float edgeF=smoothstep(9.,22.,vF);ao=mix(ao,1.,edgeF*.8);
+   float ao=mix(mown?.7:.38,1.,pow(max(vS,0.),1.1))*mix(1.,.85,smoothstep(.25,.7,lockD)*(1.-vS));float edgeF=smoothstep(9.,22.,vF);ao=mix(ao,1.,edgeF*.8);
    c*=ao*(.55+.6*lit)*mix(1.,.6,cl);   // dark valleys between locks
    vec3 mcol=texture2D(cmap,(vec2((vW.x+hgrid.x)*hgrid.z,-(vW.z+hgrid.y)*hgrid.z)+.5)/msize).rgb*vec3(.74,1.,1.45)*(.86+.28*fbm(vW.xz*.0045+3.));mcol.b=min(mcol.b,mcol.g*.5);
    c=mix(c,mcol*mix(.5,1.,lit)*(.5+.7*max(sun.y,0.)),edgeF*.75*(1.-vDirt));   /* toward its edge the fur takes the ground's own colour and light, so it melts into the field instead of leaving a dark ring around you */
@@ -874,9 +874,9 @@ const nearFur=(()=>{const S=16,strands=(SEG,LOCKS,PER)=>{const strand=[];for(let
   void main(){float vN=fbm(vW.xz*.03);
    vec3 deep=vec3(.04,.09,.04),mid=vec3(.17,.32,.14),fresh=vec3(.22,.4,.16),gold=vec3(.45,.46,.2),soil=vec3(.32,.25,.14),dry=vec3(.5,.5,.24);   /* same greens as the ground's far grass (they were ~3x darker, so the grass went dark as you walked up to it) */
    vec3 tip=mix(mix(mid,fresh,smoothstep(.3,.7,vN)),gold,smoothstep(.62,.9,vN)*.7);tip=mix(tip,dry,step(.93,vR)*.8);tip=mix(tip,soil*1.35,vDirt);tip=mix(tip,gold,smoothstep(12.,70.,vF)*.25);
-   vec3 c=mix(mix(deep,soil*.6,vDirt),tip,mix(pow(vS,.8),1.,vMw*.7));c*=.8+.4*fract(vR*7.31);c*=mix(vec3(1.04,.98,.9),vec3(.9,1.03,1.1),fract(vR*3.17));
+   vec3 c=mix(mix(deep,soil*.6,vDirt),tip,mix(pow(max(vS,0.),.8),1.,vMw*.7));c*=.8+.4*fract(vR*7.31);c*=mix(vec3(1.04,.98,.9),vec3(.9,1.03,1.1),fract(vR*3.17));
    float lit=sunLit(vW);c*=mix(ambT,sunT,lit);float cl=cshade(vW,t,sun);
-   c*=mix(mix(.12,.6,vMw),1.,pow(vT,1.1))*(.9+.2*vLk)*(.5+.65*lit)*mix(1.,.6,cl);   /* black crevices at the roots, each lock its own shade */
+   c*=mix(mix(.12,.6,vMw),1.,pow(max(vT,0.),1.1))*(.9+.2*vLk)*(.5+.65*lit)*mix(1.,.6,cl);   /* black crevices at the roots, each lock its own shade */
    vec3 Vv=normalize(cam-vW);c+=vec3(.55,.92,.8)*kk(vTg,sun,Vv,70.)*.5*vT*vT*lit+vec3(.7,.75,.3)*kk(vTg,sun,Vv,12.)*.08*vS*lit;
    c+=vec3(1.,.9,.6)*pow(max(-dot(-Vv,sun),0.),3.)*vS*.25*lit;
    c*=.95+.12*vWave*vS;c*=1.+flashL(vW);gl_FragColor=vec4(c,(1.-vSd*vSd)*(1.-.5*vT));}`}));
@@ -930,26 +930,27 @@ function bladeField(count,radius,opts){
    fragmentShader:`uniform vec3 fog,sun,cam;uniform float tint;uniform sampler2D gTex,cmap;uniform vec4 hgrid;uniform vec2 msize;${NOISE}${SHADOW}
    float kk(vec3 T,vec3 L,vec3 V,float p){vec3 H=normalize(L+V);float d=dot(T,H);return pow(sqrt(max(1.-d*d,0.)),p);}
    varying vec3 vC,vW,vNb;varying vec2 vT;varying float vY,vF,vS,vN,vA,vD,vBk,vCl,vSh;
-   void main(){
+    void main(){
+    float yB=clamp(vY,0.,1.),bB=clamp(vBk,0.,1.),hB=clamp(vSh,0.,1.);   /* with edge smoothing a value can be read just outside a thin blade; a power of a number below 0 is no number, and that drew far blades black */
     vec3 deep=vec3(.04,.09,.04),mid=vec3(.17,.32,.14),fresh=vec3(.22,.4,.16),gold=vec3(.45,.46,.2),straw=vec3(.55,.53,.27),dead=vec3(.4,.37,.18);   /* the field's own greens (these were far brighter, so far blades read as green speckle) */
     vec3 body=mix(mid,fresh,smoothstep(.3,.7,vN));body=mix(body,gold,smoothstep(.62,.9,vN)*.7);
-    vec3 pal=mix(deep,body,smoothstep(.0,.6,vY));
-    pal=mix(pal,straw,smoothstep(.72,1.,vY)*(.35+.4*vN));                 // dry tips
-    pal=mix(pal,mix(deep,dead,smoothstep(.0,.5,vY)),step(vD,.06));        // dead blades mixed through
+    vec3 pal=mix(deep,body,smoothstep(.0,.6,yB));
+    pal=mix(pal,straw,smoothstep(.72,1.,yB)*(.35+.4*vN));                 // dry tips
+    pal=mix(pal,mix(deep,dead,smoothstep(.0,.5,yB)),step(vD,.06));        // dead blades mixed through
     pal*=1.-.18*(1.-abs(vA))*0.+.12*abs(vA);                               // midrib / edge
-    pal*=mix(.55,1.,smoothstep(.0,.45,vY));                                // ground occlusion
+    pal*=mix(.55,1.,smoothstep(.0,.45,yB));                                // ground occlusion
     float tl=dot(texture2D(gTex,vT*.15).rgb,vec3(.33))/.33;pal*=mix(1.,tl,.25*(1.-tint));   // faint tone variation only
-    float veins=.9+.1*sin(vA*12.57+vD*40.);float streak=.88+.24*n2(vec2(vA*3.+vD*97.,vY*38.));
+    float veins=.9+.1*sin(vA*12.57+vD*40.);float streak=.88+.24*n2(vec2(vA*3.+vD*97.,yB*38.));
     float edge=smoothstep(.6,1.,abs(vA));pal*=veins*streak;pal=mix(pal,pal*1.25+vec3(.03,.04,.0),edge*.6*(1.-tint));
-    vec3 c=mix(pal,vC*mix(.45,1.15,vY),tint);
+    vec3 c=mix(pal,vC*mix(.45,1.15,yB),tint);
     float lit=sunLit(vW);float sh=mix(1.,.55,vCl)*mix(.48,1.,lit);c*=mix(1.,.55,vCl)*mix(ambT*.54,sunT,lit);          // cloud shadows + real sun shadows
-    c+=vec3(.8,.9,.3)*vBk*pow(vY,1.5)*.85*sh;                              // light through the strands, like the fur
-    c+=vec3(.85,.85,.75)*vSh*vY*.08*sh;                                    // grazing sheen
-    c*=.94+.16*vS*vY;c+=vec3(1.,.88,.55)*vS*vY*vY*.12*sh;
+    c+=vec3(.8,.9,.3)*bB*pow(yB,1.5)*.85*sh;                              // light through the strands, like the fur
+    c+=vec3(.85,.85,.75)*hB*yB*.08*sh;                                    // grazing sheen
+    c*=.94+.16*vS*yB;c+=vec3(1.,.88,.55)*vS*yB*yB*.12*sh;
     vec3 V=normalize(cam-vW);vec3 Tb=normalize(vec3(vNb.x*.6,1.,vNb.z*.6));
-    c+=(vec3(1.,.96,.8)*kk(Tb,sun,V,60.)*.3+vec3(.7,.8,.3)*kk(Tb,sun,V,10.)*.07)*vY*lit*(1.-vCl*.6);   // sheen along the strands
+    c+=(vec3(1.,.96,.8)*kk(Tb,sun,V,60.)*.3+vec3(.7,.8,.3)*kk(Tb,sun,V,10.)*.07)*yB*lit*(1.-vCl*.6);   // sheen along the strands
     if(tint<.5){vec3 mcol=texture2D(cmap,(vec2((vW.x+hgrid.x)*hgrid.z,-(vW.z+hgrid.y)*hgrid.z)+.5)/msize).rgb*vec3(.74,1.,1.45)*(.86+.28*fbm(vW.xz*.0045+3.));mcol.b=min(mcol.b,mcol.g*.5);
-     c=mix(c,mcol*mix(.5,1.,lit)*(.5+.7*max(sun.y,0.))*mix(.92,1.06,vY),smoothstep(14.,40.,vF));}   /* further out, blades take the ground's own colour, so they add texture to the field instead of speckle */
+     c=mix(c,mcol*mix(.5,1.,lit)*(.5+.7*max(sun.y,0.))*mix(.92,1.06,yB),smoothstep(14.,40.,vF));}   /* further out, blades take the ground's own colour, so they add texture to the field instead of speckle */
     gl_FragColor=vec4(c,1.);}`});
   /* sorted into 20 m squares: only the squares in view and near enough to show are drawn */
   const G=new THREE.Group(),Q=20,by=new Map(),reach=Math.min(opts.fadeOut||1e5,1e4);G.material=mat;G.geometry=base;
@@ -1136,13 +1137,13 @@ const furTreeM=new THREE.ShaderMaterial({uniforms:U,
  fragmentShader:`uniform vec3 fog,sun,cam;uniform float hAmount,hClump,hShape;varying vec3 vW,vNr,vLp,vDir,vSeg;varying float vS,vF,vR,vPh;${SHADOW}
  float hh3(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
  float kk(vec3 T,vec3 L,vec3 V,float p){vec3 H=normalize(L+V);float d=dot(T,H);return pow(sqrt(max(1.-d*d,0.)),p);}
- void main(){vec3 lq=vLp*6.;vec3 lk=floor(lq)+.5;float cs=pow(vS,exp2(-hShape*2.));vec3 q=mix(vLp,lk/6.,cs*hClump*.6)*40.*hAmount;vec3 id=floor(q);float s=hh3(id+vPh);float lkH=.45+.55*pow(hh3(lk+vPh*1.7),.7);
+ void main(){vec3 lq=vLp*6.;vec3 lk=floor(lq)+.5;float cs=pow(max(vS,0.),exp2(-hShape*2.));vec3 q=mix(vLp,lk/6.,cs*hClump*.6)*40.*hAmount;vec3 id=floor(q);float s=hh3(id+vPh);float lkH=.45+.55*pow(hh3(lk+vPh*1.7),.7);
   vec3 dc=vSeg*40.*hAmount;float sl=length(dc);if(sl>1.4)dc*=1.4/sl;
   if(vS>0.){bool hit=false;for(int k=0;k<2;k++){vec3 cid=k==0?id:floor(q-dc);if(k==1&&cid==id)break;
      float sk=hh3(cid+vPh);float hk=lkH*(.75+.25*sk);vec3 l=q-cid-.5;float tq=clamp(dot(l,dc)/max(dot(dc,dc),1e-6),0.,1.);
      if(vS<=hk&&length(l-dc*tq)<(1.-vS/hk)*.62){hit=true;s=sk;break;}}
     if(!hit)discard;}
-  vec3 c=mix(vec3(.002,.022,.01),mix(vec3(.02,.15,.05),vec3(.045,.21,.07),s),pow(vS,.75));
+  vec3 c=mix(vec3(.002,.022,.01),mix(vec3(.02,.15,.05),vec3(.045,.21,.07),s),pow(max(vS,0.),.75));
   float lam=max(dot(vNr,sun),0.)*.8+.2;float lit=sunLit(vW+vNr*.3);float l=lam*lit;
   c*=mix(.5,1.,vS)*(.42*ambT/.89+.8*l*sunT);c=mix(c*vec3(.72,.84,1.1),c,l);
   vec3 V=normalize(vW-cam);c+=vec3(.6,.75,.2)*pow(max(dot(V,sun),0.),4.)*vS*.45*lit;
@@ -1586,7 +1587,7 @@ async function seams(grp){try{const f=await fetch('../../assets/models/victorian
 /* soft edge lines, on trial in the fireplace room (O switches them): along every true edge (tools/house-edges.py) a thin line laid over the steps the
    pixels make there. It only deepens what is already under it, so it always has the colour of the thing it runs along. Its own sides are drawn as a
    smooth slope across the pixels, so it has no steps itself; it never gets thinner than that slope, and fades out with distance instead */
-const EDGE={on:{value:1},px:{value:new THREE.Vector2(1600,900)}};
+const EDGE={on:{value:0},px:{value:new THREE.Vector2(1600,900)}};
 async function edges(grp){try{const f=await fetch('../../assets/models/victorian_edges.bin.gz');if(!f.ok)return;let u=new Uint8Array(await f.arrayBuffer());
  if(u[0]===31&&u[1]===139)u=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
  const n=new DataView(u.buffer).getUint32(0,true),V=new Float32Array(u.buffer.slice(4)),P=new Float32Array(n*12),Q=new Float32Array(n*12),S=new Float32Array(n*8),I=new Uint32Array(n*6);
@@ -1726,13 +1727,18 @@ uniform vec3 envP,envLo,envHi;precision highp sampler2DArray;uniform sampler2DAr
 #ifdef WALK
 ${PHOTO_GLSL}
 #endif
+ /* drawn patterns, averaged over the pixel. A line thinner than a pixel can't be hit or missed any more, which is what shimmered from afar: band() is how much
+    of the pixel's width w really lies between a and b of a pattern that repeats every 1; calm() fades each board's own tone out before boards get smaller than pixels */
+ float bandI(float x,float a,float b){return floor(x)*(b-a)+clamp(fract(x)-a,0.,b-a);}
+ float band(float x,float a,float b,float w){w=max(w,1e-4);return (bandI(x+w*.5,a,b)-bandI(x-w*.5,a,b))/w;}
+ float calm(float w){return 1.-smoothstep(.25,.8,w);}
  vec3 bump(vec3 n,vec2 t,vec2 k){vec3 p1=dFdx(vW),p2=dFdy(vW);vec2 a=dFdx(t),b=dFdy(t);vec3 q2=cross(p2,n),q1=cross(n,p1),T=q2*a.x+q1*b.x,B=q2*a.y+q1*b.y;return normalize(n+(T*k.x+B*k.y)*inversesqrt(max(dot(T,T),dot(B,B))+1e-12));}
  void main(){vec3 N=normalize(vN);{vec3 gf=cross(dFdx(vW),dFdy(vW));if(dot(gf,cam-vW)<0.)gf=-gf;if(dot(N,gf)<0.)N=-N;}   /* face whoever is looking: the model's winding can't be trusted */
   vec3 c=col;vec3 an=abs(normalize(vNl));
   vec2 uv=an.y>.6?vL.xz:(an.x>an.z?vL.zy:vL.xy);                                      /* house-local box mapping */
   if(pat>8.5&&pat<9.5){gl_FragColor=vec4(col*1.6,1.);return;}                                  /* lamps glow */
   if(pat<-.5&&pat>-1.5){vec2 q=an.y>.6?vL.xz:uv;float row=floor(q.y/.14),fy=fract(q.y/.14),x=q.x/2.4+h(vec2(row,5.));                    /* deck: wide boards, dark gaps, butt joints, grain */
-   c*=(.75+.5*h(vec2(row,floor(x))))*(.82+.36*fbm(vec2(q.x*2.5,q.y*45.)));c*=1.-.75*max(step(.93,fy),step(.996,fract(x)));}
+   float w=fwidth(q.y/.14),k=calm(w);c*=mix(1.,(.75+.5*h(vec2(row,floor(x))))*(.82+.36*fbm(vec2(q.x*2.5,q.y*45.))),k);c*=1.-.75*max(band(q.y/.14,.93,1.,w),band(x,.996,1.,fwidth(q.x/2.4))*k);}
   else if(pat<-1.5&&pat>-2.5){vec2 q=vec2(uv.x+8.22,uv.y+1.14)/vec2(1.225,.8675),f=fract(q);vec2 m=vec2(1.225,.8675);vec2 d=min(f,1.-f)*m;float e=min(d.x,d.y);   /* garage: 4x4 raised panels, smooth tabletop grain */
    float g=fbm(vec2(uv.x*1.2+h(floor(q))*9.,uv.y*22.+fbm(uv*2.)*3.));c*=.7+.6*g;
    c*=1.-.6*(1.-smoothstep(.0,.015,e));c*=1.-.35*smoothstep(.09,.1,e)*(1.-smoothstep(.115,.125,e));c*=1.+.18*step(.125,e);}
@@ -1744,12 +1750,12 @@ ${PHOTO_GLSL}
    float crack=1.-smoothstep(0.,.012,abs(fbm(q*.7+3.)-.5));c*=1.-.3*crack*nr*step(.62,fbm(q*.23));}
   else if(pat<-3.5){c*=.62+.75*fbm(vec2(vG.x*3.,vG.y*55.+fbm(vG*4.)*4.));}                       /* stair tread: long oak grain */
   else if(pat<-2.5){float b=floor(uv.x/.15),g=fbm(vec2(uv.x*55.+h(vec2(b,7.))*20.,uv.y*2.5));          /* weathered wood: each board its own tone, grain running up it */
-   c*=(.72+.5*h(vec2(b,3.)))*(.6+.75*g);c=mix(c,vec3(dot(c,vec3(.33)))*1.1,.35*smoothstep(.45,.8,fbm(uv*1.7)));}
-  else if(pat>7.5&&pat<8.5){float row=floor(uv.y/.075),bx=uv.x/.225+.5*mod(row,2.);float mo=max(step(.87,fract(uv.y/.075)),step(.955,fract(bx)));c=mix(c*(.75+.45*h(vec2(floor(bx),row))),vec3(.62,.57,.48),mo);}
-  else if(pat>.5&&pat<1.5){float f=fract(uv.y/.115);c*=.95+.05*smoothstep(0.,.25,f);c*=.94+.12*h(vec2(floor(uv.y/.115),floor(uv.x/3.7+h(vec2(floor(uv.y/.115),3.)))));}   /* lap siding: slight board-to-board variation; its depth comes from the relief below */                       /* lap siding */
-  else if(pat>1.5&&pat<2.5){float row=floor(uv.y/.075);float f=fract(uv.y/.075),g=fract(uv.x/.21+.5*mod(row,2.));c*=(.82+.3*h(vec2(floor(uv.x/.21+.5*mod(row,2.)),row)))*(1.-.45*(step(.88,f)+step(.93,g)));}  /* brick */
-  else if(pat>2.5&&pat<3.5){vec2 q=an.y>.6?vL.xz:uv;float b=floor(q.x/.09);float f=fract(q.x/.09);c*=(.82+.32*h(vec2(b,floor(q.y/1.8+h(vec2(b,1.))))))*(1.-.35*step(.95,f));c*=.92+.16*fbm(vec2(q.x*40.,q.y*2.));} /* boards */
-  else if(pat>3.5&&pat<4.5){float row=floor(vW.y/.14);float f=fract(vW.y/.14),g=fract((uv.x+uv.y)/.3+.5*mod(row,2.));c*=(.8+.35*h(vec2(floor((uv.x+uv.y)/.3+.5*mod(row,2.)),row)))*(1.-.4*step(.85,f)-.25*step(.95,g));}  /* shingles */
+   float k=calm(fwidth(uv.x/.15));c*=mix(.97,.72+.5*h(vec2(b,3.)),k)*mix(.975,.6+.75*g,1.-smoothstep(.15,.6,fwidth(uv.x*55.)));c=mix(c,vec3(dot(c,vec3(.33)))*1.1,.35*smoothstep(.45,.8,fbm(uv*1.7)));}
+  else if(pat>7.5&&pat<8.5){float row=floor(uv.y/.075),bx=uv.x/.225+.5*mod(row,2.);float wy=fwidth(uv.y/.075),wx=fwidth(uv.x/.225),mo=max(band(uv.y/.075,.87,1.,wy),band(bx,.955,1.,wx));c=mix(c*mix(.975,.75+.45*h(vec2(floor(bx),row)),calm(max(wx,wy))),vec3(.62,.57,.48),mo);}
+  else if(pat>.5&&pat<1.5){float f=fract(uv.y/.115),k=calm(fwidth(uv.y/.115));c*=mix(.99,.95+.05*smoothstep(0.,.25,f),k);c*=mix(1.,.94+.12*h(vec2(floor(uv.y/.115),floor(uv.x/3.7+h(vec2(floor(uv.y/.115),3.))))),k);}   /* lap siding: slight board-to-board variation; its depth comes from the relief below */                       /* lap siding */
+  else if(pat>1.5&&pat<2.5){float row=floor(uv.y/.075);float gx=uv.x/.21+.5*mod(row,2.),wy=fwidth(uv.y/.075),wx=fwidth(uv.x/.21);c*=mix(.97,.82+.3*h(vec2(floor(gx),row)),calm(max(wx,wy)))*(1.-.45*(band(uv.y/.075,.88,1.,wy)+band(gx,.93,1.,wx)));}  /* brick */
+  else if(pat>2.5&&pat<3.5){vec2 q=an.y>.6?vL.xz:uv;float b=floor(q.x/.09);float w=fwidth(q.x/.09),k=calm(w);c*=mix(.98,.82+.32*h(vec2(b,floor(q.y/1.8+h(vec2(b,1.))))),k)*(1.-.35*band(q.x/.09,.95,1.,w));c*=mix(1.,.92+.16*fbm(vec2(q.x*40.,q.y*2.)),k);} /* boards */
+  else if(pat>3.5&&pat<4.5){float row=floor(vW.y/.14);float gx=(uv.x+uv.y)/.3+.5*mod(row,2.),wy=fwidth(vW.y/.14),wx=fwidth((uv.x+uv.y)/.3);c*=mix(.975,.8+.35*h(vec2(floor(gx),row)),calm(max(wx,wy)))*(1.-.4*band(vW.y/.14,.85,1.,wy)-.25*band(gx,.95,1.,wx)*calm(wy))*(.9+.2*fbm(vec2(uv.x+uv.y,vW.y*2.)*.9));}  /* shingles */
   else if((pat>4.5&&pat<5.5)||(pat>10.5&&pat<12.)){c*=.92+.1*fbm(uv*3.)+.05*fbm(uv*30.);}                     /* plaster / concrete */
   else if(pat>5.5&&pat<6.5){vec2 f=fract(uv/.15);c*=1.-.25*(step(.94,f.x)+step(.94,f.y));}  /* tile */
   else if(pat>6.5&&pat<7.5){c*=.85+.25*fbm(vec2(uv.x*3.,uv.y*30.));}                    /* stained wood grain */
@@ -1767,7 +1773,9 @@ ${PHOTO_GLSL}
     c=textureGrad(planks,vec3(tu,ly),gx,gy).rgb*(pat<30.5?1.25:1.1);Np=normalize(Ts*nx.x+Bs*nx.y+N*sqrt(max(1.-dot(nx,nx),.05)));aoD=mix(.38,1.,smoothstep(.1,.75,k.b));c*=mix(.6,1.,smoothstep(.05,.6,k.b));
     if(lt.z>0.&&nr>0.){float oc=0.;for(int i=1;i<=8;i++){float st=float(i)/8.;float hs=textureGrad(planks,vec3(tu+lt.xy/max(lt.z,.15)*deep/tile*st,ly+1.),gx,gy).b;oc=max(oc,smoothstep(k.b+st+.02,k.b+st+.12,hs));}selfSh=oc*nr;}}
    else if(pat>31.5&&pat<32.5){   /* soffit: folded aluminium planks running out from the wall, every third one punched with vent holes */
-    vec3 n=normalize(vNl),a=normalize(vGax);a=normalize(a-n*dot(a,n));vec3 b=cross(n,a);float s=dot(vL,a)/.13,f=fract(s),t=dot(vL,b),w=fwidth(s),nr=1.-smoothstep(.12,.5,w);
+    vec3 n=normalize(vNl),a=normalize(vGax);
+    if(abs(n.y)>.9){float an_=floor(atan(a.z,a.x)/.785398+.5)*.785398;a=vec3(cos(an_),0.,sin(an_));if(a.x+a.z*.01<-.001)a=-a;n=vec3(0.,1.,0.);}   /* every triangle's own edge differs by a hair, and that made the planks jump sideways between triangles: eaves run square or at 45 degrees */
+    a=normalize(a-n*dot(a,n));vec3 b=cross(n,a);float s=dot(vL,a)/.13,f=fract(s),t=dot(vL,b),w=fwidth(s),nr=1.-smoothstep(.12,.5,w);
     float d=min(f,1.-f),groove=1.-smoothstep(.035,.035+max(w,.03),d);c*=mix(1.,.985+.03*h(vec2(floor(s),2.)),nr);
     c*=1.-.5*groove*mix(.35,1.,nr);aoD=1.-.35*groove*nr;Np=normalize(N+a*(f<.5?1.:-1.)*(1.-smoothstep(.03,.1,d))*.55*nr);
     if(mod(floor(s),3.)<.5){vec2 q=vec2((f-.5)*.13/.0145,t/.0145);float px=max(fwidth(q.x),fwidth(q.y)),row=step(abs(f-.5),.3)*step(.12,fract(t/.42));
@@ -1796,18 +1804,19 @@ ${PHOTO_GLSL}
    aoD=mix(.62,1.,smoothstep(.15,.8,tx.b));
    vec3 lt=vec3(dot(sun,T),dot(sun,B),dot(sun,N));
    if(lt.z>0.&&near>0.){float h0=tx.b,occ=0.;for(int i=1;i<=6;i++){float st=float(i)/6.;vec2 su2=tu+lt.xy/max(lt.z,.12)*.012*st;float hs=texture2D(sidT,su2).b;occ=max(occ,smoothstep(h0+st,h0+st+.08,hs));}selfSh=occ*near;}
-   if(near<1.){float f=fract(uv.y/.115);float sn=dot(sun,N),su=sun.y;float shH=.017*max(su,0.)/max(sn,.05)/.115;selfSh=max(selfSh,(sn>0.?smoothstep(1.-shH-.025,1.-shH+.01,f):0.)*(1.-near));}}   /* far away: the cheap analytic shadow lines */
+   {float w=fwidth(uv.y/.115),sn=dot(sun,N),shH=min(.017*max(sun.y,0.)/max(sn,.05)/.115,.5);if(sn>0.)selfSh=max(selfSh,band(uv.y/.115,1.-shH,1.,max(w,.03)));   /* the shadow under each board, the same at every distance, averaged where boards get as small as pixels */
+    float lap=band(uv.y/.115,.93,1.,max(w,.03));aoD*=1.-.3*lap;Np=normalize(mix(N,Np,mix(.35,1.,calm(w*.7))));}}
   else if(an.y<.6&&((pat>3.5&&pat<4.5)||(pat>1.5&&pat<2.5)||(pat>2.5&&pat<3.5)||(pat>7.5&&pat<8.5))){
    vec3 Tu=normalize(vec3(0.,1.,0.)-N*N.y),Ts=normalize(cross(Tu,N));float sn=dot(sun,N),su=dot(sun,Tu);
-   if(pat<1.5||(pat>3.5&&pat<4.5)){float Hc=pat<1.5?.115:.14,dp=pat<1.5?.017:.012;float f=fract((pat<1.5?uv.y:vW.y)/Hc);   /* lap siding / shingle courses: f=0 at a course's bottom edge */
+   if(pat<1.5||(pat>3.5&&pat<4.5)){float Hc=.14,dp=.012,cy=vW.y/Hc,wy=fwidth(cy),k=calm(wy),f=fract(cy);   /* lap siding / shingle courses: f=0 at a course's bottom edge */
     Np=normalize(N-Tu*.12);                                                            /* each board leans out toward its bottom */
-    float edge=smoothstep(.07,.0,f);Np=normalize(mix(Np,normalize(N*.25-Tu),edge));     /* the butt edge faces down */
-    float shH=dp*max(su,0.)/max(sn,.05)/Hc;selfSh=sn>0.?smoothstep(1.-shH-.025,1.-shH+.01,f)*(1.-edge):0.;   /* shadow under the course above */
-    aoD=mix(.72,1.,smoothstep(1.,.82,f))*mix(.85,1.,smoothstep(0.,.07,f));}
+    float edge=smoothstep(.07,.0,f)*k;Np=normalize(mix(Np,normalize(N*.25-Tu),edge));     /* the butt edge faces down */
+    float shH=dp*max(su,0.)/max(sn,.05)/Hc;selfSh=sn>0.?band(cy,1.-min(shH,.6),1.,max(wy,.03))*(1.-edge):0.;   /* shadow under the course above */
+    aoD=mix(.97,mix(.72,1.,smoothstep(1.,.82,f))*mix(.85,1.,smoothstep(0.,.07,f)),k);}
    else if(pat<2.5||pat>7.5){float row=floor(uv.y/.075);float fy=fract(uv.y/.075),fx=fract(uv.x/.21+.5*mod(row,2.));      /* brick: recessed mortar */
-    float m=max(step(.88,fy),step(.93,fx));Np=normalize(N+Tu*(smoothstep(.8,.88,fy)-smoothstep(.06,0.,fy))*.5*(1.-m)+Ts*(smoothstep(.87,.93,fx)-smoothstep(.05,0.,fx))*.4*(1.-m));
+    float wy=fwidth(uv.y/.075),wx=fwidth(uv.x/.21),k=calm(max(wx,wy)),m=max(band(uv.y/.075,.88,1.,wy),band(uv.x/.21+.5*mod(row,2.),.93,1.,wx));Np=normalize(N*(1.-k)*3.+N+Tu*(smoothstep(.8,.88,fy)-smoothstep(.06,0.,fy))*.5*(1.-m)+Ts*(smoothstep(.87,.93,fx)-smoothstep(.05,0.,fx))*.4*(1.-m));
     selfSh=m*step(0.,sn)*smoothstep(.6,1.4,max(su,0.)/max(sn,.05));aoD=mix(1.,.62,m);}
-   else{vec2 q=uv;float fb=fract(q.x/.09);Np=normalize(N+Ts*(smoothstep(.1,0.,fb)-smoothstep(.9,1.,fb))*.45);aoD=mix(1.,.7,smoothstep(.95,1.,fb));}}   /* boards: rounded edges, dark gaps */
+   else{vec2 q=uv;float fb=fract(q.x/.09),k=calm(fwidth(q.x/.09));Np=normalize(N+Ts*(smoothstep(.1,0.,fb)-smoothstep(.9,1.,fb))*.45*k);aoD=mix(.99,mix(1.,.7,smoothstep(.95,1.,fb)),k);}}   /* boards: rounded edges, dark gaps */
   if(pat<-4.5){float nr=1.-smoothstep(4.,14.,vF),e=.006;vec2 q=vL.xz;
    float h0=fbm(vec2(q.x*55.,q.y*3.))+.5*fbm(q*28.),hx=fbm(vec2((q.x+e)*55.,q.y*3.))+.5*fbm((q+vec2(e,0.))*28.),hz=fbm(vec2(q.x*55.,(q.y+e)*3.))+.5*fbm((q+vec2(0.,e))*28.);
    Np=normalize(N-vec3(hx-h0,0.,hz-h0)*.9*nr);}

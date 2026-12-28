@@ -227,3 +227,20 @@ Her words: "I think you should make light placement really accurate and set up t
 | "other weird dark spot" (foundation) | Inside-out faces outdoors now turn to the side with more sky (`PATCH=fourth`). |
 
 Order after any full bake: `join`, `trim`, `riser`. The layers in the repo named `sun_am`, `sun_noon`, `sun_pm` are untouched by `trim`; `sky`, `lamps` and `suns` are smoothed.
+
+## 12. Edge line test, cursor, history wipe, shimmer (21:15 to 22:20)
+
+| Her words | What was done |
+|---|---|
+| "can you do the still not perfect things / And also considering whether going back to casting the real model in reflections is better, as if I include an interior designer, it could be subject to change / build that test firs" | Edge line test built first: `tools/house-edges.py` finds the true outer edges by asking whether a face goes on past its own edge; `EDGE` in the game draws them as lines with smooth sides that deepen the colour under them. Fireplace room only, O switches them. For reflections the plan is: the room stays as it is, movable things are drawn as their real models. |
+| "Also when I click the game window it doesn't take control of my cursor anymore" / later "Cursor works" | Not reproduced; the first click did lock in a test. A browser refuses for about a second after Esc and the game never asked again. `grab()` now asks up to ten times, one request at a time (two at once made the browser let go and opened the pause menu), names the reason on screen if refused, and a click beside the pause menu resumes. |
+| "I didn't notice a difference when pressing O in the fireplace room" | The lines are now off unless O is pressed. Not worth extending as they are. A better candidate: working out how much of each pixel an edge covers and blending the two sides, with no line drawn. |
+| "I want no shimmering when I look at the house from the outside from afar" / "And anti aliasing msaa would apply to the textures?" | It does not: MSAA only smooths the edges of shapes. The flicker measured from 10 to 50 m was in the drawn patterns. `band()` gives the share of a pixel a repeating line covers, `calm()` fades each board's own tone out before boards get smaller than pixels. Used for shingles, siding, fence, deck, brick and boards. |
+| "Also the LOD is backward? the siding has more detail from afar than up close" | Right: the line of shadow under each siding board was only switched on beyond 12 m. It is now the same at every distance. |
+| "image shows where there's clipping and also dark spots on the porch rails" | Eaves: every triangle ran its planks along its own edge, a hair apart, so they jumped sideways; they are now square or at 45 degrees. Rails: 10 square metres of the porch floor's left arm were modelled facing the ground and baked black (`PATCH=fifth`), and balusters are a tenth of a dot wide on the light sheet, so they now take the even light around them (`bake-light.py rails`). |
+| (found on the way) | Black specks across the far meadow came from the 4x MSAA added earlier the same day: on blades thinner than a pixel a value is read just outside the blade, goes below 0, and a power of it is not a number. Clamped. |
+| "good to leave those tasks for when we build the designer" | Read as: fixtures and furniture in reflections, and their own soft shadows, wait for the interior designer. |
+| "wipe the name from github history" | Done. Four commits rewritten, later ones renumbered; today's files are byte for byte the same, and messages, authors and dates were kept. Commit numbers noted before 21:40 on this day no longer match for anything after the lawn commit. |
+| "And we'd rebuild the panels..." | Next: the paneling rebuilt as clean geometry, fireplace room first. |
+
+Order after any full bake: `join`, `trim`, `riser`, `rails`.
