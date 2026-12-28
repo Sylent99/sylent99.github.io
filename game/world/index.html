@@ -1856,8 +1856,9 @@ function wires(m){const g=m.geometry,P=g.attributes.position.array,I=g.index?g.i
  for(const pc of pieces(P,I)){const ids=pc.ts.flatMap(t=>[I[t],I[t+1],I[t+2]]),q=wireAxis(ids,P);for(const i of ids)W.set(q.off(i),i*3)}
  g.setAttribute('wr',new THREE.BufferAttribute(W,3));const M=m.material;M.defines.WIRE=1;Object.assign(M.uniforms,{wireOn:WIRE.on,resY:SEAM_Y});m.renderOrder=6;m.userData.wire=true;if(!m.userData.sash)WIRE.out.push(m);
  Object.assign(M,{transparent:true,depthFunc:THREE.LessDepth,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor})}
+/* centroid: with 4x smoothing a pixel on an edge could read position, facing and light from just outside the surface, which drew bright dashes along the siding boards */
 const houseM=(c,hbv,age=0,rm=NO_ROOMS,lm=0)=>new THREE.ShaderMaterial({defines:c[4]>19.5&&c[4]<20.5?{WALK:1}:{},uniforms:{...U,...HS.u,...WIN.u,camIn:GLASS_IN,shadowMixH:U.shadowMix,...WOOD_U,...(c[4]>19.5&&c[4]<20.5?PRB.uD:{}),sidT:{value:SIDING_T},lmT:{value:LM_T},lmOn:{value:lm},inT:{value:rm.tex},inBox:{value:rm.box},inOrg:{value:rm.org},inOn:{value:rm.on},col:{value:new THREE.Vector3(c[0],c[1],c[2])},...LU,vic:{value:0},rough:{value:c[3]},pat:{value:c[4]},hb:{value:hbv},age:{value:age}},side:THREE.DoubleSide,
- vertexShader:`uniform vec3 cam;attribute vec2 guv,lmuv;attribute vec4 cav;attribute vec3 gax;varying vec3 vGax;varying vec4 vCav;varying vec2 vG,vLm;varying vec3 vW,vN,vL,vNl;varying float vF;
+ vertexShader:`uniform vec3 cam;attribute vec2 guv,lmuv;attribute vec4 cav;attribute vec3 gax;varying vec3 vGax;varying vec4 vCav;varying vec2 vG;centroid varying vec2 vLm;centroid varying vec3 vW,vN,vL,vNl;centroid varying float vF;
 #ifdef WIRE
 uniform float wireOn,resY;attribute vec3 wr;varying vec4 vWr;
 #endif
@@ -1870,7 +1871,7 @@ void main(){vGax=gax;vCav=cav;vNl=normal;vG=guv;vLm=lmuv;vec4 w=modelMatrix*vec4
 #ifndef WALK
 uniform sampler2D mirT;
 #endif
-uniform sampler2DArray planks,lmT;varying vec3 vGax;varying vec4 vCav;varying vec2 vG,vLm;varying vec3 vW,vN,vL,vNl;varying float vF;${NOISE}${SHADOW}${HS_GLSL}${WIN_GLSL}${PROBE_GLSL}
+uniform sampler2DArray planks,lmT;varying vec3 vGax;varying vec4 vCav;varying vec2 vG;centroid varying vec2 vLm;centroid varying vec3 vW,vN,vL,vNl;centroid varying float vF;${NOISE}${SHADOW}${HS_GLSL}${WIN_GLSL}${PROBE_GLSL}
 #ifdef WALK
 ${PHOTO_GLSL}
 #endif
