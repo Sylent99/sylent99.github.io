@@ -1612,6 +1612,7 @@ function deckBoards(e){const G=new Float32Array(e.P.length/3*2);for(const pc of 
   for(const t of pc.ts)for(let k=0;k<3;k++){const i=e.I[t+k],x=e.P[i*3],z=e.P[i*3+2];G[i*2]=step?100+x:hi[0]-x;G[i*2+1]=back?z-lo[2]:step?hi[2]-z:100+z}}
  return {...e,guv:G}}
 function layered(e){const n=e.part||'';if(/^Glass/i.test(e.mat||''))return [e];
+ if(WIRE.parts.test(e.name||''))return wireSplit(e);
  if(/Garage.?Door/i.test(e.name||''))return garageLayers(e);
  if(e.leaf&&/White/.test(e.mat||''))return doorLayers(e);
  if(/UVs_Fence|UVs_Gate/.test(n))return fenceLayers(e);
@@ -1840,8 +1841,31 @@ const PHOTO_GLSL=`uniform sampler2DArray prD;int prK=0;
   vec3 c=textureLod(prA,vec3(octaUV(v),float(prK)),max(blur*clamp(t*.45,.12,1.)-prS,0.)).rgb;
   if(night>0.){vec3 q=(hit?p-d*.15:p+normalize(v)*max(photoD(v)-length(v)-.2,0.))-inOrg.xyz;vec2 m=(q.xz-inBox.xy)*inBox.zw;float in_=0.;if(m.x>0.&&m.y>0.&&m.x<1.&&m.y<1.&&q.y>-1.4&&q.y<6.2){vec4 k=texture2D(inT,m);in_=step(.5,q.y<2.8?k.r:k.g);}c*=mix(vec3(1.),vec3(.08,.1,.17),night*(1.-in_));}   /* outdoors seen in the floor is as dark as outdoors */
   return c;}`;
+/* spindles and window bars: 1 to 4 cm thick, so from across the yard they are thinner than a pixel, fall between the samples and flicker. "Phone-wire" AA
+   (Emil Persson, GPU Pro 5): such a bar is drawn one pixel wide and as much fainter instead, so the same amount of it is there in every frame. Up close
+   nothing changes. wires() tells every corner of a bar how far it is from the bar's own middle line */
+const WIRE={on:{value:1},out:[],parts:/^Subsurfed_(Porch$|WIndows_Frames_Inner)/i,max:.062,min:.2};
+function wireSplit(e){const A=[],B=[];for(const pc of pieces(e.P,e.I)){const l=[0,1,2].map(k=>pc.hi[k]-pc.lo[k]);let thin=false;if(Math.max(...l)>WIRE.min){const q=wireAxis(pc.ts.flatMap(t=>[e.I[t],e.I[t+1],e.I[t+2]]),e.P);thin=q.w<WIRE.max/2&&q.l>WIRE.min}
+  for(const t of pc.ts)(thin?B:A).push(e.I[t],e.I[t+1],e.I[t+2])}
+ return !B.length?[e]:[{...e,I:new Uint32Array(A)},{...e,I:new Uint32Array(B),wire:true}].filter(q=>q.I.length)}
+/* the line through the middle of a bar: the way its corners spread most */
+function wireAxis(ids,P){const c=[0,0,0],C=[0,0,0,0,0,0,0,0,0];for(const i of ids)for(let k=0;k<3;k++)c[k]+=P[i*3+k]/ids.length;for(const i of ids)for(let a=0;a<3;a++)for(let b=0;b<3;b++)C[a*3+b]+=(P[i*3+a]-c[a])*(P[i*3+b]-c[b]);
+ let d=[.31,.9,.29];for(let n=0;n<24;n++){d=[0,1,2].map(a=>C[a*3]*d[0]+C[a*3+1]*d[1]+C[a*3+2]*d[2]);const l=Math.hypot(...d)||1;d=d.map(v=>v/l)}
+ let w=0,lo=1e9,hi=-1e9;const off=i=>{const v=[0,1,2].map(k=>P[i*3+k]-c[k]),t=v[0]*d[0]+v[1]*d[1]+v[2]*d[2];lo=Math.min(lo,t);hi=Math.max(hi,t);return v.map((x,k)=>x-d[k]*t)};for(const i of ids)w=Math.max(w,Math.hypot(...off(i)));return {off,w,l:hi-lo}}
+function wires(m){const g=m.geometry,P=g.attributes.position.array,I=g.index?g.index.array:Uint32Array.from({length:P.length/3},(_,i)=>i),W=new Float32Array(P.length);
+ for(const pc of pieces(P,I)){const ids=pc.ts.flatMap(t=>[I[t],I[t+1],I[t+2]]),q=wireAxis(ids,P);for(const i of ids)W.set(q.off(i),i*3)}
+ g.setAttribute('wr',new THREE.BufferAttribute(W,3));const M=m.material;M.defines.WIRE=1;Object.assign(M.uniforms,{wireOn:WIRE.on,resY:SEAM_Y});m.renderOrder=6;m.userData.wire=true;if(!m.userData.sash)WIRE.out.push(m);
+ Object.assign(M,{transparent:true,depthFunc:THREE.LessDepth,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor})}
 const houseM=(c,hbv,age=0,rm=NO_ROOMS,lm=0)=>new THREE.ShaderMaterial({defines:c[4]>19.5&&c[4]<20.5?{WALK:1}:{},uniforms:{...U,...HS.u,...WIN.u,camIn:GLASS_IN,shadowMixH:U.shadowMix,...WOOD_U,...(c[4]>19.5&&c[4]<20.5?PRB.uD:{}),sidT:{value:SIDING_T},lmT:{value:LM_T},lmOn:{value:lm},inT:{value:rm.tex},inBox:{value:rm.box},inOrg:{value:rm.org},inOn:{value:rm.on},col:{value:new THREE.Vector3(c[0],c[1],c[2])},...LU,vic:{value:0},rough:{value:c[3]},pat:{value:c[4]},hb:{value:hbv},age:{value:age}},side:THREE.DoubleSide,
- vertexShader:`uniform vec3 cam;attribute vec2 guv,lmuv;attribute vec4 cav;attribute vec3 gax;varying vec3 vGax;varying vec4 vCav;varying vec2 vG,vLm;varying vec3 vW,vN,vL,vNl;varying float vF;void main(){vGax=gax;vCav=cav;vNl=normal;vG=guv;vLm=lmuv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vL=position;vN=normalize(mat3(modelMatrix)*normal);vF=length(vW-cam);gl_Position=projectionMatrix*viewMatrix*w;}`,
+ vertexShader:`uniform vec3 cam;attribute vec2 guv,lmuv;attribute vec4 cav;attribute vec3 gax;varying vec3 vGax;varying vec4 vCav;varying vec2 vG,vLm;varying vec3 vW,vN,vL,vNl;varying float vF;
+#ifdef WIRE
+uniform float wireOn,resY;attribute vec3 wr;varying vec4 vWr;
+#endif
+void main(){vGax=gax;vCav=cav;vNl=normal;vG=guv;vLm=lmuv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vL=position;vN=normalize(mat3(modelMatrix)*normal);vF=length(vW-cam);
+#ifdef WIRE
+ float hw=max(length(wr)*.85,.004),k=mix(1.,max(1.,-(viewMatrix*w).z/(projectionMatrix[1][1]*resY)/hw),wireOn);w.xyz+=mat3(modelMatrix)*wr*(k-1.);vWr=vec4(mat3(modelMatrix)*wr,1./k);   /* half a pixel at this distance against half the bar */
+#endif
+ gl_Position=projectionMatrix*viewMatrix*w;}`,
  fragmentShader:`uniform vec3 col,sun,fog,cam;uniform float rough,pat,age,night;uniform vec4 hb,inBox,inOrg;uniform float inOn;uniform float camIn;uniform sampler2D sidT,inT,roomT;uniform vec3 sunW;uniform vec4 roomBox,lampP[40];uniform float vic,lampAll;uniform int lampN;uniform float lmOn,mirOn,mirY;uniform vec2 mirRes;precision highp sampler2DArray;
 #ifndef WALK
 uniform sampler2D mirT;
@@ -1850,13 +1874,20 @@ uniform sampler2DArray planks,lmT;varying vec3 vGax;varying vec4 vCav;varying ve
 #ifdef WALK
 ${PHOTO_GLSL}
 #endif
+#ifdef WIRE
+varying vec4 vWr;
+#endif
  /* drawn patterns, averaged over the pixel. A line thinner than a pixel can't be hit or missed any more, which is what shimmered from afar: band() is how much
     of the pixel's width w really lies between a and b of a pattern that repeats every 1; calm() fades each board's own tone out before boards get smaller than pixels */
  float bandI(float x,float a,float b){return floor(x)*(b-a)+clamp(fract(x)-a,0.,b-a);}
  float band(float x,float a,float b,float w){w=max(w,1e-4);return (bandI(x+w*.5,a,b)-bandI(x-w*.5,a,b))/w;}
  float calm(float w){return 1.-smoothstep(.25,.8,w);}
  vec3 bump(vec3 n,vec2 t,vec2 k){vec3 p1=dFdx(vW),p2=dFdy(vW);vec2 a=dFdx(t),b=dFdy(t);vec3 q2=cross(p2,n),q1=cross(n,p1),T=q2*a.x+q1*b.x,B=q2*a.y+q1*b.y;return normalize(n+(T*k.x+B*k.y)*inversesqrt(max(dot(T,T),dot(B,B))+1e-12));}
- void main(){vec3 N=normalize(vN);{vec3 gf=cross(dFdx(vW),dFdy(vW));if(dot(gf,cam-vW)<0.)gf=-gf;if(dot(N,gf)<0.)N=-N;}   /* face whoever is looking: the model's winding can't be trusted */
+ void main(){vec3 N=normalize(vN);{vec3 gf=cross(dFdx(vW),dFdy(vW));if(dot(gf,cam-vW)<0.)gf=-gf;if(dot(N,gf)<0.)N=-N;
+#ifdef WIRE
+  if(vWr.w<.999&&dot(normalize(gf),normalize(vWr.xyz+1e-6))<-.1)discard;   /* the far side of a bar would show through its faded near side */
+#endif
+  }   /* face whoever is looking: the model's winding can't be trusted */
   vec3 c=col;vec3 an=abs(normalize(vNl));
   vec2 uv=an.y>.6?vL.xz:(an.x>an.z?vL.zy:vL.xy);                                      /* house-local box mapping */
   if(pat>8.5&&pat<9.5){gl_FragColor=vec4(col*1.6,1.);return;}                                  /* lamps glow */
@@ -2017,11 +2048,16 @@ c=(pat>3.2?vec3(.36,.18,.09):vec3(.76,.57,.35))*mix(vec3(1.),texture(planks,vec3
 #endif
 
     o=pat>20.5?mix(o,e*col*1.5+gloss*.35,.72):mix(o*.4,e*col*1.15,.94);}}
-o*=1.+flashL(vW);gl_FragColor=vec4(o,1.);}`});
+o*=1.+flashL(vW);gl_FragColor=vec4(o,1.);
+#ifdef WIRE
+gl_FragColor.a=vWr.w;
+#endif
+}`});
 const PRE=[],PRE_M=new THREE.ShaderMaterial({side:THREE.DoubleSide,colorWrite:false,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:2,vertexShader:`void main(){vec4 w=modelMatrix*vec4(position,1.);gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:`void main(){gl_FragColor=vec4(0.);}`});
 PATCHES.push(()=>{for(const [d,H] of PRE)d.visible=Math.hypot(H.x-cam.position.x,H.z-cam.position.z)<45});
 cam.layers.enable(3);   /* only your own eye draws the depth-first copies: not the shadows, mirrors or room photographs */
 const GLASS_IN={value:0};
+PATCHES.push(()=>{for(const m of WIRE.out)m.renderOrder=GLASS_IN.value>.5?-1:6});   /* faded bars show what is behind them, so the panes go first; from indoors the porch is behind the panes */
 {const u={...PRB.u,...PRB.uD,...SHELL.u,mirY:WOOD_U.mirY,ambT:U.ambT,night:U.night},fs=k=>`precision highp sampler2DArray;uniform sampler2DArray prA,prD;uniform vec4 prP[${PRB_MAX}];uniform float prS,la,lb;uniform vec3 ambT;uniform float mirY,night,fade;varying vec3 w;varying vec4 kk;${OCTA_GLSL}
  float seen(vec3 v,vec2 q){float r=length(v);return max(kk.a,1.-smoothstep(.06+.014*r,.14+.03*r,r-dot(q,vec2(1.,1./255.))*24.));}
  void main(){if(w.y<mirY+.004)discard;vec3 a=w-prP[int(la)].xyz,b=w-prP[int(lb)].xyz,ua=vec3(octaUV(a),la),ub=vec3(octaUV(b),lb);
@@ -2074,7 +2110,7 @@ function buildHouse(H){const {meta,bytes}=H;const lo=meta.lo,hi=meta.hi,grp=new 
  for(const e of (H.direct||[]).flatMap(layered)){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(e.P,3));g.setAttribute('normal',new THREE.BufferAttribute(e.N,3));g.setIndex(new THREE.BufferAttribute(e.I,1));if(e.U2)g.setAttribute('lmuv',new THREE.BufferAttribute(e.U2,2));if(e.guv)g.setAttribute('guv',new THREE.BufferAttribute(e.guv,2));if(e.gax)g.setAttribute('gax',new THREE.BufferAttribute(e.gax,3));if(e.brd)g.setAttribute('brd',new THREE.BufferAttribute(e.brd,4));
   const garage=/Garage_?Door/.test(e.name||''),twin=(e.leaf||garage)&&HOUSE_DOORS.find(d=>d.H===H&&d.name===e.name);
   const pane=/^Glass/i.test(e.mat||'')||(e.role==='glass'&&!e.mat),pt=e.paint?VIC[e.paint]:H.id==='victorian'?vicPaint(e):HOUSE_COL[e.role]||[.7,.7,.7,.6,0];   /* the other plan-built house (the Magnolia) keeps its own finishes */
-  const m=new THREE.Mesh(!pane&&!garage&&H.id==='victorian'&&(pt[4]===10||pt[4]===10.3)?creases(g):g,pane?glassM:houseM(pt,HB,H.age,rm,e.U2?1:0));m.frustumCulled=false;if(/Subsurfed_(Lights(?!.?Switch)|Lanterns)/.test(e.name||''))m.userData.lamp=true;if(/windows.?frames/i.test(e.name||''))m.userData.sash=true;if(pane)m.renderOrder=5;else if(H.id==='victorian')m.material.uniforms.vic.value=1;
+  const m=new THREE.Mesh(!pane&&!garage&&H.id==='victorian'&&(pt[4]===10||pt[4]===10.3)?creases(g):g,pane?glassM:houseM(pt,HB,H.age,rm,e.U2?1:0));m.frustumCulled=false;if(/Subsurfed_(Lights(?!.?Switch)|Lanterns)/.test(e.name||''))m.userData.lamp=true;if(/windows.?frames/i.test(e.name||''))m.userData.sash=true;if(pane)m.renderOrder=5;else if(H.id==='victorian')m.material.uniforms.vic.value=1;if(e.wire)wires(m);
   if(garage){   /* bi-fold: four leaves, two folding to each side, out over the driveway */
    let d=twin;if(!d){g.computeBoundingBox();const b=g.boundingBox,x=(b.min.x+b.max.x)/2,w=(b.max.z-b.min.z)/4,z0=b.min.z;
     const leaf=(par,px,pz)=>{const G=new THREE.Group();G.position.set(px,0,pz);par.add(G);return G};
@@ -3226,7 +3262,7 @@ CARS=await import('../vehicle/cars.js'+FRESH).then(m=>m.default({PAD,act:PAD_ACT
 if(CARS.spawnAt){CARS.spawnAt('cruiser',4.5,17,2.1);CARS.spawnAt('rust',-38,34,.7)}   /* one parked behind where you start, one left out in the field */
 /* ---------- on foot: game/player/move.js moves you, game/player/eyes.js carries the camera ---------- */
 const MOVER=await import('../player/move.js'+FRESH).then(m=>m.default({THREE,W:BODY_WORLD,BODY,me,on:{jump:()=>EYES&&EYES.jump(),land:(v,h)=>{EYES&&EYES.land(v);if(v>4)PAD.rumble(Math.min(1,v*.06),.3,140)},move:k=>{EYES&&EYES.move(k);PAD.rumble(.25,.35,90)}}}));
-var EYES=await import('../player/eyes.js'+FRESH).then(m=>m.default({cam,me,BODY,mover:MOVER,step:v=>stepSound(v)}));let FOOT_OUT=true;Object.assign(window.__dbg,{MOVER,EYES,BODY_WORLD});
+var EYES=await import('../player/eyes.js'+FRESH).then(m=>m.default({cam,me,BODY,mover:MOVER,step:v=>stepSound(v)}));let FOOT_OUT=true;Object.assign(window.__dbg,{MOVER,EYES,BODY_WORLD,WIRE});
 addEventListener('keydown',e=>{if(e.code==='Space')e.preventDefault()});   /* jump, never a page scroll or a button press */
 /* ---------- loop ---------- */
 let last=performance.now(),T=0;
