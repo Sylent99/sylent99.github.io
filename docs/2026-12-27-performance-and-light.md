@@ -192,3 +192,21 @@ make the grain on the panels more subtle too / I think you should make light pla
 * **White line under window sills:** a 3 mm crack in the model shows the back of the outside wall, lit by daylight. The siding's back is now dark.
 * **Quieter grain** again: 20% on pale panels, 45% on dark wood.
 * Checked at 40 to 100 cm: skirting, chair rail, access door, stair stringer, fireplace, sashes, sills. Left: a dark mark about 8 cm long on one skirting ledge and a few under the access door.
+
+## 10. Light fixtures
+
+Her words: "I think you should make light placement really accurate and set up the fixtures too (based on room type, bathroom lights go above mirror / blender is open w/ polyhaven".
+
+* **Models:** seven from Poly Haven (all CC0): Chandelier 01, Chandelier 02, Lantern Chandelier 01, Modern Ceiling Lamp 01, Industrial Wall Sconce, Pull Chain Light Socket, Hanging Industrial Lamp. Imported through her
+  Blender, slimmed there (originals of 5,000 to 27,000 triangles down to 1,500 to 9,000), exported to `Downloads\\Manca lights\\fixtures.glb` on her PC. Her Blender scene still holds the originals and a collection
+  "Manca fixtures" with the slim copies; nothing of hers was changed.
+* **`tools/house-fixtures.py`** hangs 35 fixtures: each from the ceiling found above it, in the measured middle of its room or over what it is for.
+  Chandeliers: both front rooms, all bedrooms, den. Lantern: entrance hall (in line with the front door), back hall, three on the landing. Globes: two centred over the kitchen island on longer wires, breakfast
+  corner, games room, dressing room, master bathroom. Pull-chain sockets: closets and laundry. Industrial lamps: garage. Sconces above the mirror: downstairs toilet (2), master bathroom (3), bathroom 2 (2),
+  bedroom 2's bathroom (2). The old lights were up to a metre off centre, and the kitchen's two were not over the island.
+* **Added without being asked for:** framed mirrors in bathroom 2 and bedroom 2's bathroom, which had a sink and no mirror for the light to go above.
+* **Kept from the model:** the two big brass chandeliers in the fireplace room and the six porch lanterns.
+* **Light:** the lamps layer was baked again with 92 bulbs in their real places, the metal stopping light and the cloth shades glowing it through (`tools/victorian_fixture_shapes.npz`).
+* **Switches** turn a fixture's glow off along with its light.
+* **Found on the way:** the upstairs ceilings were inside out for the bake, so they were black. `PATCH=third bake-light.py patch LAYER` bakes only such faces over a finished layer; a full bake now turns them itself.
+* Fixtures are left out of the reflections' photographs, where thin hanging things come out in rags. So mirrors and floors do not show them.

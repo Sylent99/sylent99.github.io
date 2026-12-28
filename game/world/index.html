@@ -262,13 +262,20 @@ function withLight(P,N,I,uv,B){const at=new Map(),p=[],n=[],u=[],g=[],out=new Ui
  for(let i=0;i<I.length;i++){const v=I[i],k=v*4294967296+uv[i*2]*65536+uv[i*2+1];let j=at.get(k);
   if(j===undefined){j=p.length/3;at.set(k,j);p.push(P[v*3],P[v*3+1],P[v*3+2]);n.push(N[v*3],N[v*3+1],N[v*3+2]);u.push(uv[i*2]/65535,uv[i*2+1]/65535);if(B)g.push(B[v*4],B[v*4+1],B[v*4+2],B[v*4+3])}out[i]=j}
  return {P:new Float32Array(p),N:new Float32Array(n),I:out,U2:new Float32Array(u),brd:B?new Float32Array(g):null}}
+/* light fixtures: where each hangs, which light it belongs to, two mirrors (tools/house-fixtures.py) */
+const FIX_P=fetch('../../assets/models/victorian_fixtures.json').then(f=>f.json()).catch(e=>{console.warn('fixtures',e);return {place:[],lamps:[],mirrors:[]}});
+/* a mirror and its dark wood frame, as house parts. They stand off the wall by a finger and take the wall's light */
+function mirrorParts({c,n,w,h,uv}){const U=[n[2],0,-n[0]],box=(u0,u1,v0,v1,d0,d1)=>{const P=[],N=[],I=[];for(const [ax,s] of [[0,1],[0,-1],[1,1],[1,-1],[2,1]]){const o=P.length/3,q=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>{const t=[0,0,0];t[ax]=s;t[(ax+1)%3]=a;t[(ax+2)%3]=b;return t});
+   for(const t of q){const u=t[0]>0?u1:u0,v=t[1]>0?v1:v0,d=t[2]>0?d1:d0;P.push(c[0]+U[0]*u+n[0]*d,c[1]+v,c[2]+U[2]*u+n[2]*d);const m=[0,0,0];m[ax]=s;N.push(U[0]*m[0]+n[0]*m[2],m[1],U[2]*m[0]+n[2]*m[2])}I.push(o,o+1,o+2,o,o+2,o+3)}return [P,N,I]};
+ const part=(name,mat,paint,B)=>{const P=[],N=[],I=[];for(const [p,q,i] of B){const o=P.length/3;P.push(...p);N.push(...q);I.push(...i.map(v=>v+o))}return {role:'wall.main',P:new Float32Array(P),N:new Float32Array(N),I:new Uint32Array(I),U2:Float32Array.from({length:P.length/3*2},(_,i)=>uv[i&1]),brd:null,name,part:name,mat,...(paint?{paint}:{})}};
+ const a=w/2,b=h/2,f=.045;return [part('Mirror_New','Mirror Material',null,[box(-a+f*.6,a-f*.6,-b+f*.6,b-f*.6,.002,.012)]),part('Mirror_Frame','','edge',[box(-a,a,b-f,b,.002,.028),box(-a,a,-b,-b+f,.002,.028),box(-a,-a+f,-b+f,b-f,.002,.028),box(a-f,a,-b+f,b-f,.002,.028)])]}
 async function glbHouseDirect(url){
  const LIGHT=await lightUVs();
  const gltf=await new Promise((ok,no)=>new THREE.GLTFLoader().load(url,ok,undefined,no));
  const scene=gltf.scene;scene.updateMatrixWorld(true);
  const direct=[],lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];
  const roleOf=n=>/Door|Handle|Knob|Circle/i.test(n)?'door.leaf':/Glass|Lantern/i.test(n)?'glass':/Ceiling/i.test(n)?'ceiling.main':/Roof|Gutter/i.test(n)?'roof.tile':/^Ground Floor$|Floorboards|Shower_Floor|Porch|Deck|Stair/i.test(n)?'floor.slab':'wall.main';
- scene.traverse(o=>{if(!o.isMesh||o.name==='Ground')return;   /* 'Ground' is the big lawn plane under the house: the terrain already is the lawn */
+ scene.traverse(o=>{if(!o.isMesh||o.name==='Ground'||/^Subsurfed_Lights_(1st_Floor|Ground)/.test(o.name)||/^Subsurfed_Lights_(1st_Floor|Ground)/.test(o.parent&&o.parent.name||''))return;   /* the model's little domes made way for real fixtures */   /* 'Ground' is the big lawn plane under the house: the terrain already is the lawn */
   const g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);
   let P=new Float32Array(g.attributes.position.array),N=g.attributes.normal?new Float32Array(g.attributes.normal.array):new Float32Array(P.length);
   let I=g.index?new Uint32Array(g.index.array):Uint32Array.from({length:P.length/3},(_,i)=>i),U2=null,brd=g.attributes._board?g.attributes._board.array:null;
@@ -284,6 +291,7 @@ async function glbHouseDirect(url){
    e.box=wide?[a[0]-.1,a[1]-.35,b[0]+.1,b[1]+.35]:[a[0]-.35,a[1]-.1,b[0]+.35,b[1]+.1]}   /* box: the wall gap the leaf closes */   /* hinge: the end of the leaf's long side (first guess; check in game) */
   if(/Handle|Knob/.test(nm))e.handle=true;
   direct.push(e)});
+ for(const m of (await FIX_P).mirrors)direct.push(...mirrorParts(m));
  return {meta:{lo,hi,meshes:[]},bytes:new Uint8Array(0),direct,footprint:null}}
 const HOUSES_P=Promise.all(HOUSE_DEFS.map(async d=>{const {meta,bytes,direct,footprint}=d.plan?await housePlanMeshes(d.plan):d.glb?await glbHouseDirect(d.glb).catch(e=>{console.warn('victorian house did not load',e);return {meta:{lo:[0,0,0],hi:[0,0,0],meshes:[]},bytes:new Uint8Array(0),direct:[],footprint:null}}):await decodeHouse(d.file);const h={...d,meta,bytes,direct,footprint,lo:[meta.lo[0],meta.lo[2]],hi:[meta.hi[0],meta.hi[2]]};
  if(h.sx!==undefined){h.rot=Math.atan2(-h.sx,-h.sz);const cx=(h.lo[0]+h.hi[0])/2,cz=(h.lo[1]+h.hi[1])/2,c=Math.cos(h.rot),sn=Math.sin(h.rot);h.x=h.sx-(c*cx+sn*cz);h.z=h.sz-(-sn*cx+c*cz)}
@@ -1831,7 +1839,7 @@ c=(pat>3.2?vec3(.36,.18,.09):vec3(.76,.57,.35))*mix(vec3(1.),texture(planks,vec3
     dir=normalize(dir);lamp=lmL*(lit_/all_);gloss*=smoothstep(.02,.3,dot(lamp,vec3(.33)));   /* no glint where the lamp's light doesn't reach */
     float relief=clamp(1.+.7*(dot(Np,dir)-dot(N,dir)),.8,1.2);
     /* light adds up as light, and only the sum is turned into a picture: that keeps corners dark and bright spots soft */
-    vec3 E=lmS*ambT*ambT*mix(15.,.35,night)+dot(lmB,sunW)*vec3(1.,.9,.74)*mix(16.,0.,night)+lamp*vec3(1.05,.78,.52)*mix(.6,1.1,night)+vec3(.014,.0125,.011);
+    vec3 E=lmS*ambT*ambT*mix(15.,.35,night)+dot(lmB,sunW)*vec3(1.,.9,.74)*mix(16.,0.,night)+lamp*mix(vec3(1.05,.78,.52)*.6,vec3(1.55,.86,.41),night)+vec3(.014,.0125,.011);
     amb=mix(amb,sqrt(E)*relief,inside);lamp=vec3(0.);}}
 
   vec3 o=c*(sunT*vec3(.95,.93,.89)*dif*mix(1.12,mix(1.9,.16,night),inside*vic)+amb+lamp*mix(1.25,2.3,night))+vec3(1.,.8,.55)*gloss*(1.-rg)*(.3+.75*shine)*(1.-.7*pool);
@@ -2009,7 +2017,7 @@ await _yield();
 const HOUSE_BUILT=HOUSES.map(buildHouse);
 const yardTick=()=>{if(nearFur.userData.lawn)nearFur.userData.lawn.visible=inPlot(me.x,me.z,9)};
 /* rooms: flood out from each lamp across a 10 cm plan of the walls (doors count as shut), so light stays in its own room */
-const SWITCHES=[],LAMPS=[];
+const SWITCHES=[],LAMPS=[],FIX=await FIX_P;
 {const H=HOUSES.find(H=>H.id==='victorian');if(H&&H.direct.length){
  const C=.1,X0=H.lo[0],Z0=H.lo[1],NX=Math.ceil((H.hi[0]-X0)/C),NZ=Math.ceil((H.hi[1]-Z0)/C),D=new Uint8Array(NX*NZ*4),ids=[new Int16Array(NX*NZ),new Int16Array(NX*NZ)];let next=0;
  const clusters=re=>{const out=[];for(const e of H.direct){if(!re.test((e.name||'')+' '+(e.part||'')))continue;for(let i=0;i<e.P.length;i+=3){const x=e.P[i],y=e.P[i+1],z=e.P[i+2];let c=out.find(c=>Math.hypot(c.x-x,c.y-y,c.z-z)<.5);if(!c)out.push(c={x,y,z})}}return out};
@@ -2019,10 +2027,10 @@ const SWITCHES=[],LAMPS=[];
   for(const d of HOUSE_DOORS)if(d.H===H&&!d.garage&&d.y0<cy&&d.y1>cy)line(d.hinge[0],d.hinge[1],d.hinge[0]+d.dir[0]*d.w,d.hinge[1]+d.dir[1]*d.w)});
  const cell=(x,z)=>[Math.floor((x-X0)/C),Math.floor((z-Z0)/C)];
  const near=(f,x,z)=>{const [i,j]=cell(x,z);for(let r=0;r<6;r++)for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){const u=i+a,v=j+b;if(u>=0&&v>=0&&u<NX&&v<NZ&&ids[f][v*NX+u]>=0)return v*NX+u}return -1};
- for(const L of clusters(/Subsurfed_Lights(?! ?Switch)|Subsurfed_Lanterns/)){const f=L.y<2.8?0:1,g=ids[f],start=near(f,L.x,L.z);if(start<0)continue;let id=g[start];
+ for(const L of FIX.lamps.map(([x,y,z],k)=>({x,y,z,k}))){const f=L.y<2.8?0:1,g=ids[f],start=near(f,L.x,L.z);if(start<0)continue;let id=g[start];
   if(!id&&next<250){id=++next;const q=[start],seen=[start];g[start]=id;while(q.length){const k=q.pop(),i=k%NX,j=(k/NX)|0;for(const [u,v] of [[i+1,j],[i-1,j],[i,j+1],[i,j-1]]){const n=v*NX+u;if(u>=0&&v>=0&&u<NX&&v<NZ&&!g[n]){g[n]=id;q.push(n);seen.push(n)}}}
    if(seen.some(k=>k%NX===0||k%NX===NX-1||k<NX||k>=NX*(NZ-1)))for(const k of seen)g[k]=251}   /* reaches the edge of the plan: that's outdoors */
-  if(LAMPS.length<40){const lp={id,x:L.x,y:L.y,z:L.z};LAMPS.push(lp);LU.lampP.value[LAMPS.length-1].set(L.x,L.y-.15,L.z,id===251?-999:id)}}
+  if(LAMPS.length<40){const lp={id,x:L.x,y:L.y,z:L.z,k:L.k};LAMPS.push(lp);LU.lampP.value[LAMPS.length-1].set(L.x,L.y,L.z,id===251?-999:id)}}
  /* closets open outward, into the room: the smaller space beside the door is the closet. Walk-ins (WIR) swing away from whoever opens them */
  for(const d of HOUSE_DOORS){if(d.H!==H||!/Closet|Coats/.test(d.name))continue;const f=d.y0<2?0:1,g=ids[f],size=s=>{const [i,j]=cell(d.c[0]-d.dir[1]*s*.35,d.c[1]+d.dir[0]*s*.35),k0=j*NX+i,v=g[k0];if(v===undefined||v<0)return 0;
    const seen=new Set([k0]),q=[k0];while(q.length&&seen.size<4000){const k=q.pop();for(const n of [k+1,k-1,k+NX,k-NX])if(g[n]===v&&!seen.has(n)){seen.add(n);q.push(n)}}return seen.size};
@@ -2057,7 +2065,22 @@ for(const c of [0,1])for(let pass=0;pass<3;pass++){const was=D.slice();for(let j
  /* the glow in the air around each lamp */
  const cv=document.createElement('canvas');cv.width=cv.height=64;const x2=cv.getContext('2d'),gr=x2.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,200,130,1)');gr.addColorStop(.25,'rgba(255,170,90,.35)');gr.addColorStop(1,'rgba(255,150,70,0)');x2.fillStyle=gr;x2.fillRect(0,0,64,64);const map=new THREE.CanvasTexture(cv);
  for(const L of LAMPS){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.35}));sp.scale.set(1.1,1.1,1);sp.position.set(H.x+L.x,(H.baseY||0)+L.y,H.z+L.z);scene.add(sp);L.sp=sp}}}
-function lightToggle(id){if(!id)return;LAMPS.forEach((L,i)=>{if(L.id!==id)return;const v=LU.lampP.value[i];v.w=v.w>0?-id:id;L.sp.visible=v.w>0})}
+/* the fixtures themselves: brass, glass and cloth lit by their own bulbs, with the room reflected in the metal. Each knows its light, so a switch turns its glow off too */
+{const H=HOUSES.find(H=>H.id==='victorian');if(H&&FIX.place.length)new THREE.GLTFLoader().load('../../assets/models/fixtures.glb',g=>{const box=new THREE.Group();box.position.set(H.x,H.baseY||0,H.z);const kinds={};
+ g.scene.traverse(o=>{if(o.isMesh)(kinds[o.material.name.replace(/_(body|glow)$/,'')]||(kinds[o.material.name.replace(/_(body|glow)$/,'')]=[])).push(o)});
+ for(const p of FIX.place){const L=LAMPS.find(l=>l.k===p.l),on=L?(L.glow||(L.glow={value:1})):{value:1};for(const o of kinds[p.t]||[]){const body=/_body$/.test(o.material.name),
+   m=new THREE.Mesh(o.geometry,new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{cam:U.cam,ambT:U.ambT,night:U.night,envT:WOOD_U.envT,envOn:WOOD_U.envOn,envP:WOOD_U.envP,on,tD:{value:body?o.material.map:null},tM:{value:body?o.material.metalnessMap:null}},
+    vertexShader:`varying vec3 w,n;varying vec2 u;void main(){u=uv;vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;n=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*p;}`,
+    fragmentShader:`uniform vec3 cam,ambT,envP;uniform float night,envOn,on;uniform samplerCube envT;uniform sampler2D tD,tM;varying vec3 w,n;varying vec2 u;void main(){vec3 N=normalize(n),V=normalize(cam-w);if(dot(N,V)<0.)N=-N;
+     ${body?`vec3 b=texture2D(tD,u).rgb,q=texture2D(tM,u).rgb;float me=q.b,ro=clamp(q.g,.12,1.),cloth=smoothstep(.4,.6,dot(b,vec3(.333)))*(1.-smoothstep(.25,.5,me));
+     vec3 room=ambT*mix(.42,.1,night)*(.75+.25*N.y)+on*vec3(.5,.37,.24)*(.6+.4*max(-N.y,0.));
+     float near=envOn*(1.-smoothstep(4.,7.,length(w-envP)));vec3 r=reflect(-V,N),e=mix(room*(.55+.5*smoothstep(-.4,.8,r.y)),textureLod(envT,r,ro*6.).rgb*1.2,near)+on*vec3(1.,.78,.5)*pow(max(dot(N,V),0.),6.)*.18;
+     vec3 c=b*(1.-me)*room+b*me*e*1.25+e*(1.-me)*.05*(1.-ro);c=mix(c,b*b*(room*.8+on*vec3(1.35,.98,.6)*(.62+.38*pow(max(dot(N,V),0.),1.5))),cloth);`
+     :`vec3 c=mix(vec3(.62,.6,.56)*(ambT*mix(.5,.12,night)+.05),vec3(2.1,1.65,1.05)*(.7+.45*pow(max(dot(N,V),0.),1.2)),on);`}
+     gl_FragColor=vec4(c,1.);}`}));
+   m.position.set(...p.p);m.scale.setScalar(p.s);m.rotation.y=p.r*Math.PI/180;box.add(m)}}   /* not in the reflections' photographs: thin hanging things come out in rags there */
+ scene.add(box);ROOM_SHOTS.forEach(q=>q.key=null)},undefined,e=>console.warn('fixtures',e))}
+function lightToggle(id){if(!id)return;LAMPS.forEach((L,i)=>{if(L.id!==id)return;const v=LU.lampP.value[i];v.w=v.w>0?-id:id;L.sp.visible=v.w>0;if(L.glow)L.glow.value=v.w>0?1:0})}
 addEventListener('keydown',e=>{if(e.code==='KeyL'&&!e.repeat&&LAMPS.roomAt)lightToggle(LAMPS.roomAt(me.x,me.y+1,me.z))});   /* L: the lights of the room you're in */
 /* ---------- the crosshair: you use what you're looking at, and nothing else ----------
    A line from the eye (or from a tap) meets doors, light switches and cars, and stops at the first wall. */

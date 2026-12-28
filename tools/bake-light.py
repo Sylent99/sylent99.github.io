@@ -13,7 +13,7 @@ import sys, json, struct, gzip, re, time, os, math, numpy as np
 t0 = time.time(); OUT = 'assets/models/light/'; SIZE = 4096; os.makedirs(OUT, exist_ok=True)
 SCALE = dict(sky=1., lamps=2.5, sun_am=.5, sun_noon=.5, sun_pm=.5)
 SUN = dict(sun_am=(.39988, .34553, -.84894), sun_noon=(.72855, .68228, -.0609), sun_pm=(.5388, .32822, .77586))      # toward the sun at 9:00, 13:00 and 17:00, from the game's sky
-LAMPS = json.load(open('tools/victorian_lamps.json'))                                                                # x, y, z in house metres, read from the game
+LAMPS = json.load(open('tools/victorian_lamps.json'))                                                                # x, y, z in house metres and strength, one per bulb, from tools/house-fixtures.py
 if sys.argv[1] == 'join':                               # the three sun layers become one picture: morning in red, midday in green, evening in blue
     from PIL import Image
     k = [np.asarray(Image.open(OUT+f'{n}.webp').convert('RGB')).astype(np.float32)/255 for n in ('sun_am', 'sun_noon', 'sun_pm')]
@@ -91,6 +91,12 @@ for p in lit:
         gp = np.unique([root(i) for i in range(len(T))], return_inverse=True)[1].ravel(); pool = lambda v: (np.bincount(gp, v*Ar)/np.maximum(np.bincount(gp, Ar), 1e-9))[gp]
         a, b_ = pool(room(1)), pool(room(-1)); turn = b_ > a*(1.25 if 'Wall' in p['name'] else 1.8)+.05
         late = ~turn & (pool(room(-1)) > a*1.35+.05) & bool(re.search(r'Cupboard|Shelves|Fireplace|Bench|Tiles|Stairs', p['name'])) & (Ar > .002); p['late'] = late; turn = turn | late; f[turn] *= -1; Nc[turn] *= -1
+    # third look, over everything: ceilings always face down, and nothing may face a clearly tighter space than its back does
+    if not re.search(r'Door|Roof|Outer|Lower|Fence|Gate|Chimney|Porch|Gutter|Drive', p['name']) and '_New' not in p['name']:
+        cei = p['name'].startswith('Ceiling') & (f[:, 1] > .3); wrong = np.zeros(len(T), bool)
+        if not p['sure'] and len(T) > 0: wrong = (np.where(turn, a, b_) > np.where(turn, b_, a)*1.15+.1) & (Ar > .004) if 'Ar' in dir() and len(turn) == len(T) and not re.match(r'Ground Floor$|UVs_Driveway', p['name']) else wrong
+        if p['name'].startswith('Ceiling'): wrong &= np.abs(np.where(cei, 1, f[:, 1])) < .75          # the sides of the ceiling's beams
+        w3 = cei | wrong; f[w3] *= -1; Nc[w3] *= -1; p['third'] = w3
     p['f'] = f; p['Nc'] = Nc
 def texels(least):                                     # every texel of the sheet with its place and facing in the house
     X, Y_, PP, FF = [], [], [], []
@@ -167,7 +173,7 @@ def mesh(name, ps):
     M = bpy.data.materials.new(name); M.use_nodes = True; nt_ = M.node_tree; nt_.nodes.clear(); o = nt_.nodes.new('ShaderNodeOutputMaterial'); d = nt_.nodes.new('ShaderNodeBsdfDiffuse'); at_ = nt_.nodes.new('ShaderNodeAttribute'); at_.attribute_name = 'col'
     nt_.links.new(at_.outputs['Color'], d.inputs['Color']); nt_.links.new(d.outputs[0], o.inputs[0]); t = nt_.nodes.new('ShaderNodeTexImage'); t.image = img; nt_.nodes.active = t; m.materials.append(M); ob = bpy.data.objects.new(name, m); S.collection.objects.link(ob); return ob
 if PATCH:
-    cut = lambda p, m: dict(p, I=p['I'][m], f=p['f'][m], Nc=p['Nc'][m], uv=p['uv'].reshape(-1, 3, 2)[m].reshape(-1, 2)); L_ = [p for p in lit if 'late' in p and p['late'].any()]; new_ = mesh('new', [cut(p, p['late']) for p in L_]); ids = {id(p) for p in L_}; lit = [cut(p, ~p['late']) if id(p) in ids else p for p in lit]
+    cut = lambda p, m: dict(p, I=p['I'][m], f=p['f'][m], Nc=p['Nc'][m], uv=p['uv'].reshape(-1, 3, 2)[m].reshape(-1, 2)); key_ = os.environ.get('PATCH', 'late'); [p.__setitem__('late', p[key_]) for p in lit if key_ in p]; L_ = [p for p in lit if key_ in p and p[key_].any()]; new_ = mesh('new', [cut(p, p['late']) for p in L_]); ids = {id(p) for p in L_}; lit = [cut(p, ~p['late']) if id(p) in ids else p for p in lit]
 doors = mesh('doors', [p for p in lit if p['door']]); lampO = mesh('lamps', [p for p in lit if p['lamp']]); house = mesh('house', [p for p in lit if not p['door'] and not p['lamp']])
 gm = bpy.data.meshes.new('ground'); gm.from_pydata([(-90, -90, -1.17), (90, -90, -1.17), (90, 90, -1.17), (-90, 90, -1.17)], [], [(0, 1, 2, 3)]); go = bpy.data.objects.new('ground', gm); S.collection.objects.link(go); mm = bpy.data.materials.new('g'); mm.use_nodes = True; mm.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.16, .2, .08, 1); mm.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = 0; gm.materials.append(mm)
 def ghost(ob): ob.visible_diffuse = ob.visible_glossy = ob.visible_transmission = ob.visible_shadow = False
@@ -177,7 +183,14 @@ if layer in SUN:
     from mathutils import Vector
     l = bpy.data.lights.new('sun', 'SUN'); l.energy = math.pi; l.angle = .009; o = bpy.data.objects.new('sun', l); o.rotation_euler = Vector(Y(np.array(SUN[layer])).tolist()).to_track_quat('Z', 'Y').to_euler(); S.collection.objects.link(o)
 if layer == 'lamps':
-    for x, y, z in LAMPS: l = bpy.data.lights.new('l', 'POINT'); l.energy = 4*math.pi**2*1.1/.45*.55; l.shadow_soft_size = .07; o = bpy.data.objects.new('l', l); o.location = (x, -z, y); S.collection.objects.link(o)
+    # the fixtures stand in the light: metal stops it, cloth shades glow it through
+    fx = np.load('tools/victorian_fixture_shapes.npz')
+    for nm_, m_, alb in (('metal', ~fx['shade'], (.35, .26, .15)), ('cloth', fx['shade'], (.86, .8, .7))):
+        T = fx['T'][m_]; me = bpy.data.meshes.new(nm_); me.vertices.add(len(T)*3); me.vertices.foreach_set('co', Y(T).astype(np.float32).ravel()); me.loops.add(len(T)*3); me.loops.foreach_set('vertex_index', np.arange(len(T)*3, dtype=np.int32)); me.polygons.add(len(T)); me.polygons.foreach_set('loop_start', np.arange(0, len(T)*3, 3, dtype=np.int32)); me.update(calc_edges=True)
+        M = bpy.data.materials.new(nm_); M.use_nodes = True; k = M.node_tree; k.nodes.clear(); o = k.nodes.new('ShaderNodeOutputMaterial'); d = k.nodes.new('ShaderNodeBsdfDiffuse'); d.inputs['Color'].default_value = (*alb, 1); sh = d
+        if nm_ == 'cloth': t = k.nodes.new('ShaderNodeBsdfTranslucent'); t.inputs['Color'].default_value = (*alb, 1); sh = k.nodes.new('ShaderNodeMixShader'); sh.inputs[0].default_value = .6; k.links.new(d.outputs[0], sh.inputs[1]); k.links.new(t.outputs[0], sh.inputs[2])
+        k.links.new(sh.outputs[0], o.inputs[0]); me.materials.append(M); S.collection.objects.link(bpy.data.objects.new(nm_, me))
+    for x, y, z, pw in LAMPS: l = bpy.data.lights.new('l', 'POINT'); l.energy = 4*math.pi**2*1.1/.45*.55*pw; l.shadow_soft_size = .03; o = bpy.data.objects.new('l', l); o.location = (x, -z, y); S.collection.objects.link(o)
 print('scene ready', round(time.time()-t0), 's', flush=True)
 S.render.bake.use_pass_direct = layer not in SUN; S.render.bake.use_pass_indirect = True; S.render.bake.use_pass_color = False
 for ob in ((new_,) if PATCH else (house, doors, lampO)):
