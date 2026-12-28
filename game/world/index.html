@@ -1583,6 +1583,23 @@ async function seams(grp){try{const f=await fetch('../../assets/models/victorian
   if(d.fold){const ox=d.dir[0]*d.w/2,oz=d.dir[1]*d.w/2,ia=[],ib=[];for(let k=0;k<ids.length;k++){const t=k*12,s=(P[t]+P[t+3])/2*d.dir[0]+(P[t+2]+P[t+5])/2*d.dir[1];(s>d.w/2?ib:ia).push(...I.subarray(k*6,k*6+6))}   /* a bifold's outer half takes its share along */
    g.setIndex(ia);const h=g.clone();h.setIndex(ib);h.translate(-ox,0,-oz);const k=new THREE.Mesh(h,mat);k.renderOrder=3;k.userData.pre=true;k.layers.enable(5);d.fold.add(k)}}
  ROOM_SHOTS.forEach(o=>o.key=null)}catch(e){console.warn('seams',e)}}
+/* soft edge lines, on trial in the fireplace room (O switches them): along every true edge (tools/house-edges.py) a thin line laid over the steps the
+   pixels make there. It only deepens what is already under it, so it always has the colour of the thing it runs along. Its own sides are drawn as a
+   smooth slope across the pixels, so it has no steps itself; it never gets thinner than that slope, and fades out with distance instead */
+const EDGE={on:{value:1},px:{value:new THREE.Vector2(1600,900)}};
+async function edges(grp){try{const f=await fetch('../../assets/models/victorian_edges.bin.gz');if(!f.ok)return;let u=new Uint8Array(await f.arrayBuffer());
+ if(u[0]===31&&u[1]===139)u=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+ const n=new DataView(u.buffer).getUint32(0,true),V=new Float32Array(u.buffer.slice(4)),P=new Float32Array(n*12),Q=new Float32Array(n*12),S=new Float32Array(n*8),I=new Uint32Array(n*6);
+ for(let i=0;i<n;i++){const a=V.subarray(i*6,i*6+3),b=V.subarray(i*6+3,i*6+6);for(let k=0;k<4;k++){P.set(k<2?a:b,(i*4+k)*3);Q.set(k<2?b:a,(i*4+k)*3);S[(i*4+k)*2]=k%2?1:-1;S[(i*4+k)*2+1]=k<2?1:-1}I.set([0,1,2,2,1,3].map(v=>v+i*4),i*6)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('other',new THREE.BufferAttribute(Q,3));g.setAttribute('side',new THREE.BufferAttribute(S,2));g.setIndex(new THREE.BufferAttribute(I,1));
+ const m=new THREE.Mesh(g,new THREE.ShaderMaterial({side:THREE.DoubleSide,transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.ZeroFactor,blendDst:THREE.SrcColorFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,uniforms:{px:EDGE.px},
+  vertexShader:`uniform vec2 px;attribute vec3 other;attribute vec2 side;varying float x,hw,far;void main(){vec4 a=modelViewMatrix*vec4(position,1.),b=modelViewMatrix*vec4(other,1.);
+   if(a.z>-.05&&b.z<-.05)a=mix(b,a,(b.z+.05)/(b.z-a.z));if(b.z>-.05&&a.z<-.05)b=mix(a,b,(a.z+.05)/(a.z-b.z));   /* an end behind the eye is brought to just in front of it */
+   far=-a.z;a.xyz*=1.-min(.02,.0015+.0015/max(far,.05));vec4 p=projectionMatrix*a,q=projectionMatrix*b;vec2 d=(q.xy/q.w-p.xy/p.w)*px*side.y;float l=length(d);d=l>1e-4?d/l:vec2(1.,0.);
+   hw=max(.0011*projectionMatrix[1][1]*px.y*.5/max(far,.05),.55)+.9;x=side.x*hw;p.xy+=(vec2(-d.y,d.x)*x)*2./px*p.w;gl_Position=p;}`,
+  fragmentShader:`varying float x,hw,far;void main(){float k=smoothstep(0.,1.8,hw-abs(x))*(1.-smoothstep(5.,11.,far))*.3;gl_FragColor=vec4(mix(vec3(1.),vec3(.42,.36,.33),k),1.);}`}));
+ m.frustumCulled=true;m.renderOrder=3;m.userData.pre=true;m.visible=!!EDGE.on.value;EDGE.m=m;grp.add(m)}catch(e){console.warn('edges',e)}}
+addEventListener('keydown',e=>{if(e.code==='KeyO'&&!e.repeat&&EDGE.m){EDGE.on.value=EDGE.on.value?0:1;EDGE.m.visible=!!EDGE.on.value}});   /* O: soft edge lines on and off */
 function roomMapBox(H){const C=.1,NX=Math.ceil((H.hi[0]-H.lo[0])/C),NZ=Math.ceil((H.hi[1]-H.lo[1])/C);return [new THREE.Vector4(H.lo[0],H.lo[1],1/(NX*C),1/(NZ*C)),new THREE.Vector4(H.x,H.baseY||0,H.z,H.rot)]}
 function roomMap(H,base){if(!(H.direct||[]).some(e=>/^Ceiling/.test(e.name||'')))return NO_ROOMS;
  const C=.1,X0=H.lo[0],Z0=H.lo[1],NX=Math.ceil((H.hi[0]-X0)/C),NZ=Math.ceil((H.hi[1]-Z0)/C),D=new Uint8Array(NX*NZ*4),tex=new THREE.DataTexture(D,NX,NZ);tex.needsUpdate=true;H.inMap=tex;
@@ -1964,7 +1981,7 @@ function buildHouse(H){const {meta,bytes}=H;const lo=meta.lo,hi=meta.hi,grp=new 
   {const pre=[];grp.traverse(m=>{if(!m.isMesh)return;m.frustumCulled=true;if(m.material!==glassM&&!m.material.transparent)pre.push(m)});
    for(const m of pre){const d=new THREE.Mesh(m.geometry,PRE_M);d.renderOrder=-10;d.layers.set(3);d.userData.pre=true;m.add(d);PRE.push([d,H])}}
   scene.add(grp);let box=null;
- if(H.id==='victorian'){seams(grp);SHELL.src=[H,grp];grp.traverse(m=>{if(m.isMesh&&m.material===glassM)m.layers.enable(6)});   /* 6: glass, solid only to the photographs' distances */
+ if(H.id==='victorian'){seams(grp);edges(grp);SHELL.src=[H,grp];grp.traverse(m=>{if(m.isMesh&&m.material===glassM)m.layers.enable(6)});   /* 6: glass, solid only to the photographs' distances */
   grp.updateMatrixWorld(true);box=new THREE.Box3().setFromObject(grp);grp.traverse(m=>{if(m.isMesh&&m.material!==glassM&&!m.userData.pre){m.layers.enable(1);if(!m.userData.lamp)m.layers.enable(4)}});if(H.id==='victorian'){H.sashes=[];grp.traverse(m=>{if(m.userData.sash)H.sashes.push(m)})}}   /* 4: what stops lamplight (everything but the glass and the lamp fittings themselves) */
  /* walking: collision against the model's own triangles (house space), bucketed on a 50 cm plan grid */
  const C=.5,R=.2,X0=H.lo[0]-.5,Z0=H.lo[1]-.5,NX=Math.ceil((H.hi[0]-H.lo[0]+1)/C),NZ=Math.ceil((H.hi[1]-H.lo[1]+1)/C),cells=new Array(NX*NZ);
@@ -2502,7 +2519,15 @@ addEventListener('keydown',e=>keys[e.code]=true);addEventListener('keyup',e=>key
 const cv=R.domElement;cv.style.touchAction='none';
 for(const ev of ['touchmove','gesturestart','gesturechange'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});   /* no page scroll or pinch-zoom while playing */
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===cv){me.yaw-=e.movementX*.0019;me.pitch=Math.max(-1.3,Math.min(1.2,me.pitch-e.movementY*.0019))}});
-cv.addEventListener('pointerdown',e=>{if(!started||e.pointerType==='touch')return;if(e.pointerType==='mouse'){try{const p=cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(_){}}drag={x:e.clientX,y:e.clientY}});
+/* take the mouse. A browser can say no: for about a second after Esc it refuses every request, and it used to do so without a word here.
+   So it is asked again for two and a half seconds, and if it still won't, the screen says so (dragging looks around either way) */
+let grabT=0;const grabMsg=document.createElement('div');grabMsg.style.cssText='position:fixed;left:50%;bottom:12%;transform:translateX(-50%);z-index:19;pointer-events:none;color:#f4f2ec;background:rgba(0,0,0,.6);padding:6px 12px;font:18px VT323,monospace;opacity:0;transition:opacity .3s';document.body.appendChild(grabMsg);
+let grabbing=false;   /* one request at a time: two at once made the browser let go again, which opened the pause menu */
+function grab(left=9){clearTimeout(grabT);if(grabbing||document.pointerLockElement||PAUSED)return;
+ const no=e=>{grabbing=false;clearTimeout(grabT);if(left>0)grabT=setTimeout(()=>grab(left-1),280);else if(!document.pointerLockElement&&!PAUSED){grabMsg.textContent='The browser kept the cursor ('+(e&&e.name||'no reason given')+'). Click again, or drag to look.';grabMsg.style.opacity=1;setTimeout(()=>grabMsg.style.opacity=0,5000)}};
+ try{window.focus();grabbing=true;const p=cv.requestPointerLock();if(p&&p.then)p.then(()=>{grabbing=false},no);else setTimeout(()=>{grabbing=false},600)}catch(e){no(e)}}
+cv.addEventListener('click',e=>{if(started&&e.pointerType!=='touch'&&matchMedia('(pointer:fine)').matches)grab()});   /* some browsers only count the finished click */
+cv.addEventListener('pointerdown',e=>{if(!started||e.pointerType==='touch')return;if(e.pointerType==='mouse')grab();drag={x:e.clientX,y:e.clientY}});
 /* touch, no on-screen controls, Google Maps feel:
    one finger = look (Street View drag, follows the finger, small fling when you let go).
    two fingers = move like panning a map: grab the ground and pull (pull down = go forward, pull sideways = slide), twist to turn,
@@ -2935,7 +2960,7 @@ addEventListener('keydown',e=>{if(e.code==='KeyT')CLD.have=false});   /* a new h
 function composite(dt,T,g){
   // the clouds first (the sky dome lays them over the sky), then the world, into the one target that also carries depth
   cloudPass();
-  SEAM_Y.value=WT.height;R.setRenderTarget(WT);R.clear();R.render(scene,cam);
+  SEAM_Y.value=WT.height;EDGE.px.value.set(WT.width,WT.height);R.setRenderTarget(WT);R.clear();R.render(scene,cam);
   let src=WT.texture;
   PASSES.vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
   PASSES.invVP.copy(PASSES.vp).invert();
@@ -3147,7 +3172,8 @@ function pause(){if(open||!started)return;open=true;PAUSED=true;still();
  page='main';sel=0;pm.classList.add('show');draw();if(songOn)song.play().catch(()=>{})}
 function resume(byClick){if(!open)return;open=false;PAUSED=false;still();pm.classList.remove('show');document.activeElement&&document.activeElement.blur();
  song.pause();if(master)master.gain.setTargetAtTime(muted?0:BUS.master,AC.currentTime,.15);
- if(byClick&&matchMedia('(pointer:fine)').matches){try{const p=cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(_){}}}
+ if(byClick&&matchMedia('(pointer:fine)').matches)grab()}
+pm.addEventListener('click',e=>{if(e.target===pm)resume(true)});   /* a click on the game beside the menu goes back in */
 const back=()=>page==='main'?resume(false):turn(page==='pad'?'settings':'main');
 /* the controller went away (flat battery, unplugged): stop and wait */
 addEventListener('gamepaddisconnected',()=>{if(PAD.used==='pad')pause()});
