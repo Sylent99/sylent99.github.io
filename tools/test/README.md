@@ -16,3 +16,4 @@ They expect to live in `/home/claude/work` with `playwright-core` installed ther
 | `full.mjs`, `lock.mjs` | the game played from the home page |
 | `ld.mjs` | the loading screen |
 | `syn.sh` | syntax check of the game page |
+| `thin.mjs` | flicker of thin things: the same view nudged by part of a pixel, thin-bar smoothing off and on. `V='[["name",[camera],[look at],[[x0,y0,x1,y1],...]]]'`, house metres and picture pixels; saves both pictures in `st/` |

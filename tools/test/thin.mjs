@@ -1,0 +1,15 @@
+/* flicker of thin things: the same view, the camera nudged by part of a pixel, wires off and on. Prints the mean change from frame to frame inside a box, saves a picture of each */
+import fs from 'fs';fs.writeFileSync('_thin.mjs',fs.readFileSync('still.mjs','utf8').split('/* stills of the house')[0]);await import('./_thin.mjs');import {chromium} from '/home/claude/work/node_modules/playwright-core/index.mjs';
+const [w,h]=(process.env.SZ||'960x540').split('x').map(Number),b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:w,height:h}});
+p.on('console',m=>{const t=m.text();if(/rror/.test(t)&&!/404|ERR_FAILED/.test(t))console.log('[page]',t.slice(0,1200))});p.on('pageerror',e=>console.log('ERR',e.message));
+await p.addInitScript(()=>{const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){return g.call(this,t,/webgl/.test(t)?{...o,preserveDrawingBuffer:true}:o)}});
+await p.route(u=>u.hostname!=='localhost',r=>r.abort());await p.goto('http://localhost:8125/game/world/?embed&dbgtick&gfx='+(process.env.GFX||0));await p.waitForFunction('window.__dbg&&__dbg.WIRE',null,{timeout:200000});await p.waitForTimeout(5000);
+for(const [n,pos,at,boxes] of JSON.parse(process.env.V)){const r=await p.evaluate(async({n,pos,at,boxes,w,h})=>{const G=__dbg,H=G.HOUSES.find(h=>h.id==='victorian'),B=H.baseY,c=G.cam,V=G.T3.Vector3,R=G.R,out={};G.setHour(13);c.aspect=w/h;c.fov=62;c.updateProjectionMatrix();R.setPixelRatio(1);R.setSize(w,h,false);G.rts(w,h);G.SEAM_Y.value=h;G.lights(false);G.GLASS_IN.want=G.GLASS_IN.value=0;
+  const cn=document.createElement('canvas');cn.width=w;cn.height=h;const x=cn.getContext('2d',{willReadFrequently:true});
+  c.position.set(H.x+pos[0],B+pos[1],H.z+pos[2]);G.scene.updateMatrixWorld();G.bakeAll(c.position.x,c.position.z);
+  for(const on of [0,1]){G.WIRE.on.value=on;const F=[];const px=Math.hypot(pos[0]-at[0],pos[2]-at[2])*2*Math.tan(31*Math.PI/180)/h;
+   for(let i=0;i<6;i++){const q=i*.23*px;c.position.set(H.x+pos[0],B+pos[1],H.z+pos[2]);c.lookAt(new V(H.x+at[0]+q,B+at[1]+q*.6,H.z+at[2]));c.updateMatrixWorld(true);G.U.cam.value.copy(c.position);for(const o of G.scene.children)if(o.renderOrder===50)o.position.copy(c.position);for(const n of G.NOIS)n.visible=false;G.patch();for(const n of G.NOIS)n.visible=false;G.comp();x.drawImage(R.domElement,0,0);F.push(x.getImageData(0,0,w,h).data);if(!i)out['p'+on]=cn.toDataURL('image/png')}
+   let s=0,k=0;const D=new Float32Array(w*h);for(let i=1;i<6;i++)for(let t=0;t<w*h;t++){const e=Math.abs(F[i][t*4]-F[i-1][t*4])+Math.abs(F[i][t*4+1]-F[i-1][t*4+1])+Math.abs(F[i][t*4+2]-F[i-1][t*4+2]);D[t]+=e/15}
+   out['d'+on]=boxes.map(([a0,b0,a1,b1])=>{let s=0,k=0;for(let y=b0;y<b1;y++)for(let X=a0;X<a1;X++){s+=D[y*w+X];k++}return +(s/k).toFixed(2)})}return out},{n,pos,at,boxes,w,h});
+ for(const o of [0,1])fs.writeFileSync('st/thin_'+n+o+'.png',Buffer.from(r['p'+o].split(',')[1],'base64'));console.log(n,'change per nudge: off',r.d0.join(),'on',r.d1.join())}
+await b.close();process.exit()
