@@ -1,5 +1,7 @@
 # Skate practice page (2026-12-10, late afternoon)
 
+**28 December 2026:** the page now lives at `game/vehicle/index.html`. Its board, skater and riding code moved to `game/physics/board.js` and `ride.js`, shared with the desk-toy skateboard in the house. See section 3 of `docs/ROADMAP.md`.
+
 **STATUS:** pushed. New page `skate/index.html` (it replaces the "Anarchy: Skate — coming soon" placeholder), linked from the home page hero as a "Skate practice" button next to "Architect". The Manca game itself is unchanged by this card. Everything in it is original. Nothing comes from THPS, Skate, THAW or Ironclad's `skate_sim`: no code, numbers or names of engine parts. The trick book is Beatrice's own control scheme (from her design notes, the table in Ironclad's `ironclad_controls`); its physics numbers are new and tuned by feel.
 
 ## Requests, word for word, and what was done

@@ -1,0 +1,446 @@
+# Manca: roadmap and handover
+
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 28 December 2026, 18:20.
+
+Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
+It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
+
+Repo: `SYLENT99/sylent99.github.io`. The game runs on the home page, sylent99.github.io. Never send her to another address for the game.
+
+**Contents:** 1 The board · 2 What the game is · 3 The skateboard as a desk toy · 4 The state of the game · 5 How she wants the work done · 6 Technical notes
+
+---
+
+## 1. The board
+
+> "Let's combine it all into one "handover" / we'll make it a game roadmap? / idk / it could stay on the repo, like a chalkboard / I think it'd be good to start step 1 / the point is we're trying to reintroduce components so the game really is what it's trying to be / rn there's no real game other than aimlessly driving and walking around"
+> (28 December, 17:40)
+
+**The goal right now, from those words:** bring the pieces back one at a time until there is a game here, and not only somewhere to walk and drive. The check for each piece is her own list in 2.2 ("skill ceiling / creativity / ... / flow state") and one question: does moving feel good for no reason?
+
+| | What | Where it stands |
+|---|---|---|
+| **Now** | The skateboard and skater as a desk toy, step 1 (section 3) | **Built, on the site 28 December. She has not tried it yet.** Everything after this depends on how it feels |
+| **Next** | Tune the push and the ollie with her until they feel cat-like | Waits for her to try it. Sliders are on the skate page; the house reads the same saved values |
+| Next | Grinding real edges in the house, step 2 (section 3) | Not started. Extend `tools/house-edges.py` to the whole house |
+| Next | The wood panels, fireplace room first (4.3) | Not started. She has not said whether this comes before or after grinding |
+| Later | Driving as the same body: the dodge, the swerve, the countersteer (2.4) | Idea, hers |
+| Later | A session with a second person: answer each other, no score (2.5) | Idea. Chi Sao is her pointer for the controls (2.5b) |
+| Later | The TV, the remote, falling in (2.2) | Idea, hers. No TV in the house yet |
+| Later | Window: fall into the field by looking (2.2) | Idea. Both halves exist already |
+| Later | Music room | Idea, hers |
+| Later | Backyard skatepark and track; interior designer, furniture, final light bake (4.3) | Agreed before the design talks |
+
+**For a fresh chat:** read this file, then talk about what she thought of the skateboard. For detail: moving and cameras `docs/2026-12-28-movement-and-cameras.md`; light and performance, sections 11 to 14 of `docs/2026-12-27-performance-and-light.md`; skating `docs/2026-12-10-skate-practice.md`.
+She has not yet reported back on the afternoon's fixes either (4.4): how the house runs on her PC, and whether the shimmer is better.
+
+---
+
+## 2. What the game is
+
+Two long talks on 28 December: 13:21 to 14:39, and 14:49 to 17:27. **Nothing in this section is built.** She called it "a hard brain storm session, but we did actually get somewhere / I'd say we're 90%", and at 17:15: "anyway, i finally felt some excitement today".
+
+### 2.1 Where it landed
+
+This paragraph is Claude's summary. She has agreed to parts of it, not to the paragraph.
+
+The game is **a way of moving**, closer to a dance or an instrument than to a sandbox. One body that is cat-like: loose until it commits, quiet when it lands. Skating is one part of that and driving is another. Getting better means making it look easier, not doing more.
+It is good alone and better with someone. With someone it is a session, not a contest: you answer each other and keep it alive. There are no points. Around it is a plain, warm house where you can get lost in things.
+
+### 2.2 Hers, from the second talk
+
+In the order they came. These carry the most weight. "/" marks a line break in what she typed; spelling is hers.
+
+| Her words | What it settles, or points at |
+|---|---|
+| "exploring houses: lost in diorama / skating: lost in skateboard / midi: lost in music room / racing. lost in RC car / the field: lost in the window / idk" | Five things to get lost in, each something that could be in a real house. The "idk" is hers too: exploring, not decided. |
+| "what explains the house being in a field?" | Asked. Claude's answer: nothing has to; old farmhouses stand alone. She did not reply to it. |
+| "is the mall accessed via tv or closet?" | Asked. TV was suggested, and everything she said afterwards builds on the TV. |
+| "how do i avoid the backrroms/analog horror trope of finding a lost tape or being nostalgia bait" | A limit: no found tapes, no nostalgia bait. |
+| "right click, remote pops up, and you can put in digits" | **The remote.** Right click brings it up; you type a channel number. |
+| "ah, so it gives some control to look around then you fall into it" | **Falling in.** First you only look around, then you are in it. |
+| "you turn the tv off and you're out" | **The way out.** |
+| "it just controls the tv, you can flip stations as usual" | The remote is an ordinary TV remote and nothing more. This turned down Claude's idea about pressing power at home. |
+| "i don't wanna be s&box or roblox, or Minecraft" | Not a platform where players make the worlds. |
+| "hmm I liked Skate 3's setup" / "the creator and share features, but it's just straight up built in-game" | What she liked there. She then moved away from it, next rows. |
+| "how do I set myself apart from that ideaa bit, it's very 7th gen" / "I just ant to get away from the park builder skate game trope" | No park builder. |
+| "It's just the car version of the park builder trope" | No track builder either (toy track, Trackmania). |
+| "that gets really messy / and even if we made it procedural then it feels like channels are minecraft seeds / there's a missing dimension" | No worn-in paths, no procedural places. |
+| "if the game is about toys / then how do people have places for them / if having a park builder isn't the point, and we don't want a world were people build stuff in because then it gets flooded with low quality content" | The question behind the missing dimension. No player-made worlds, because of quality. |
+| "I don't wanna be Drive Beyond Horizons" | Not a wander-and-make-your-own-fun driving game. |
+| "I liked playing Skate 3's spots online / I just don't think I have the ability to curate that many skate spots" | Spots matter to her. Making a lot of them by hand is out. |
+| "The problem with physics based games is the often rely on: / The environment shaping the entirity of gameplay / The thing you do, shaping the entirity of gameplay and things become a background" | The two failures to avoid. |
+| "that's literally shaped by the entironment and the trick at the same time" | **What a spot is.** Place and trick at once, neither one the background. |
+| "but I don't wanna be like thps / fuck this is hard" | She was worn out here. Claude had been piling on ideas. |
+| "the problem with a lot of games is how the social aspect is either an afterthought or the whole purpose" / "how can my game be a sandbox but not a sandbox" | Other people should be neither an extra nor the entire point. |
+| "Vib-ribbon" / "but what if people want to skate the same place with different songs?" | A reference she likes. |
+| "my game has skating and is inspired by skate edits / and maybe it's the fact it needs to be more abstract" | Skate edits are an inspiration. (Not in the November notes by that name. The nearest is `VISION.md`: "like edits cut to a beat that isn't playing".) |
+| "Arcade: defined by place / sim: defined by skill" / "DJ Hero / freestyle portions / Known places, same tracks / Then it's defined by who you are" | Known parts, and you are what is different. |
+| "It's not defined by the skating, it's defined by where you go" / "The thing is defined by movement" / "it shouldn't be like descenders or other procedural games, it's like / a trick" | Close to it. She said it was "just on the tip of my brain". |
+| "loopstations / if the problem is everyone's been everywhere and done everything, then what do they do" | A reference, and the question of why anyone goes back. |
+| "skill ceiling / creativity / freedom of expression / improvisation / causation / correlation / performance / mood / creativity / challenge / style / steeze / making things look easy / But things feeling good when we take it easy / dancing / flow state" | **Her list of what the game is made of.** All of it is about how you do a thing, none of it is about places or content. Use it as the check for new ideas. |
+| "maybe the problem is who deeply the world has used MUSIC to define everything" | Leans to no score. Same as November: "music video without the music". |
+| "how can something feel like rhythm without music / Something feel difficult without killing flow / Yet feel stylish without becoming visually repetitive?" | The three design problems. |
+| "I kind of want the skating to be kind of a cat-like movement / or skating is just one dimension to the dancing and expression" | **Cat-like. Skating is one part of it.** |
+| "but then, what is the driving good for hmm / combos speed / tech" | See 2.4. |
+| "my game is also based on poses and springs" | The method (few poses, springs between them) is already hers. |
+| "how can my game give adrenaline / Maybe it should be punishing / But I hated Sessions" | Adrenaline yes; punishing controls no. |
+| "if you keep doing the same things, they get better at countering them" (she quoted this from the maker of Overgrowth; not checked) / "NFS Most Wanted, but if the cops knew your route" | Something that learns what you always do, so you have to try something new. |
+| "What forces someone to commit?" | See 2.5. |
+| "it's either level restarts or rogue-like / idk, but this is all stuff done a million times" | Neither one excites her. |
+| "martial arts / skating / cat-like / reflexes / not defined by the track or obstacle, but the objective / but my game has no objective / but I don't want it based on points" | **No points.** |
+| "I think what I learnt is there will always be new ideas, we simply cannot predict them" | Her conclusion. It corrected Claude, who had just said there might not be a new idea left. |
+| "so it's like "this could have been prevented" russian roulette where you're punished for failing the other person / i... kinda like it" | The stake is letting the other person down. |
+| "showing off, but it's high stakes, and it's mutually voluntary" | **What capoeira and skating share, in her words.** The line she got excited at. |
+| "if Skate 3 spot battles are fencing / and a game of SKATE is a mix" | Which leaves a third kind, nearest to capoeira. |
+| "what matters is: / the physics / the controls / and the feedback (not feelwise but good vs bad) / and the response" | **Her four parts.** |
+| "should my game be defined by an opponent system? / I think capoeira also has that feel of not wanting to be overly repetitive / but it still has its importance" | Asked. Suggested answer in 2.5. |
+
+### 2.3 Hers, from the first talk
+
+Exact words, in the order they came.
+
+| Her words | What it settles |
+|---|---|
+| "how you're normal size in the house and you control an "action figure" to access that world / In there you find there's other "portals" not just within your home" | You stay in the house. Something smaller goes in. |
+| "I wanted something refreshing that made people feel like they got a break, not sucked into a whole other world" | It is a toy and a break. |
+| "It's more like attaching a camera to a toy, and the scaling pulls you out of that "reality" and the home is just any usual explorable space you'd find from an architect" | The home is plain and real. |
+| "something something, non-euclidian, something something, shadow people / And being out of phase with their reality" | Shadow people stay. Her own rule from Ironclad. |
+| "how could the player access their world not just through toys, though I love the idea of collecting figurines" | Toys are one way in, not the only one. Figurines are loved. |
+| "shadow people are our size is the issue" | Shadow people are human size. The player must not be a giant to them. |
+| "Exploring the world, only able to make out details with things that emit wavelengths or are static (standstill)" | How the other side is seen. |
+| "We need to go deeper, and when I said I was creeped out, that's good" | Creepy is welcome. |
+| "it would be cliche to just put his work into a game for fun, so we'll develop my own, and leave his inspiration at that. An OS developed by one person." | No TempleOS in the game. If there is a computer, its system is her own invention. Do not tie its maker to Terry Davis or to illness. |
+| "Look at the black countertops, light wood. It looks like a chemistry lab." | The kitchen can pass for a lab. |
+| "this may be getting too sci-fi" | No megastructures, physics lessons or machines that explain things. |
+| "idek if I want it to be a robot in the anthropomorphic sense / My aesthetic in ironclad was like a paper character, datamoshing, etc" | No robot. Paper character, datamoshing. |
+| "it would sound too childish if they were just playing with a diorama" | It needs a grown-up reason. |
+| "right now it's like toy story but that's like the kid's version" / a lucid dream is "the teen's version" / Stranger Things is "the fantasy version, the middle school version" / Nightmare Before Christmas and Monsters Inc are "the parallel universe version" / "But the adult version is what" | The question everything after this answers. |
+| "that's the horrror adult version / I'm more of a tribal kind of person / I'd wear a tail and dance around a fire rather than fear that there's another version of me out to get me" | No evil double, no being hunted. Fire, rhythm, dancing. |
+| "Spirits, ghosts, that's too fictional though / But gods are too religious / the adult version is getting lost in something / Looking at it too long" | The heart of it. |
+| "not "out there" / it's within me" | The other side is not another dimension. |
+| "how does something "within" tie into all of this without being something like telekinesis" | No mind powers. |
+| "so, the adult way is everything is an analogy" | See "The test" below. |
+
+### 2.4 Driving
+
+> "I also wonder if the "dodge" part of the capoera is where the feel of the driving comes from / The swerve, the countersteer, etc"
+
+Hers, and new. Claude agrees; the reasoning is Claude's. In capoeira a dodge is not stopping: you get out of the way and the same weight carries you into the next move. A swerve does that. A slide is weight that has swung out, and the countersteer is catching it before it goes too far. So the car is the same body as the skater, only heavy: it starts early
+and rides it out. A good dodge leaves you with speed and ready for the next one; a bad one leaves you stopped. That is the same good-or-bad test as in 2.5.
+
+What it could mean for `game/vehicle/cars.js`, to check with her: how it feels to go from one slide into the next matters more than top speed, and catching a slide should be a skill the player feels, not something the game does for them.
+
+### 2.5 Suggested by Claude in the second talk, not decided
+
+She did not object to these, and some she built on. None is a decision.
+
+* **One base movement that everything comes out of and goes back into**, like the ginga, the sway in capoeira that never stops. In skating: push, roll, crouch. If that feels good for no reason, the tricks do not have to carry the game.
+* **Good or bad without points: could you keep going?** Look at what is left after a move: speed, balance, how soon you can move again. Physics has already judged it.
+* **Her four parts, lined up:** controls are what you meant; physics is what happened; feedback is what you have left; response is what the other person can do with it.
+* **Three ways to play together:** a spot battle is fencing (beat them), SKATE is the mix (answer them, but stump them), and **a session** is the third (keep it alive). You answer and do not copy, and you want them to land it.
+* **Partner, not opponent.** Good alone, better with someone.
+* **Commitment:** backing out before the edge is free. After it, being all in is the safest place to be. Hesitating is what hurts.
+* **Mistakes make it uglier, not over.** A wobble, a hand down, lost speed. Big falls stay big, but you are up in a second where you fell.
+* **The better you are, the less you do.** One trick, late and relaxed.
+* **Rhythm comes from moving:** wheels, cracks, landings. **Sound drops out in the air.** No score. The music room is the one place with music, because there you play it.
+* **What you can lose is how deep you have fallen in.** A slam snaps you out and the picture is flat again for a second.
+* **Your own habit is what knows your route:** your repeated lines play back in your usual spot, only when you go hard. Careful: she does not want an evil double (2.3).
+* **A line across places:** pop in one place, land in another, like a cut in a skate edit. She was asked if that was it and did not say.
+* **Movement as a loopstation:** your passes repeat and stack up around you. She did not say.
+
+**Borrowing from capoeira:** it was brought in as a comparison. It is a living Afro-Brazilian tradition with a heavy history. Learn from how it works; do not put it in as decoration.
+
+### 2.5b Added at 17:34
+
+She pasted a list, "The Martial Arts & Movement Spectrum", in five steps from pure expression to pure sport: Capoeira Angola; Wushu forms, Krabi-Krabong and Muay Boran; point karate, taekwondo and Capoeira Contemporanea; Muay Thai and Wing Chun's Chi Sao (sticky hands); Olympic fencing and kendo. The list is not her writing and was not checked. Then, in her words:
+
+> "unless if capoeira wasn't about the body / Defining a new game would mean to make it less human idk"
+
+An open thought, not a decision. Claude's suggestion: keep a body, because ease can only be seen in one (shoulders, arms, how a landing is taken), but it does not have to be a human one. Cat-like already points that way, and so does her paper character. Of the list, Chi Sao looked nearest to a session: two people in contact, reading each other, cooperative, no score.
+
+### 2.6 Turned down in the second talk, and why
+
+| Idea (Claude's, unless noted) | Her answer |
+|---|---|
+| The mall as an old tape | The analog horror and nostalgia trope she wants to avoid |
+| Players building stations | "i don't wanna be s&box or roblox, or Minecraft" |
+| A backyard park built from ramps, or from junk in the house | "I just ant to get away from the park builder skate game trope" |
+| Toy race track through the house (after she said "Trackmania") | "It's just the car version of the park builder trope" |
+| Paths worn into the grass by driving | "nah, that gets really messy" |
+| Time as the missing dimension (channels go on without you) | "hmm, no lol" |
+| Any toy in any place, as a grid | "I don't wanna be Drive Beyond Horizons" |
+| Pressing power at home does nothing, as a creepy touch | "it just controls the tv" |
+| Trading lines at a spot, as the reason spots were fun | "nah, that's literally shaped by the entironment and the trick at the same time" |
+| Spots that nobody placed, found in true-to-life places | "but I don't wanna be like thps" |
+
+### 2.7 The thread from Ironclad
+
+She asked: "Take everything we just talked about and see what I was doing in ironclad and see exactly how one thought leads to another". The word that joins it all is **attention**. This is Claude's reading of her notes. She answered it with the line about analogy, and has not
+disagreed with any step.
+
+1. **Paper world:** what is near her and where she looks turns real, the rest stays paper. Looking makes things real.
+2. **Camcorder and datamosh:** tape keeps what was looked at and smears the rest.
+3. **Shadow people:** "People's regard is what makes you a shadow" (`THE_GAME.md`). Not spirits: people whose attention does not reach you, and yours does not quite reach them.
+4. **Corners:** where the way through is thin. The places everybody looks past.
+5. **Toys (new):** the same thing turned round. Attention so close to one small thing that you fall in. `PAPER.md` already called the world "a paper diorama you could touch".
+6. **Within (new):** nothing in the world changes. How you see it does.
+
+**What Ironclad lacked and this has: a way home.** There, you woke in someone else's life and tried to get out. Here you start somewhere warm, go in because you want to, and can always come back.
+
+### 2.8 The test for any new idea
+
+Everything has to work twice, and the game never says the second part out loud.
+
+| | What it is | What it might be |
+|---|---|---|
+| The toy car | fun to drive | losing yourself in something you love |
+| The shadow person | somebody in the hall | someone you can't quite reach |
+| The smearing | an old tape | not quite being here |
+| The corner | a way through | the thing everybody looks past |
+| The lamp at home | a lamp | someone's waiting up, even if it's you |
+
+The left column must be good by itself. If the car isn't fun, no meaning saves it. Also ask: could it be in a real house?
+
+### 2.9 From the first talk
+
+**Suggested by Claude then, not decided**
+
+* **One action:** stay with something and it opens. Look away or move, and you are back.
+* **The other side develops when you stand still** and smears while you move, using the datamosh already in the game. May make people queasy: try it for a minute before building on it.
+* **Two households in one house:** you leave a lamp on, the next night a different one is on. Nobody is explained.
+* **Shadow people get a little clearer** if you stay with one.
+* **A fire and a beat** you can hear from anywhere in there, as the way back.
+* **One game with different moods**, not two. A split into a calm game and a creepy one was floated before "attention" joined them.
+* **The mall:** no in-between and no road to it. Once found through a toy, the front door can open onto it.
+
+**Dropped then**
+
+A robot with a camera. Coils, nodes, wavelengths as an explanation. Megastructures inside a gap. BARN as the computer's name. The house as a darkroom, and the figure as a photograph. Anyone hunting the player.
+
+**What was in the 12:45 handover about direction**
+
+**The oldest layer, kept for its exact words. Sections 2.2 to 2.8 moved past it: where they differ, they win.**
+
+This is a direction she loved at 13:36, not an order to start. Her words, in order:
+
+> "Ah, because I had the idea that somehow the skybox and world and city would be within the house / So actually to go home, you scale up and it becomes a diorama, but then you want to go "outside" but really you become toy size"
+
+> "Hmm, and within that would you could access other places that would have a diorama, like a mall and then you'd get to race around the mall in RC size"
+
+> "What I mean is how you're normal size in the house and you control an "action figure" to access that world / In there you find there's other "portals" not just within your home, or do you want to combine our ideas"
+
+> "hmm, but this calls for a much smaller scalehmm, what if someone wanted to explore the mall at full size? like they know it's there via toy size / Does that mean that it could be seeked out in the real world? The house functions as a toy hub that can teleport anywhere it wants to make up for the distances? Or is it like, maybe there is no "in-between" in the real world / Maybe it's just somewhere you can go but idk"
+
+> "I love it, it's like an RC game / And also the plans I had for Ironclad not really being a game at all, but a toy even makes more sense. I wanted something refreshing that made people feel like they got a break, not sucked into a whole other world / It's more like attaching a camera to a toy, and the scaling pulls you out of that "reality" and the home is just any usual explorable space you'd find from an architect"
+
+**What is hers and settled:** you are normal size in the house and stay there; you control an action figure (or a car) that goes into the worlds; there are portals in the house and more inside the worlds; it is a toy, not a game;
+it should feel like a break; it is a camera on a toy; the home is an ordinary space you can explore.
+
+**Suggested to her by Claude, not agreed one by one** ("I love it" was about the whole, above all the part that gave her earlier ideas a home):
+* You can always control something smaller: you, a figure, and in the mall that figure's RC car. No more than two layers. One button always goes one step back.
+* Figures that move differently (skater, driver, pilot) and are dressed at a desk; the house fills with places and figures found, which gives the interior designer a purpose. Keep it light, never a chore.
+* A figure stays where you let go of it.
+* Each world is its own place at its own size, swapped in at the portal, so the model in the house can be any scale and only one place is loaded in full.
+
+**Open, hers to decide:** whether the mall can be visited at full size and how. Claude's suggestion: there is no in-between. Once a toy has found a place, the house's front door can open onto it.
+
+**What already exists for this:** the desk-toy car (`BODY.list`, `stood` in `cars.js`) is the same idea with a car: you stand still, take control, and let go. The looks on V (Film, DV, VHS, Analog) could be the toy's camera picture, with the house seen plain.
+
+**Smallest test:** one figure on the floor of one room, a few boxes and a road, and one portal in there that leads somewhere else. It does not jump the queue in section 1 unless she says so.
+
+### 2.10 Still open
+
+* The base movement: does it feel good in the hands? Talking cannot settle this. **Smallest test: flat ground, one push, one ollie.** If that holds up for ten minutes, the rest can go around it. It can be tried in the house now (section 3).
+* How a session works when nobody else is there, and how a second person takes part. There is no server. A turn, or a short recording of someone's inputs, is small enough to send as a link (suggestion).
+* Whether the paper figure is you or someone you send.
+* How the house, the TV and the movement belong together. They came from two different talks.
+
+---
+
+## 3. The skateboard as a desk toy
+
+### 3.1 Asked for
+
+| Her words | What was done |
+|---|---|
+| "I'd be down to add the skateboard back as a tabletop toy" (17:27) | A skater on a fingerboard, 1/8 of real size, about 20 cm tall. |
+| "and I think there should be a skater?" (17:34) | Yes. It is `assets/models/rider.glb`, the figure from the skate page, whose feet follow the trick book. A stand-in: how it looks is open. |
+| "also there's code in Ironclad to make ethe edges" (17:34), then "Ironclad um, the grind code basically turned any edge into a spline / it was when I was messing with the rethwed rewrite" (17:40) | **Nothing was taken from it and her Ironclad folder was not opened**, because of her rule that nothing from THPS or THAW goes in this game. "Any edge becomes a line you can grind" is a general idea, and our own `tools/house-edges.py` already finds the house's edges. |
+| "Chi Sao is very compatible with the board moves I think, or at least the controls" (17:40) | Noted, not built. One reading, Claude's: the triggers are already two feet you balance against each other (manuals), so feeling where weight is going is in the controls now. |
+| "I think it'd be good to start step 1" (17:40) | Step 1 is on the site. |
+
+### 3.2 How it plays
+
+* **C** opens the list, **Skateboard** is at the top. In full size it goes where you look, if that is flat (a worktop, the floor), up to 3 m away; otherwise on the floor ahead of you. You take control straight away.
+* Keys: W rolls, S brakes, A D lean, Space (or K) is A, J is X, L is B, I is Y. R puts it back where it was set down. Enter or F lets go; Enter near it takes it again.
+* Controller: as on the skate page with the d-pad layout: left stick rolls and leans, right stick spins, d-pad does the tricks, triggers are the feet. Y or X lets go.
+* At toy size (18 cm) the board is your own size. Letting go leaves you beside it if you rolled off.
+* You hear the wheels, louder and higher with speed, and **nothing in the air**, then the landing. That is Claude's suggestion from 2.5, put in so she can judge it.
+* A worktop's edge is a real drop: roll off the island and you land on the floor.
+
+### 3.3 How it is made
+
+* `game/physics/board.js` (board, skater, controls read-out), `game/physics/controls.js` (the trick book, all rights reserved) and `game/physics/ride.js` (riding, landing, pose) are shared by the skate page and the house. `board.js` and `ride.js` were cut out of `game/vehicle/index.html` without changing what they do.
+* `game/player/skate.js` loads all three as text and wraps them in one function, with `HOST` standing in for the page: ground from `BODY_WORLD.floor`, walls from `HOUSE_COLL.solid`, and no ramp, bike, park or walking.
+* It runs at real size in a world 1/K as big, like the cars. The group is set to real size while it is worked out and shrunk again for the picture, because the skater's bones are aimed in world space.
+* `RIDING()` in the game page means "in a car or on the skateboard". Use it instead of `CARS.on` for anything that should stop while she is in control of a toy.
+* Saved settings are shared with the skate page (`skate.*` in the browser), so sliders she has moved there apply here.
+
+### 3.4 Checked
+
+* `tools/test/skate.mjs`: set down on the hall floor and on the kitchen island, push, ollie, kickflip, into a wall for 5 seconds without going through, off the island onto the floor. About 0.2 ms a frame.
+* `tools/test/skate-page.mjs`: the skate page after the split (push and ollie); the desk skateboard through the real C menu and keys at toy size; letting go and taking it again; getting into a car afterwards.
+* Looked at: standing, mid-pop, on the island, on the floor.
+
+### 3.5 Not checked, not done
+
+* **How it feels.** Nobody has. It was tested by numbers and pictures on a machine that draws too slowly to play.
+* A real controller, the sound, night, outdoors on grass.
+* **Phone:** it can be set down from the menu but not ridden. No on-screen controls were added, as she wants none; it needs a gesture.
+* No grinding yet, so the triggers' grind tricks do nothing. Other toys and cars are not solid to it.
+
+### 3.6 Step 2, grinding
+
+`tools/house-edges.py` has only been run around the fireplace room (14,156 lines). Run it on the whole house, join pieces on the same line, keep the long and fairly level ones with room above them and air on one side, and hand them over as `LINES` (each with `a`, `b`, and `obs`, the direction into the furniture). `tryLock` and `grindMagnet` in the shared files then work as they are. Not tried.
+
+---
+
+## 4. The state of the game
+
+### 4.1 Fixed before 12:45
+
+"Fixed" means built, tested here and on the site. She has confirmed only the ones marked so.
+
+| Her words | What was done |
+|---|---|
+| "Also when I click the game window it doesn't take control of my cursor anymore" | Clicks ask for the cursor up to ten times, one request at a time. **She confirmed: "Cursor works".** |
+| "Also the LOD is backward? the siding has more detail from afar than up close" | The shadow line under each siding board is the same at every distance. |
+| "I want no shimmering when I look at the house from the outside from afar" | **Partly.** The drawn patterns (shingles, siding, fence, deck, brick) are calm. Thin shapes: see 4.2.4 and 4.2.5. |
+| "image shows where there's clipping and also dark spots on the porch rails" | Planks under the eaves squared up; porch rails take the even light around them. |
+| "make every reflection and lighting effect througout the house have no pop-in" | About 40 reflection probes, always loaded, blended and faded. A frame-by-frame walk showed no jumps. |
+| "wipe the name from github history" | Done with her yes. Old commits can still be opened by their exact link; only GitHub Support can clear those. |
+| "can you make the cars to scale and spawnable in house" | Done, see the next two rows. |
+| "the cars spawn outside and are not to scale" | Her browser most likely paired the new game with an old saved `cars.js`. All modules are now asked for with the page's own version (`FRESH`). **Any new module must be loaded the same way.** Also: spawning in mid-jump or on the stairs no longer says "No room". |
+| "yes, port movement, the first person camera, and parkour with our own numbers" / "as well as the vehicle camera" | `game/player/move.js`, `game/player/eyes.js`, `camera()` in `game/vehicle/cars.js`. All numbers are ours. |
+| "Can we make toy (18cm) the largest RC", then "but I wanted the smaller sizes too...", then "maybe we can have just 2 toy sizes / 1:10 and desk toy / Full size human, car / 1:10 toy, car / Full size human, desktop toy" | Three ways to play, switched with Z or in Settings: full size; Toy 1:10 (18 cm, where a game starts); full size with a desk-toy car. 1:24 for the desk toy was chosen for her (`1/24` in `BODY.list`). |
+| "I was wondering which car was closest to the Charger in speed stats" | Answered from the set figures, not timed: Police cruiser (127 mph, 1,650 kg, 500 Nm with boost) against Ironclad's Charger (171 mph, 1,100 kg, about 675 Nm). A car file she loads herself gets 146 mph, 1,450 kg, about 610 Nm. |
+
+### 4.2 Fixed in the afternoon
+
+Asked for with: "Read docs/2026-12-28-handover.md in SYLENT99/sylent99.github.io and carry on from there." Files: `game/world/index.html`, `tools/house-seams.py`, `assets/models/victorian_seams.bin.gz`, `tools/test/`.
+
+#### 4.2.1 "the car inside the house gets pretty laggy lol": on the site
+* The branch `wip/window-lag` is finished and merged. Outdoor things are tested against each window's own view, drawn after the walls, and can only paint inside the box the windows fill (`FENCE`).
+* Measured with `ab3.mjs`, software renderer, drawing time for one picture, car at toy size:
+
+| View | Before | After |
+|---|---|---|
+| Hall, car | 2,567 | 613 |
+| Front room, car | not measured, the test's time ran out | 2,433 |
+| Fireplace room, car | not measured, same reason | 179 |
+
+* These compare old against new. **They are not frame rates, and nothing was measured on her PC.** The front room is still the heaviest of the three, because its windows fill half the picture.
+* `N=14 node pc.mjs`: 13 of 14 random views identical with culling on and off, one differed by 1 pixel. `?noportal` still turns culling off.
+
+#### 4.2.2 "the extra lines in the doors": on the site
+* Cause: `tidy()` in `tools/house-seams.py` joined a groove to the next one along the same line over gaps up to 20 cm if the wood between was level. It was meant for wall posts. On a door it ran every groove on across the post and rail between the panels, which made a grid.
+* Now (`leaf=True`) each door panel keeps its own outline. The innermost outline had only its two sides, because its top and bottom counted as scraps; they are kept. Short upright scraps at a leaf's hinge side are dropped.
+* All 35 door parts were rebuilt. The 9,607 lines on the walls and trim are the same as before, number for number.
+* Looked at up close: front door, balcony door, back glass doors, games room closets, coat closet, master bedroom. The other doors were rebuilt by the same rule but not looked at one by one.
+* The file is asked for with `?v=2`, so an old saved copy is not used. Raise that number when the file changes again.
+
+#### 4.2.3 On-screen buttons: on the site
+* The Jump and Duck screen buttons are gone, because she wants no on-screen touch controls. **There is now no way to jump or duck by touch** until she picks a gesture.
+
+#### 4.2.4 "like that new anti aliasing method": on the site
+* Phone-wire AA (Emil Persson, "Wire Antialiasing", GPU Pro 5): `WIRE`, `wireSplit`, `wireAxis`, `wires` and the `WIRE` parts of the house shader. A straight piece under about 6 cm thick is never drawn thinner than a pixel, and is faded by the same amount.
+* Used on the balcony and porch spindles and the thin window bars. The handover said balcony rails first, then bars. The porch is the same mesh as the balcony, and the bars came along in the same step.
+* Faded bars show what is behind them, so they are drawn after the panes. From indoors the porch goes before the panes (`WIRE.out`).
+* Measured with `thin.mjs` at 960 x 540, average change when the camera is nudged by about a quarter of a pixel:
+
+| Distance | Balcony rails | Window bars | Front porch |
+|---|---|---|---|
+| 10 m | 4.93 to 4.76 | 2.56 to 2.40 | |
+| 25 m | 7.97 to 7.11 | 4.17 to 3.79 | |
+| 45 m | 8.80 to 6.61 | 5.02 to 4.36 | 7.49 to 6.07 |
+
+* Some change is normal when the picture moves, so 0 is not the goal. This is a moderate gain, not a cure.
+* Not covered: leaves, the long top and bottom rails, thicker window frames.
+
+#### 4.2.5 "I want no shimmering when I look at the house from the outside from afar": a cause found on the way, on the site
+* Short white dashes were scattered over the siding. With 4x MSAA, a pixel on the edge of a board could read its position, facing and light from just outside the board. Those values are now `centroid`, so they are read inside it. Doing it for the light sheet position alone did not help; position and facing were what mattered.
+* Bright pixels counted in three zoomed views: 412 to 313, 35 to 4, 17 to 2. Most of what is left in the first view is window trim and the balcony corner, not dashes.
+* Left alone: slivers of sun on the board ends beside the balcony, and on the edge of the post there. They look like real sunlight.
+
+### 4.3 Not fixed
+
+* **Seen, not fixed, and older than today:** some thin window bars glow orange from indoors, and turn dark part of the way down. The live version from before the rail change shows the same. Probably the light sheet lesson again: pieces thinner than a dot. There is also a thin orange outline around some lower sashes from outside.
+
+**The wood panels, "And we'd rebuild the panels..."**
+Rebuild as clean geometry, fireplace room first: same layout and measurements, real grooves, on the room's light sheet with all four blended dots written (the lesson under section 12 of the 27 December notes). Put it in her Blender scene to look at.
+
+**Smaller things**
+* You walk through trees and parked cars.
+* Doors can't be opened from inside a car.
+* The sun's compass direction does not match every sky photo (undecided).
+* A thin line of hall light shows under a shut door; the upstairs bathrooms' wall panels are still blonde.
+* Her Blender addon is out of date (2.2, newest 2.11). She has not been told.
+
+**Bigger builds**
+* Backyard skatepark and race track.
+* Interior designer, furniture, then the final light bake. Fixtures and furniture in reflections and their own soft shadows wait for it ("good to leave those tasks for when we build the designer").
+  Note after the design talk: she wants away from park builders. A skatepark she places by hand in the yard is still on her list; a builder for players is not.
+
+**Later**
+* Her own muscle car, a ground-up project.
+* The Cruiser's body lines: she is to mark the wrong ones.
+* Where the Victorian house model came from, before release.
+
+### 4.4 Not confirmed
+
+* Whether the house feels smoother on her PC (P shows the frame rate), and whether the shimmer is better to her eye.
+* Not tried: a phone, night, the lower graphics levels.
+
+From before 12:45:
+Built and tested here, but nobody has seen it on her PC, phone or controller, or a check was cut short.
+* **How movement feels.** Numbers in `MOVE` and `RUNS` (`move.js`), `EYES` (`eyes.js`), `ROPE` (`cars.js`) are first guesses. Ask: too floaty, too fast, too much shake? "Camera motion" in Settings is full, gentle or off.
+* **Frame rate on a real card.** P shows it. Wanted: the hall, and the yard.
+* **Controller:** A is now jump, B duck, LB run (A used to be run). Not tried on a real one.
+* **Desk toy:** driving off a worktop's edge, changing size while driving, on the lawn (the grass is taller than the car).
+* **Toy cars** on stairs and over door sills.
+* **Window culling already on the site:** 6 random views compared before, 14 with the branch's version. If something is ever missing through a window, `?noportal` turns it off.
+* The cars-outside fix was worked out from the code, not seen on her PC. She has since driven a car in the house.
+
+---
+
+## 5. How she wants the work done
+
+* Push to `main` as soon as a change works, without asking. She only sees the live site.
+* Say what is about to run and roughly how long, before long steps. Discuss jobs that would take very long instead of starting them.
+* Short, calm replies; long, detailed notes with her exact words.
+* She loves the "unreal" look: vivid reflections, light, shadows. Keep it.
+* All work stays inside the 1-acre plot until it is up to spec.
+* Nothing from Need for Speed: Nitro, THPS, THAW, Skate or other games, code or numbers. The private kitbashed car is never committed. Her hometown's name never goes in the repo.
+* Her Ironclad folder is read only. No chat should push from a clone or backup made before the evening of 27 December: it carries the old history.
+* She was told on 28 December that jumping and ducking by touch are gone until she picks a gesture.
+
+**In design talks**
+* She thinks out loud, in fragments, and changes direction fast. Follow; don't pile on. In this talk Claude added explanations faster than she could want them, and most had to be thrown out.
+* Check her Ironclad design notes before inventing. The answer is often already there.
+* Say plainly what is hers and what is a suggestion.
+* On the same day it happened again in the second talk: a new idea every couple of minutes, until she wrote "fuck this is hard". What worked was asking one question, using her own words back, and giving a comparison (capoeira) and leaving it alone.
+* When she says no, the reason is usually a pattern. Look for what the last few refusals share before offering another idea.
+
+---
+
+## 6. Technical notes that are easy to trip over
+
+* The game is one large module, three.js r128, shaders written by hand. The house shader is at its 16-texture limit.
+* `BODY.k` is the player's size, `BODY.c` the cars'. Car physics runs at real size in a world 1/K as big.
+* A new depth-reading effect needs `cam.near` through its `npc`, because `near` changes when you drive a desk toy.
+* Light bake: never run `prep` casually. After a full bake: `join`, `trim`, `riser`, `rails`, `kicks`. `trim` must start from untouched layers: they are on the branch `bake/untouched-light-layers`.
+* Test scripts: `tools/test/`, with a README. Nothing outside the repo survives into the next chat.
+* Thin bars: `WIRE` in `game/world/index.html`. Straight pieces under about 6 cm are drawn after the panes, or before them when you are indoors.
+* House shader inputs are `centroid`. Keep that for any new one that carries position, facing or light.
+* `victorian_seams.bin.gz` is asked for with `?v=2`. Raise the number when the file changes.
