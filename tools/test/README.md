@@ -20,5 +20,6 @@ They expect to live in `/home/claude/work` with `playwright-core` installed ther
 | `skate.mjs` | the desk-toy skateboard, stepped by hand: floor, kitchen island, push, ollie, kickflip, a wall, off the edge (run it before `skate-page.mjs`, it writes the server that one uses) |
 | `skate-page.mjs` | the skate practice page, then the desk skateboard through the real menu and keys, at toy and full size |
 | `load.mjs` | what the game downloads, how big, and when its first picture is drawn (run `skate.mjs` first: it writes the server this one uses; so for `hub.mjs`) |
-| `hub.mjs` | the home page: the game loads by itself, stops drawing when ready, opens on New Game, and the next one loads after quitting |
+| `hub.mjs` | the home page: opening it loads no game, New Game loads and starts it, quitting goes back |
+| `shaders.mjs` | every shader made while loading, when, and how often it is drawn with: finds ones made for nothing or made late |
 | `probe-map.mjs` | works out the reflection map and saves it (needs `_srv.mjs`, written by `mv.mjs`) |
