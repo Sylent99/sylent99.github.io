@@ -182,3 +182,13 @@ make the grain on the panels more subtle too / I think you should make light pla
 * No opening on the line means no sun, so light no longer leaks around frames. Trees and hills shade a beam just outside its window. Interior glass doors (kitchen) still use the shadow picture.
 * The table of openings is refreshed as the sun moves (beams glide); the big plan 20 times per game hour.
 * Mistake made and fixed on the way: smoothing the light sheets first mixed in buried copies of some hall panels and left ragged dark patches (live between about 18:05 and this push).
+
+### "black lines" (18:30) and "please check that lines are CLEAN / You need to look at stuff with more complex geometry up close" (18:44)
+* **Black dashes where the skirting meets the floor** (and a black sliver beside a panel by the front door): the indoor/outdoor plan has 10 cm squares, and floor right against a wall could land on a wall's
+  square and be lit as if outdoors. The shader now also looks a step toward the eye.
+* **Dashed lines:** they were thinner than a pixel and the game had no edge smoothing. The main picture (`WT`) now takes 4 samples per pixel, and corner lines are never narrower than 1.6 pixels but get fainter instead.
+* **Gaps and scraps in the chair rail:** every run had been cut at an angle at both ends. Now only ends that run into a wall are; grooves carry on past posts; short scraps and doubled lines are dropped (16,366 lines left).
+* **White dots along edges:** faces too thin to own a dot on the light sheet showed whatever lay beside them on it; they now get the light of the nearest surface facing the same way (`trim`).
+* **White line under window sills:** a 3 mm crack in the model shows the back of the outside wall, lit by daylight. The siding's back is now dark.
+* **Quieter grain** again: 20% on pale panels, 45% on dark wood.
+* Checked at 40 to 100 cm: skirting, chair rail, access door, stair stringer, fireplace, sashes, sills. Left: a dark mark about 8 cm long on one skirting ledge and a few under the access door.

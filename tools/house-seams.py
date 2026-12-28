@@ -71,6 +71,7 @@ def tidy(rows):
     if not rows: return rows
     from scipy.spatial import cKDTree
     R = np.array(rows, float); d = R[:, 1]-R[:, 0]; ln = np.linalg.norm(d, axis=1); d /= ln[:, None]; sg = np.sign(d[np.arange(len(d)), np.abs(d).argmax(1)]); d *= sg[:, None]
+    c0 = ((R[:, 3]-R[:, 0])*d).sum(1)*sg > 4e-4; c1 = ((R[:, 1]-R[:, 2])*d).sum(1)*sg > 4e-4; c0, c1 = np.where(sg > 0, c0, c1), np.where(sg > 0, c1, c0)          # which ends run into a wall: only those are cut at an angle
     mid = (R[:, 0]+R[:, 1])/2; inn = (R[:, 2]+R[:, 3])/2-mid; w = np.linalg.norm(inn-(inn*d).sum(1)[:, None]*d, axis=1); inn = (inn-(inn*d).sum(1)[:, None]*d)/np.maximum(w, 1e-9)[:, None]
     foot = mid-(mid*d).sum(1)[:, None]*d; key = np.concatenate([foot/.0022, d/.02, inn/.25], 1); up = list(range(len(R)))
     def root(i):
@@ -80,15 +81,37 @@ def tidy(rows):
     g = {}; [g.setdefault(root(i), []).append(i) for i in range(len(R))]; out = []
     for ids in g.values():
         ids = np.array(ids); D = np.average(d[ids], axis=0, weights=ln[ids]); D /= np.linalg.norm(D); f = np.average(foot[ids], axis=0, weights=ln[ids]); I = np.average(inn[ids], axis=0, weights=ln[ids]); I -= D*(I@D); I /= np.linalg.norm(I)
-        t = np.sort(np.stack([(R[ids, 0]*D).sum(1), (R[ids, 1]*D).sum(1)], 1), 1); o = np.argsort(t[:, 0]); t = t[o]; W = w[ids][o]; f = f-D*(f@D); a, z, ws, ls = t[0, 0], t[0, 1], [W[0]], [t[0, 1]-t[0, 0]]
+        t = np.sort(np.stack([(R[ids, 0]*D).sum(1), (R[ids, 1]*D).sum(1)], 1), 1); o = np.argsort(t[:, 0]); t = t[o]; W = w[ids][o]; C0, C1 = c0[ids][o], c1[ids][o]; f = f-D*(f@D); a, z, ws, ls, ma, mz = t[0, 0], t[0, 1], [W[0]], [t[0, 1]-t[0, 0]], C0[0], C1[0]
         def put():
-            if z-a < .035: return
-            m = np.average(ws, weights=np.maximum(ls, 1e-6)); m = min(m, (z-a)*.45); out.append([f+D*a, f+D*z, f+D*(z-m)+I*m, f+D*(a+m)+I*m])
+            if z-a < (.03 if ma and mz else .15): return              # a short run that doesn't end in two corners is a scrap
+            m = np.average(ws, weights=np.maximum(ls, 1e-6)); m = min(m, (z-a)*.45); out.append([f+D*a, f+D*z, f+D*(z-m*mz)+I*m, f+D*(a+m*ma)+I*m])
         for k in range(1, len(t)):
-            if t[k, 0] <= z+.05: z = max(z, t[k, 1]); ws.append(W[k]); ls.append(t[k, 1]-t[k, 0])
-            else: put(); a, z, ws, ls = t[k, 0], t[k, 1], [W[k]], [t[k, 1]-t[k, 0]]
+            if t[k, 0] <= z+(.13 if not mz and not C0[k] else .05):      # a groove that simply carries on past a post is one groove
+                if t[k, 1] > z: z, mz = t[k, 1], C1[k]
+                ws.append(W[k]); ls.append(t[k, 1]-t[k, 0])
+            else: put(); a, z, ws, ls, ma, mz = t[k, 0], t[k, 1], [W[k]], [t[k, 1]-t[k, 0]], C0[k], C1[k]
         put()
-    return out
+    # the model has doubled pieces a few millimetres apart: where a shorter line runs along a longer one, the shorter goes
+    from collections import defaultdict
+    out.sort(key=lambda q: -np.linalg.norm(q[1]-q[0])); grid = defaultdict(list); keep = []
+    for q in out:
+        L = np.linalg.norm(q[1]-q[0]); D = (q[1]-q[0])/L; I = q[2]-q[1]; I = I-D*(I@D); I /= np.linalg.norm(I)+1e-12; n = max(2, int(L/.02)); P = q[0]+D*((np.arange(n)+.5)/n*L)[:, None]; hit = 0
+        for x in P:
+            c = tuple(np.floor(x/.01).astype(int)); ok = False
+            for i in (-1, 0, 1):
+                for j in (-1, 0, 1):
+                    for k in (-1, 0, 1):
+                        for y, E, J_ in grid.get((c[0]+i, c[1]+j, c[2]+k), ()):
+                            v = x-y
+                            if abs(E@D) > .99 and J_@I > .9 and np.linalg.norm(v-E*(v@E)) < .005 and abs(v@E) < .02: ok = True; break
+                        if ok: break
+                    if ok: break
+                if ok: break
+            hit += ok
+        if hit > .6*n: continue
+        keep.append(q)
+        for x in q[0]+D*np.arange(0, L, .012)[:, None]: grid[tuple(np.floor(x/.01).astype(int))].append((x, D, I))
+    return keep
 J = list(zip(np.load('tools/victorian_joints.npy'), json.load(open('tools/victorian_joints.json'))))   # joints between boards (tools/house-boards.py): a hairline on both sides
 def joints(ok):
     r = []

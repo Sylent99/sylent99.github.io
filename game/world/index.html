@@ -1554,19 +1554,24 @@ function finePlan(D,NX,NZ){const S=3,W=NX*S,Q=NZ*S,O=new Uint8Array(W*Q*4);
  return {data:O,width:W,height:Q}}
 /* contact shading in the woodwork: a thin strip along every true inside corner (found by tools/house-seams.py), darkest in the corner and
    gone within 13 mm. It multiplies what is under it, so the wood and the light on it stay as they are */
+const SEAM_Y={value:900};
 async function seams(grp){try{const f=await fetch('../../assets/models/victorian_seams.bin.gz');if(!f.ok)return;let u=new Uint8Array(await f.arrayBuffer());
  if(u[0]===31&&u[1]===139)u=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
  const hl=new DataView(u.buffer).getUint32(0,true),head=JSON.parse(new TextDecoder().decode(u.slice(4,4+hl))),n=head[0],b=new Float32Array(u.buffer.slice(4+hl,28+hl)),q=new Uint16Array(u.buffer.slice(28+hl)),by=new Map();
  for(let i=0;i<n;i++){const x=b[0]+q[i*12]/65535*b[3],y=b[1]+q[i*12+1]/65535*b[4],z=b[2]+q[i*12+2]/65535*b[5],k=Math.floor(x/4)+','+Math.floor(z/4)+','+(y>2.85);(by.get(k)||by.set(k,[]).get(k)).push(i)}
  {let at=n;for(const [name,c] of head.slice(1)){by.set(name,Array.from({length:c},(_,k)=>at+k));at+=c}}   /* doors carry their own lines, so they swing with the leaf */
- const mat=new THREE.ShaderMaterial({side:THREE.DoubleSide,transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.ZeroFactor,blendDst:THREE.SrcColorFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2,uniforms:{cam:U.cam},
-  vertexShader:`uniform vec3 cam;attribute float a;varying float v,far;void main(){v=a;vec4 w=modelMatrix*vec4(position,1.);far=length(w.xyz-cam);gl_Position=projectionMatrix*viewMatrix*w;}`,
-  fragmentShader:`varying float v,far;void main(){float k=pow(clamp(v,0.,1.),1.5)*min(1.,.55/max(fwidth(v),.001))*(1.-smoothstep(8.,15.,far));gl_FragColor=vec4(mix(vec3(1.),vec3(.52,.42,.35),k),1.);}`});
- for(const [key,ids] of by){const P=new Float32Array(ids.length*12),A=new Float32Array(ids.length*4),I=new Uint32Array(ids.length*6);
-  ids.forEach((i,j)=>{for(let c=0;c<12;c++)P[j*12+c]=b[c%3]+q[i*12+c]/65535*b[3+c%3];A.set([1,1,0,0],j*4);I.set([0,1,2,0,2,3].map(v=>v+j*4),j*6)});
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('a',new THREE.BufferAttribute(A,1));g.setIndex(new THREE.BufferAttribute(I,1));const m=new THREE.Mesh(g,mat);m.renderOrder=3;m.userData.pre=true;m.layers.enable(5);
+ const mat=new THREE.ShaderMaterial({side:THREE.DoubleSide,transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.ZeroFactor,blendDst:THREE.SrcColorFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2,uniforms:{cam:U.cam,resY:SEAM_Y},
+  /* never drawn thinner than a pixel and a half: a line that should be finer keeps that width and gets fainter instead, so it stays whole at any distance */
+  vertexShader:`uniform vec3 cam;uniform float resY;attribute vec4 off;varying float v,far,thin;void main(){vec4 w=modelMatrix*vec4(position,1.);far=length(w.xyz-cam);
+   float need=1.6*far*2./(projectionMatrix[1][1]*resY),e=max(off.w,need);thin=off.w/e;v=dot(off.xyz,off.xyz)>0.?0.:1.;w=modelMatrix*vec4(position+off.xyz*e/off.w,1.);gl_Position=projectionMatrix*viewMatrix*w;}`,
+  fragmentShader:`varying float v,far,thin;void main(){float k=pow(clamp(v,0.,1.),1.3)*thin*(1.-smoothstep(8.,15.,far));gl_FragColor=vec4(mix(vec3(1.),vec3(.55,.45,.38),k),1.);}`});
+ for(const [key,ids] of by){const P=new Float32Array(ids.length*12),A=new Float32Array(ids.length*16),I=new Uint32Array(ids.length*6);
+  ids.forEach((i,j)=>{const at=c=>b[c%3]+q[i*12+c]/65535*b[3+c%3];for(let c=0;c<6;c++)P[j*12+c]=at(c);for(let c=0;c<3;c++){P[j*12+6+c]=at(3+c);P[j*12+9+c]=at(c)}   /* corners 0,1 lie in the corner; 2,3 start there too and carry how far out they go */
+   const L=[0,1,2].map(c=>at(3+c)-at(c)),l=Math.hypot(...L)||1,o=[6,9].map(k=>[0,1,2].map(c=>at(k+c)-at(k===6?3+c:c))),t=(o[1][0]*L[0]+o[1][1]*L[1]+o[1][2]*L[2])/l/l,wd=Math.max(.0005,Math.hypot(o[1][0]-L[0]*t,o[1][1]-L[1]*t,o[1][2]-L[2]*t));
+   A.set([0,0,0,wd,0,0,0,wd,...o[0],wd,...o[1],wd],j*16);I.set([0,1,2,0,2,3].map(v=>v+j*4),j*6)});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('off',new THREE.BufferAttribute(A,4));g.setIndex(new THREE.BufferAttribute(I,1));const m=new THREE.Mesh(g,mat);m.renderOrder=3;m.userData.pre=true;m.layers.enable(5);
   const d=HOUSE_DOORS.find(d=>d.name===key);if(!d){grp.add(m);continue}
-  g.translate(-d.hinge[0],0,-d.hinge[1]);g.rotateY(d.turn);d.m.add(m);
+  g.translate(-d.hinge[0],0,-d.hinge[1]);g.rotateY(d.turn);{const c=Math.cos(d.turn),n=Math.sin(d.turn);for(let k=0;k<A.length;k+=4){const x=A[k],z=A[k+2];A[k]=c*x+n*z;A[k+2]=-n*x+c*z}}d.m.add(m);
   if(d.fold){const ox=d.dir[0]*d.w/2,oz=d.dir[1]*d.w/2,ia=[],ib=[];for(let k=0;k<ids.length;k++){const t=k*12,s=(P[t]+P[t+3])/2*d.dir[0]+(P[t+2]+P[t+5])/2*d.dir[1];(s>d.w/2?ib:ia).push(...I.subarray(k*6,k*6+6))}   /* a bifold's outer half takes its share along */
    g.setIndex(ia);const h=g.clone();h.setIndex(ib);h.translate(-ox,0,-oz);const k=new THREE.Mesh(h,mat);k.renderOrder=3;k.userData.pre=true;k.layers.enable(5);d.fold.add(k)}}
  ROOM_SHOTS.forEach(o=>o.key=null)}catch(e){console.warn('seams',e)}}
@@ -1786,7 +1791,9 @@ ${PHOTO_GLSL}
   vec3 lp=vL;float inside=step(hb.x+.35,lp.x)*step(lp.x,hb.y-.35)*step(hb.z+.35,lp.z)*step(lp.z,hb.w-.35)*step(lp.y,9.2)*step(.05,lp.y);
   if(inOn>.5){vec3 G=normalize(cross(dFdx(vW),dFdy(vW)));if(dot(G,cam-vW)<0.)G=-G;            /* step a little off the face, to the side you see */
    vec3 q=vW+G*.2-inOrg.xyz;float cr=cos(inOrg.w),sr=sin(inOrg.w);q=vec3(cr*q.x-sr*q.z,q.y,sr*q.x+cr*q.z);vec2 m=(q.xz-inBox.xy)*inBox.zw;
-    vec4 im=texture2D(inT,m);inside=step(0.,m.x)*step(m.x,1.)*step(0.,m.y)*step(m.y,1.)*step(-1.4,q.y)*step(q.y,6.2)*step(.5,q.y<2.8?im.r:im.g);}
+    vec4 im=texture2D(inT,m);inside=step(0.,m.x)*step(m.x,1.)*step(0.,m.y)*step(m.y,1.)*step(-1.4,q.y)*step(q.y,6.2)*step(.5,q.y<2.8?im.r:im.g);
+    /* the plan's squares are 10 cm, so floor and trim right against a wall can land on a wall's square. What you see is on your side of the wall: look a step toward the eye as well */
+    if(inside<.5){vec3 q2=vW+G*.12+normalize(cam-vW)*.16-inOrg.xyz;q2=vec3(cr*q2.x-sr*q2.z,q2.y,sr*q2.x+cr*q2.z);m=(q2.xz-inBox.xy)*inBox.zw;im=texture2D(inT,m);inside=step(0.,m.x)*step(m.x,1.)*step(0.,m.y)*step(m.y,1.)*step(-1.4,q2.y)*step(q2.y,6.2)*step(.5,q2.y<2.8?im.r:im.g);}}
    vec3 gn=normalize(cross(dFdx(vW),dFdy(vW)));if(dot(gn,cam-vW)<0.)gn=-gn;
    float envNear=0.;if(envOn>.5){vec3 o3=max(max(envLo-vW,vW-envHi),0.);envNear=1.-smoothstep(.05,.6,length(o3));}   /* only the room that was photographed */
   float winPx=.75*max(length(dFdx(vW)),length(dFdy(vW)));
@@ -1797,7 +1804,7 @@ ${PHOTO_GLSL}
    +vec3(.3,.33,.22)*sunT*max(sun.y,0.)*.55*(.5-.5*Np.y)*(1.-night);amb*=aoD;                  /* sunlit ground bouncing light back up onto walls and eaves */
   amb=mix(amb,amb*.42+vec3(.07,.055,.035),inside);  /* rooms are dimmer, warm */
   vec3 lmS=vec3(0.),lmL=vec3(0.),lmB=vec3(0.);
-  if(lmOn>.5){lmS=texture(lmT,vec3(vLm,0.)).rgb;lmL=texture(lmT,vec3(vLm,1.)).rgb;lmB=texture(lmT,vec3(vLm,2.)).rgb;lmS*=lmS;lmL*=lmL*2.5;lmB*=lmB*.5;   /* path traced: sky, lamps, the sun's bounces */
+  if(lmOn>.5){lmS=texture(lmT,vec3(vLm,0.)).rgb;lmL=texture(lmT,vec3(vLm,1.)).rgb;lmB=texture(lmT,vec3(vLm,2.)).rgb;lmS*=lmS;lmL*=lmL*2.5;lmB*=lmB*.5;if(pat>.5&&pat<1.5&&dot(vN,cam-vW)<0.){lmS*=.002;lmL*=.002;lmB*=.002;lit=0.;dif=0.;}   /* path traced: sky, lamps, the sun's bounces. The siding's back, seen through a crack from indoors, is dark */
    vec3 out_=sqrt(lmS*ambT*ambT*.62+dot(lmB,sunW)*vec3(1.,.95,.84)*2.2*(1.-night)+lmL*vec3(1.05,.78,.52)*mix(.12,.8,night))*mix(.75,1.,skyVis(vW));   /* outdoors: the same sum. Porches get the sun bouncing off the lawn, and their lanterns at night */
    amb=mix(out_,vec3(0.),inside);aoD=1.;}
   vec3 lamp=vec3(0.);float gloss=0.,rg=rough,shine=0.,pool=0.;
@@ -1807,15 +1814,15 @@ ${PHOTO_GLSL}
      float own=floor(vCav.x+.5);vec2 cut_=fract(own*vec2(.3819,.7237));   /* every board is cut from its own part of the scan, and a touch lighter or darker */
      vec3 n=normalize(vNl),t=dot(vGax,vGax)>.5?vGax:(tread?vec3(1.,0.,0.):vec3(0.,1.,0.));t-=n*dot(t,n);if(dot(t,t)<.04){t=vec3(1.,0.,0.)-n*n.x;}t=normalize(t);
      vec2 w=vec2(dot(vL,t)/1.6,dot(vL,cross(n,t))/.8)+cut_;vec3 k=texture(planks,vec3(w,3.)).rgb;
-     c=(pale?vec3(.76,.57,.35):vec3(.36,.18,.09))*mix(vec3(1.),texture(planks,vec3(w,2.)).rgb/vec3(.56,.441,.326),pale?.45:.7);   /* the grain whispers */c=pow(max(c,0.),vec3(1.08,1.2,1.38))*1.07;if(own>0.)c*=.94+.12*fract(own*.6180);
-     if(pat>7.35&&pat<7.5)c*=.84;Np=bump(Np,w,(k.rg-.5)*.28);rg=clamp(.2+(k.b-.76)*.5,.14,.3);shine=.88;}   /* one satin for all upright wood */
+     c=(pale?vec3(.76,.57,.35):vec3(.36,.18,.09))*mix(vec3(1.),texture(planks,vec3(w,2.)).rgb/vec3(.56,.441,.326),pale?.2:.45);   /* the grain whispers */c=pow(max(c,0.),vec3(1.08,1.2,1.38))*1.07;if(own>0.)c*=.94+.12*fract(own*.6180);
+     if(pat>7.35&&pat<7.5)c*=.84;Np=bump(Np,w,(k.rg-.5)*.18);rg=clamp(.2+(k.b-.76)*.5,.14,.3);shine=.88;float bend=smoothstep(.06,.5,length(fwidth(normalize(vNl))));rg=mix(rg,.8,bend);shine*=1.-.85*bend;}   /* an edge rounder than a pixel can't hold a glint: it would only sparkle in dashes */   /* one satin for all upright wood */
    else if(pat>2.5&&pat<3.5&&an.y>.6){vec2 w=vL.xz/2.;vec3 k=texture(planks,vec3(w,1.)).rgb;
 c=(pat>3.2?vec3(.36,.18,.09):vec3(.76,.57,.35))*mix(vec3(1.),texture(planks,vec3(w,0.)).rgb/vec3(.594,.468,.378),1.1);c=pow(max(c,0.),vec3(1.06,1.16,1.32))*1.06;Np=bump(Np,w,(k.rg-.5)*.7);rg=clamp(k.b*.38,.06,.28);shine=1.;}
    if(pat>10.5&&pat<12.){float nr=1.-smoothstep(3.,10.,vF);   /* sand-finish plaster */
      vec3 p=vW*170.;float g=fbm(p.xy+p.z*.73),g2=fbm(p.yz+p.x*.61+19.),g3=fbm(p.zx+p.y*.57+41.);
      Np=normalize(Np+(vec3(g,g2,g3)-.5)*.75*nr);c*=1.+(g-.5)*.3*nr;rg=.85;}
    vec3 G=normalize(cross(dFdx(vW),dFdy(vW)));if(dot(G,cam-vW)<0.)G=-G;
-   vec3 q=vW+G*.14-inOrg.xyz;vec4 rm=texture2D(roomT,(q.xz-roomBox.xy)*roomBox.zw);float id=floor((q.y<2.8?rm.r:rm.g)*255.+.5);
+   vec3 q=vW+G*.14+normalize(cam-vW)*.08-inOrg.xyz;vec4 rm=texture2D(roomT,(q.xz-roomBox.xy)*roomBox.zw);float id=floor((q.y<2.8?rm.r:rm.g)*255.+.5);
    float id2=rm.b>.5?floor((q.y<2.8?rm.g:rm.r)*255.+.5):-99.;
    /* the lamps' light and shadows are in the sheet, all lamps on. Here: how much of it is lit right now, which way it comes from (for the grain), and the glints */
    {vec3 qs=vW+G*.02-inOrg.xyz,dir=N*.15;float lit_=0.,all_=1e-4;for(int i=0;i<40;i++){float w=lampP[i].w;if(w<-900.)continue;bool own=abs(abs(w)-id)<.5||abs(abs(w)-id2)<.5;vec3 d=lampP[i].xyz-qs;float d2=dot(d,d);if(!own&&d2>64.)continue;
@@ -2529,7 +2536,8 @@ const kuwScene=new THREE.Scene();kuwScene.add(kuw);kuw.frustumCulled=false;
 const WORLD_SS=1.25,ADAPT={k:1,slow:0,ok:0,from:0,tries:0,at:0};
 /* the world picture keeps light brighter than white (half floats), so the bloom knows a lamp from a white wall */
 const HDR_OK=!!(R.extensions.get('EXT_color_buffer_float')||R.extensions.get('EXT_color_buffer_half_float'))&&!!R.extensions.get('OES_texture_float_linear')||!!R.extensions.get('EXT_color_buffer_half_float');
-const WT=new THREE.WebGLRenderTarget(16,16,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,type:HDR_OK?THREE.HalfFloatType:THREE.UnsignedByteType});
+/* four samples per pixel along every edge, so trim, bars and corner lines thinner than a pixel stay lines instead of breaking into dashes */
+const WT=new (HDR_OK&&R.capabilities.isWebGL2&&THREE.WebGLMultisampleRenderTarget||THREE.WebGLRenderTarget)(16,16,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,type:HDR_OK?THREE.HalfFloatType:THREE.UnsignedByteType});WT.samples=4;
 WT.depthTexture=new THREE.DepthTexture(16,16);WT.depthTexture.type=THREE.UnsignedIntType;
 // The passes' own scratch targets (a ping-pong), and the datamosh's history (its alpha is how far
 // the picture in that pixel was, which is what lets a far block carry old sky but never old trees).
@@ -2901,7 +2909,7 @@ addEventListener('keydown',e=>{if(e.code==='KeyT')CLD.have=false});   /* a new h
 function composite(dt,T,g){
   // the clouds first (the sky dome lays them over the sky), then the world, into the one target that also carries depth
   cloudPass();
-  R.setRenderTarget(WT);R.clear();R.render(scene,cam);
+  SEAM_Y.value=WT.height;R.setRenderTarget(WT);R.clear();R.render(scene,cam);
   let src=WT.texture;
   PASSES.vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
   PASSES.invVP.copy(PASSES.vp).invert();

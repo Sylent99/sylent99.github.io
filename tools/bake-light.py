@@ -115,8 +115,27 @@ if layer == 'trim':                                     # python3.13 tools/bake-
     for s0 in range(0, len(q), 200000):                 # sky and sun bounces are smooth by nature, so every spot is averaged with its neighbours and stray bright dots are held back; the lamps keep their shadow edges, only trim is evened out
         z = q[s0:s0+200000]; d, n_ = tr.query(key[z], k=48, workers=-1)
         for f in im:
-            v = im[f][uy[n_], ux[n_]]; v = v*v; md = np.median(v, 1)[:, None]; v = np.minimum(v, md*1.6+.0004); w = np.exp(-(d/(np.where(isthin[z], .07, .035 if f == 'sky' else .09)[:, None]))**2)+1e-6; w /= w.sum(1)[:, None]
+            v = im[f][uy[n_], ux[n_]]; v = v*v; md = np.median(v, 1)[:, None]; md = np.where(isthin[z][:, None, None], np.quantile(v, .7, axis=1)[:, None], md); v = np.minimum(v, md*1.6+.0004); q3 = np.quantile(v.mean(2), .75, axis=1)[:, None]; lit_ = np.where(isthin[z][:, None], v.mean(2) > .4*q3, True); w = np.exp(-(d/(np.where(isthin[z], .07, .035 if f == 'sky' else .09)[:, None]))**2)+1e-6; w *= lit_+1e-4; w /= w.sum(1)[:, None]          # a ledge that runs in under a panel is black there: thin trim listens only to its lit neighbours
             r_ = np.sqrt((v*w[..., None]).sum(1)); own_ = im[f][Y_[z], X[z]]; new[f][Y_[z], X[z]] = r_ if f != 'lamps' else np.where(isthin[z][:, None], r_, np.where(bur[z][:, None], r_, np.minimum(own_, np.sqrt(md[:, 0]*2.2+.002))))
+    # stretches of trim that are black for a hand's width (they run half under a panel): judged against the same moulding up to 30 cm away
+    kf = np.concatenate([PP, FF*.9], 1).astype(np.float32); src_ = np.where(use & isthin)[0]; sub = src_[np.random.default_rng(3).random(len(src_)) < .12]; cand = np.where((isthin | hid | bur) & (lum < .05))[0]; far_ = cKDTree(kf[sub]);          # only trim that faces the same way counts: indoors never borrows from outdoors
+    fx, fy = X[sub], Y_[sub]; mended = 0
+    for s0 in range(0, len(cand), 200000):
+        z = cand[s0:s0+200000]; d, n_ = far_.query(kf[z], k=48, distance_upper_bound=.3, workers=-1); ok = np.isfinite(d); n_ = np.where(ok, n_, 0)
+        for f in im:
+            v = new[f][fy[n_], fx[n_]]**2; l_ = np.where(ok, v.mean(2), 0); q3 = np.quantile(l_, .75, axis=1); mine = (new[f][Y_[z], X[z]]**2).mean(1); bad = (mine < .3*q3) & (ok.sum(1) > 12); w = np.exp(-(d/.12)**2)*(l_ > .5*q3[:, None])*ok+1e-9; w /= w.sum(1)[:, None]
+            if bad.any(): new[f][Y_[z[bad]], X[z[bad]]] = np.sqrt((v[bad]*w[bad][..., None]).sum(1)); mended += int(bad.sum())
+    print('mended', mended, flush=True)
+    # faces too thin to own a single dot used to show whatever lay beside them on the sheet (white dots along edges): give the dots under them the light of the nearest surface facing the same way
+    qx, qy, qp, qf = [], [], [], []; W3 = np.array([[a_, b2, 1-a_-b2] for a_ in np.linspace(0, 1, 9) for b2 in np.linspace(0, 1, 9) if a_+b2 <= 1.0001])
+    for p in lit:
+        T = p['P'][p['I']]; U = p['uv'].reshape(-1, 3, 2)*SIZE; sz = np.ptp(U, axis=1).max(1); q_ = np.einsum('kc,tcd->tkd', W3, U); g_ = np.einsum('kc,tcd->tkd', W3, T); i_ = np.clip(q_.astype(int), 0, SIZE-1); free = have[i_[..., 1], i_[..., 0]] == 0; t_, k_ = np.nonzero(free)
+        qx.append(i_[t_, k_, 0]); qy.append(i_[t_, k_, 1]); qp.append(g_[t_, k_]); qf.append(p['f'][t_])
+    qx, qy = np.concatenate(qx), np.concatenate(qy); _, one = np.unique(qy.astype(np.int64)*SIZE+qx, return_index=True); qx, qy = qx[one], qy[one]; kk = np.concatenate([np.concatenate(qp)[one], np.concatenate(qf)[one]*.12], 1).astype(np.float32); print('slivers', len(qx), flush=True)
+    for s0 in range(0, len(qx), 200000):
+        z = slice(s0, s0+200000); d, n_ = tr.query(kk[z], k=16, workers=-1); w0_ = np.exp(-(d/.05)**2)+1e-6
+        for f in im: w = w0_; v = im[f][uy[n_], ux[n_]]**2; v = np.minimum(v, np.quantile(v, .7, axis=1)[:, None]*1.6+.0004); w = w*(v.mean(2) > .4*np.quantile(v.mean(2), .75, axis=1)[:, None])+1e-9; w /= w.sum(1)[:, None]; new[f][qy[z], qx[z]] = np.sqrt((v*w[..., None]).sum(1))
+    have[qy, qx] = 1
     for f in im:
         E, m = new[f], have > 0
         for _ in range(3):
