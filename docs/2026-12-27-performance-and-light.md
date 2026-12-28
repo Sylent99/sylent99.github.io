@@ -211,3 +211,19 @@ Her words: "I think you should make light placement really accurate and set up t
 * **Found on the way:** the upstairs ceilings were inside out for the bake, so they were black. `PATCH=third bake-light.py patch LAYER` bakes only such faces over a finished layer; a full bake now turns them itself.
 * Fixtures are left out of the reflections' photographs, where thin hanging things come out in rags. So mirrors and floors do not show them.
 * **Bifold closets:** lines crossing the fold were left hanging in the air when the doors opened (the same kind of fault she found on the front door). `house-seams.py` now cuts them at the fold.
+
+## 11. Her evening list (20:30 to 20:38)
+
+| Her words | What was done |
+|---|---|
+| "I am for some reason STILL considering cel shading to cover up aliasing" / "Maybe we can vectorize soft lines onto any edges but not full on comic book / Just enough to straighten it out / It could be matched to color, though, nearly invisible" / "Vectorized lined do not have jagged edges of their own..." | Not built yet. Agreed: no cel shading; soft colour-matched vector lines along real edges, tried in one room first. 4x MSAA is on. |
+| "yk how depth was added to flat textures? We need that to affect the reflections too, not super intense and the floor is the least affected because it has the thickest finish" | Wood relief now bends reflections, strongly on upright wood, slightly on floors. |
+| "Also, small regress: the gable and back porch areas show up dark again outside" | Caused by the rule that darkened the siding's back (section 9). It now applies only when the eye is indoors. |
+| "same issues with the wood panels still prevalent / Maybe we need to isolate this component" / "Some lighting came out splotchy" | Paneling, trim, walls and ceilings get their light evened out over a hand's width as a class of their own (`trim`). Grooves carry on past posts wherever the surface stays at the same depth. |
+| "we need to make the planks on the front porch not so long" | 2.6 m planks with staggered ends, front and back. |
+| "there's a step in the inside staircase, the kicker, that's darker for some reason" | It lies against another face and baked black: takes the light of the step above (`bake-light.py riser`). |
+| "the light fixtures used in the dining area have too much light on the ceiling, and the lights in the front porch need a pass too" | Lamp light is compressed where it is strongest; porch lanterns are warmer and twice as strong at night, off to a trace by day. |
+| "hopefully these weird extra lines were removed too" (doors) | Lines at board joints removed from all doors. |
+| "other weird dark spot" (foundation) | Inside-out faces outdoors now turn to the side with more sky (`PATCH=fourth`). |
+
+Order after any full bake: `join`, `trim`, `riser`. The layers in the repo named `sun_am`, `sun_noon`, `sun_pm` are untouched by `trim`; `sky`, `lamps` and `suns` are smoothed.

@@ -1697,9 +1697,9 @@ const PHOTO_GLSL=` float photoD(vec3 v){vec3 c=textureLod(envD,v,0.).rgb;return 
   vec3 c=textureLod(envT,v,blur*clamp(t*.45,.12,1.)).rgb;
   if(night>0.){vec3 q=(hit?p-d*.15:p+normalize(v)*max(photoD(v)-length(v)-.2,0.))-inOrg.xyz;vec2 m=(q.xz-inBox.xy)*inBox.zw;float in_=0.;if(m.x>0.&&m.y>0.&&m.x<1.&&m.y<1.&&q.y>-1.4&&q.y<6.2){vec4 k=texture2D(inT,m);in_=step(.5,q.y<2.8?k.r:k.g);}c*=mix(vec3(1.),vec3(.08,.1,.17),night*(1.-in_));}   /* outdoors seen in the floor is as dark as outdoors */
   return c;}`;
-const houseM=(c,hbv,age=0,rm=NO_ROOMS,lm=0)=>new THREE.ShaderMaterial({defines:c[4]>19.5&&c[4]<20.5?{WALK:1}:{},uniforms:{...U,...HS.u,...WIN.u,shadowMixH:U.shadowMix,...WOOD_U,sidT:{value:SIDING_T},lmT:{value:LM_T},lmOn:{value:lm},inT:{value:rm.tex},inBox:{value:rm.box},inOrg:{value:rm.org},inOn:{value:rm.on},col:{value:new THREE.Vector3(c[0],c[1],c[2])},...LU,vic:{value:0},rough:{value:c[3]},pat:{value:c[4]},hb:{value:hbv},age:{value:age}},side:THREE.DoubleSide,
+const houseM=(c,hbv,age=0,rm=NO_ROOMS,lm=0)=>new THREE.ShaderMaterial({defines:c[4]>19.5&&c[4]<20.5?{WALK:1}:{},uniforms:{...U,...HS.u,...WIN.u,camIn:GLASS_IN,shadowMixH:U.shadowMix,...WOOD_U,sidT:{value:SIDING_T},lmT:{value:LM_T},lmOn:{value:lm},inT:{value:rm.tex},inBox:{value:rm.box},inOrg:{value:rm.org},inOn:{value:rm.on},col:{value:new THREE.Vector3(c[0],c[1],c[2])},...LU,vic:{value:0},rough:{value:c[3]},pat:{value:c[4]},hb:{value:hbv},age:{value:age}},side:THREE.DoubleSide,
  vertexShader:`uniform vec3 cam;attribute vec2 guv,lmuv;attribute vec4 cav;attribute vec3 gax;varying vec3 vGax;varying vec4 vCav;varying vec2 vG,vLm;varying vec3 vW,vN,vL,vNl;varying float vF;void main(){vGax=gax;vCav=cav;vNl=normal;vG=guv;vLm=lmuv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vL=position;vN=normalize(mat3(modelMatrix)*normal);vF=length(vW-cam);gl_Position=projectionMatrix*viewMatrix*w;}`,
- fragmentShader:`uniform vec3 col,sun,fog,cam;uniform float rough,pat,age,night;uniform vec4 hb,inBox,inOrg;uniform float inOn;uniform sampler2D sidT,inT,roomT;uniform vec3 sunW;uniform vec4 roomBox,lampP[40];uniform float vic;uniform float lmOn,envOn,mirOn,mirY;uniform vec2 mirRes;uniform samplerCube envT;
+ fragmentShader:`uniform vec3 col,sun,fog,cam;uniform float rough,pat,age,night;uniform vec4 hb,inBox,inOrg;uniform float inOn;uniform float camIn;uniform sampler2D sidT,inT,roomT;uniform vec3 sunW;uniform vec4 roomBox,lampP[40];uniform float vic;uniform float lmOn,envOn,mirOn,mirY;uniform vec2 mirRes;uniform samplerCube envT;
 #ifdef WALK
 uniform samplerCube envD;
 #else
@@ -1759,7 +1759,8 @@ ${PHOTO_GLSL}
     float W=.145,ac=min(vG.x,vG.y)+1e-4,al=vG.x<vG.y?vG.y:vG.x,k=floor(ac/W),f=fract(ac/W),w=fwidth(ac/W),side=step(vG.x,vG.y);
     float d=min(f,1.-f)*W,px=w*W,seam=(1.-smoothstep(.0028,.0028+max(px,.002),k<.5&&f<.5?1.:d))*min(1.,.0056/max(px,.0001)+.25);
     float mi=abs(vG.x-vG.y)*.7071,mp=fwidth(mi);seam=max(seam,1.-smoothstep(.0022,.0022+max(mp,.0015),mi));
-    float id=h(vec2(k,side*7.+3.));vec2 g=an.y>.6?vec2(al/1.6+id*7.,ac/.8+id*3.):vec2(ac/.8+id*3.,vL.y/.8+al*.01);
+    float bl=(al+h(vec2(k,side*3.+11.))*2.6)/2.6,bd=min(fract(bl),1.-fract(bl))*2.6,bp=fwidth(al);seam=max(seam,(1.-smoothstep(.002,.002+max(bp,.0015),bd))*min(1.,.005/max(bp,.0001)+.2));   /* planks 2.6 m long, their ends staggered */
+    float id=h(vec2(k+floor(bl)*17.,side*7.+3.));vec2 g=an.y>.6?vec2(al/1.6+id*7.,ac/.8+id*3.):vec2(ac/.8+id*3.,vL.y/.8+al*.01);
     vec3 gr=texture(planks,vec3(g,2.)).rgb/vec3(.56,.441,.326),b=texture(planks,vec3(g,3.)).rgb;
     c*=mix(vec3(1.),gr,.9)*(.78+.44*id);if(an.y<=.6)c*=.8;aoD=1.-.55*seam;c*=1.-.86*seam;
     if(an.y>.6)Np=normalize(bump(N,g,(b.rg-.5)*.6));}
@@ -1812,8 +1813,8 @@ ${PHOTO_GLSL}
    +vec3(.3,.33,.22)*sunT*max(sun.y,0.)*.55*(.5-.5*Np.y)*(1.-night);amb*=aoD;                  /* sunlit ground bouncing light back up onto walls and eaves */
   amb=mix(amb,amb*.42+vec3(.07,.055,.035),inside);  /* rooms are dimmer, warm */
   vec3 lmS=vec3(0.),lmL=vec3(0.),lmB=vec3(0.);
-  if(lmOn>.5){lmS=texture(lmT,vec3(vLm,0.)).rgb;lmL=texture(lmT,vec3(vLm,1.)).rgb;lmB=texture(lmT,vec3(vLm,2.)).rgb;lmS*=lmS;lmL*=lmL*2.5;lmB*=lmB*.5;if(pat>.5&&pat<1.5&&dot(vN,cam-vW)<0.){lmS*=.002;lmL*=.002;lmB*=.002;lit=0.;dif=0.;}   /* path traced: sky, lamps, the sun's bounces. The siding's back, seen through a crack from indoors, is dark */
-   vec3 out_=sqrt(lmS*ambT*ambT*.62+dot(lmB,sunW)*vec3(1.,.95,.84)*2.2*(1.-night)+lmL*vec3(1.05,.78,.52)*mix(.12,.8,night))*mix(.75,1.,skyVis(vW));   /* outdoors: the same sum. Porches get the sun bouncing off the lawn, and their lanterns at night */
+  if(lmOn>.5){lmS=texture(lmT,vec3(vLm,0.)).rgb;lmL=texture(lmT,vec3(vLm,1.)).rgb;lmB=texture(lmT,vec3(vLm,2.)).rgb;lmS*=lmS;lmL*=lmL*2.5;lmB*=lmB*.5;if(camIn>.5&&pat>.5&&pat<1.5&&dot(vN,cam-vW)<0.){lmS*=.002;lmL*=.002;lmB*=.002;lit=0.;dif=0.;}   /* path traced: sky, lamps, the sun's bounces. The siding's back, seen through a crack from indoors, is dark */
+   vec3 out_=sqrt(lmS*ambT*ambT*.62+dot(lmB,sunW)*vec3(1.,.95,.84)*2.2*(1.-night)+lmL*vec3(1.3,.8,.42)*mix(.05,1.7,night))*mix(.75,1.,skyVis(vW));   /* outdoors: the same sum. Porches get the sun bouncing off the lawn, and their lanterns at night */
    amb=mix(out_,vec3(0.),inside);aoD=1.;}
   vec3 lamp=vec3(0.);float gloss=0.,rg=rough,shine=0.,pool=0.;
   if(vic>.5&&inside>.5){
@@ -1836,7 +1837,8 @@ c=(pat>3.2?vec3(.36,.18,.09):vec3(.76,.57,.35))*mix(vec3(1.),texture(planks,vec3
    {vec3 qs=vW+G*.02-inOrg.xyz,dir=N*.15;float lit_=0.,all_=1e-4;for(int i=0;i<40;i++){float w=lampP[i].w;if(w<-900.)continue;bool own=abs(abs(w)-id)<.5||abs(abs(w)-id2)<.5;vec3 d=lampP[i].xyz-qs;float d2=dot(d,d);if(!own&&d2>64.)continue;
     float dl=sqrt(d2+1e-4),at=1./(1.25+.45*d2);vec3 L=d/dl;float a=at*(own?1.:.12)*(.15+max(dot(G,L),0.));all_+=a;if(w<=0.)continue;lit_+=a;dir+=L*a;
     if(own&&dot(G,L)>0.)gloss+=at*pow(max(dot(Np,normalize(L+normalize(cam-vW))),0.),mix(220.,10.,sqrt(rg)));}
-    dir=normalize(dir);lamp=lmL*(lit_/all_);gloss*=smoothstep(.02,.3,dot(lamp,vec3(.33)));   /* no glint where the lamp's light doesn't reach */
+    dir=normalize(dir);lamp=lmL*(lit_/all_);lamp/=1.+.55*max(lamp-.25,0.);   /* right above a shade the ceiling glows, it doesn't burn */
+    gloss*=smoothstep(.02,.3,dot(lamp,vec3(.33)));   /* no glint where the lamp's light doesn't reach */
     float relief=clamp(1.+.7*(dot(Np,dir)-dot(N,dir)),.8,1.2);
     /* light adds up as light, and only the sum is turned into a picture: that keeps corners dark and bright spots soft */
     vec3 E=lmS*ambT*ambT*mix(15.,.35,night)+dot(lmB,sunW)*vec3(1.,.9,.74)*mix(16.,0.,night)+lamp*mix(vec3(1.05,.78,.52)*.6,vec3(1.55,.86,.41),night)+vec3(.014,.0125,.011);
@@ -1848,11 +1850,12 @@ c=(pat>3.2?vec3(.36,.18,.09):vec3(.76,.57,.35))*mix(vec3(1.),texture(planks,vec3
    o+=(amb*1.4+lamp*.45)*mix(.25,1.,up)*fr*(1.-rg)*shine*(1.-.7*pool)*(1.-envNear);   /* everywhere the photograph doesn't reach, so the next room isn't matt */
    bool mirrored=shine>.9&&mirOn>.5&&abs(vW.y-mirY)<.06;
 #ifndef WALK
-   if(mirrored){vec2 m=gl_FragCoord.xy/mirRes+(Np.xz-N.xz)*.02,px=vec2(.6,.5+rg*5.)/mirRes;   /* polished floors: the reflected room, soft along the view like real varnish */
+   if(mirrored){vec2 m=gl_FragCoord.xy/mirRes+(Np.xz-N.xz)*.045,px=vec2(.6,.5+rg*5.)/mirRes;   /* polished floors: the reflected room, soft along the view like real varnish */
      vec3 r=.25*(texture2D(mirT,m+px).rgb+texture2D(mirT,m-px).rgb+texture2D(mirT,m+vec2(px.x,-px.y)).rgb+texture2D(mirT,m-vec2(px.x,-px.y)).rgb);
      o=mix(o,r,(.12+.6*pow(1.-max(dot(Np,V),0.),4.))*(1.-pool));}
 #endif
-   if(!mirrored&&shine>0.&&envOn>.5){vec3 d=reflect(-V,Np),m=max((envHi-vW)/d,(envLo-vW)/d),hit=vW+d*max(min(min(m.x,m.y),m.z),0.)-envP;float near=envNear;
+   if(!mirrored&&shine>0.&&envOn>.5){vec3 d=reflect(-V,normalize(Np+(Np-N)*(shine>.9?.5:2.2)))   /* the grain bends what the wood reflects; the floor's thick finish hardly */
+     ,m=max((envHi-vW)/d,(envLo-vW)/d),hit=vW+d*max(min(min(m.x,m.y),m.z),0.)-envP;float near=envNear;
      float k=(.1+.9*pow(1.-max(dot(Np,V),0.),4.))*(1.-rg)*(shine>.9?.9:.5)*(1.-.7*pool)*near;   /* the floor shines; upright joinery is only oiled */
      o=mix(o,textureCube(envT,hit,rg*6.+(shine>.9?0.:1.4)).rgb*1.2,clamp(k,0.,shine>.9?.65:.3));}}
    if(pat>19.5&&pat<25.){vec3 d=reflect(-V,Np),e=mix(ambT*.55,ambT*1.1,smoothstep(-.3,.6,d.y))+lamp*.35;   /* mirrors and metal: the room's photograph, or just its light where there is none */

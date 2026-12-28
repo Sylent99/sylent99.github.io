@@ -66,9 +66,15 @@ def find(wood, solid):
                 o = FN[j]*.0006; rows.append([p+o, q+o, q+o+I[j]*w-D[j]*m1, p+o+I[j]*w+D[j]*m0])
             a = z+1
     return rows
-def tidy(rows):
+def tidy(rows, solid):
     """The model's triangles chop one corner into many short runs, which showed as dashes. Runs on the same line become one, with one width; crumbs go."""
     if not rows: return rows
+    sc_ = rs.EmbreeScene(); TriangleMesh(sc_, np.concatenate([p[1] for p in solid]).astype(np.float32))
+    def carries_on(p, I, D):                          # is the surface beside the line still at the same depth here? then the groove runs on past the post
+        for s in (1, -1):
+            n_ = np.cross(D, I)*s; t = float(sc_.run((p+I*.0025+n_*.01)[None].astype(np.float32), (-n_)[None].astype(np.float32), query='DISTANCE')[0])
+            if .0085 < t < .0115: return True
+        return False
     from scipy.spatial import cKDTree
     R = np.array(rows, float); d = R[:, 1]-R[:, 0]; ln = np.linalg.norm(d, axis=1); d /= ln[:, None]; sg = np.sign(d[np.arange(len(d)), np.abs(d).argmax(1)]); d *= sg[:, None]
     c0 = ((R[:, 3]-R[:, 0])*d).sum(1)*sg > 4e-4; c1 = ((R[:, 1]-R[:, 2])*d).sum(1)*sg > 4e-4; c0, c1 = np.where(sg > 0, c0, c1), np.where(sg > 0, c1, c0)          # which ends run into a wall: only those are cut at an angle
@@ -86,7 +92,7 @@ def tidy(rows):
             if z-a < (.03 if ma and mz else .15): return              # a short run that doesn't end in two corners is a scrap
             m = np.average(ws, weights=np.maximum(ls, 1e-6)); m = min(m, (z-a)*.45); out.append([f+D*a, f+D*z, f+D*(z-m*mz)+I*m, f+D*(a+m*ma)+I*m])
         for k in range(1, len(t)):
-            if t[k, 0] <= z+(.13 if not mz and not C0[k] else .05):      # a groove that simply carries on past a post is one groove
+            if t[k, 0] <= z+(.05 if t[k, 0]-z <= .05 or t[k, 0]-z > .2 or not all(carries_on(f+D*(z+(t[k, 0]-z)*u_), I, D) for u_ in (.25, .5, .75)) else .2):      # a groove that simply carries on past a post is one groove
                 if t[k, 1] > z: z, mz = t[k, 1], C1[k]
                 ws.append(W[k]); ls.append(t[k, 1]-t[k, 0])
             else: put(); a, z, ws, ls, ma, mz = t[k, 0], t[k, 1], [W[k]], [t[k, 1]-t[k, 0]], C0[k], C1[k]
@@ -120,11 +126,11 @@ def joints(ok):
         d = b_-a; ln = np.linalg.norm(d); w = np.cross(n_, d/ln)*.0022; o = n_*.0006
         for s in (1, -1): r.append([a+o, b_+o, b_+o+w*s, a+o+w*s])
     return r
-rows = tidy(find([p for p in fixed if WOOD.search(p[0])], fixed)); n0 = len(rows); rows += joints(lambda w: not LEAF.match(w)); print('fixed', n0, 'corners', len(rows)-n0, 'joints')
+rows = tidy(find([p for p in fixed if WOOD.search(p[0])], fixed), fixed); n0 = len(rows); rows += joints(lambda w: not LEAF.match(w)); print('fixed', n0, 'corners', len(rows)-n0, 'joints')
 FIX = json.loads(re.search(r'const DOOR_FIX=(\{.*?\});', open('game/world/index.html', encoding='utf-8').read(), re.S).group(1))
 sets = []                                           # doors carry their own lines, in the pose they were modelled in; the game hangs them on the leaf
 for nm in sorted({p[0] for p in parts if LEAF.match(p[0])}):
-    own = [p for p in parts if p[0] == nm]; r = tidy(find(own, own))+joints(lambda w: w == nm)
+    own = [p for p in parts if p[0] == nm]; r = tidy(find(own, own), own)          # no joints on doors: they read as stray lines
     if re.match(r'Door_(Bed_03|Games_Room)_Closet', clean(nm)):       # bifolds: a line that crosses the fold is cut there, so each half carries its own piece
         hx, hz, turn, face, wd = FIX[clean(nm)][:5]; c_, s_ = np.cos(turn), np.sin(turn); along = lambda p: ((p[0]-hx)*c_+(p[2]-hz)*s_)*np.cos(face)+(-(p[0]-hx)*s_+(p[2]-hz)*c_)*np.sin(face); cut = []
         for q in r:

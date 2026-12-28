@@ -65,7 +65,7 @@ if sys.argv[1] == 'prep':
     h = json.dumps(head).encode(); h += b' '*(-(len(h)+4) % 4); open(OUT+'uv.bin.gz', 'wb').write(gzip.compress(struct.pack('<I', len(h))+h+np.concatenate(body).tobytes(), 9)); print('uv written', os.path.getsize(OUT+'uv.bin.gz')//1024, 'KB'); sys.exit()
 PATCH = sys.argv[1] == 'patch'                         # patch LAYER [samples]: bakes only the pieces turned in the second look (furniture and tiles) and lays them over a finished layer
 if PATCH: sys.argv.pop(1)
-layer = sys.argv[1]; TRIM = sys.argv[2:]; SAMPLES = int(sys.argv[2]) if len(sys.argv) > 2 and layer != 'trim' else 48; SIZE = int(os.environ.get('SIZE', SIZE))
+layer = sys.argv[1]; TRIM = sys.argv[2:]; SAMPLES = int(sys.argv[2]) if len(sys.argv) > 2 and layer not in ('trim', 'riser') else 48; SIZE = int(os.environ.get('SIZE', SIZE))
 raw = gzip.open(OUT+'uv.bin.gz').read(); n = struct.unpack('<I', raw[:4])[0]; off = 4+n
 for (key, k), p in zip(json.loads(raw[4:4+n]), lit): assert key == p['key'] and k == p['I'].size, 'uv.bin.gz is older than the model: run prep'; p['uv'] = np.frombuffer(raw, np.uint16, k*2, off).reshape(-1, 2)/65535.; off += k*4
 # every triangle must face the side it is seen from
@@ -90,13 +90,21 @@ for p in lit:
             for c in range(3): k = (*vk[i, c], *fr[i]); up[root(at_.setdefault(k, i))] = root(i)
         gp = np.unique([root(i) for i in range(len(T))], return_inverse=True)[1].ravel(); pool = lambda v: (np.bincount(gp, v*Ar)/np.maximum(np.bincount(gp, Ar), 1e-9))[gp]
         a, b_ = pool(room(1)), pool(room(-1)); turn = b_ > a*(1.25 if 'Wall' in p['name'] else 1.8)+.05
-        late = ~turn & (pool(room(-1)) > a*1.35+.05) & bool(re.search(r'Cupboard|Shelves|Fireplace|Bench|Tiles|Stairs', p['name'])) & (Ar > .002); p['late'] = late; turn = turn | late; f[turn] *= -1; Nc[turn] *= -1
+        late = ~turn & (pool(room(-1)) > a*1.35+.05) & bool(re.search(r'Cupboard|Shelves|Fireplace|Bench|Tiles', p['name'])) & (Ar > .002); p['late'] = late; turn = turn | late; f[turn] *= -1; Nc[turn] *= -1
     # third look, over everything: ceilings always face down, and nothing may face a clearly tighter space than its back does
     if not re.search(r'Door|Roof|Outer|Lower|Fence|Gate|Chimney|Porch|Gutter|Drive', p['name']) and '_New' not in p['name']:
         cei = p['name'].startswith('Ceiling') & (f[:, 1] > .3); wrong = np.zeros(len(T), bool)
         if not p['sure'] and len(T) > 0: wrong = (np.where(turn, a, b_) > np.where(turn, b_, a)*1.15+.1) & (Ar > .004) if 'Ar' in dir() and len(turn) == len(T) and not re.match(r'Ground Floor$|UVs_Driveway', p['name']) else wrong
         if p['name'].startswith('Ceiling'): wrong &= np.abs(np.where(cei, 1, f[:, 1])) < .75          # the sides of the ceiling's beams
         w3 = cei | wrong; f[w3] *= -1; Nc[w3] *= -1; p['third'] = w3
+    # outdoors: a face looks to the side that sees more sky (some of the foundation, gables and chimney are inside out)
+    if re.match(r'UVs_Lower|Outer Wall|UVs_Chimney|UVs_Deck_Back|Lower Porch', p['name']):
+        r = np.random.default_rng(9); up_ = np.zeros((2, len(T)))
+        for k in range(40):
+            D = r.normal(size=f.shape); D /= np.linalg.norm(D, axis=1)[:, None]; D[:, 1] = np.abs(D[:, 1])
+            for j, s in enumerate((1, -1)): d_ = np.where((D*f*s).sum(1)[:, None] < 0, D-2*(D*f).sum(1)[:, None]*f, D); t = sc.run((T.mean(1)+f*s*.02).astype(np.float32), d_.astype(np.float32), output=1); up_[j] += (t['primID'] < 0) & (d_[:, 1] > 0)
+        w4 = up_[1] > up_[0]+5; f[w4] *= -1; Nc[w4] *= -1; p['fourth'] = w4
+    elif p['name'] == 'UVs_Stairs': p['fourth'] = (np.abs(f[:, 1]) < .3) & (np.abs(T.mean(1)[:, 2]+2.61) < .03)
     p['f'] = f; p['Nc'] = Nc
 def texels(least):                                     # every texel of the sheet with its place and facing in the house
     X, Y_, PP, FF = [], [], [], []
@@ -108,6 +116,14 @@ def texels(least):                                     # every texel of the shee
             xs = np.arange(lo[t, 0], hi[t, 0]); ys = np.arange(lo[t, 1], hi[t, 1])[:, None]; w0 = ((by-cy)*(xs+.5-cx)+(cx-bx)*(ys+.5-cy))/d; w1 = ((cy-ay)*(xs+.5-cx)+(ax-cx)*(ys+.5-cy))/d; m = (w0 > -.01) & (w1 > -.01) & (w0+w1 < 1.01); j, i = np.nonzero(m)
             if len(i): X.append(i+lo[t, 0]); Y_.append(j+lo[t, 1]); q0, q1 = w0[m], w1[m]; PP.append((q0[:, None]*T[t, 0]+q1[:, None]*T[t, 1]+(1-q0-q1)[:, None]*T[t, 2]).astype(np.float32)); FF.append(np.tile(p['f'][t], (len(i), 1)).astype(np.float32))
     return map(np.concatenate, (X, Y_, PP, FF))
+if layer == 'riser':                                    # python3.13 tools/bake-light.py riser sky lamps suns: the first riser above the landing lies right against another face and bakes black; it takes the light of the riser above it. After trim
+    from PIL import Image; from scipy.spatial import cKDTree
+    X, Y_, PP, FF = texels(.05); up_ = np.abs(FF[:, 2]) > .9; st = (PP[:, 0] > -1.95) & (PP[:, 0] < -.7) & up_; a_ = np.where(st & (np.abs(PP[:, 2]+2.61) < .035) & (PP[:, 1] > .5) & (PP[:, 1] < .9))[0]; b2 = np.where(st & (np.abs(PP[:, 2]+2.9) < .035) & (PP[:, 1] > .7) & (PP[:, 1] < 1.15))[0]
+    n_ = cKDTree(PP[b2]).query(PP[a_]+np.array([0, .235, -.29], np.float32), k=6)[1]; print(len(a_), 'dots from', len(b2))
+    for f in TRIM:
+        E = np.asarray(Image.open(OUT+f+'.webp').convert('RGB')).copy(); v = E[Y_[b2[n_]], X[b2[n_]]].astype(float); E[Y_[a_], X[a_]] = np.sort(v, 1)[:, 2:].mean(1)
+        Image.fromarray(E).save(OUT+f+'.webp', quality=92, method=4)
+    sys.exit()
 if layer == 'trim':                                     # python3.13 tools/bake-light.py trim FILE...: mouldings are thinner than a dot or two, so each one's light is averaged along its length with its neighbours'
     import cv2; from PIL import Image; from scipy.spatial import cKDTree
     X, Y_, PP, FF = texels(.05); have = np.zeros((SIZE, SIZE), np.uint8); have[Y_, X] = 1; wide = cv2.morphologyEx(have, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)); thin = wide[Y_, X] == 0
@@ -142,6 +158,16 @@ if layer == 'trim':                                     # python3.13 tools/bake-
         z = slice(s0, s0+200000); d, n_ = tr.query(kk[z], k=16, workers=-1); w0_ = np.exp(-(d/.05)**2)+1e-6
         for f in im: w = w0_; v = im[f][uy[n_], ux[n_]]**2; v = np.minimum(v, np.quantile(v, .7, axis=1)[:, None]*1.6+.0004); w = w*(v.mean(2) > .4*np.quantile(v.mean(2), .75, axis=1)[:, None])+1e-9; w /= w.sum(1)[:, None]; new[f][qy[z], qx[z]] = np.sqrt((v*w[..., None]).sum(1))
     have[qy, qx] = 1
+    # the splotches: walls, ceilings and paneling get their light evened out over a hand's width, among points that face the same way
+    wood = np.zeros((SIZE, SIZE), np.uint8)
+    for p in lit:
+        k_ = 2 if re.search(r'Panel|Skirting|Cornice|^Door_|^Doors_', p['name']) else 1 if re.search(r'Inner Wall|Wall_1st|Ceiling|2nd Story', p['name']) else 0
+        if k_: cv2.fillPoly(wood, list(np.round(p['uv'].reshape(-1, 3, 2)*SIZE-.5).astype(np.int32)), k_)
+    kd = np.concatenate([PP, FF*1.2], 1).astype(np.float32); cls = wood[Y_, X]; src_ = np.where(use & (cls > 0))[0]; src_ = src_[np.random.default_rng(4).random(len(src_)) < .2]; t5 = cKDTree(kd[src_]); go = np.where(cls > 0)[0]; keep_ = {f: v.copy() for f, v in new.items()}
+    for s0 in range(0, len(go), 200000):
+        z = go[s0:s0+200000]; d, n_ = t5.query(kd[z], k=48, distance_upper_bound=.35, workers=-1); ok = np.isfinite(d); q_ = src_[np.where(ok, n_, 0)]
+        for f in im:
+            sg = np.where(cls[z] == 2, .13, .1)[:, None]*(1. if f != 'lamps' else .8); w = np.exp(-(d/sg)**2)*ok; enough = w.sum(1) > 1.5; w /= np.maximum(w.sum(1), 1e-9)[:, None]; v = keep_[f][Y_[q_], X[q_]]**2; r_ = np.sqrt((v*w[..., None]).sum(1)); new[f][Y_[z[enough]], X[z[enough]]] = r_[enough]
     for f in im:
         E, m = new[f], have > 0
         for _ in range(3):
