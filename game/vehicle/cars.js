@@ -319,17 +319,17 @@ api.look=(o,v,max0)=>{let best=null;const max=max0/K;SC.updateMatrixWorld();for(
   c.root.updateMatrixWorld(true);RC.set(o,v);RC.near=0;RC.far=max0;const h=RC.intersectObject(c.root,true).find(h=>h.object.isMesh);if(!h||(best&&h.distance>=best.d))continue;
   let d=null;for(let k=h.object;k&&k!==c.root;k=k.parent){d=c.doors.find(q=>q.m===k);if(d)break}best={car:c,d:h.distance,panel:d||null}}return best};
 api.door=(c,d)=>door(c,d.left,d.want?0:1);
-function enter(c=(X.aim()||{}).car){if(!c||going)return false;going=1;const far=desk(),d=far?false:door(c,true,1);stood=far?{x:me.x,y:me.y,z:me.z,yaw:me.yaw,pitch:me.pitch}:null;need('start');setTimeout(()=>{going=0;if(!list.includes(c))return;api.car=c;api.on=true;c.engine=true;c.asleep=0;c.lights=c.lights||U.night.value>.35;CAM=null;sound('start',.55);PAD.rumble(.25,.45,260);if(!far)door(c,true,0);hud.style.display='block';tip('')},d?420:0);return true}
+function enter(c=(X.aim()||{}).car){if(!c&&!going&&X.ride)return X.ride();if(!c||going)return false;going=1;const far=desk(),d=far?false:door(c,true,1);stood=far?{x:me.x,y:me.y,z:me.z,yaw:me.yaw,pitch:me.pitch}:null;need('start');setTimeout(()=>{going=0;if(!list.includes(c))return;api.car=c;api.on=true;c.engine=true;c.asleep=0;c.lights=c.lights||U.night.value>.35;CAM=null;sound('start',.55);PAD.rumble(.25,.45,260);if(!far)door(c,true,0);hud.style.display='block';tip('')},d?420:0);return true}
 function leave(){const c=api.car;if(!c||going)return;const far=desk();if(!far&&c.v.length()>7){tip('Slow down to get out',1.5);return}going=1;if(!far)door(c,true,1);setTimeout(()=>{going=0;const l=c.left,f=c.fwd;
   for(const [a,b] of [[1,.1],[-1,.1],[1,-.7],[0,-1.4],[0,1.4]]){const k=c.s.half[0]+.55,x=c.p.x+l.x*a*k+f.x*b*(a?1:c.s.half[1]),z=c.p.z+l.z*a*k+f.z*b*(a?1:c.s.half[1]);me.x=x*K;me.z=z*K;if(!X.wall(x,z,c.p.y-c.h)&&!list.some(o=>o!==c&&Math.hypot(o.p.x-x,o.p.z-z)<1.2))break}
   me.y=ground(me.x/K,me.z/K,c.p.y-c.h+.5)*K;me.yaw=c.yaw+Math.PI;me.pitch=-.05;if(far&&stood)Object.assign(me,stood);stood=null;api.on=false;api.car=null;c.engine=false;c.in={gas:0,brake:0,steer:0,hand:false};sound('stop',.45);engineSound(null);hud.style.display='none';if(!far)setTimeout(()=>door(c,true,0),650);cam.fov=62;cam.updateProjectionMatrix()},far?0:380)}
-api.leave=leave;api.enter=enter;
+api.leave=leave;api.enter=enter;api.dress=dress;api.tip=(t,hold)=>tip(t,hold);
 const tipE=document.createElement('div');tipE.style.cssText='position:fixed;left:50%;bottom:9%;transform:translateX(-50%);padding:6px 14px;background:rgba(0,0,0,.6);color:#f4f2ec;font:16px Unitblock,monospace;opacity:0;transition:opacity .25s;pointer-events:none;z-index:6;white-space:nowrap';document.body.appendChild(tipE);
 let tipT=0,tipS='';function tip(t,hold=0){if(tipT>0&&!hold&&t)return;if(hold)tipT=hold;if(t!==tipS){tipS=t;if(t)tipE.textContent=t}tipE.style.opacity=t?1:0}
 
 /* ---------------------------------------------------------------- keys, pad, touch */
 const typing=()=>document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName);let side=0,look0=null,orbit=0,orbP=0,orbT=0;
-addEventListener('keydown',e=>{if(!X.playing()||typing())return;const k=e.code,eat=()=>{e.preventDefault();e.stopImmediatePropagation()};
+addEventListener('keydown',e=>{if(!X.playing()||typing()||X.busy&&X.busy()&&e.code!=='KeyC'&&e.code!=='F2')return;const k=e.code,eat=()=>{e.preventDefault();e.stopImmediatePropagation()};
  if((k==='KeyC'||k==='F2')&&!e.repeat){eat();api.openMenu&&api.openMenu();return}
  if(k==='Enter'&&!e.repeat){if(api.on){eat();leave()}else if(enter())eat();return}
  if(!api.on)return;
@@ -341,6 +341,7 @@ let hush=false,padAt=0,back=false,was=[],rsT=0,runOn=false,rumT=0;
    d-pad up the flashlight, down the room's lights, left the look, right the cars. In a car: see drive() below */
 function pad(dt){const p=PAD.pick();if(!p){if(was.length){was=[];X.TM.f=X.TM.s=0;X.TM.run=X.TM.jump=X.TM.duck=false}return null}
  const b=i=>PAD.btn(p,i),now=p.buttons.map(x=>x.pressed||x.value>.5),hit=i=>now[i]&&!was[i],[lx,ly]=PAD.stick(p,0),[rx,ry]=PAD.stick(p,1),K=PAD.prefs,t=performance.now();if(t-padAt>250)hush=true;padAt=t;if(hush&&!now[0]&&!now[1])hush=false;   /* back from the menu: the A that closed it is not a jump */
+ if(X.busy&&X.busy()){was=now;X.TM.f=X.TM.s=0;X.TM.run=X.TM.jump=X.TM.duck=false;hush=true;return null}   /* on the skateboard: every button is a foot */
  if(hit(15))api.openMenu&&api.openMenu();
  if(api.on){const c=api.car;if(hit(3))leave();if(hit(12))c.lights=!c.lights;if(hit(13))right(c);if(hit(14)){side=(side+1)%3;CAM=null}if(hit(10))sound('horn',.6);X.TM.f=X.TM.s=0;X.TM.jump=X.TM.duck=false;runOn=false}
  else if(X.playing()){if(hit(3))enter();if(hit(5)||hit(2))X.use();if(hit(12))X.act.flash();if(hit(13))X.act.lamp();if(hit(14))X.act.look();

@@ -1,0 +1,116 @@
+/*
+ * Manca: the desk-toy skateboard. An action figure on a fingerboard: put it on a worktop or the floor, take control of it, let it go again.
+ * Copyright (c) 2026 Sylent99. MIT License (see LICENSE). The controls it loads (game/physics/controls.js) are not: see that file.
+ *
+ * The board, the skater, the trick book and the riding are the skate practice page's own files (board.js, controls.js, ride.js), so there is one copy of each.
+ * They expect a page around them: a ground, walls, a ramp, a bike. HOST below is that page, made of the house. All of it runs at real size in a world 1/K
+ * as big, the way the cars do, and only the picture is shrunk (SC).
+ */
+const DIR=new URL('../physics/',import.meta.url).href,V8=new URL(import.meta.url).search;
+/* what the skating files ask of their page. A plain string, because it has to share one scope with them */
+const HOST=`
+const WL=0,R_OFF=.0814,RAILS=[],BOXES=[],BANKS=[],LINES=[];
+const FOOT={on:false},footCanStepOff=()=>false,footOff=()=>{},footStep=()=>{};
+const BIKE={on:false},toggleBike=()=>{},bikeButtons=()=>{},bikeAir=()=>{},bikeDrive=()=>{},bikeLand=()=>{},bikeRiderPose=()=>{};
+const rampAt=()=>({a:0,p:S.pos}),rampDeckAt=()=>null,rampHit=()=>null,rampCatch=()=>false,rampGround=()=>{},rampToWorld=()=>{};
+const copyOnLand=()=>{},pickPad=H.pickPad,KEYS=H.KEYS,LATCH=H.LATCH;
+function groundH(x,z){return H.floor(x,z,S.pos.y-FEEL.hover)}
+function groundGrad(x,z){const e=.05,d=(a,b)=>Math.abs(a-b)>.06?0:(a-b)/(2*e);return{x:d(groundH(x+e,z),groundH(x-e,z)),z:d(groundH(x,z+e),groundH(x,z-e))}}   /* a worktop's edge is a drop, not a slope */
+function groundAt(x,z){return FEEL.hover+groundH(x,z)}
+let _was=null;
+function collide(){const p=S.pos,f=p.y-FEEL.hover;if(_was&&H.wall(p.x,p.z,f)){
+  if(!H.wall(_was.x,_was.z,f)){const x=H.wall(p.x,_was.z,f),z=H.wall(_was.x,p.z,f);S.bump=S.vel.length();if(x||!x&&!z){p.x=_was.x;S.vel.x*=-.25}if(z||!x&&!z){p.z=_was.z;S.vel.z*=-.25}}}
+ _was={x:p.x,z:p.z}}
+`;
+const TAIL=`
+SKIN.ghost=[];RIDER.bodyAlpha=1;
+return {S,SKIN,RIDER,RIG,FEEL,step,pose,riderPose,rigTrucks,readInput,DPAD,store,clear(){prev={};_was=null},get prev(){return prev},set prev(v){prev=v},board,pivot};
+`;
+export default async function makeSkate(X){const {THREE,scene,cam,me,PAD,BODY}=X;
+const src=await Promise.all(['board.js','controls.js','ride.js'].map(f=>fetch(DIR+f+V8).then(r=>{if(!r.ok)throw new Error(f+' '+r.status);return r.text()})));
+const LAYER=2,SC=new THREE.Group();SC.userData.indoor=true;SC.visible=false;scene.add(SC);
+const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+/* a real fingerboard is about an eighth of a board, and the skater comes out 20 cm tall. When you are the toy, it is your own size */
+const size=()=>BODY.want>.6?1/8:BODY.want;let K=1/8;
+
+/* ---------------------------------------------------------------- the words on screen */
+const trick=document.createElement('div'),hist=document.createElement('div');trick.style.cssText='position:fixed;left:50%;top:5%;transform:translateX(-50%);text-align:center;font:30px Unitblock,monospace;color:#f4f2ec;text-shadow:0 2px 10px rgba(0,0,0,.75);opacity:0;transition:opacity .25s;pointer-events:none;z-index:6;white-space:nowrap';
+{const s=document.createElement('style');s.textContent='.sk8 small{display:block;font-size:14px;opacity:.8;margin-top:4px}';document.head.appendChild(s);trick.className='sk8'}document.body.appendChild(trick);
+const box=k=>{const e=document.createElement('input');e.type='checkbox';try{e.checked=JSON.parse(localStorage.getItem('skate.'+k)||'false')}catch(_){}return e};
+const DOM={trick,hist,regular:box('regular'),mirrorAll:box('mirrorAll')};
+
+/* ---------------------------------------------------------------- the skating itself */
+const KEYS={},LATCH={},H={KEYS,LATCH,pickPad:()=>PAD.pick(),
+ floor:(x,z,feet)=>X.floor(x*K,z*K,feet*K+.002,.15*K)/K,
+ wall:(x,z,feet)=>X.wall(x*K,z*K,feet*K,{r:.22*K,step:.18*K,top:1.6*K,hs:[.24*K,.8*K,1.4*K]})};
+const G=new Function('THREE','scene','$','H',src[0]+'\n'+HOST+'\n'+src[1]+'\n'+src[2]+'\n'+TAIL+'\n//# sourceURL=skate-in-the-house.js')(THREE,SC,id=>DOM[id],H);
+const S=G.S;G.DPAD.on=G.store.get('dpadLay',true);
+/* the soft shadow under it: how high you are is read from it */
+const blob=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,4,32,32,31);r.addColorStop(0,'rgba(0,0,0,.85)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,64,64);
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(1.25,.75).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));SC.add(m);return m})();
+let dressedAt=0;
+function dress(){SC.traverse(o=>{o.layers.set(LAYER);if(o.isMesh){o.frustumCulled=false;if(o.material.isMeshStandardMaterial&&!o.material.userData.dressed)X.dress(o.material)}});dressedAt=G.SKIN.ready?2:1}
+
+/* ---------------------------------------------------------------- sound: wheels on the ground, nothing at all in the air */
+let W=null;
+function roll(dt){const A=X.audio();if(!A.AC||A.muted){if(W)W.g.gain.value=0;return}
+ if(!W){const n=A.AC.sampleRate*2,b=A.AC.createBuffer(1,n,A.AC.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<n;i++){l=l*.82+(Math.random()*2-1)*.18;d[i]=l*2.2}const s=A.AC.createBufferSource(),f=A.AC.createBiquadFilter(),g=A.AC.createGain();s.buffer=b;s.loop=true;f.type='bandpass';f.Q.value=.7;g.gain.value=0;s.connect(f).connect(g).connect(A.master);s.start();W={s,f,g}}
+ const v=SK.on&&!S.air?S.vel.length():0,t=A.AC.currentTime;W.g.gain.setTargetAtTime(v<.15?0:Math.min(.34,.05+v*.035),t,S.air?.012:.05);W.f.frequency.setTargetAtTime(380+v*170,t,.06)}
+function knock(freq,vol,len){const A=X.audio();if(!A.AC||A.muted)return;const t=A.AC.currentTime,o=A.AC.createOscillator(),g=A.AC.createGain();o.type='triangle';o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(freq*.35,t+len);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(A.master);o.start();o.stop(t+len+.02)}
+
+/* ---------------------------------------------------------------- putting it down, taking it, letting it go */
+const SK={on:false,out:false,get S(){return S},G,indoors:()=>SK.out};
+let home=null,stood=null,acc=0,cy=null,orb=0,orbP=0,orbT=0,look0=null,fall=0,eyeY=0,pull=1,still=0;
+const free=(x,y,z)=>!H.wall(x/K,z/K,y/K)&&[[1,0],[-1,0],[0,1],[0,-1]].every(([a,b])=>Math.abs(X.floor(x+a*.35*K,z+b*.35*K,y+.01,.1*K)-y)<.02*K+.004);
+/* where you look, if that is flat; or else the floor ahead of you */
+function spot(){const v=new THREE.Vector3(0,0,-1).applyQuaternion(cam.quaternion),h={n:new THREE.Vector3()},t=X.cast(cam.position,v,3.1,h),big=BODY.k>.6;
+ if(t<3.1-1e-4&&Math.abs(h.n.y)>.9){const q=cam.position.clone().addScaledVector(v,t),y=X.floor(q.x,q.z,q.y+.02,.02);if(Math.abs(y-q.y)<.05&&free(q.x,y,q.z))return [q.x,y,q.z]}
+ for(const d of big?[1.3,1,1.7,.7]:[.45,.3,.7,1])for(const a of [0,.4,-.4,.8,-.8,1.4,-1.4,2.2,-2.2,3.1]){const x=me.x-Math.sin(me.yaw+a)*d,z=me.z-Math.cos(me.yaw+a)*d,y=X.floor(x,z,me.y+.05,.05);if(Math.abs(y-me.y)>.2||!free(x,y,z))continue;
+  let ok=true;for(let u=.2;u<1&&ok;u+=.1)if(H.wall((me.x+(x-me.x)*u)/K,(me.z+(z-me.z)*u)/K,me.y/K))ok=false;if(ok)return [x,y,z]}
+ return null}
+function put(x,y,z,yaw){Object.assign(S,{yaw,vy:0,air:false,trick:null,rot:null,grind:null,manual:null,slide:null,grab:null,revert:null,seq:[],buf:[],aHold:null,pending:null,tilt:0,crouch:0,stumble:0,gN:null});S.vel.set(0,0,0);S.pos.set(x/K,y/K+G.FEEL.hover,z/K);G.clear();G.RIG.lastYaw=yaw;home=[x,y,z,yaw];cy=null}
+SK.spawn=()=>{if(SK.on)SK.leave();K=size();const q=spot();if(!q){X.tip('No flat spot here. Look at a worktop or a clear bit of floor',3);return false}
+ SK.out=true;SC.visible=true;put(q[0],q[1],q[2],me.yaw+Math.PI/2);SK.enter();return true};   /* facing the way you look: the board's nose is +x at yaw 0 */
+SK.near=()=>SK.out&&!SK.on&&Math.hypot(S.pos.x*K-me.x,S.pos.z*K-me.z)<3.2&&Math.abs(S.pos.y*K-me.y)<2.2;
+SK.enter=()=>{if(SK.on||!SK.out)return false;stood={x:me.x,y:me.y,z:me.z,yaw:me.yaw,pitch:me.pitch};SK.on=true;cy=null;orb=orbP=0;look0=null;for(const k in KEYS)delete KEYS[k];for(const k in LATCH)delete LATCH[k];SK.hold=true;
+ X.tip(PAD.used==='pad'?'Stick rolls and leans · d-pad down pops · Y lets go':'W rolls · A D lean · Space pops · J L flip · Enter lets go',6);return true};
+SK.leave=()=>{if(!SK.on)return;SK.on=false;if(BODY.k>.6||stood&&Math.hypot(stood.x-S.pos.x*K,stood.z-S.pos.z*K)<.3)Object.assign(me,stood);else{me.x=S.pos.x*K;me.z=S.pos.z*K;me.y=(S.pos.y-G.FEEL.hover)*K;me.pitch=-.1}S.vel.multiplyScalar(.2);cam.fov=62;cam.updateProjectionMatrix();X.tip('')};
+SK.reset=()=>{if(home)put(...home)};
+SK.clear=()=>{SK.leave();SK.out=false;SC.visible=false};
+SK.isMine=o=>o===SC;
+
+/* ---------------------------------------------------------------- keys. The skating has the whole keyboard while you ride, except what opens a menu */
+const MINE=/^(Key[WASDJKLIGHTUQEF]|Space|Arrow(Up|Down|Left|Right))$/;
+addEventListener('keydown',e=>{if(!SK.on||!X.playing()||e.target.tagName==='INPUT')return;const k=e.code,eat=()=>{e.preventDefault();e.stopImmediatePropagation()};
+ if(k==='Enter'||k==='KeyF'){eat();if(!e.repeat)SK.leave()}else if(k==='KeyR'){eat();if(!e.repeat)SK.reset()}else if(k==='KeyZ')eat();else if(MINE.test(k)){eat();if(!e.repeat)LATCH[k]=true;KEYS[k]=true}},true);
+addEventListener('keyup',e=>{KEYS[e.code]=false},true);addEventListener('blur',()=>{for(const k in KEYS)KEYS[k]=false});
+
+/* ---------------------------------------------------------------- the frame */
+let padWas=[];
+SK.tick=dt=>{if(!SK.out)return;const p=SK.on?PAD.pick():null;
+ if(SK.on&&p){const now=p.buttons.map(b=>b.pressed),hit=i=>now[i]&&!padWas[i];if(padWas.length&&(hit(3)&&G.DPAD.on||hit(2)&&G.DPAD.on))SK.leave();padWas=now}else padWas=[];
+ if(K!==size()&&!SK.on){const w=[S.pos.x*K,(S.pos.y-G.FEEL.hover)*K,S.pos.z*K];K=size();put(...w,S.yaw)}
+ const moving=S.air||S.vel.length()>.05||S.trick||S.revert||S.manual;still=SK.on||moving?0:still+dt;if(still>1.5)return;   /* put down and settled: it stands there and costs nothing */
+ /* everything in here is worked out at real size, so the group stands at real size while it runs and is shrunk again for the picture */
+ SC.scale.setScalar(1);SC.updateMatrixWorld();
+ let inp=G.readInput();if(!SK.on)inp={...inp,lx:0,ly:0,rx:0,ry:0,sx:0,sy:0,motor:0,brake:0,A:false,B:false,X:false,Y:false,LT:0,RT:0,LB:false,RB:false};inp.stepBtn=false;inp.V=false;
+ const li=DOM.regular.checked?{...inp,X:inp.B,B:inp.X,LT:inp.RT,RT:inp.LT}:inp;if(SK.hold){SK.hold=false;G.prev={...li}}
+ acc=Math.min(acc+dt,.1);let ran=false;while(acc>=1/120){const air=S.air,vy=S.vy;S.bump=0;G.step(1/120,li);G.prev={...li};acc-=1/120;ran=true;
+  if(S.air&&!air&&S.vy>1){knock(210,.5,.07);PAD.rumble(.25,.5,60)}else if(!S.air&&air){const k=cl(-vy/9,.15,1);knock(95,.55*k+.12,.13);PAD.rumble(k*.7,k*.4,90+80*k)}if(S.bump>1.5){knock(140,.35,.09);PAD.rumble(.4,.3,90)}}
+ if(ran)for(const k in LATCH)delete LATCH[k];
+ if(S.pos.y*K<home[1]-40||!isFinite(S.pos.x+S.pos.y+S.pos.z))SK.reset();
+ G.rigTrucks(dt);G.pose();G.riderPose(dt);if(dressedAt<(G.SKIN.ready?2:1))dress();
+ {const g=H.floor(S.pos.x,S.pos.z,S.pos.y-G.FEEL.hover),h=Math.max(0,S.pos.y-G.FEEL.hover-g),q=1+h*.5;blob.position.set(S.pos.x,g+.012,S.pos.z);blob.rotation.y=S.yaw;blob.scale.set(q,1,q);blob.material.opacity=.75/(1+h*1.6)}
+ SC.scale.setScalar(K);SC.updateMatrixWorld(true);roll(dt);
+ if(SK.on)camera(dt)};
+/* behind the skater and a little to the open side, looking where they are rolling. It turns slowly and climbs slowly, so a pop goes up in the picture and the spin is the skater's, not yours */
+function camera(dt){const sp=Math.hypot(S.vel.x,S.vel.z),k=r=>1-Math.exp(-dt*r),P=S.pos,fl=P.y-G.FEEL.hover;
+ if(look0){const d=wrap(me.yaw-look0.y),e=me.pitch-look0.p;if(Math.abs(d)<1&&(d||e)){orb+=d;orbP=cl(orbP+e,-.5,.5);orbT=1.4}}orbT-=dt;if(orbT<0){orb*=Math.exp(-dt*3);orbP*=Math.exp(-dt*3)}
+ const want=sp>.7?Math.atan2(-S.vel.z,S.vel.x):cy===null?S.yaw:cy;if(cy===null){cy=want;eyeY=fl;pull=1}cy+=wrap(want-cy)*k(sp>.7?2.6:0);
+ eyeY+=(fl-eyeY)*k(S.air?2.2:7);eyeY=cl(eyeY,fl-1.6,fl+1.2);
+ const a=cy+orb,fx=Math.cos(a),fz=-Math.sin(a),D=2.25+Math.min(.7,sp*.06),up=1.95-orbP*3.2,SIDE=1.05,ex=u=>[P.x-fx*D*u-fz*SIDE*u,P.z-fz*D*u+fx*SIDE*u];
+ let q=1;for(let i=1;i<=8;i++){const u=i/8,[x,z]=ex(u);if(X.wall(x*K,z*K,(eyeY+.55+(up-.55)*u)*K,{r:.05,step:.01,top:.1,hs:[.02]})){q=Math.max(.3,(i-1)/8);break}}pull=q<pull?pull+(q-pull)*Math.min(1,dt*16):pull+(q-pull)*Math.min(1,dt*2.5);
+ const [x,z]=ex(pull),eye=new THREE.Vector3(x,eyeY+.55+(up-.55)*pull+(1-pull)*.7,z),at=new THREE.Vector3(P.x+fx*.45,eyeY+.55,P.z+fz*.45),d=at.sub(eye).normalize();
+ cam.position.copy(eye).multiplyScalar(K);me.x=P.x*K;me.z=P.z*K;me.y=fl*K;me.yaw=Math.atan2(-d.x,-d.z);me.pitch=Math.asin(cl(d.y,-1,1));look0={y:me.yaw,p:me.pitch}
+ const f=62+Math.min(9,sp*.8);if(Math.abs(cam.fov-f)>.05){cam.fov+=(f-cam.fov)*k(4);cam.updateProjectionMatrix()}}
+return SK}

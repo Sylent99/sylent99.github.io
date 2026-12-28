@@ -86,16 +86,6 @@ a.back{position:fixed;left:14px;top:12px;color:var(--ink);opacity:.6;text-decora
    Everything here is original: the trick book is Beatrice's own control scheme; the numbers are tuned by feel.
    Units: metres, seconds. Board frame: +x = nose, +y = up, +z = toe side for a regular rider. */
 const $=id=>document.getElementById(id);
-const store={get(k,d){try{const v=localStorage.getItem('skate.'+k);return v===null?d:JSON.parse(v)}catch(_){return d}},set(k,v){try{localStorage.setItem('skate.'+k,JSON.stringify(v))}catch(_){}}};
-
-/* ---------------------------------------------------------------- tuning */
-const FEEL_DEF={push:14,accel:8,coast:1.01,grip:8,turn:3,pop:1.5,grav:11.1,hang:1,hover:.0814,flipT:0.45,seq:0.1,hold:0.14,addWin:.3,nollieWin:.5,trigFull:1,setupWin:.35,spinMax:12.6,stompWin:.15,lipGrace:.15,magnet:1,kick:1.6,ticTac:.35,vertDeg:50,sketchyKeep:.6,buffer:.22,fit:1,bikePower:18,bikeTop:25,bikeHop:6,pump:1.3,wobbleAt:12,grindFric:.6,slideFric:1.5,airSpin:7,popSpin:1.3,primoDrag:2.2,toeSpin:18,pivotSpin:9.5,slideDecel:1.5,manTip:1.6,manPush:1.4,manLimit:.2,popWin:.6,upWin:.9,apexGrace:0.12,pace:1.1,rocket:0.65,rocketT:0.15,levelT:0.3};
-const FEEL_UI=[['push','Push speed (m/s)',2,24,.5],['accel','Push strength',1,16,.1],['coast','Rolling loss',0,2.5,.01],['grip','Carve grip (low = slidey)',.4,16,.1],
- ['turn','Turn rate',.5,4,.1],['pop','Pop height',.6,10,.1],['grav','Gravity (low = airy)',2,24,.1],['hang','Float at the top',0,1.5,.05],
- ['kick','Slow-speed kickturn boost',0,4,.1],['magnet','Grind magnet (assist)',0,3,.1],['ticTac','Tic-tac push (m/s per swing)',0,1,.05],['flipT','Flip time (s)',.2,.9,.01],['seq','Button chain window (s)',.08,.4,.01],['rocket','Rocket angle at the pop (rad)',.2,1.4,.05],['rocketT','Pop snap time (s)',.03,.2,.01],['levelT','Level-out time (s)',.08,1,.01],['slideDecel','Powerslide: how fast it scrubs speed',.2,12,.1],['bikePower','e-BMX: power at the top of the powerband',3,40,.5],['bikeTop','e-BMX: top speed (m/s)',6,45,.5],['bikeHop','e-BMX: bunny hop',1.5,10,.1],['pump','Pumping: speed gained standing up through a transition',0,2,.05],['wobbleAt','Speed wobble starts at (m/s)',4,14,.5],['grindFric','Grinds: how fast they slow you (m/s²)',0,3,.1],['slideFric','Slides: how fast they slow you (m/s²)',0,4,.1],['primoDrag','Primo slide: how fast it scrubs speed',0,8,.2],['toeSpin','Toe spin: start speed (rad/s)',3,36,.5],['pivotSpin','Pivot: how fast it turns (rad/s)',3,18,.5],['manTip','Manual: how tippy',.2,4,.1],['manPush','Manual: trigger strength',.3,4,.1],['manLimit','Manual: how far it can tip (rad)',.08,.4,.01],['sketchyKeep','Sketchy landings: how much speed you keep',0,1,.05],['vertDeg','Vert: faces steeper than this (°) launch you straight up and back in',30,89,1],['trigFull','Trigger pulled past this = pop prep (big / nollie) instead of a manual',.6,1,.01],['buffer','Rapid combos: presses this long before landing carry into the next trick (s)',0,.5,.01],['fit','Rapid combos: tricks always finish before you land (1 = on)',0,1,1],['apexGrace','Flick grace after the top of the jump (s)',0,.4,.01],['pace','How much your pace sets the trick speed',0,2.5,.05],['addWin','Add a flip after a no-comply / fastplant (s)',.1,.6,.01],['nollieWin','Nollie window after letting go of Y (s)',.2,1.2,.05],['hold','Hold for 360 (s)',.08,.4,.01]];
-let FEEL=Object.assign({},FEEL_DEF,(()=>{const o=store.get('feel',{});if(!store.get('feelV',0)){delete o.grav;delete o.hang;delete o.pop;delete o.flipT;store.set('feelV',2)}return o})());   // v2: faster landing replaces old saved air settings
-FEEL.hover=.0814;
-
 /* ---------------------------------------------------------------- scene */
 const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.outputEncoding=THREE.sRGBEncoding;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 document.body.prepend(R.domElement);
@@ -123,186 +113,9 @@ void main(){vec3 c=vec3(.085,.09,.105);c+=vec3(.09)*line(1.);c+=vec3(.16,.14,.1)
 floor.rotation.x=-Math.PI/2;scene.add(floor);
 const shadowCatch=new THREE.Mesh(new THREE.PlaneGeometry(600,600),new THREE.ShadowMaterial({opacity:.45}));shadowCatch.rotation.x=-Math.PI/2;shadowCatch.position.y=.002;shadowCatch.receiveShadow=true;scene.add(shadowCatch);
 
-/* ---------------------------------------------------------------- the board (built here, no imported model) */
-function makeBoard(){
- const L=.8,W=.205,KICK=.15,KH=.052,TH=.012;
- const half=L/2,r=W/2,s=new THREE.Shape();
- // top-view outline: straight sides, round nose and tail
- // points every ~1.5 cm so the kicks can bend smoothly (the shape's triangles only have its outline points)
- const pts=[],N=40;
- for(let i=0;i<=N;i++)pts.push(new THREE.Vector2(-half+r+(L-2*r)*i/N,-r));
- for(let i=1;i<24;i++){const a=-Math.PI/2+Math.PI*i/24;pts.push(new THREE.Vector2(half-r+r*Math.cos(a),r*Math.sin(a)))}
- for(let i=0;i<=N;i++)pts.push(new THREE.Vector2(half-r-(L-2*r)*i/N,r));
- for(let i=1;i<24;i++){const a=Math.PI/2+Math.PI*i/24;pts.push(new THREE.Vector2(-half+r+r*Math.cos(a),r*Math.sin(a)))}
- s.setFromPoints(pts);
- const bend=g=>{const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i);const k=Math.max(0,Math.abs(x)-(half-KICK))/KICK;
-  const lift=KH*k*k*(3-2*k)+.004*(y/r)*(y/r)*(1-k);p.setZ(i,p.getZ(i)+lift)}g.computeVertexNormals();return g};
- const deckG=bend(new THREE.ExtrudeGeometry(s,{depth:TH,bevelEnabled:true,bevelThickness:.002,bevelSize:.002,bevelSegments:2,curveSegments:24,steps:1}));
- // more length segments so the kicks bend smoothly: re-tessellate by subdividing the shape points
- const gripG=bend(new THREE.ShapeGeometry(s,24));gripG.translate(0,0,TH+.0026);
- const grp=new THREE.Group();
- const wood=new THREE.MeshStandardMaterial({color:0xc9a57a,roughness:.7});
- const grip=new THREE.MeshStandardMaterial({color:0x1d1d20,roughness:.95});
- const deck=new THREE.Mesh(deckG,wood),top=new THREE.Mesh(gripG,grip);
- const deckRot=new THREE.Group();deckRot.rotation.x=-Math.PI/2;deckRot.add(deck,top);   // shape x→x, shape y→-z, extrude z→y
- deck.castShadow=top.castShadow=true;grp.add(deckRot);
- // a stripe on the bottom so flips read
- const stripe=new THREE.Mesh(new THREE.PlaneGeometry(.5,.06),new THREE.MeshStandardMaterial({color:0xe8b86a,roughness:.6}));stripe.rotation.x=Math.PI/2;stripe.position.y=-.0025;grp.add(stripe);
- const metal=new THREE.MeshStandardMaterial({color:0xb9bcc2,metalness:.85,roughness:.35}),ure=new THREE.MeshStandardMaterial({color:0xf1ead8,roughness:.55});
- // trucks: the baseplate, kingpin and bushings stay with the deck; the hanger (with its axle and wheels) is its own part,
- // so it can turn about the pivot while the deck leans. Wheels are their own parts so they can spin.
- const bush=new THREE.MeshStandardMaterial({color:0xd8a24a,roughness:.8}),core=new THREE.MeshStandardMaterial({color:0x2b2b30,roughness:.6,metalness:.4});
- const hangers=[],wheels=[];
- for(const sx of [-1,1]){const x=sx*.235;
-  const base=new THREE.Mesh(new THREE.BoxGeometry(.07,.01,.056),metal);base.position.set(x,-.007,0);
-  const king=new THREE.Mesh(new THREE.CylinderGeometry(.005,.005,.04,8),metal);king.position.set(x-sx*.012,-.026,0);king.rotation.z=sx*.55;
-  const b1=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.009,12),bush);b1.position.set(x-sx*.009,-.02,0);b1.rotation.z=sx*.55;
-  const b2=b1.clone();b2.position.set(x-sx*.015,-.036,0);
-  grp.add(base,king,b1,b2);
-  const h=new THREE.Group();h.position.set(x+sx*.006,-.03,0);grp.add(h);   // the hanger: origin near the pivot
-  const neck=new THREE.Mesh(new THREE.BoxGeometry(.03,.026,.032),metal);neck.position.set(0,-.004,0);
-  const bar=new THREE.Mesh(new THREE.CylinderGeometry(.011,.013,.15,12),metal);bar.rotation.x=Math.PI/2;bar.position.set(sx*.004,-.013,0);
-  const axle=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.205,8),metal);axle.rotation.x=Math.PI/2;axle.position.set(sx*.004,-.013,0);
-  h.add(neck,bar,axle);hangers.push({g:h,front:sx});
-  for(const sz of [-1,1]){const w=new THREE.Group();w.position.set(sx*.004,-.013,sz*.088);h.add(w);
-   const tire=new THREE.Mesh(new THREE.CylinderGeometry(.027,.027,.033,24),ure);tire.rotation.x=Math.PI/2;w.add(tire);
-   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.011,.011,.0345,14),core);hub.rotation.x=Math.PI/2;w.add(hub);
-   const mark=new THREE.Mesh(new THREE.BoxGeometry(.014,.005,.0348),core);mark.position.set(.017,0,0);w.add(mark);   // so you can see it spin
-   wheels.push(w)}}
- grp.traverse(o=>{if(o.isMesh)o.castShadow=true});
- grp.userData={hangers,wheels};
- return grp}
-const board=makeBoard();
-/* working trucks (Ironclad's truck rule, written fresh here): a carve asks each truck to steer by atan(wheelbase·yawRate/(2·speed));
-   that needs a deck lean of atan(tan(steer)/tan(pivot)); the deck rolls by it, each hanger stays level on the ground and its axle steers,
-   front one way, back the other. In the air the bushings push everything back to centre. */
-const TRUCK={WB:.47,PIVOT:33*Math.PI/180,MAX_LEAN:16*Math.PI/180,WHEEL_R:.027};
-const RIG={lean:0,steer:0,spin:0,spinV:0,lastYaw:0};
-function rigTrucks(dt){
- const yawRate=dt>0?Math.atan2(Math.sin(S.yaw-RIG.lastYaw),Math.cos(S.yaw-RIG.lastYaw))/dt:0;RIG.lastYaw=S.yaw;
- const speed=S.vel.length();let steer=0,lean=0;
- if(!S.air&&!S.revert){steer=Math.atan(TRUCK.WB*-yawRate/(2*Math.max(speed,.6)));   // + = turning right
-  lean=Math.atan(Math.tan(steer)/Math.tan(TRUCK.PIVOT));lean=Math.max(-TRUCK.MAX_LEAN,Math.min(TRUCK.MAX_LEAN,lean));
-  steer=Math.atan(Math.tan(lean)*Math.tan(TRUCK.PIVOT))}   // what the bushings allow
- const k=Math.min(1,dt*(S.air?6:12));RIG.lean+=(lean-RIG.lean)*k;RIG.steer+=(steer-RIG.steer)*k;
- const bc=Math.cos(board.rotation.y)>=0?1:-1;   // the model may be turned round after a shove-it
- for(const h of board.userData.hangers){h.g.rotation.set(-RIG.lean*bc,-h.front*bc*RIG.steer,0,'XYZ')}   // level on the ground, axle turned
- // wheels: roll at the board's speed on the ground; spin down slowly in the air
- if(!S.air){const fwd=Math.cos(S.yaw)*S.vel.x-Math.sin(S.yaw)*S.vel.z;RIG.spinV=-fwd/TRUCK.WHEEL_R}else RIG.spinV*=Math.exp(-dt*.6);
- RIG.spin+=RIG.spinV*dt*bc;for(const w of board.userData.wheels)w.rotation.z=RIG.spin}
-const pivot=new THREE.Group();   // heading + position; the board turns inside it for tricks
-const trickRot=new THREE.Group();pivot.add(trickRot);trickRot.add(board);scene.add(pivot);
-
-/* ---------------------------------------------------------------- the skater (a simple original figure; feet follow the trick book)
-   Every button is a foot: A = back foot pops the tail · B / X after A = front foot flicks (kick / heel side, the side the board turns to)
-   · X / B before A = back foot scoops the tail (backside / frontside) · B B = front foot steps off, back foot scoops (no-comply)
-   · X X = back foot plants (fastplant) · Y (nollie) = front foot pops the nose. Legs use two-bone IK onto the deck or their free targets. */
-const RIDER={yawOff:0,fakie:false,hipH:.84,bodyAlpha:0,meshes:{}};
-(function buildRider(){
- const skin=new THREE.MeshStandardMaterial({color:0xe7c3a5,roughness:.8}),shirt=new THREE.MeshStandardMaterial({color:0xb7c9e8,roughness:.9}),
-  pants=new THREE.MeshStandardMaterial({color:0x3a3f52,roughness:.95}),shoe=new THREE.MeshStandardMaterial({color:0xf2ede4,roughness:.8}),
-  sole=new THREE.MeshStandardMaterial({color:0x2a2a2e,roughness:.9}),hair=new THREE.MeshStandardMaterial({color:0x3b2a22,roughness:.9});
- const cyl=(r,m)=>{const g=new THREE.CylinderGeometry(r,r*.9,1,12);g.translate(0,.5,0);const o=new THREE.Mesh(g,m);o.castShadow=true;scene.add(o);return o};
- const ball=(r,m)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),m);o.castShadow=true;scene.add(o);return o};
- const M=RIDER.meshes;
- for(const side of ['F','B']){M['thigh'+side]=cyl(.062,pants);M['shin'+side]=cyl(.05,pants);M['knee'+side]=ball(.058,pants);
-  const f=new THREE.Group();const up=new THREE.Mesh(new THREE.BoxGeometry(.105,.05,.27),shoe);up.position.y=.012;
-  const so=new THREE.Mesh(new THREE.BoxGeometry(.11,.018,.28),sole);so.position.y=-.02;f.add(up,so);f.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(f);M['foot'+side]=f;
-  M['uarm'+side]=cyl(.042,shirt);M['farm'+side]=cyl(.034,skin);M['hand'+side]=ball(.042,skin)}
- M.pelvis=ball(.12,pants);M.torso=cyl(.13,shirt);M.neck=cyl(.04,skin);M.head=ball(.1,skin);M.hair=ball(.104,hair);
- M.hair.scale.set(1,.75,1)})();
-const _q=new THREE.Quaternion(),_up=new THREE.Vector3(0,1,0);
-function limb(m,a,b){const d=new THREE.Vector3().subVectors(b,a);const L=d.length();m.position.copy(a);m.scale.set(1,Math.max(L,1e-4),1);m.quaternion.setFromUnitVectors(_up,d.normalize())}
-// two-bone IK: hip → knee → ankle, knee bends toward pole
-function ik2(h,t,l1,l2,pole){const d=new THREE.Vector3().subVectors(t,h);let L=d.length();L=Math.min(L,l1+l2-1e-3);d.normalize();
- const a=(l1*l1-l2*l2+L*L)/(2*L),hh=Math.sqrt(Math.max(0,l1*l1-a*a));
- const pp=pole.clone().sub(d.clone().multiplyScalar(pole.dot(d))).normalize();
- const knee=h.clone().addScaledVector(d,a).addScaledVector(pp,hh);const end=h.clone().addScaledVector(d,L);return[knee,end]}
-const ease=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,clamp01=v=>Math.max(0,Math.min(1,v)),bump=(k,a,b,c,d)=>k<a?0:k<b?ease((k-a)/(b-a)):k<c?1:k<d?1-ease((k-c)/(d-c)):0;
-function deckY(x){const half=.4,KICK=.15,KH=.052,k=Math.max(0,Math.abs(x)-(half-KICK))/KICK;return .0146+KH*k*k*(3-2*k)}
-const J={};
-
-/* ---------------------------------------------------------------- the skinned rider (models/rider.glb)
-   Any rigged humanoid glTF will do: the bones are found by name, so a Mixamo rig (Hips, LeftUpLeg, Spine…) and a
-   little hand-made one (Hip, Thigh.Left, Shin.Left…) both drive the same IK. Its bones are aimed at the joints the box
-   skater uses every frame (hips, knees, ankles, shoulders, elbows, wrists, chest, head), so every pose and trick
-   drives it too. Without the file the box skater stays. */
-const SKIN={on:store.get('skater',store.get('michelle',true)),ready:false,root:null,b:{},rest:{}};
-const BONE={Hips:['Hips','Hip','Pelvis'],Spine:['Spine','Back'],Spine1:['Spine1'],Spine2:['Spine2'],Neck:['Neck'],Head:['Head'],
- LeftUpLeg:['LeftUpLeg','Thigh.Left','UpperLeg.Left'],RightUpLeg:['RightUpLeg','Thigh.Right','UpperLeg.Right'],
- LeftLeg:['LeftLeg','Shin.Left','Calf.Left'],RightLeg:['RightLeg','Shin.Right','Calf.Right'],
- LeftFoot:['LeftFoot','Foot.Left'],RightFoot:['RightFoot','Foot.Right'],
- LeftToeBase:['LeftToeBase','Toe.Left','LeftToe'],RightToeBase:['RightToeBase','Toe.Right','RightToe'],
- LeftArm:['LeftArm','Upperarm.Left','Arm.Left'],RightArm:['RightArm','Upperarm.Right','Arm.Right'],
- LeftForeArm:['LeftForeArm','Forearm.Left'],RightForeArm:['RightForeArm','Forearm.Right'],
- LeftHand:['LeftHand','Hand.Left'],RightHand:['RightHand','Hand.Right'],
- LeftShoulder:['LeftShoulder','Shoulder.Left'],RightShoulder:['RightShoulder','Shoulder.Right']};
-(function loadRider(){if(!THREE.GLTFLoader)return;
- new THREE.GLTFLoader().load('../../assets/models/rider.glb',g=>{const root=g.scene;root.updateMatrixWorld(true);
-  /* three.js strips the dots out of node names (Thigh.Left → ThighLeft) and a Mixamo rig prefixes its bones, so the
-     names are compared with everything but letters and digits taken out: Thigh.Left, ThighLeft and mixamorig:Thigh.Left
-     all land on the same bone */
-  const norm=n=>n.toLowerCase().replace(/[^a-z0-9]/g,'');
-  /* first person draws your legs and your hands; the head and the chest have the camera inside them, so drawing those
-     just fills the screen with the back of your own body */
-  const by={};root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.userData.part=((o.material&&o.material.name)||'')}if(o.isBone)by[norm(o.name)]=o});
-  for(const n in BONE)for(const a of BONE[n])if(by[norm(a)]){SKIN.b[n]=by[norm(a)];break}
-  const b=SKIN.b;if(!b.Hips||!b.LeftUpLeg||!b.LeftLeg||!b.LeftFoot||!b.LeftArm||!b.LeftForeArm)return;
-  const P=n=>b[n].getWorldPosition(new THREE.Vector3());
-  // size it so its legs match the IK legs (0.88 m hip to ankle)
-  const leg=P('LeftUpLeg').distanceTo(P('LeftLeg'))+P('LeftLeg').distanceTo(P('LeftFoot'));root.scale.multiplyScalar(.88/leg);root.updateMatrixWorld(true);
-  for(const n in b)SKIN.rest[n]={q:b[n].getWorldQuaternion(new THREE.Quaternion())};
-  SKIN.l1=P('LeftUpLeg').distanceTo(P('LeftLeg'));SKIN.l2=P('LeftLeg').distanceTo(P('LeftFoot'));
-  if(b.LeftFoot&&b.LeftToeBase){const a=P('LeftFoot'),t=P('LeftToeBase');SKIN.ankH=a.y-t.y+.03;SKIN.halfL=Math.hypot(t.x-a.x,t.z-a.z)/2}   // ankle height over the sole; half the ankle-to-ball length
-  else{SKIN.ankH=.075;SKIN.halfL=.11}   // no toe bone in the rig: use a foot-sized default
-  const aim=(n,c)=>{if(b[n]&&b[c])SKIN.rest[n].dir=P(c).sub(P(n)).normalize()};
-  for(const s2 of ['Left','Right']){aim(s2+'UpLeg',s2+'Leg');aim(s2+'Leg',s2+'Foot');aim(s2+'Foot',s2+'ToeBase');aim(s2+'Arm',s2+'ForeArm');aim(s2+'ForeArm',s2+'Hand')}
-  scene.add(root);SKIN.root=root;SKIN.ready=true},undefined,()=>{})})();
-const _mq=new THREE.Quaternion(),_m=new THREE.Matrix4();
-function setWorldQ(bone,qw){bone.parent.getWorldQuaternion(_mq);bone.quaternion.copy(_mq.invert().multiply(qw));bone.updateMatrixWorld(true)}
-/* aim a limb bone: first turn its rest pose with the body (qb), then swing it onto the target direction. Without the body
-   turn, the limb kept its rest twist (facing +z) and the skin around the hips collapsed when she faced other ways */
-function aimBone(n,dir,qb){const r=SKIN.rest[n],rd=r.dir.clone().applyQuaternion(qb);
- setWorldQ(SKIN.b[n],new THREE.Quaternion().setFromUnitVectors(rd,dir.clone().normalize()).multiply(qb).multiply(r.q))}
-function bodyQ(up,fwd){up=up.clone().normalize();const f=fwd.clone().addScaledVector(up,-fwd.dot(up)).normalize(),l=new THREE.Vector3().crossVectors(up,f);
- return new THREE.Quaternion().setFromRotationMatrix(_m.makeBasis(l,up,f))}   // her rest pose faces +z with +y up, so this turns her to face fwd
-function skinPose(){if(!SKIN.ready||!SKIN.on||!J.hips)return;const b=SKIN.b,R0=SKIN.rest,root=SKIN.root;
- const tw=.3*(J.nc||0),cf=J.facing.clone().multiplyScalar(Math.cos(tw)).addScaledVector(J.wex,Math.sin(tw));   // no-comply: shoulders open further toward the nose than the hips
- const qh=bodyQ(J.chest.clone().sub(J.hips),J.facing),qc=bodyQ(J.neck.clone().sub(J.chest),cf);
- root.position.set(0,0,0);root.updateMatrixWorld(true);
- setWorldQ(b.Hips,qh.clone().multiply(R0.Hips.q));
- const hp=b.Hips.getWorldPosition(new THREE.Vector3());root.position.add(J.hips.clone().sub(hp));root.updateMatrixWorld(true);   // her pelvis on the IK hips
- for(const [n,t] of [['Spine',.35],['Spine1',.7],['Spine2',1]])if(b[n])setWorldQ(b[n],qh.clone().slerp(qc,t).multiply(R0[n].q));
- for(const n of ['Neck','Head'])if(b[n])setWorldQ(b[n],qc.clone().multiply(R0[n].q));
- // which of her sides is toward the nose: goofy = right foot forward
- const right=new THREE.Vector3().crossVectors(J.facing,new THREE.Vector3(0,1,0)),fr=right.dot(J.wex)>0?'Right':'Left',bk=fr==='Right'?'Left':'Right';
- for(const [s2,k] of [[fr,'F'],[bk,'B']]){
-  if(b[s2+'Shoulder'])setWorldQ(b[s2+'Shoulder'],qc.clone().multiply(R0[s2+'Shoulder'].q));
-  aimBone(s2+'Arm',J['el'+k].clone().sub(J['sh'+k]),qc);aimBone(s2+'ForeArm',J['wr'+k].clone().sub(J['el'+k]),qc);
-  const fa=b[s2+'ForeArm'].getWorldQuaternion(new THREE.Quaternion());
-  if(b[s2+'Hand'])setWorldQ(b[s2+'Hand'],fa.multiply(R0[s2+'ForeArm'].q.clone().invert()).multiply(R0[s2+'Hand'].q));
-  // her own legs: solve from her real hip joint to the foot target with her bone lengths, so the feet land exactly there
-  const hw=b[s2+'UpLeg'].getWorldPosition(new THREE.Vector3()),[kn,an]=ik2(hw,J['foot'+k],SKIN.l1,SKIN.l2,J.pole);
-  aimBone(s2+'UpLeg',kn.clone().sub(hw),qh);aimBone(s2+'Leg',an.clone().sub(kn),qh);
-  aimBone(s2+'Foot',J['toe'+k].clone().addScaledVector(new THREE.Vector3(0,-1,0),.35),qh)}}
-
-/* a real sneaker, if one is dropped in as models/shoe.glb (one shoe; the other foot gets a mirrored copy). It's sized to
-   28 cm long, its longest flat side is turned to point at the toes, and its sole sits where the box shoe's did.
-   Without the file the simple box shoes stay. */
-(function loadShoe(){
- if(!THREE.GLTFLoader)return;
- new THREE.GLTFLoader().load("../../assets/models/shoe.glb",g=>{
-  const src=g.scene;src.updateMatrixWorld(true);
-  const box=new THREE.Box3().setFromObject(src),size=box.getSize(new THREE.Vector3()),ctr=box.getCenter(new THREE.Vector3());
-  const longX=size.x>size.z,len=Math.max(size.x,size.z),k=.28/len;
-  for(const [side,mir] of [['F',1],['B',-1]]){const f=RIDER.meshes['foot'+side];
-   while(f.children.length)f.remove(f.children[0]);
-   const holder=new THREE.Group(),c=src.clone(true);c.position.set(-ctr.x,-box.min.y,-ctr.z);holder.add(c);
-   if(longX)holder.rotation.y=Math.PI/2;holder.scale.set(k*mir,k,k);holder.position.y=-.029;
-   holder.traverse(o=>{if(o.isMesh)o.castShadow=true});f.add(holder)}
- },undefined,()=>{});   // no shoe.glb yet: fine
-})();
-
+</script>
+<script>document.write('<script src="../physics/board.js?v='+Date.now()+'"><\/script>')</script>
+<script>
 /* ---------------------------------------------------------------- input: gamepad + keyboard */
 /* pick the controller you're actually using: phones and tablets (iOS especially) can list more than one entry, or an
    empty one in slot 0, so take the connected pad that changed most recently. Browsers only show a pad to the page after
@@ -327,36 +140,8 @@ addEventListener('DOMContentLoaded',()=>{if(PAD_SEEN&&!PAD_DBG)return;const h=do
 const KEYS={},LATCH={};   /* LATCH keeps a quick tap alive until the next frame reads it, so no press is ever missed */
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;KEYS[e.code]=true;LATCH[e.code]=true;if(['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault()});
 addEventListener('keyup',e=>{KEYS[e.code]=false});addEventListener('blur',()=>{for(const k in KEYS)KEYS[k]=false});
-const DPAD={on:false};
-function readInput(){const K=c=>!!(KEYS[c]||LATCH[c]);
- const g=pickPad();
- const dz=v=>Math.abs(v)<.15?0:v;
- const kx=(KEYS.KeyD?1:0)-(KEYS.KeyA?1:0),ky=(KEYS.KeyW?1:0)-(KEYS.KeyS?1:0),rx=(KEYS.ArrowRight?1:0)-(KEYS.ArrowLeft?1:0),ry=(KEYS.ArrowUp?1:0)-(KEYS.ArrowDown?1:0);
- const b=i=>g&&g.buttons[i]&&g.buttons[i].pressed,bv=i=>g&&g.buttons[i]?g.buttons[i].value:0;
- /* the d-pad does the tricks too, in the face buttons' diamond (down A, right B, left X, up Y); with the d-pad layout on,
-    the sticks swap: the right stick is the body (steer, wind-up, balance), the left one the camera (and its other jobs). */
- const sw=g&&DPAD.on,L=[g?dz(g.axes[0]):0,g?-dz(g.axes[1]):0],Rr=[g?dz(g.axes[2]):0,g?-dz(g.axes[3]):0];
- // d-pad layout: left stick leans the board (steer, balance), right stick spins (wind-up, easy 180, revert / powerslide
- // flicks, toe spins, pivots) and looks around when it isn't spinning. Otherwise the left stick does both lean and spin.
- const spin=sw?Rr:[L[0]||kx,L[1]||ky],fy=(L[1]||ky)||0;
- /* the motor follows your stance (normal or fakie): riding normal you push the stick forward to drive off and pull it
-    back to brake; rolling fakie it swaps, so the stick drives the way the board is leading either way. The drive itself
-    goes toward whichever end leads (see step), so a fakie push never throws you the wrong way. W / S always drive / brake. */
- const fakie=isFakie(),mot=Math.max(fakie?-fy:fy,ky),brk=Math.max(fakie?fy:-fy,-ky);
- return{lx:L[0]||kx,ly:fy,rx:Rr[0]||rx,ry:Rr[1]||ry,sx:spin[0],sy:spin[1],
-  motor:mot,brake:brk,
-  stepBtn:!!((b(2)&&(sw||(typeof FOOT!=='undefined'&&FOOT.on)))||K('KeyF')),   // step off / back on the board (X in the d-pad layout, F on the keys)   // a flick of the motor is one kick; holding it keeps kicking
-  A:!!((!sw&&b(0))||b(13)||K('KeyK')||K('Space')),B:!!((!sw&&b(1))||b(15)||K('KeyL')),X:!!((!sw&&b(2))||b(14)||K('KeyJ')),Y:!!((!sw&&b(3))||b(12)||K('KeyI')),
-  fA:!!(b(0)||K('KeyK')||K('Space')),fB:!!(b(1)||K('KeyL')),fX:!!(b(2)||K('KeyJ')),fY:!!(b(3)||K('KeyI')),dA:!!b(13),dB:!!b(15),dX:!!b(14),dY:!!b(12),   // which was pressed where (for the on-screen pad)
-  LT:Math.max(bv(6),K('KeyT')?1:K('KeyG')?.6:0),RT:Math.max(bv(7),K('KeyU')?1:K('KeyH')?.6:0),LB:!!(b(4)||K('KeyQ')),RB:!!(b(5)||K('KeyE')),V:!!(b(8)||K('KeyV')),pad:!!g}}
-
-/* ---------------------------------------------------------------- the board's state */
-const S={pos:new THREE.Vector3(0,FEEL.hover,0),vel:new THREE.Vector3(),yaw:0,vy:0,air:false,crouch:0,
- trick:null,rot:null,grind:null,buf:[],rm:false,tilt:0,tt:0,landT:-9,grab:null,revert:null,revertBuf:-9,t:0,apexT:-9,manual:null,slide:null,flipOut:null,slap:null,trigPend:null,ffPend:null,aHold:null,forceDouble:false,yDown:null,nollieUntil:-9,chainNollie:false,chainInWin:false,seq:[],seqT:0,firstDown:null,pending:null,lean:0,
- roll:0,spin:0,pitch:0,bob:0};
-let prev={};
 </script>
-<script>document.write('<script src="../physics/controls.js?v='+Date.now()+'"><\/script><script src="../physics/foot.js?v='+Date.now()+'"><\/script><script src="../../assets/audio/sound.js?v='+Date.now()+'"><\/script>')   /* always the newest controls (the site host caches files for ~10 min) */</script>
+<script>document.write('<script src="../physics/controls.js?v='+Date.now()+'"><\/script><script src="../physics/foot.js?v='+Date.now()+'"><\/script><script src="../physics/ride.js?v='+Date.now()+'"><\/script><script src="../../assets/audio/sound.js?v='+Date.now()+'"><\/script>')   /* always the newest controls (the site host caches files for ~10 min) */</script>
 <script>
 
 /* ---------------------------------------------------------------- physics: airy momentum, carving, no car grip */
@@ -590,22 +375,6 @@ function rampToWorld(popV){const r=rampAt(S.pos.x,S.pos.z),a=r.a,vx=S.vel.x,sa=M
 /* grind magnet (assist): in the air with a grind input held (either trigger), a ledge / rail edge you're already close to,
    roughly lined up with and travelling along pulls you over it, gently, and turns the board to line up. The closer and
    straighter you are, the harder it pulls; nothing held, no pull (you just ollie over or past). Strength: FEEL.magnet. */
-function grindMagnet(dt,inp){if(!S.air)S.mag=null;if(!FEEL.magnet||!(inp.LT>.3||inp.RT>.3)||S.grind)return;
- const hv=Math.hypot(S.vel.x,S.vel.z);if(hv<.5)return;let best=null;
- for(const l of LINES){const rel=S.pos.clone().sub(l.a),t=rel.dot(l.dir);if(t<.2||t>l.len-.2)continue;
-  const off=rel.dot(l.perp),range=.35+.25*FEEL.magnet;if(Math.abs(off)>range)continue;
-  const along=Math.abs(S.vel.x*l.hd.x+S.vel.z*l.hd.z)/hv;if(along<.55)continue;   // travelling along it, not at it
-  const ly=l.a.y+l.dir.y*t,above=S.pos.y+GR.contact-ly;if(above<-.05||above>1.2)continue;   // at or above the edge, coming down onto it
-  const lineYaw=Math.atan2(-l.dir.z,l.dir.x);let d=S.yaw-lineYaw;d=Math.atan2(Math.sin(d),Math.cos(d));const ad=Math.abs(d),across=Math.min(ad,Math.PI-ad);
-  if(across>.6&&across<1.0)continue;   // neither lined up (grind) nor sideways (slide)
-  const score=Math.abs(off)/range+(1-along);if(!best||score<best.score)best={l,off,range,along,d,ad,across,score}}
- if(!best)return;const k=(1-Math.abs(best.off)/best.range)*best.along*FEEL.magnet;
- if(!S.mag||S.mag.l!==best.l)S.mag={l:best.l,side:Math.sign(best.off)||1};   // the side you came from, kept for this edge
- const goal=S.mag.side*.05,f=Math.min(1,dt*8*k);S.pos.addScaledVector(best.l.perp,(goal-best.off)*f);   // slide sideways to just over the edge, still on your side of it (frontside / backside read right)
- S.vel.addScaledVector(best.l.perp,-S.vel.dot(best.l.perp)*f);   // and stop drifting across it
- if(!S.rot||!S.rot.v){let e;   // turn toward lined up (grind) or square across (slide), whichever you're nearest
-  if(best.across<.6){e=(best.ad<Math.PI/2?0:Math.sign(best.d)*Math.PI)-best.d}else e=Math.sign(best.d)*Math.PI/2-best.d;
-  S.yaw+=e*Math.min(1,dt*4*k)}}
 // back onto the ramp from the air: is the board centre at / inside the surface? then unroll it there
 function rampHit(P){if(!inRampZ(P.z))return null;const R=RAMP.R,cy=WL+R;
  for(const dir of [1,-1]){const x0=dir>0?RAMP.xr0:RAMP.xl0,dx=(P.x-x0)*dir;if(dx<=0)continue;
@@ -736,120 +505,6 @@ function bikeRiderPose(dt){const inner=BIKE.inner;pivot.updateMatrixWorld(true);
   J['sh'+k]=sh;J['el'+k]=el;J['wr'+k]=wr}
  skinPose()}
 
-function step(dt,inp){
- if(FOOT.on){S.t+=dt;inp0=inp;footStep(dt,inp,S.t);return}   // on foot (foot.js)
- if(inp.stepBtn&&!prev.stepBtn&&footCanStepOff()){footOff();return}
- const now=S.t+=dt;inp0=inp;
- if(inp.V&&!prev.V)toggleBike();
- if(BIKE.on){BIKE.crash=Math.max(0,BIKE.crash-dt);bikeButtons(inp,now)}else buttons(inp,now);
- if(S.grind){grindSwitch(inp);stepGrind(dt,inp);if(S.grind){S.crouch=Math.max(0,S.crouch-dt*4);return}}
- const prevPos=S.pos.clone();
- const fwd=new THREE.Vector3(Math.cos(S.yaw),0,-Math.sin(S.yaw));
- let speed=S.vel.length();
- // steering: carve the heading; in the air the stick turns the board slowly
- /* slow, the board turns like a kickturn: weight on the tail, the nose comes up and swings round, so the slower you go the
-    tighter it turns (on the spot when stopped). Fast, it's a carve. A powerslide steers too, a bit slower than a carve. */
- const slowK=S.air?0:1-Math.min(1,speed/3.5);
- /* a kickturn is a pivot, not a steer: near a stop with the stick pushed, the deck swings round on its tail (the nose up
-    like a manual) while your momentum carries straight on, then you peel off the new way as it comes back down — the way
-    a revert or a rail whip does. While the deck is coming round the wheels aren't gripping (see pivT below), so the board
-    keeps its line instead of arcing. A manual pivot on the right stick is the same. */
- const pivotHold=(!S.air&&!S.manual&&!S.slide&&!S.grind&&!S.grab&&!BIKE.on&&Math.abs(inp.lx)>.3&&speed<3.5)||!!(S.manual&&S.manual.spin);
- S.pivT=(S.pivT||0)+((pivotHold?1:0)-(S.pivT||0))*Math.min(1,dt*(pivotHold?9:4));
- const turn=(S.manual&&(S.manual.spin||S.manual.toe)||!DPAD.on&&!S.air&&(S.aHold||S.yHeldNollie)?0:inp.lx)*FEEL.turn*(S.air?.6:S.slide&&S.slide.on?.7:1+FEEL.kick*slowK*slowK);
- if(!S.air&&!S.manual&&!S.slide&&!BIKE.on){const k=Math.abs(inp.lx)*slowK*slowK;S.kick=(S.kick||0)+(k-(S.kick||0))*Math.min(1,dt*12);   // how far the nose is lifted for it
-  // tic-tac: rock the stick side to side when slow and each swing nudges you forward
-  const sd=Math.abs(inp.lx)>.6?Math.sign(inp.lx):0;if(sd&&S.ticSide&&sd!==S.ticSide&&now-S.ticT<.6&&speed<3.5){const d=speed>.3&&S.vel.dot(fwd)<0?-1:1;S.vel.addScaledVector(fwd,d*FEEL.ticTac);if(!S.ticShown||now-S.ticShown>1.5){showTrick('Tic-tac','rock the stick side to side');S.ticShown=now}}
-  if(sd){if(sd!==S.ticSide)S.ticT=now;S.ticSide=sd}}else S.kick=0;
- if(BIKE.on){if(S.air)bikeAir(dt,inp)}
- else if(S.air&&S.rot){const da=S.rot.v*dt;S.yaw+=da;S.rot.a+=da}
- else S.yaw-=turn*dt;
- if(!S.air&&BIKE.on){bikeDrive(dt,inp)}
- else if(!S.air){
-  // push up to push speed, slow with the stick back, then coast
-  /* pushing adds speed the way you're already rolling, along the board (nose or tail first, whichever leads);
-     from a stop it goes toward the rider's front foot. So a 180 never makes a push throw you backwards. */
-  const slopeA=S.rm?rampAt(S.pos.x,S.pos.z).a:0;
-  /* the left stick is the motor: pull it back and the board drives off (a flick is one kick, holding it keeps kicking),
-     push it up and you drag a foot to brake. The drive follows whichever end of the board leads, so pulling back goes
-     forwards normal or fakie. A lone tap of left / right on the d-pad (X / B) is still one kick, too (pressTok). */
-  if(inp.motor>.5&&!(prev.motor>.5))S.kickUntil=now+.35;if(inp.motor>.5)S.kickUntil=Math.max(S.kickUntil||0,now+.05);
-  const kick=now<(S.kickUntil||0)&&!S.manual&&!S.aHold?1:0,pushAmt=Math.max(inp.motor,kick),brakeAmt=Math.max(0,inp.brake);
-  if(Math.abs(slopeA)<.08&&pushAmt>.3&&speed<FEEL.push){let dir=fwd.clone();
-   if(speed>.3){if(S.vel.dot(fwd)<0)dir.negate()}else if(Math.cos(RIDER.yawOff)<0)dir.negate();
-   S.vel.addScaledVector(dir,FEEL.accel*pushAmt*dt)}
-  if(brakeAmt>.3)S.vel.multiplyScalar(Math.max(0,1-2.2*brakeAmt*dt));
-  speed=S.vel.length();
-  if(speed>0){const loss=FEEL.coast*dt+.0025*speed*speed*dt;S.vel.multiplyScalar(Math.max(0,speed-loss)/speed)}
-  // grip: the travel direction swings toward the nose, keeping speed (low grip = slides like it's on air).
-  // A pivot has no grip at all while the deck comes round: you keep your line, and pick up the new one as it settles.
-  speed=S.vel.length();
-  if(speed>.01){const a=Math.atan2(-S.vel.z,S.vel.x);let d=S.yaw-a;d=Math.atan2(Math.sin(d),Math.cos(d));
-   const back=Math.abs(d)>Math.PI/2;   // rolling backwards stays backwards
-   const target=back?S.yaw+Math.PI:S.yaw;let e=target-a;e=Math.atan2(Math.sin(e),Math.cos(e));
-   const na=a+e*Math.min(1,FEEL.grip*(1-(S.pivT||0))*dt);S.vel.set(Math.cos(na)*speed,0,-Math.sin(na)*speed)}
- }
- // vertical: airy gravity, extra float near the top
- if(S.air){
-  if(S.vy>0&&S.vy-FEEL.grav*dt<=0){S.apexT=now;S.landA=predictLand(S.vy).a}
-  if(S.vy<0&&S.landA!=null)S.tilt+=(S.landA-S.tilt)*Math.min(1,dt*3.5);   // line the board up with the landing
-  const tr0=S.trick,busy=tr0&&((tr0.under&&S.tt<tr0.under.t0+tr0.under.d)||(tr0.style&&!tr0.added&&(S.seq.length>0||S.aHold))||(tr0.imp&&S.tt<tr0.imp.t0+tr0.imp.d)||(tr0.flip&&S.tt<tr0.ft0+tr0.fd)||(tr0.spin&&S.tt<tr0.st0+tr0.sd));
-  if(!BIKE.on)fitToAir();
-  const g=FEEL.grav*(Math.abs(S.vy)<1.1?1-FEEL.hang*.6:1)*(busy&&S.vy<0&&!FEEL.fit?.3:1);S.vy-=g*dt;S.pos.y+=S.vy*dt;S.tt+=dt;
-  if(!BIKE.on){if(inp.LB)S.grab=inp.ry<-.5||inp.rx<-.5?'Tail grab':'Indy';else if(inp.RB)S.grab=inp.ry<-.5?'Tuck knee':inp.ry>.5||inp.rx>.5?'Nose grab':'Melon';else S.grab=null;
-  if(S.grab&&!S.grabShown){S.grabShown=true;addHist(S.grab,inp.LB?'LB':'RB');showTrick(S.trick?S.trick.name+' + '+S.grab:S.grab,'')}}
-  S.pos.addScaledVector(S.vel,dt);
-  // leaning out over the deck is a fresh push of the stick forward in the air (holding it from pushing up the face doesn't count)
-  if(S.vertLip){const L=S.vertLip;if(inp.ly<.3)L.armed=true;else if(L.armed&&inp.ly>.6){S.vertLip=null;S.vel.x+=L.dir*1.6;showTrick((S.trick?S.trick.name+' · ':'')+'leaned out','stick forward in the air')}}
-  // held just inside the vertical face, so you come down onto it and roll on (not 15 cm in, onto the curve)
-  if(S.vertLip){const L=S.vertLip,clear=R_OFF+.01;if(S.pos.y>L.top){const out=(S.pos.x-(L.wallX-L.dir*clear))*L.dir;if(out>0){S.pos.x-=L.dir*out;if(S.vel.x*L.dir>0)S.vel.x=0}}}   // falls back into the ramp
-  if(!BIKE.on)grindMagnet(dt,inp);
-  if(!BIKE.on&&S.vy<=0&&tryLock(prevPos,inp))return;
-  if(rampCatch()){land(now)}else{
-  const gy=groundAt(S.pos.x,S.pos.z);if(S.pos.y<=gy&&S.vy<0){S.pos.y=gy;S.tilt=0;land(now)}}
- }else{if(!S.rm){const G=groundGrad(S.pos.x,S.pos.z);S.vel.x-=FEEL.grav*G.x*dt;S.vel.z-=FEEL.grav*G.z*dt;S.vyG=S.vel.x*G.x+S.vel.z*G.z}else S.vyG=0;   // slopes pull you down them; how fast you're rising
-  const gy=groundAt(S.pos.x,S.pos.z);
-  if(!S.rm&&S.pos.y>gy+.08){S.air=true;S.vy=Math.max(0,S.vyG||0);S.tt=0;S.trick=null;S.rot=null;S.manual=null;S.vertLip=null}   // rolled off a ledge, a stair or the top of a kicker
-  else if(Math.abs(gy-S.pos.y)<.08)S.pos.y=gy;else S.pos.y+=(gy-S.pos.y)*Math.min(1,dt*10);S.grab=null;S.pos.addScaledVector(S.vel,dt);rampGround(dt)}
- collide();
- S.crouch=Math.max(0,S.crouch-dt*4);
- if(S.manual){if(S.air)S.manual=null;else updateManual(dt,inp)}
- stepSlide(dt);if(S.stumble>0)S.stumble=Math.max(0,S.stumble-dt*1.6);if(S.slap){S.slap.t+=dt;if(S.slap.t>.09)S.slap=null}if(S.stompLeg){S.stompLeg.t+=dt;if(S.stompLeg.t>.25)S.stompLeg=null}if(S.flipOut){S.flipOut.t+=dt;if(S.flipOut.t>.3)S.flipOut=null}
- if(S.revert){S.revert.t+=dt;if(S.revert.t>=.35){S.yaw+=Math.PI*S.revert.dir;S.revert=null}}
-}
-let inp0={LT:0,RT:0};
-function land(now){
- if(BIKE.on)bikeLand();
- const buf=S.buf.filter(e=>now-e.t<=FEEL.buffer);S.buf=[];
- S.air=false;S.vy=0;S.landT=now;S.grabShown=false;S.landA=null;S.airT=null;S.vertLip=null;
- const tr=S.trick;if(tr){const done=tr.caught||((!tr.under||S.tt>=tr.under.t0+tr.under.d)&&(!tr.imp||S.tt>=tr.imp.t0+tr.imp.d)&&(!tr.hosp||S.tt>=tr.hosp.t0+tr.hosp.d)&&(!(tr.flip||tr.from)||S.tt>=tr.ft0+tr.fd)&&(!tr.spin||S.tt>=tr.st0+tr.sd));
-  // a shove-it leaves the board's physical nose at the back. That's not fakie: nothing in the sim changes. Only the
-  // model keeps the half turn, so the kicks, stripe and logo end up where the spin left them
-  if(tr.spin&&Math.round(Math.abs(tr.spin)/180)%2===1)board.rotation.y+=Math.PI
-  if(!done)showTrick(tr.name,'sketchy: landed before it finished')}
- if(S.rot){const R=S.rot,want=R.target?Math.sign(R.v)*R.target:0,short=Math.abs(want-R.a)>.6,n=short?Math.round(want/Math.PI):Math.round(R.a/Math.PI),off=n*Math.PI-R.a;S.yaw+=off;S.rot=null;
-  if(short){S.vel.multiplyScalar(FEEL.sketchyKeep);S.stumble=1;S.crouch=1}   // came down before it finished: forced round, sketchy
-  const deg=Math.abs(n)*180,fs=Math.sign(R.a)*R.fsDot>0;
-  if(tr&&(deg||R.fakie)){const nm=rotName(tr.name,deg,fs,R.fakie);if(nm!==tr.name){tr.name=nm;
-   showTrick(nm,short?'sketchy: under-rotated':deg?'wound up':'');const top=$('hist').firstChild;if(top)top.textContent=top.textContent.replace(/  .*$/,'  '+nm)}}
-  else if(tr&&short)showTrick(tr.name,'sketchy: under-rotated')}
- const land=tr&&tr.land,side=tr&&tr.landSide;
- if(tr)copyOnLand(tr,now);
- S.trick=null;S.crouch=Math.max(S.crouch,.9);
- /* landing a board that's still upside down isn't a bail: you stomp it back over, but it's sketchy. You lose speed, the
-    board kicks over under you and you wobble for a moment. Flicking it back yourself (B / X in the air) is the clean way. */
- const sketchy=why=>{S.vel.multiplyScalar(FEEL.sketchyKeep);S.crouch=1;S.flipOut={t:0,from:'casper',side:1};S.stumble=1;
-  const nm=(tr?tr.name:'Darkslide')+' (sketchy)';showTrick(nm,why);const top=$('hist').firstChild;if(top)top.textContent=top.textContent.replace(/  .*$/,'  '+nm)};
- if(S.darkFall){S.darkFall=false;sketchy('came off upside down: flick it back over first for a clean one')}
- else if(land==='casper')sketchy('landed it upside down: flick it back over (B / X) for a clean one')   // no caspers: a dark catch has to be flicked back over before you land
- else if(land){const held=inp0.LT>.5||inp0.RT>.5;startManual(land==='primo'&&held?'coco':land,side)}
- // landing on the wheels with both triggers held from the air: straight into a manual (LT harder) or a nose manual (RT harder). Pressing it fresh just after landing is still a revert.
- else if(!BIKE.on&&!S.grind&&!S.rm&&inp0.LT>.3&&inp0.RT>.3&&!manAY()){const t=inp0.LT>=inp0.RT?'manual':'nose';startManual(t);showTrick((tr?tr.name+' to ':'')+(t==='manual'?'manual':'nose manual'),'both triggers held')}
- if(now-S.revertBuf<.3)startRevert()
- // replay what was pressed just before touching down: the next trick starts the moment you land
- if(buf.length&&!BIKE.on){S.seq=[];S.aHold=null;for(const e of buf){const first=!S.seq.length;pressTok(e.b,inp0,now,e.src==='Y');if(first&&(e.b==='X'||e.b==='B')&&S.seq.length)S.firstDown=e.t;   // a nollie pop stays a nollie; an X / B held since the air counts as held
-   if(e.b==='A'&&!inp0[e.src]&&S.aHold)releaseA(now)}}}
-
 /* the anchor: a curved balance meter standing behind the board in a coconut wheelie (in the scene, so the board is in
    front of it). The dot is your centre of gravity on the edge: the middle is balanced, the ends of the curve are where it
    tips. It always faces the camera. */
@@ -868,69 +523,6 @@ function anchorMeter(){const m=S.manual;if(!m||m.type!=='coco'||S.air){ANC.G.vis
  const lim=FEEL.manLimit*1.7,k=Math.max(-1,Math.min(1,m.bal/lim)),a=k*Math.PI*.36;
  ANC.dot.position.set(ANC.R*Math.sin(a),ANC.cy-ANC.R*Math.cos(a),0);const hot=Math.abs(k)>.7;
  ANC.dot.material.color.set(hot?0xff6b5a:0xffffff);ANC.mat.color.set(hot?0xff6b5a:0x8a8f9c)}
-/* ---------------------------------------------------------------- how the board looks this frame */
-const _gn=new THREE.Vector3(),_qn=new THREE.Quaternion(),_qz=new THREE.Quaternion(),WPOS=new THREE.Vector3(),ZAX=new THREE.Vector3(0,0,1),YAX=new THREE.Vector3(0,1,0),_qy=new THREE.Quaternion();
-function pose(){
- let tiltA=S.air?(S.tilt||0):0;
- if(S.rm&&!S.air){const r=rampAt(S.pos.x,S.pos.z);pivot.position.copy(r.p);tiltA=r.a}else pivot.position.copy(S.pos);
- WPOS.copy(pivot.position);pivot.position.y+=Math.sin(S.t*2.1)*.012*(S.air||S.rm?0:1);
- let roll=0,yaw=0,pitch=0,lift=0,hospX=0,hospZ=0,hospY=0,hospP=0,hospPX=null;
- const tr=S.trick;
- if(tr&&S.air){
-  if(tr.caught){const k=ease(clamp01((S.tt-tr.caught.t)/(tr.caught.dur||.08)));roll=tr.caught.roll0+(tr.caught.roll-tr.caught.roll0)*k;yaw=tr.caught.yaw0+(tr.caught.yaw-tr.caught.yaw0)*k}
-  else{const k=clamp01((S.tt-tr.ft0)/tr.fd);roll=boardRollNow(tr);
-   if(tr.under){const u=clamp01((S.tt-tr.under.t0)/tr.under.d);roll-=tr.under.sign*Math.PI*2*ease(u)}
-   /* hospital flip (goofy A B X): it starts as a kickflip and gets caught on its side like a primo; the front foot scoops
-      the griptape and the board wraps round that foot the opposite way to a front foot impossible (end over end, pivoting
-      on the foot), then rolls back flat, grip up. */
-   if(tr.hosp){const H=tr.hosp,k=clamp01((S.tt-H.t0)/H.d),side=H.sg*Math.PI/2;
-    if(k<.25)roll=H.r0+(side-H.r0)*ease(k/.25);
-    else if(k<.85){roll=side;const q=ease((k-.25)/.6),lead=Math.cos(RIDER.yawOff)*(tr.nollie?-1:1);hospP=lead*Math.PI*2*q;hospPX=tr.nollie?-.3:.17}
-    else roll=side*(1-ease((k-.85)/.15));
-    lift+=.12*Math.sin(Math.PI*k)}}
- if(tr.imp){const I=tr.imp,k=clamp01((S.tt-I.t0)/I.d),e=ease(k);   // even turn: no hang at the end
-   const lead=Math.cos(RIDER.yawOff)*(tr.nollie?-1:1),dir=I.front?-lead:lead;
-   // the popping foot is at the back (front for a nollie); a front foot impossible wraps around the other one
-   const popX=tr.nollie?.17:-.3,px=I.front?(tr.nollie?-.3:.17):popX,a=dir*Math.PI*2*e;   // exactly under the wrapping foot
-   I.a=a;I.px=px;yaw+=I.y0*(1-ease(clamp01(k/.4)))}
- if(!tr.caught&&!tr.imp){const k=clamp01((S.tt-tr.st0)/tr.sd);yaw=tr.spin*Math.PI/180*(tr.flip||tr.sFrom?spinCurve(k,tr.sFrom||0):ease(k))}   // with a flip, the spin follows the same curve so they read as one motion
-  yaw+=hospY;   // the hospital flip's swing back
-  /* every trick: pop → the board rockets up off the popping end → the sliding / flicking foot levels it out. The flip itself starts
-     as the level-out starts, which is what makes kickflips possible. lead = +1 when the end under the front foot rises */
-  const lead=Math.cos(RIDER.yawOff)*(tr.nollie?-1:1),R0=FEEL.rocketT,LV=FEEL.rocketT+FEEL.levelT;
-  if(tr.style!=='nocomply'&&!(tr.from&&tr.from.type==='primo'&&!tr.flip)){const rk=(tr.spin&&!tr.flip?.5:1)*(tr.style==='fastplant'?.6:1);
-   const r=FEEL.rocket*rk*(S.tt<R0?ease(S.tt/R0):1-ease(clamp01((S.tt-R0)/(LV-R0))));pitch=lead*r;lift+=.4*Math.sin(r)}
-  if(tr.style==='fastplant')pitch+=.25*Math.sin(Math.min(1,S.tt/.5)*Math.PI);
-  if(tr.style==='nocomply'){const up=Math.min(1,S.tt/.1);let hold=1;
-   if(tr.added){hold=1-Math.max(0,Math.min(1,(S.tt-tr.t0)/((tr.flip?tr.fd:tr.sd)||FEEL.flipT)))}   // levels out while the trick turns
-   else if(S.tt>FEEL.addWin){hold=1-Math.min(1,(S.tt-FEEL.addWin)/.22)}   // no trick: level out after the add window
-   const r=1.15*up*(hold*hold*(3-2*hold));pitch+=lead*r;lift+=.4*Math.sin(r)}}
- if(S.grab)pitch+=S.grab==='Tuck knee'?.18:S.grab==='Melon'?-.1:.06;
- if(S.revert){const k=S.revert.t/.35;yaw+=Math.PI*S.revert.dir*(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2)}
- if(S.manual&&!S.air){const m=S.manual;
-  if(m.type==='casper'){roll+=Math.PI;pitch+=.32+m.bal;lift+=.4*Math.sin(.32+m.bal)+.03}   // upside down, tail on the ground
-  else if(m.type==='primo'){roll+=m.side*Math.PI/2+m.bal*.5;lift+=.11+.015*Math.sin(m.t*31)*Math.min(1,S.vel.length()/3)}   // on its side rail, chattering as it slides
-  else if(m.type==='coco'){const a=m.side*(Math.PI/2*.78)+m.bal;roll+=a;lift+=.1*Math.sin(Math.abs(a))+.02}   // up on the edge of its wheels, rolling
-  else{const a=Math.max(0,.24+m.bal),sg=m.type==='nose'?-1:1;pitch+=sg*a*Math.min(1,m.t/.12);lift+=.235*Math.sin(Math.abs(pitch))}}   // pivot on the wheels that stay down
- if(S.flipOut){const k=1-ease(clamp01(S.flipOut.t/.3));roll+=(S.flipOut.from==='casper'?Math.PI:S.flipOut.side*Math.PI/2*(S.flipOut.amt||1))*k;lift+=.1*Math.sin(Math.PI*k)}   // flipping back over
- if(S.slide)yaw+=S.slide.off;
- if(S.darkFall&&S.air)roll+=Math.PI;
- if(S.stumble>0&&!S.air){roll+=.14*S.stumble*Math.sin(S.t*23);pitch+=.05*S.stumble*Math.sin(S.t*17)}   // sketchy landing wobble
- if(S.grind){const P=GPOSE[S.grind.type];pitch+=P.p;roll+=S.grind.bal*.6+(P.dark?Math.PI:0)}   // grinding: tipped onto the truck, leaning with the balance
- if(S.kick&&!S.air&&!S.manual){const kp=(isFakie()?-1:1)*.34*S.kick;pitch+=kp;lift+=.235*Math.sin(Math.abs(kp))}   // kickturn: the nose comes up
- if(S.slap&&!S.air){const k=1-clamp01(S.slap.t/.09);pitch+=S.slap.pitch*k*k;lift+=.235*Math.sin(Math.abs(S.slap.pitch))*k*k}   // quick slap down
- pitch-=S.crouch*.06;lift-=S.crouch*.03;
- if(!S.air&&!S.grind){const sp=S.vel.length(),amp=clamp01((sp-FEEL.wobbleAt)/4)*(inp0.ly<-.3?.3:1);S.wobP=(S.wobP||0)+(7+sp*.6)*.016;if(amp>0)roll+=amp*.07*Math.sin(S.wobP)}   // speed wobble
- {const tgt=_gn.set(0,1,0);if(!S.air&&!S.rm&&!S.grind){const G=groundGrad(S.pos.x,S.pos.z);tgt.set(-G.x,1,-G.z).normalize()}
-  S.gN=S.gN||new THREE.Vector3(0,1,0);S.gN.lerp(tgt,S.air?.05:.35).normalize();_qn.setFromUnitVectors(YAX,S.gN)}   // sloped ground (banks, kickers)
- pivot.quaternion.copy(_qn).multiply(_qz.setFromAxisAngle(ZAX,tiltA)).multiply(_qy.setFromAxisAngle(YAX,S.yaw));   // tilted to the ramp (or the tilt you left it with), then your heading
- if(BIKE.on){const p=BIKE.pitch,P0=p>=0?BK.rear:BK.front,c=Math.cos(p),sn=Math.sin(p),in_=BIKE.inner;   // wheelie about the back axle, stoppie about the front
-  in_.rotation.z=p;in_.position.set(P0.x-(P0.x*c-P0.y*sn),P0.y-(P0.x*sn+P0.y*c),0);BIKE.G.rotation.x=BIKE.lean*.45;
-  const vF=S.air?0:S.vel.dot(fwdOf(S.yaw));BIKE.wheelA-=vF/.25*.016;BIKE.wR.rotation.z=BIKE.wheelA;if(!(p<0&&!S.air))BIKE.wF.rotation.z=BIKE.wheelA;BIKE.wF.rotation.y=-BIKE.steer*.5}
- let wx=0;if(hospPX!=null){const a=hospP,px=hospPX,py=deckY(px)+.032,c=Math.cos(a),sn=Math.sin(a);pitch+=a;wx=px-(px*c-py*sn);lift+=py-(px*sn+py*c)}   // the hospital flip's wrap: turned about the front foot
- if(tr&&S.air&&tr.imp&&tr.imp.a!=null){const a=tr.imp.a,px=tr.imp.px,py=deckY(px)+.032,c=Math.cos(a),sn=Math.sin(a);pitch+=a;wx=px-(px*c-py*sn);lift+=py-(px*sn+py*c)}   // turn about the foot on the deck: the foot is the axle
- trickRot.rotation.set(RIG.lean+roll,yaw,pitch,'YZX');trickRot.position.set(wx+hospX,lift,hospZ)}
-
 /* ---------------------------------------------------------------- camera: first person, anchored to the board */
 /* first person glances with the right stick (or a drag) and springs straight back to the nose, like a first-person
    GTA / Forza look: that swing round is what makes a 180 or a 360 read. LOOK = how far the glance goes. */

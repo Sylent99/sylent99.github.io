@@ -17,3 +17,5 @@ They expect to live in `/home/claude/work` with `playwright-core` installed ther
 | `ld.mjs` | the loading screen |
 | `syn.sh` | syntax check of the game page |
 | `thin.mjs` | flicker of thin things: the same view nudged by part of a pixel, thin-bar smoothing off and on. `V='[["name",[camera],[look at],[[x0,y0,x1,y1],...]]]'`, house metres and picture pixels; saves both pictures in `st/` |
+| `skate.mjs` | the desk-toy skateboard, stepped by hand: floor, kitchen island, push, ollie, kickflip, a wall, off the edge (run it before `skate-page.mjs`, it writes the server that one uses) |
+| `skate-page.mjs` | the skate practice page, then the desk skateboard through the real menu and keys, at toy and full size |
