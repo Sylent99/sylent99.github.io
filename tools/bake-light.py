@@ -65,7 +65,7 @@ if sys.argv[1] == 'prep':
     h = json.dumps(head).encode(); h += b' '*(-(len(h)+4) % 4); open(OUT+'uv.bin.gz', 'wb').write(gzip.compress(struct.pack('<I', len(h))+h+np.concatenate(body).tobytes(), 9)); print('uv written', os.path.getsize(OUT+'uv.bin.gz')//1024, 'KB'); sys.exit()
 PATCH = sys.argv[1] == 'patch'                         # patch LAYER [samples]: bakes only the pieces turned in the second look (furniture and tiles) and lays them over a finished layer
 if PATCH: sys.argv.pop(1)
-layer = sys.argv[1]; TRIM = sys.argv[2:]; SAMPLES = int(sys.argv[2]) if len(sys.argv) > 2 and layer not in ('trim', 'riser', 'rails') else 48; SIZE = int(os.environ.get('SIZE', SIZE))
+layer = sys.argv[1]; TRIM = sys.argv[2:]; SAMPLES = int(sys.argv[2]) if len(sys.argv) > 2 and layer not in ('trim', 'riser', 'rails', 'kicks') else 48; SIZE = int(os.environ.get('SIZE', SIZE))
 raw = gzip.open(OUT+'uv.bin.gz').read(); n = struct.unpack('<I', raw[:4])[0]; off = 4+n
 for (key, k), p in zip(json.loads(raw[4:4+n]), lit): assert key == p['key'] and k == p['I'].size, 'uv.bin.gz is older than the model: run prep'; p['uv'] = np.frombuffer(raw, np.uint16, k*2, off).reshape(-1, 2)/65535.; off += k*4
 # every triangle must face the side it is seen from
@@ -106,6 +106,12 @@ for p in lit:
         w4 = up_[1] > up_[0]+5; f[w4] *= -1; Nc[w4] *= -1; p['fourth'] = w4
     elif p['name'] == 'UVs_Stairs': p['fourth'] = (np.abs(f[:, 1]) < .3) & (np.abs(T.mean(1)[:, 2]+2.61) < .03)
     if p['name'] == 'UVs_Porch Deck': w5 = f[:, 1] < -.9; w5 &= np.abs(T[:, :, 1]+.4).max(1) < .01; f[w5] *= -1; Nc[w5] *= -1; p['fifth'] = w5          # the left arm of the front porch's floor is modelled facing the ground
+    if p['name'].startswith('Ceiling'):                 # the ceiling's beams are hollow, and their inside opens to the loft, which fooled the looks above: only rays that go down count, a beam's own underside stops those
+        r = np.random.default_rng(11); dn_ = np.zeros((2, len(T)))
+        for k in range(32):
+            D = r.normal(size=f.shape); D /= np.linalg.norm(D, axis=1)[:, None]; D[:, 1] = -np.abs(D[:, 1])-.15
+            for j, s in enumerate((1, -1)): d_ = np.where((D*f*s).sum(1)[:, None] < 0, D-2*(D*f).sum(1)[:, None]*f, D); d_ /= np.linalg.norm(d_, axis=1)[:, None]; t = sc.run((T.mean(1)+f*s*.01).astype(np.float32), d_.astype(np.float32), output=1); dn_[j] += np.where(t['primID'] < 0, 3., np.minimum(t['tfar'], 3.))/32
+        w6 = (np.abs(f[:, 1]) < .3) & (dn_[1] > dn_[0]*1.5+.1); f[w6] *= -1; Nc[w6] *= -1; p['sixth'] = w6; print(p['name'], 'beam sides turned', w6.sum())
     p['f'] = f; p['Nc'] = Nc
 def texels(least):                                     # every texel of the sheet with its place and facing in the house
     X, Y_, PP, FF = [], [], [], []
@@ -117,6 +123,19 @@ def texels(least):                                     # every texel of the shee
             xs = np.arange(lo[t, 0], hi[t, 0]); ys = np.arange(lo[t, 1], hi[t, 1])[:, None]; w0 = ((by-cy)*(xs+.5-cx)+(cx-bx)*(ys+.5-cy))/d; w1 = ((cy-ay)*(xs+.5-cx)+(ax-cx)*(ys+.5-cy))/d; m = (w0 > -.01) & (w1 > -.01) & (w0+w1 < 1.01); j, i = np.nonzero(m)
             if len(i): X.append(i+lo[t, 0]); Y_.append(j+lo[t, 1]); q0, q1 = w0[m], w1[m]; PP.append((q0[:, None]*T[t, 0]+q1[:, None]*T[t, 1]+(1-q0-q1)[:, None]*T[t, 2]).astype(np.float32)); FF.append(np.tile(p['f'][t], (len(i), 1)).astype(np.float32))
     return map(np.concatenate, (X, Y_, PP, FF))
+if layer == 'kicks':                                    # python3.13 tools/bake-light.py kicks sky lamps suns: the white kickers of the inside stairs came out cloudy (a few dots each). Every kicker takes one soft gradient of its own light. After riser
+    from PIL import Image
+    p = [p for p in lit if p['name'] == 'UVs_Stairs' and 'White' in p['mat']][0]; T = p['P'][p['I']]; U = p['uv'].reshape(-1, 3, 2)*SIZE; f_ = p['f']; W3 = np.array([[a_, b2, 1-a_-b2] for a_ in np.linspace(0, 1, 60) for b2 in np.linspace(0, 1, 60) if a_+b2 <= 1.0001])
+    up_ = np.abs(f_[:, 2]) > .9; zz = T.mean(1)[:, 2]; zs_ = np.sort(zz[up_]); rows_ = [np.where(up_ & (np.abs(zz-g_.mean()) < .03))[0] for g_ in np.split(zs_, np.where(np.diff(zs_) > .05)[0]+1)]; rows_ = [r_ for r_ in rows_ if len(r_)]; print(len(rows_), 'kickers')
+    E = {f: np.asarray(Image.open(OUT+f+'.webp').convert('RGB')).astype(np.float32)/255 for f in TRIM}; new = {f: E[f].copy() for f in TRIM}
+    for r_ in rows_:
+        P3 = np.einsum('kc,tcd->tkd', W3, T[r_]).reshape(-1, 3); Q = np.einsum('kc,tcd->tkd', W3, U[r_]).reshape(-1, 2); i_ = np.clip(Q.astype(int), 0, SIZE-1); x0 = (P3[:, 0]-P3[:, 0].mean())/max(np.ptp(P3[:, 0]), .01); y0 = (P3[:, 1]-P3[:, 1].mean())/max(np.ptp(P3[:, 1]), .01); B_ = np.stack([np.ones_like(x0), x0, y0, x0*x0], 1)
+        for f in TRIM:
+            v = E[f][i_[:, 1], i_[:, 0]]**2; l_ = v.mean(1); w = (l_ >= np.quantile(l_, .3)).astype(float)                      # the darkest third is where a tread or the next step got in the way
+            c_ = np.linalg.lstsq(B_*w[:, None], v*w[:, None], rcond=None)[0]; g_ = np.sqrt(np.clip(B_@c_, np.quantile(v, .25, axis=0), np.quantile(v, .97, axis=0)))
+            for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1)): j_ = np.clip(np.floor(Q-.5).astype(int)+[dx, dy], 0, SIZE-1); new[f][j_[:, 1], j_[:, 0]] = g_
+    for f in TRIM: Image.fromarray((new[f]*255+.5).astype(np.uint8)).save(OUT+f+'.webp', quality=92, method=4)
+    sys.exit()
 if layer == 'rails':                                    # python3.13 tools/bake-light.py rails sky lamps suns: the porch's balusters are a tenth of a dot wide on the sheet, so what lands there is chance. They take the even light of the porch woodwork around them. After trim
     from PIL import Image; from scipy.spatial import cKDTree
     every = lit; lit = [p for p in every if p['name'] == 'Subsurfed_Porch']; X, Y_, PP, FF = texels(.05); W3 = np.array([[a_, b2, 1-a_-b2] for a_ in np.linspace(0, 1, 9) for b2 in np.linspace(0, 1, 9) if a_+b2 <= 1.0001]); qx, qy, qp, qf = [X], [Y_], [PP], [FF]

@@ -382,6 +382,26 @@ async function liveWind(){try{const r=await fetch('https://api.open-meteo.com/v1
  LIVE.dir.set(Math.sin(to),-Math.cos(to));LIVE.speed=c.wind_speed_10m;LIVE.k=Math.max(.35,Math.min(1.6,c.wind_speed_10m/6));LIVE.ok=true}catch(_){}}
 liveWind();setInterval(liveWind,15*60*1000);
 
+/* ---------- your size ----------
+   Eye height, stride and what counts as a step all follow one number. Speed follows its square root, the way small animals move for their size: a toy crosses a room
+   in seconds, not minutes. A toy can still climb the stairs (a riser is 24 cm), but nothing taller. Z or the settings page changes it; the first is where a game starts */
+const BODY={list:[['Toy, 44 cm',.25],['Action figure, 30 cm',.17],['Pocket, 18 cm',.1],['Full size',1]],i:0,k:1,want:.25,step:()=>BODY.k>.6?.45:.27,r:()=>BODY.k>.6?.2:.155,tall:()=>Math.max(1.6*BODY.k,BODY.step()+.03),
+ set(n){BODY.i=(n+BODY.list.length)%BODY.list.length;BODY.want=BODY.list[BODY.i][1];try{localStorage.setItem('manca-size',BODY.i)}catch(_){}},tick(dt){BODY.k*=Math.pow(BODY.want/BODY.k,1-Math.exp(-dt*3));if(Math.abs(BODY.k/BODY.want-1)<.002)BODY.k=BODY.want}};
+try{const v=localStorage.getItem('manca-size');if(v!==null&&BODY.list[+v])BODY.set(+v)}catch(_){}
+addEventListener('keydown',e=>{if(e.code==='KeyZ'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)BODY.set(BODY.i+1)});
+
+/* ---------- how much to draw ----------
+   Four levels. What costs most goes first and what you'd miss least: the resolution above the screen's own, layers in the lawn's fur, far grass, how often
+   shadows and reflections are taken again. Light, shadows and reflections themselves stay on at every level. Auto starts from what the graphics card is,
+   steps down if frames are late, remembers where it ended up, and is not in a hurry to climb back (each change is a small visible jump) */
+const TIERS=[{name:'High',ss:1.25,ms:4,fur:34,grass:1,mirror:1,pace:1,hr:4,sh:12},{name:'Medium',ss:1.08,ms:4,fur:23,grass:.7,mirror:.7,pace:2,hr:3,sh:8},
+ {name:'Low',ss:.88,ms:2,fur:15,grass:.45,mirror:.5,pace:3,hr:2,sh:6},{name:'Lowest',ss:.68,ms:2,fur:10,grass:.25,mirror:.4,pace:4,hr:2,sh:4}];
+const GFX={auto:true,level:0,on:[]},TIER={...TIERS[0]};
+{let g='';try{const c=document.createElement('canvas').getContext('webgl'),x=c&&c.getExtension('WEBGL_debug_renderer_info');g=x?String(c.getParameter(x.UNMASKED_RENDERER_WEBGL)):'';const l=c&&c.getExtension('WEBGL_lose_context');l&&l.loseContext()}catch(_){}
+ const weak=/SwiftShader|llvmpipe|Basic Render/i.test(g)?3:/Intel|UHD|Iris|Mali|PowerVR|Radeon\(TM\) Graphics|Radeon Graphics|Vega \d+ Graphics|GT ?[67]\d\d\b|GeForce MX/i.test(g)?2:/Adreno|Apple GPU/i.test(g)||matchMedia('(pointer:coarse)').matches?1:0;
+ GFX.card=g;GFX.level=weak;try{const v=JSON.parse(localStorage.getItem('manca-gfx')||'null');if(v&&v.card===g&&TIERS[v.level]){GFX.level=v.level;GFX.auto=v.auto!==false}}catch(_){}const q=/[?&]gfx=([0-3])/.exec(location.search);if(q){GFX.level=+q[1];GFX.auto=false}Object.assign(TIER,TIERS[GFX.level])}
+function setTier(n,auto){GFX.level=Math.max(0,Math.min(TIERS.length-1,n));if(auto!==undefined)GFX.auto=auto;Object.assign(TIER,TIERS[GFX.level]);for(const f of GFX.on)f();try{localStorage.setItem('manca-gfx',JSON.stringify({card:GFX.card,level:GFX.level,auto:GFX.auto}))}catch(_){}}
+
 /* ---------- renderer / scene ---------- */
 const R=new THREE.WebGLRenderer({antialias:false});R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.outputEncoding=THREE.sRGBEncoding;
 R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;document.body.prepend(R.domElement);
@@ -399,7 +419,46 @@ addEventListener('keydown',e=>{if(e.code==='KeyT')setHour(HOUR+1);if(e.code==='K
 /* what the camera can see this frame, for the layers that are drawn in patches around you */
 const VIEW=new THREE.Frustum(),VIEW_M=new THREE.Matrix4(),VIEW_S=new THREE.Sphere(),PATCHES=[];
 const inView=(x,y,z,r)=>{VIEW_S.center.set(x,y,z);VIEW_S.radius=r;return VIEW.intersectsSphere(VIEW_S)};
-function patchTick(){VIEW.setFromProjectionMatrix(VIEW_M.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse.copy(cam.matrixWorld).invert()));for(const f of PATCHES)f()}
+function patchTick(){VIEW_M.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse.copy(cam.matrixWorld).invert());const c=PORTAL.crop;
+ if(c)VIEW_M.premultiply(PORTAL.m.set(2/(c[2]-c[0]),0,0,-(c[2]+c[0])/(c[2]-c[0]), 0,2/(c[3]-c[1]),0,-(c[3]+c[1])/(c[3]-c[1]), 0,0,1,0, 0,0,0,1));VIEW.setFromProjectionMatrix(VIEW_M);for(const f of PATCHES)f()}
+/* indoors, the outdoors is only there through windows and open doors. Which openings your eye could see is worked out from where you stand (tested from half a
+   metre around you too, so it is known before you get there); everything outside is then drawn only inside the box on the screen those openings fill, or not at
+   all if there are none. The lawn and the woods were most of the work in every room before this. crop: that box (-1..1), null outdoors, none: no opening in sight */
+const PORTAL={crop:null,none:false,list:null,m:new THREE.Matrix4(),vis:new Set(),job:null,at:null,out:null,hid:[],off:/[?&]noportal\b/.test(location.search)};
+/* the panes put together into whole windows: middle, facing, and how far each reaches along the wall and up */
+function portalList(H){const X=H.x,Y=H.baseY||0,Z=H.z,L=WIN.list,up=L.map((_,i)=>i),find=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i};
+ const R4=L.map(([cx,cy,cz,nx,nz,sl])=>{const u=cx*nz-cz*nx,d=cx*nx+cz*nz,s=sl.reduce((a,b)=>Math.abs(b[0])<Math.abs(a[0])?b:a);return {nx,nz,d,u0:u+s[1],u1:u+s[2],y0:cy+s[3],y1:cy+s[4]}});
+ for(let i=0;i<L.length;i++)for(let j=0;j<i;j++){const a=R4[i],b=R4[j];if((L[i][6]||'')===(L[j][6]||'')&&a.nx*b.nx+a.nz*b.nz>.99&&Math.abs(a.d-b.d)<.2&&Math.max(a.u0,b.u0)-Math.min(a.u1,b.u1)<.16&&Math.max(a.y0,b.y0)-Math.min(a.y1,b.y1)<.16)up[find(i)]=find(j)}
+ const g=new Map();R4.forEach((q,i)=>{const k=find(i),o=g.get(k);if(!o)g.set(k,{...q,door:L[i][6]});else{o.u0=Math.min(o.u0,q.u0);o.u1=Math.max(o.u1,q.u1);o.y0=Math.min(o.y0,q.y0);o.y1=Math.max(o.y1,q.y1)}});
+ return [...g.values()].map((o,k)=>{const pt=(u,y,t)=>new THREE.Vector3(X+o.nx*(o.d+t)+o.nz*u,Y+y,Z+o.nz*(o.d+t)-o.nx*u),in_=[];
+  for(const a of [.06,.5,.94])for(const b of [.06,.5,.94])in_.push(pt(o.u0+(o.u1-o.u0)*a,o.y0+(o.y1-o.y0)*b,-.22));   /* just inside the glass */
+  return {k,door:o.door,n:new THREE.Vector3(o.nx,0,o.nz),mid:pt((o.u0+o.u1)/2,(o.y0+o.y1)/2,0),r:Math.hypot(o.u1-o.u0,o.y1-o.y0)/2,in_,c:[pt(o.u0,o.y0,0),pt(o.u1,o.y0,0),pt(o.u1,o.y1,0),pt(o.u0,o.y1,0)]}})}
+const _pv=new THREE.Vector3(),_pd=new THREE.Vector3(),_pw=[0,1,2,3].map(()=>new THREE.Vector4());
+function portalTick(){PORTAL.crop=null;PORTAL.none=false;if(PORTAL.off||!GLASS_IN.want||!WIN.list||typeof HOUSE_BUILT==='undefined')return;const H=HOUSES.find(h=>h.id==='victorian'),hb=HOUSE_BUILT.find(h=>h.box),e=cam.position;if(!H||!hb||!hb.sight)return;
+ const W=PORTAL.list||(PORTAL.list=portalList(H));
+ if(!PORTAL.at||(!PORTAL.job&&PORTAL.at.distanceTo(e)>.1)){const far=!PORTAL.at||PORTAL.at.distanceTo(e)>2;PORTAL.at=e.clone();const eyes=[e.clone()];for(const [x,z] of [[.5,0],[-.5,0],[0,.5],[0,-.5]]){_pd.set(x*2,0,z*2);if(hb.sight(e,_pd,.6)>=.55)eyes.push(e.clone().add(_pv.set(x,0,z)))}
+  PORTAL.job={eyes,i:0,seen:new Set(),all:far}}
+ const J=PORTAL.job;if(J){const t0=performance.now();for(;J.i<W.length;J.i++){if(!J.all&&performance.now()-t0>1.5)break;const w=W[J.i];let on=false;
+   for(const q of J.eyes){if(_pv.copy(q).sub(w.mid).dot(w.n)>.3)continue;for(const p of w.in_){_pd.copy(p).sub(q);const l=_pd.length();if(l<.4||hb.sight(q,_pd.multiplyScalar(1/l),l)>=l-.03){on=true;break}}if(on)break}
+   if(on){J.seen.add(w.k);PORTAL.vis.add(w.k)}}
+  if(J.i>=W.length){PORTAL.vis=J.seen;PORTAL.job=null}}
+ /* their box on the screen */
+ let x0=9,y0=9,x1=-9,y1=-9;VIEW_M.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse.copy(cam.matrixWorld).invert());
+ for(const k of PORTAL.vis){const w=W[k];if(w.door&&w.door[0]==='+'){const n=w.door.slice(1),d=HOUSE_DOORS.find(d=>d.name===n);if(d&&Math.abs(d.open)<.004)continue}
+  if(w.mid.distanceTo(e)<w.r+.7)return;   /* standing in it: the whole view */
+  const P=w.c.map((c,i)=>_pw[i].set(c.x,c.y,c.z,1).applyMatrix4(VIEW_M)),near=.05,put=(x,y,ww)=>{x0=Math.min(x0,x/ww);x1=Math.max(x1,x/ww);y0=Math.min(y0,y/ww);y1=Math.max(y1,y/ww)};
+  let a0=9,b0=9,a1=-9,b1=-9,any=false;for(let i=0;i<4;i++){const a=P[i],b=P[(i+1)%4],pp=(x,y,ww)=>{any=true;a0=Math.min(a0,x/ww);a1=Math.max(a1,x/ww);b0=Math.min(b0,y/ww);b1=Math.max(b1,y/ww)};
+   if(a.w>near)pp(a.x,a.y,a.w);if((a.w>near)!==(b.w>near)){const t=(near-a.w)/(b.w-a.w);pp(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,near)}}
+  if(!any||a1<-1||a0>1||b1<-1||b0>1)continue;x0=Math.min(x0,a0);x1=Math.max(x1,a1);y0=Math.min(y0,b0);y1=Math.max(y1,b1)}
+ if(x1<x0){PORTAL.none=true;PORTAL.crop=[3,3,3.01,3.01];return}
+ x0=Math.max(-1,x0-.03);y0=Math.max(-1,y0-.03);x1=Math.min(1,x1+.03);y1=Math.min(1,y1+.03);PORTAL.crop=[x0,y0,Math.max(x1,x0+.02),Math.max(y1,y0+.02)]}
+/* just for your eye's own picture (shadows and reflections need them all): put away what this view can't show, and bring it back after */
+function eyeHide(){const hid=PORTAL.hid;hid.length=0;const put=o=>{o.visible=false;hid.push(o)};
+ for(const pool of [POOL_B,POOL_P])for(const t of pool)if(t.visible){const k=t.scale.x,p=t.position;if(PORTAL.none||!inView(p.x,p.y+5.5*k,p.z,9.5*k))put(t)}
+ for(const f of [FAR.domeA,FAR.domeB,FAR.spireA,FAR.spireB])for(const m of f.cells)if(m.visible){const b=m.geometry.boundingSphere;if(PORTAL.none||PORTAL.crop&&!inView(b.center.x,b.center.y,b.center.z,b.radius))put(m)}
+ if(!PORTAL.out)PORTAL.out=scene.children.filter(o=>{if(o.isLight||o.isSprite||o.userData.indoor||POOL_B.includes(o)||POOL_P.includes(o))return false;let house=false;o.traverse(m=>{if(m.layers.mask&2||m.isSprite)house=true});return !house&&!(CARS.isCar&&CARS.isCar(o))});
+ if(PORTAL.none)for(const o of PORTAL.out)if(o.visible)put(o)}
+const eyeShow=()=>{for(const o of PORTAL.hid)o.visible=true;PORTAL.hid.length=0};
 /* shadow pictures use one plain material, which ignores where each copy of an instanced mesh goes: every copy lands on the first.
    So draw one copy (tens of millions of triangles less, same picture) */
 function shadowDraw(rt,c,mat){const was=new Map();scene.traverseVisible(o=>{const g=o.isMesh&&o.geometry;if(g&&g.isInstancedBufferGeometry&&!was.has(g)){was.set(g,g.instanceCount);g.instanceCount=Math.min(1,g.instanceCount)}});
@@ -435,7 +494,8 @@ let bakeKey=-1,bakeCell='';
 function bakeShadow(keyI,cx,cz){ // render both bracketing keys around the player
   /* keyI is the sky state: bake the current photo's sun into slot 0 and the next photo's into slot 1; the shader fades them with the photos */
   const i0=0,suns=[keyI.sunA,keyI.sunB];
-  const saveH=HOUR; for(const k of [0,1]){ SUN.copy(suns[k]);
+  const saveH=HOUR; for(const k of [0,1]){if(k?keyI.m<.004:keyI.m>.996)continue;   /* only a sun that is up */
+ SUN.copy(suns[k]);
     sunCam.position.set(cx+SUN.x*110,cam.position.y+SUN.y*110,cz+SUN.z*110);sunCam.lookAt(cx,cam.position.y-1,cz);sunCam.updateMatrixWorld();
     BAKE_RT[k].mat.multiplyMatrices(sunCam.projectionMatrix,sunCam.matrixWorldInverse);
     sky.visible=fireflies.visible=motes.visible=petals.visible=flyLeaves.visible=ground.visible=furGround.visible=nearFur.visible=FAR_TERRAIN.grp.visible=window.__sea.visible=SURF.visible=false;
@@ -450,7 +510,7 @@ const SHADOW_DEPTH=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPack
 const sunCamF=new THREE.OrthographicCamera(-700,700,700,-700,10,6000),FAR_RT=[0,1].map(()=>{const rt=new THREE.WebGLRenderTarget(2048,2048);rt.depthTexture=new THREE.DepthTexture(2048,2048);rt.depthTexture.type=THREE.UnsignedIntType;return rt});
 let bakeFKey=-1,bakeFCell='';
 function bakeShadowFar(keyI,cx,cz){const saveH=HOUR,suns=[keyI.sunA,keyI.sunB];
-  [0,1].forEach((k,j)=>{SUN.copy(suns[j]);
+  [0,1].forEach((k,j)=>{if(j?keyI.m<.004:keyI.m>.996)return;SUN.copy(suns[j]);
    sunCamF.position.set(cx+SUN.x*3000,cam.position.y+SUN.y*3000,cz+SUN.z*3000);sunCamF.lookAt(cx,cam.position.y-1,cz);sunCamF.updateMatrixWorld();
    (j?U.sunMatFB:U.sunMatFA).value.multiplyMatrices(sunCamF.projectionMatrix,sunCamF.matrixWorldInverse);
    sky.visible=fireflies.visible=motes.visible=petals.visible=flyLeaves.visible=ground.visible=furGround.visible=nearFur.visible=FAR_TERRAIN.grp.visible=window.__sea.visible=SURF.visible=false;
@@ -776,12 +836,12 @@ const WATERCOL=`vec3 waterBody(vec2 p,float dep,vec3 bed,float lit,float nt,floa
    gl_FragColor=vec4(c,1.);}`}));wm.frustumCulled=false;scene.add(wm);window.__sea=wm}
 
 /* ---------- FUR GROUND: shell-textured carpet around you (many thin slices, one dot per hair) ---------- */
-const FUR_SHELLS=34;
+const FUR_SHELLS=34,FUR_N={value:33};
 const furGround=(()=>{const pg=new THREE.PlaneGeometry(72,72,96,96);pg.rotateX(-Math.PI/2);
  const g=new THREE.InstancedBufferGeometry();g.index=pg.index;g.attributes.position=pg.attributes.position;
- const sh=new Float32Array(FUR_SHELLS);for(let i=0;i<FUR_SHELLS;i++)sh[i]=i/(FUR_SHELLS-1);g.setAttribute('aS',new THREE.InstancedBufferAttribute(sh,1));g.instanceCount=FUR_SHELLS;
- const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{...U,origin:{value:new THREE.Vector2()}},polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-8,
-  vertexShader:`uniform float t,gust,gustL,hStiff,hDrag,hBrown,hLen,hSway;uniform vec2 wind,origin;uniform vec3 cam;uniform sampler2D pathT;attribute float aS;varying vec3 vW;varying vec2 vFl,vRoot,vSeg;varying float vS,vL,vDirt,vF,vWave,vMw;${NOISE}
+ const sh=new Float32Array(FUR_SHELLS);const at=new THREE.InstancedBufferAttribute(sh,1),fill=()=>{const n=TIER.fur;for(let i=0;i<n;i++)sh[i]=i/(n-1);at.needsUpdate=true;g.instanceCount=n;FUR_N.value=n-1};fill();GFX.on.push(fill);g.setAttribute('aS',at);
+ const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{...U,furN:FUR_N,origin:{value:new THREE.Vector2()}},polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-8,
+  vertexShader:`uniform float furN,t,gust,gustL,hStiff,hDrag,hBrown,hLen,hSway;uniform vec2 wind,origin;uniform vec3 cam;uniform sampler2D pathT;attribute float aS;varying vec3 vW;varying vec2 vFl,vRoot,vSeg;varying float vS,vL,vDirt,vF,vWave,vMw;${NOISE}
   ${HGT}${MOW}
   vec2 dispAt(float a,vec2 flow,float len,float wave,float gD,float n9){float bnd=pow(a,1.+2.*hStiff)*(1.5-hStiff);
    vec2 o=flow*bnd*len*.5+vec2(-flow.y,flow.x)*sin(a*1.6+n9)*a*a*len*.06;
@@ -794,16 +854,16 @@ const furGround=(()=>{const pg=new THREE.PlaneGeometry(72,72,96,96);pg.rotateX(-
    p.y=hgtF(p.x,p.z)+mix(.04,.005,mw)+aS*len*.72;   /* a hair above the ground: the ground mesh is coarser (4 m) and in places rose above the fur and hid it, in straight-edged patches */
    vec2 flow=normalize(wind+(vec2(fbm(p.xz*.3)-.5,fbm(p.xz*.3+7.3)-.5))*1.1);vFl=flow;          // hair lies down in swirls
    float gD=mix(gust,gustL,hDrag)*(1.-.55*hDrag);float n9=fbm(p.xz*.6)*9.;          // air drag: slower, softer response
-   vec2 d0=dispAt(aS,flow,len,wave,gD,n9);vSeg=dispAt(aS+1./${(FUR_SHELLS-1).toFixed(1)},flow,len,wave,gD,n9)-d0;   // where this strand is one slice higher
+   vec2 d0=dispAt(aS,flow,len,wave,gD,n9);vSeg=dispAt(aS+1./furN,flow,len,wave,gD,n9)-d0;   // where this strand is one slice higher
    p.xz+=d0;
    p.xz+=(vec2(fbm(p.xz*1.7+t*1.9),fbm(p.xz*1.7+9.1-t*1.6))-.5)*hBrown*aS*len*1.2;   // brownian jitter
    vec2 aw=p.xz-cam.xz;float part=smoothstep(.55,.05,length(aw))*aS;p.xz+=normalize(aw+1e-4)*part*len*.8;
    vW=p;vS=aS;vL=len;vDirt=dirt;vWave=wave;vF=length(p-cam);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-  fragmentShader:`uniform vec3 fog,sun,cam;uniform float t,hBrown,hAmount,hClump,hShape;uniform vec2 wind;uniform sampler2D cmap;uniform vec4 hgrid;uniform vec2 msize;varying vec3 vW;varying vec2 vFl,vRoot,vSeg;varying float vS,vL,vDirt,vF,vWave,vMw;${NOISE}${SHADOW}${MOW}${FOOTF}
+  fragmentShader:`uniform float furN;uniform vec3 fog,sun,cam;uniform float t,hBrown,hAmount,hClump,hShape;uniform vec2 wind;uniform sampler2D cmap;uniform vec4 hgrid;uniform vec2 msize;varying vec3 vW;varying vec2 vFl,vRoot,vSeg;varying float vS,vL,vDirt,vF,vWave,vMw;${NOISE}${SHADOW}${MOW}${FOOTF}
   float kk(vec3 T,vec3 L,vec3 V,float p){vec3 H=normalize(L+V);float d=dot(T,H);return pow(sqrt(max(1.-d*d,0.)),p);}
   void main(){bool mown=vMw>.5;if(mown?vL<.03||vS==0.||footF(vW.xz)>.5:vL<.07+h(gl_FragCoord.xy)*.08)discard;   /* no fur where the grass has no length (sand, beach, paths): it used to lie there flat */
    if(vF>24.+h(gl_FragCoord.xy)*2.)discard;if(vS==0.&&vF>9.+h(gl_FragCoord.xy)*3.)discard;if(vS>1.15-smoothstep(10.,24.,vF))discard;   /* the fur ends near you: its dark base by ~10 m, the hairs shorten to nothing by ~24 m; past that the ground's own grass colour shows (no dark noisy band) */
-   if(vS>0.){float st=vF<14.?1.:2.;if(mod(floor(vS*${(FUR_SHELLS-1).toFixed(1)}+.5),st)>.5)discard;}if(vS>0.&&length(vW.xz-cam.xz)<6.4+h(gl_FragCoord.xy*1.7)*1.4)discard;   /* near you: real strands instead */
+   if(vS>0.){float st=vF<14.?1.:2.;if(mod(floor(vS*furN+.5),st)>.5)discard;}if(vS>0.&&length(vW.xz-cam.xz)<6.4+h(gl_FragCoord.xy*1.7)*1.4)discard;   /* near you: real strands instead */
    // locks: hairs converge toward the centre of their clump as they rise
    vec2 cq=vRoot*9.;vec2 ci=floor(cq),best=vec2(0.);float bd=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=ci+vec2(float(x),float(y));vec2 fp=o+vec2(h(o),h(o+17.));float dd=length(fp-cq);if(dd<bd){bd=dd;best=fp;}}
    float cs=pow(max(vS,0.),exp2(-hShape*2.));vec2 bj=(vec2(h(best+floor(t*6.)),h(best+31.+floor(t*6.)))-.5);   // children gather toward the lock centre (clump, shape)
@@ -830,7 +890,7 @@ const furGround=(()=>{const pg=new THREE.PlaneGeometry(72,72,96,96);pg.rotateX(-
  /* drawn in 36 patches of 12 m, and only the patches in view */
  const G=new THREE.Group();G.material=m.material;const T=6,W=96/T,quads=Array.from({length:T*T},()=>[]),ix=pg.index.array;
  for(let q=0;q<ix.length;q+=6){const k=q/6,cx=k%96,cz=Math.floor(k/96);quads[Math.floor(cz/W)*T+Math.floor(cx/W)].push(ix[q],ix[q+1],ix[q+2],ix[q+3],ix[q+4],ix[q+5])}
- const ps=quads.map((I,k)=>{const h=new THREE.InstancedBufferGeometry();h.setIndex(I);h.setAttribute('position',g.attributes.position);h.setAttribute('aS',g.attributes.aS);h.instanceCount=FUR_SHELLS;const q=new THREE.Mesh(h,m.material);q.frustumCulled=false;G.add(q);return [q,-36+(k%T+.5)*12,-36+(Math.floor(k/T)+.5)*12]});
+ const ps=quads.map((I,k)=>{const h=new THREE.InstancedBufferGeometry();h.setIndex(I);h.setAttribute('position',g.attributes.position);h.setAttribute('aS',g.attributes.aS);h.instanceCount=TIER.fur;GFX.on.push(()=>{h.instanceCount=TIER.fur});const q=new THREE.Mesh(h,m.material);q.frustumCulled=false;G.add(q);return [q,-36+(k%T+.5)*12,-36+(Math.floor(k/T)+.5)*12]});
  PATCHES.push(()=>{const o=m.material.uniforms.origin.value;for(const [q,x,z] of ps)q.visible=inView(o.x+x,hgt(o.x+x,o.y+z)+.4,o.y+z,10)});
  scene.add(G);return G})();
 
@@ -957,7 +1017,7 @@ function bladeField(count,radius,opts){
   for(let i=0;i<count;i++){if(off[i*4+1]<-900)continue;const k=Math.floor(off[i*4]/Q)+','+Math.floor(off[i*4+2]/Q);(by.get(k)||by.set(k,[]).get(k)).push(i)}
   const cells=[...by].map(([k,ids])=>{const [i0,j0]=k.split(',').map(Number),g=new THREE.InstancedBufferGeometry();for(const n of ['position','aLean','aAcr'])g.setAttribute(n,base.attributes[n]);g.setIndex(base.index);let lo=1e9,hi=-1e9;
    for(const n of ['aOff','aShape','aCol']){const src=base.attributes[n],w=src.itemSize,a=new Float32Array(ids.length*w);ids.forEach((i,j)=>{for(let c=0;c<w;c++)a[j*w+c]=src.array[i*w+c];if(n==='aOff'){lo=Math.min(lo,a[j*w+1]);hi=Math.max(hi,a[j*w+1])}});g.setAttribute(n,new THREE.InstancedBufferAttribute(a,w))}
-   g.instanceCount=ids.length;const q=new THREE.Mesh(g,mat);q.frustumCulled=false;G.add(q);return [q,(i0+.5)*Q,(lo+hi)/2+.4,(j0+.5)*Q,15+(hi-lo)/2+1]});
+   const thin=()=>{g.instanceCount=Math.ceil(ids.length*TIER.grass)};thin();GFX.on.push(thin);const q=new THREE.Mesh(g,mat);q.frustumCulled=false;G.add(q);return [q,(i0+.5)*Q,(lo+hi)/2+.4,(j0+.5)*Q,15+(hi-lo)/2+1]});
   PATCHES.push(()=>{const c=cam.position;for(const [q,x,y,z,rad] of cells)q.visible=Math.hypot(x-c.x,z-c.z)<reach+rad&&inView(x,y,z,rad)});
   return G}
 await _yield();
@@ -1455,7 +1515,7 @@ float winSun(vec3 p,mat4 M,vec3 s,int i,float px){vec2 q=(M*vec4(p,1.)).xy*.5+.5
   vec4 e=clamp(vec4(u-b.y,b.z-u,h.y-b.w,c.x-h.y)/w+.5,0.,1.);float g=e.x*e.y*e.z*e.w;if(g>0.)winFar=max(winFar,t);A+=g;}
  return min(A,1.);}
 float windowSun(vec3 p,float px){if(winOn<.5)return 1.;if(shadowMixH<.004)return winSun(p,hsMA,winA,0,px);if(shadowMixH>.996)return winSun(p,hsMB,winB,1,px);return mix(winSun(p,hsMA,winA,0,px),winSun(p,hsMB,winB,1,px),shadowMixH);}`;
-function houseShadow(st){const h=HOUSE_BUILT.find(h=>h.box);if(!h)return;const key=st.key+'@'+Math.floor(HOUR*(WIN.list?20:12))+(st.m<.004?'a':st.m>.996?'b':'')+'|'+HOUSE_DOORS.map(d=>(Math.abs(d.open)<.01?'x':Math.round(d.open*5))).join('');if(key===HS.key){windowTick(st);return}HS.key=key;const HV=HOUSES.find(h=>h.id==='victorian')||{},S=(HV.sashes||[]).slice();
+function houseShadow(st){const h=HOUSE_BUILT.find(h=>h.box);if(!h)return;const key=st.key+'@'+Math.floor(HOUR*(WIN.list?Math.min(20,TIER.sh*1.7):12))+(st.m<.004?'a':st.m>.996?'b':'')+'|'+HOUSE_DOORS.map(d=>(Math.abs(d.open)<.01?'x':Math.round(d.open*5))).join('');if(key===HS.key){windowTick(st);return}HS.key=key;const HV=HOUSES.find(h=>h.id==='victorian')||{},S=(HV.sashes||[]).slice();
  if(WIN.list){WIN.shut=new Set();for(const d of HOUSE_DOORS)if((d.garage||/^Doors_(Back_Glass|Front$|Balcony$)/.test(d.name))&&Math.abs(d.open)<.01){WIN.shut.add(d.name);if(!d.garage)S.push(d.m)}}   /* an outside door with glass is drawn as shapes while it is shut */
  if(!HS.rt){const rt=HS.rt=new THREE.WebGLRenderTarget(4096,2048);rt.depthTexture=new THREE.DepthTexture(4096,2048);rt.depthTexture.type=THREE.UnsignedIntType;rt.scissorTest=true}
  const c=h.box.getCenter(new THREE.Vector3()),cm=HS.cam,v=new THREE.Vector3();
@@ -1610,7 +1670,7 @@ function roomMap(H,base){if(!(H.direct||[]).some(e=>/^Ceiling/.test(e.name||''))
    Taken once, one lamp a frame, nearest first; taken again when a door near it moves. */
 const LSH_DIST=new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{at:{value:new THREE.Vector3()},far:{value:12}},vertexShader:`varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
  fragmentShader:`uniform vec3 at;uniform float far;varying vec3 w;void main(){float d=length(w-at);if(d<.06)discard;d=min(d/far,.99999);vec3 e=fract(d*vec3(1.,255.,65025.));e-=e.yzz*vec3(1./255.,1./255.,0.);gl_FragColor=vec4(e,1.);}`});
-const LU={sunW:SUN_W,roomT:{value:NO_ROOMS.tex},roomBox:{value:new THREE.Vector4(0,0,1,1)},lampP:{value:Array.from({length:40},()=>new THREE.Vector4(0,0,0,-999))}};
+const LU={sunW:SUN_W,roomT:{value:NO_ROOMS.tex},roomBox:{value:new THREE.Vector4(0,0,1,1)},lampP:{value:Array.from({length:40},()=>new THREE.Vector4(0,0,0,-999))},lampAll:{value:1},lampN:{value:0}};
 /* inside corners of the joinery, found from the shape, so varnish can pool in the grooves without UVs: each corner of a
    triangle carries its distance to every edge where the neighbouring face turns up toward it. cav.w = 2 marks it as present */
 function creases(src){const g=src.index?src.toNonIndexed():src,P=g.attributes.position.array,Nv=g.attributes.normal.array,n=P.length/3,T=[],E=new Map();
@@ -1648,50 +1708,96 @@ const WOOD_T=(()=>{const N=1024,px=new Uint8Array(N*N*32),t=new THREE.DataTextur
  ['floor','floor_nr','wood','wood_nr','stone','stone_nh','brick','brick_nh'].forEach((n,k)=>{const im=new Image(),done=()=>{if(!--left)t.needsUpdate=true};im.onerror=done;
   im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');x.translate(0,N);x.scale(1,-1);x.drawImage(im,0,0,N,N);px.set(x.getImageData(0,0,N,N).data,k*N*N*4);done()};
   im.src='../../assets/textures/'+n+'.jpg'});return{value:t}})();
-const WOOD_U={planks:WOOD_T,envT:{value:null},envP:{value:new THREE.Vector3()},envLo:{value:new THREE.Vector3()},envHi:{value:new THREE.Vector3()},envOn:{value:0},envD:{value:null},mirT:{value:null},mirRes:{value:new THREE.Vector2(1,1)},mirY:{value:0},mirOn:{value:0}};
-/* room reflections: each room is photographed once, from its middle, the first time you walk into it (house only), and
-   polished wood mirrors that picture, bent to fit the room's walls. Taken again only if its lights or the daylight change */
-/* room photographs with depth. Each room gets one picture all the way round, in the game's full quality, plus how far away everything in it is.
-   A floor or mirror then walks its reflected ray through the photograph until it meets the thing that was really there, so the reflection
-   stays on the right spot as you move, with no second house drawn under the floor. Taken a face a frame, and again only when the room changes:
-   its lamps, a door, or the sun every ten game minutes. The last few rooms are kept. */
-const ROOM_SHOTS=new Map(),PROBE_RAY=new THREE.Raycaster(),PHOTO={size:matchMedia('(pointer:coarse)').matches?512:1024,keep:matchMedia('(pointer:coarse)').matches?3:8,far:24,now:null,prev:null,next:[],t0:0,at:null,room:null,from:null,v:new THREE.Vector3()};
-function photoOf(at,room){let q=ROOM_SHOTS.get(at);if(q)return q;const S=PHOTO.size,rt=new THREE.WebGLCubeRenderTarget(S,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter}),dt=new THREE.WebGLCubeRenderTarget(S>>1,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter});
-  ROOM_SHOTS.set(at,q={at,room,rt,dt,cube:new THREE.CubeCamera(.05,26000,rt),key:null,step:0,done:false,lo:new THREE.Vector3(room.x0,0,room.z0),hi:new THREE.Vector3(room.x1,0,room.z1)});
-  const meshes=[];scene.traverseVisible(m=>{if(m.isMesh&&(m.layers.mask&2))meshes.push(m)});
-  for(const sg of [1,-1]){PROBE_RAY.set(at,new THREE.Vector3(0,sg,0));PROBE_RAY.far=8;const hit=PROBE_RAY.intersectObjects(meshes,false)[0];(sg>0?q.hi:q.lo).y=hit?hit.point.y:at.y+sg*1.5}
-  return q}
-const photoDrop=k=>{const q=ROOM_SHOTS.get(k);q.rt.dispose();q.dt.dispose();ROOM_SHOTS.delete(k)};
-/* one more piece of a photograph, if it is due one */
-function photoStep(q,all,ahead){
-  if(!q.step){let ds=0;for(const d of HOUSE_DOORS)if(!d.garage&&Math.hypot(q.at.x-(d.H.x+d.c[0]),q.at.z-(d.H.z+d.c[1]))<9)ds=(ds*3+Math.round(d.open*2)+4)%9973;
-    const id=q.room.id,key=LAMPS.map(L=>L.id===id?(L.sp.visible?1:0):'').join('')+'|'+Math.round(HOUR*6)+'|'+ds;if(q.key!==key){q.key=key;q.step=1;q.pace=q.done||ahead?8:3;q.wait=0}}   /* a new spot fills in over twenty frames, a refresh or one taken ahead over fifty: never a hitch */
-  if(!ahead&&!q.done)q.pace=3;
-  if(q.step&&!all&&(q.step>6||ahead)&&q.wait-->0)return;
-  while(q.step){q.wait=(q.pace||3)-1;const i=q.step-1,old=R.getRenderTarget(),dist=i<6,f=i%6,c=q.cube.children[f];q.cube.position.copy(q.at);q.cube.updateMatrixWorld(true);
-    if(dist){const cc=R.getClearColor(new THREE.Color()),a=R.getClearAlpha();R.setClearColor(0xffffff,1);LSH_DIST.uniforms.at.value.copy(q.at);LSH_DIST.uniforms.far.value=PHOTO.far;c.layers.set(1);c.layers.enable(6);scene.overrideMaterial=LSH_DIST;R.setRenderTarget(q.dt,f);R.clear();R.render(scene,c);scene.overrideMaterial=null;LSH_DIST.uniforms.far.value=12;R.setClearColor(cc,a)}
-    else{const eye=U.cam.value.clone(),so=sky.position.clone(),on=WOOD_U.envOn.value,et=WOOD_U.envT.value,ed=WOOD_U.envD.value,mo=WOOD_U.mirOn.value;WOOD_U.envOn.value=0;WOOD_U.mirOn.value=0;WOOD_U.envT.value=null;WOOD_U.envD.value=null;   /* a picture must not mirror itself */
-      U.cam.value.copy(q.at);sky.position.copy(q.at);c.layers.set(1);c.layers.enable(5);c.layers.enable(3);   /* 3: bare depth first, so nothing hidden is shaded */
-      q.rt.texture.generateMipmaps=f===5;R.setRenderTarget(q.rt,f);R.clear();R.render(scene,c);
-      U.cam.value.copy(eye);sky.position.copy(so);WOOD_U.envOn.value=on;WOOD_U.mirOn.value=mo;WOOD_U.envT.value=et;WOOD_U.envD.value=ed}
-    R.setRenderTarget(old);if(++q.step>12){q.step=0;q.done=true;if(all)break}if(!all&&!(dist&&f<5&&f%2===0))break}}
-function roomShot(all){const H=HOUSE_BUILT.find(h=>h.box),e=cam.position,id=LAMPS.roomAt&&H&&H.box.containsPoint(e)?LAMPS.roomAt(e.x,e.y,e.z):0;
-  const room=id&&LAMPS.rooms.find(r=>r.id===id&&r.f===LAMPS.floorAt(e.y));if(!room){WOOD_U.envOn.value=0;return}
-  /* which spot: the nearest one you could see, kept until another is clearly nearer. The runners-up, next room's too, are taken ahead of time */
-  const far=p=>{const v=PHOTO.v.copy(p).sub(e),l=v.length();return l+(l>.3&&H.sight&&H.sight(e,v.multiplyScalar(1/l),l)<l-.1?6:0)};
-  if(PHOTO.room!==room||!PHOTO.from||PHOTO.from.distanceTo(e)>.4){PHOTO.from=(PHOTO.from||new THREE.Vector3()).copy(e);let best=null,bd=1e9;for(const p of room.probes){const d=far(p)-(p===PHOTO.at?.7:0);if(d<bd){bd=d;best=p}}PHOTO.at=best;PHOTO.room=room;
-    PHOTO.next=LAMPS.rooms.filter(r=>r.f===room.f).flatMap(r=>r.probes.map(p=>[p,r,p.distanceTo(e)])).filter(q=>q[0]!==best&&q[2]<6).sort((a,b)=>a[2]-b[2]).slice(0,PHOTO.keep-3)}
-  const q=photoOf(PHOTO.at,room);q.used=performance.now();photoStep(q,all);
-  if(q.done&&PHOTO.now!==q&&(!q.step||PHOTO.now===null)){PHOTO.prev=PHOTO.now;PHOTO.now=q;PHOTO.t0=performance.now()}   /* until a new spot's photograph is ready, the last one still shows whatever it could see from there */
-  if(!all&&q.done&&!q.step)for(const [p,r] of PHOTO.next){const n=photoOf(p,r);if(n.done&&!n.step)continue;n.used=performance.now()-1e3;photoStep(n,false,true);break}
-  if(ROOM_SHOTS.size>PHOTO.keep){let k=null,kd=-1;for(const [p,o] of ROOM_SHOTS){if(o===q||o===PHOTO.now||o===PHOTO.prev)continue;const d=p.distanceTo(e)+(o.room.f===room.f?0:20);if(d>kd){kd=d;k=p}}if(k)photoDrop(k)}
-  const s=PHOTO.now;if(!s){WOOD_U.envOn.value=0;return}
-  WOOD_U.envT.value=s.rt.texture;WOOD_U.envD.value=s.dt.texture;WOOD_U.envP.value.copy(s.at);WOOD_U.envLo.value.copy(s.lo);WOOD_U.envHi.value.copy(s.hi);WOOD_U.envOn.value=1;
-  const o=PHOTO.prev&&PHOTO.prev.done?PHOTO.prev:s;SHELL.u.envT2.value=o.rt.texture;SHELL.u.envD2.value=o.dt.texture;SHELL.u.envP2.value.copy(o.at);SHELL.u.fade.value=all?1:Math.min(1,(performance.now()-PHOTO.t0)/700)}
+/* reflection probes. Two dozen spots around the house (about 2.5 m apart, at least one a room) each have a picture all the way round plus how far away
+   everything in it is. All of them stay loaded together, folded flat into one layered texture (an octahedral map: a ball unfolded to a square), so any
+   surface anywhere can look into the two spots nearest to IT, not to you: nothing changes over when you cross a doorway, and nothing is ever missing.
+   Taken nearest first while the game starts; taken again as the light moves, a lamp or a door changes; a new picture is always faded into the old one. */
+const PHONE=matchMedia('(pointer:coarse)').matches,ROOM_SHOTS=new Map(),PROBE_RAY=new THREE.Raycaster();
+const PRB_MAX=44,PRB={N:PHONE?384:768,list:[],job:null,G:1/64,pace:1,wait:0,rt:null,dt:null,flat:null,ready:false,
+ A:new THREE.DataTexture2DArray(null,1,1,1),D:new THREE.DataTexture2DArray(null,1,1,1),
+ u:{prA:{value:null},prP:{value:Array.from({length:PRB_MAX},()=>new THREE.Vector4(0,-999,0,0))},prM:{value:new THREE.Vector4(0,0,0,0)},prY:{value:0},prS:{value:1},prL:{value:0}},uD:{prD:{value:null}}};
+PRB.A.version=PRB.D.version=0;PRB.u.prA.value=PRB.A;PRB.uD.prD.value=PRB.D;
+const PHOTO={at:null,room:null,from:null,now:null,prev:null,t0:0,far:24,v:new THREE.Vector3()};
+const OCTA_GLSL=`vec2 octaUV(vec3 d){d/=abs(d.x)+abs(d.y)+abs(d.z);vec2 q=d.y>=0.?d.xz:(1.-abs(d.zx))*vec2(d.x>=0.?1.:-1.,d.z>=0.?1.:-1.);return q*(.5-${PRB.G.toFixed(6)})+.5;}`;
+/* prA: colour, and in its fourth channel the distance (square root over 24 m) for bending the picture to where things really stand. Its last layer is the map: which two spots serve each 20 cm of floor */
+const PROBE_GLSL=`uniform sampler2DArray prA;uniform vec4 prP[${PRB_MAX}],prM;uniform float prY,prS,prL;${OCTA_GLSL}
+ vec4 prCell(vec3 p){ivec2 c=ivec2(floor((p.xz-prM.xy)*prM.z));if(prL<.5||c.x<0||c.y<0||c.x>=int(prM.w)||c.y>=500)return vec4(1.,1.,0.,0.);if(p.y-prY>=2.8)c.x+=int(prM.w);return texelFetch(prA,ivec3(c,int(prL)),0);}
+ vec3 prOne(int k,vec3 p,vec3 d,float lod){vec3 v=p-prP[k].xyz;float t=1.2;   /* walk along the ray to where the spot's own distance says the wall is */
+  for(int i=0;i<PR_STEPS;i++){vec3 q=v+d*t;float a=textureLod(prA,vec3(octaUV(q),float(k)),1.).a;t=clamp(t+(a*a*24.-length(q))*.9,.02,24.);}
+  return textureLod(prA,vec3(octaUV(v+d*t),float(k)),max(lod-prS,0.)).rgb;}
+ /* rgb: what the ray sees, blended from the two nearest spots; a: how much of it there is (0 outdoors, or before the first picture) */
+ vec4 probes(vec3 at,vec3 p,vec3 d,float lod){vec4 c=prCell(at);if(c.a<.5)return vec4(0.);int a=int(c.r*255.+.5),b=int(c.g*255.+.5);
+  float da=length((p-prP[a].xyz).xz),db=length((p-prP[b].xyz).xz),w=a==b?0.:1.-smoothstep(-.7,.7,db-da),ra=prP[a].w*(1.-w),rb=prP[b].w*w,W=ra+rb;if(W<.004)return vec4(0.);
+  vec3 o=vec3(0.);if(ra>.004)o+=prOne(a,p,d,lod)*ra;if(rb>.004)o+=prOne(b,p,d,lod)*rb;return vec4(o/W,min(W,1.));}`.replace(/PR_STEPS/g,PHONE?'1':'3');
+{const N=PRB.N,sc=new THREE.Scene(),q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{cube:{value:null},dist:{value:null},prA:PRB.u.prA,k:{value:0},lod:{value:0},mode:{value:0},f:{value:1}},
+  vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+  fragmentShader:`precision highp sampler2DArray;uniform samplerCube cube,dist;uniform sampler2DArray prA;uniform float k,lod,mode,f;varying vec2 v;
+   void main(){vec2 q=(v-.5)/(.5-${PRB.G.toFixed(6)});if(abs(q.x)>1.)q=vec2(sign(q.x)*(2.-abs(q.x)),-q.y);if(abs(q.y)>1.)q=vec2(-q.x,sign(q.y)*(2.-abs(q.y)));   /* the rim repeats what lies over the fold */
+    vec3 d=vec3(q.x,1.-abs(q.x)-abs(q.y),q.y);if(d.y<0.)d.xz=(1.-abs(d.zx))*vec2(d.x>=0.?1.:-1.,d.z>=0.?1.:-1.);
+    vec3 e=textureLod(dist,d,0.).rgb;float r=dot(e,vec3(1.,1./255.,1./65025.));
+    if(mode>.5){float a=floor(r*255.)/255.;gl_FragColor=vec4(a,(r-a)*255.,0.,1.);return;}
+    vec4 c=vec4(textureLod(cube,d,lod).rgb,sqrt(clamp(r,0.,1.)));gl_FragColor=f>.999?c:mix(texture(prA,vec3(v,k),0.),c,f);
+    if(f<.999)gl_FragColor=mix(textureLod(prA,vec3(v,k),max(lod-1.,0.)),c,f);}`}));q.frustumCulled=false;sc.add(q);
+ PRB.flat={sc,m:q.material,cam:new THREE.OrthographicCamera(-1,1,1,-1,0,1),lv:[]};for(let n=N,l=0;n>=8;n>>=1,l++)PRB.flat.lv.push(null)}
+const WOOD_U={planks:WOOD_T,...PRB.u,mirT:{value:null},mirRes:{value:new THREE.Vector2(1,1)},mirY:{value:0},mirOn:{value:0}};
+/* set the layers up once the house's rooms are known */
+function probesInit(){if(PRB.ready||!LAMPS.rooms||!LAMPS.rooms.length)return PRB.ready;const H=HOUSES.find(h=>h.id==='victorian'),hb=HOUSE_BUILT.find(h=>h.box);if(!hb||!H||!hb.sight)return false;
+ for(const room of LAMPS.rooms.slice().sort((a,b)=>b.area-a.area))if(room.area>1.7)for(const at of room.probes)if(PRB.list.length<PRB_MAX){const q={at,room,k:PRB.list.length,key:null,done:false,on:0};PRB.list.push(q);ROOM_SHOTS.set(at,q);PRB.u.prP.value[q.k].set(at.x,at.y,at.z,0)}
+ const gl=R.getContext(),N=PRB.N,L=PRB.list.length+1,A=gl.TEXTURE_2D_ARRAY,lv=PRB.flat.lv.length,mk=(T,levels,fmt,min,mag,n)=>{const t=gl.createTexture();R.state.activeTexture(gl.TEXTURE0);R.state.bindTexture(A,t);gl.texStorage3D(A,levels,fmt,N,N,n);
+   for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,min],[gl.TEXTURE_MAG_FILTER,mag],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(A,k,v);const q=R.properties.get(T);q.__webglTexture=t;q.__webglInit=true;return t};
+ PRB.gA=mk(PRB.A,lv,gl.RGBA8,gl.LINEAR_MIPMAP_LINEAR,gl.LINEAR,L);PRB.gD=mk(PRB.D,1,gl.RG8,gl.NEAREST,gl.NEAREST,L-1);
+ PRB.rt=new THREE.WebGLCubeRenderTarget(PHONE?384:512,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter});PRB.dt=new THREE.WebGLCubeRenderTarget(PHONE?256:512,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter});
+ PRB.cube=new THREE.CubeCamera(.05,26000,PRB.rt);PRB.flat.lv=PRB.flat.lv.map((_,l)=>new THREE.WebGLRenderTarget(N>>l,N>>l,{depthBuffer:false,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,generateMipmaps:false}));
+ /* the map: for every 20 cm, the two nearest spots that can be seen from there (walls count against a spot, so a room is served by its own) */
+ const C=.2,b=hb.box,W=Math.min(500,Math.ceil((b.max.x-b.min.x)/C)),D=Math.min(500,Math.ceil((b.max.z-b.min.z)/C)),px=new Uint8Array(W*2*D*4),Y=H.baseY||0,e=new THREE.Vector3(),v=new THREE.Vector3();
+ for(const f of [0,1]){const mine=PRB.list.filter(q=>q.room.f===f);for(let j=0;j<D;j++)for(let i=0;i<W;i++){const x=b.min.x+(i+.5)*C,z=b.min.z+(j+.5)*C,y=Y+(f?4.3:1.3);let id=LAMPS.roomAt(x,y,z),near=!!id;
+   for(let a=-2;a<=2&&!near;a++)for(let c=-2;c<=2&&!near;c++)if(LAMPS.roomAt(x+a*C,y,z+c*C))near=true;   /* and half a metre beyond a room's edge: doorways, frames, sills */
+   if(!near)continue;e.set(x,y,z);
+   const c=mine.map(q=>[Math.hypot(q.at.x-x,q.at.z-z)+(id&&q.room.id!==id?1.2:0),q]).sort((a,b)=>a[0]-b[0]).slice(0,5).map(([d,q])=>{v.copy(q.at).sub(e);const l=v.length();return [d+(l>.3&&hb.sight(e,v.multiplyScalar(1/l),l)<l-.1?6:0),q]}).sort((a,b)=>a[0]-b[0]);
+   if(!c.length)continue;const o=(j*W*2+f*W+i)*4;px[o]=c[0][1].k;px[o+1]=c[1]&&c[1][0]<c[0][0]+4?c[1][1].k:c[0][1].k;px[o+3]=255}}
+ R.state.bindTexture(A,PRB.gA);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);gl.texSubImage3D(A,0,0,0,L-1,W*2,D,1,gl.RGBA,gl.UNSIGNED_BYTE,px);R.state.bindTexture(A,null);
+ PRB.map={px,W,D,x:b.min.x,z:b.min.z,C,Y};PRB.u.prM.value.set(b.min.x,b.min.z,1/C,W);PRB.u.prY.value=Y;PRB.u.prS.value=1-Math.log2(N/1024);PRB.u.prL.value=L-1;
+ return PRB.ready=true}
+const probeAt=(x,y,z)=>{const M=PRB.map;if(!M)return null;const i=Math.floor((x-M.x)/M.C),j=Math.floor((z-M.z)/M.C);if(i<0||j<0||i>=M.W||j>=M.D)return null;const o=(j*M.W*2+(y-M.Y>=2.8?M.W:0)+i)*4;return M.px[o+3]?PRB.list[M.px[o]]:null};
+/* fold the finished cube into the layer: f = how much of the new picture replaces what is there */
+function probeFold(q,mode,f){const F=PRB.flat,gl=R.getContext(),m=F.m.uniforms,A=gl.TEXTURE_2D_ARRAY,old=R.getRenderTarget();m.cube.value=PRB.rt.texture;m.dist.value=PRB.dt.texture;m.k.value=q.k;m.mode.value=mode;m.f.value=f;
+ for(let l=0;l<(mode?1:F.lv.length);l++){m.lod.value=l+Math.max(0,Math.log2((PHONE?384:512)*2/PRB.N));R.setRenderTarget(F.lv[l]);R.render(F.sc,F.cam);R.state.activeTexture(gl.TEXTURE0);R.state.bindTexture(A,mode?PRB.gD:PRB.gA);gl.copyTexSubImage3D(A,l,0,0,q.k,0,0,PRB.N>>l,PRB.N>>l)}
+ R.state.bindTexture(A,null);R.setRenderTarget(old)}
+const probeKey=q=>{let ds=0;for(const d of HOUSE_DOORS)if(!d.garage&&Math.hypot(q.at.x-(d.H.x+d.c[0]),q.at.z-(d.H.z+d.c[1]))<7)ds=(ds*3+Math.round(d.open*2)+4)%9973;
+ const near=q.at.distanceTo(cam.position)<7;return [LAMPS.map(L=>L.id===q.room.id?(L.sp.visible?1:0):'').join(''),ds,near?Math.round(HOUR*TIER.hr):q.hr!==undefined&&Math.abs(q.hr-HOUR)<1?q.hb:Math.round(HOUR*TIER.hr),PRB.epoch|0].join('|')};
+/* one side of the room's picture */
+function probeFace(q,i){const old=R.getRenderTarget(),dist=i<6,f=i%6,c=PRB.cube.children[f];PRB.cube.position.copy(q.at);PRB.cube.updateMatrixWorld(true);
+ if(dist){const cc=R.getClearColor(new THREE.Color()),a=R.getClearAlpha();R.setClearColor(0xffffff,1);LSH_DIST.uniforms.at.value.copy(q.at);LSH_DIST.uniforms.far.value=PHOTO.far;c.layers.set(1);c.layers.enable(6);scene.overrideMaterial=LSH_DIST;R.setRenderTarget(PRB.dt,f);R.clear();R.render(scene,c);scene.overrideMaterial=null;LSH_DIST.uniforms.far.value=12;R.setClearColor(cc,a)}
+ else{const eye=U.cam.value.clone(),so=sky.position.clone(),L=PRB.u.prL.value,mo=WOOD_U.mirOn.value,ci=GLASS_IN.value;PRB.u.prL.value=0;WOOD_U.mirOn.value=0;GLASS_IN.value=1;   /* a picture must not mirror itself */
+  U.cam.value.copy(q.at);sky.position.copy(q.at);c.layers.set(1);c.layers.enable(5);c.layers.enable(3);   /* 3: bare depth first, so nothing hidden is shaded */
+  PRB.rt.texture.generateMipmaps=f===5;R.setRenderTarget(PRB.rt,f);R.clear();R.render(scene,c);
+  U.cam.value.copy(eye);sky.position.copy(so);PRB.u.prL.value=L;WOOD_U.mirOn.value=mo;GLASS_IN.value=ci}
+ R.setRenderTarget(old)}
+function indoorTick(dt){if(LAMPS.roomAt){const e=cam.position,H=HOUSE_BUILT.find(h=>h.box);   /* is the eye indoors? A doorway belongs to no room, so it keeps what it was; and the change is eased, so window panes never flip */
+     const id=LAMPS.roomAt(e.x,e.y,e.z);if(id)GLASS_IN.want=1;else if(!H||!H.box.containsPoint(e)||!probeAt(e.x,e.y,e.z))GLASS_IN.want=0;const w=GLASS_IN.want||0;GLASS_IN.value+=Math.max(-dt*3.5,Math.min(dt*3.5,w-GLASS_IN.value))}}
+/* a little of the work each frame: 12 sides, then the fold-in, over FADE frames when there was a picture before */
+const PRB_FADE=24;
+function probeStep(){let J=PRB.job;const e=cam.position;
+ if(!J){let best=null,bs=1e9;for(const q of PRB.list){const d=q.at.distanceTo(e)+(PHOTO.room&&q.room.f!==PHOTO.room.f?4:0);if(q.done&&(d>30||q.key===probeKey(q)))continue;const s=d+(q.done?1e3:0);if(s<bs){bs=s;best=q}}if(!best)return false;
+  best.key=probeKey(best);if(best.hr===undefined||Math.abs(best.hr-HOUR)>=.2){best.hr=HOUR;best.hb=Math.round(HOUR*TIER.hr);best.key=probeKey(best)}J=PRB.job={q:best,i:0}}
+ const q=J.q,n=q.done?PRB_FADE:1;
+ if(J.i<12)probeFace(q,J.i);else{const k=J.i-12;if(k===0)probeFold(q,1,1);if(n===1||k%2===0)probeFold(q,0,n===1?1:Math.min(1,2/(n-k)));}
+ if(++J.i>=12+n){q.done=true;PRB.job=null}return true}
+/* every frame: carry on with the pictures, and pick the two spots the floor's mirror looks through */
+function roomShot(all){if(!probesInit())return;const e=cam.position,hb=HOUSE_BUILT.find(h=>h.box),far=hb.box.distanceToPoint(e);
+ if(all){const L=PRB.list.slice().sort((a,b)=>a.at.distanceTo(e)-b.at.distanceTo(e)).slice(0,all===true?4:all);for(const q of L){const k=probeKey(q);if(q.done&&q.key===k)continue;q.done=false;q.key=k;q.hr=HOUR;q.hb=Math.round(HOUR*TIER.hr);PRB.job={q,i:0};while(PRB.job)probeStep();q.on=1;PRB.u.prP.value[q.k].w=1}}
+ else if(far<60){const fresh=PRB.list.some(q=>!q.done);if(fresh||--PRB.wait<=0){PRB.wait=PRB.job&&PRB.job.i>=12?1:2*TIER.pace;probeStep()}}
+ for(const q of PRB.list)if(q.done&&q.on<1){q.on=Math.min(1,q.on+.03);PRB.u.prP.value[q.k].w=q.on}
+ if(far>9){PHOTO.near=false;return}PHOTO.near=true;
+ if(!PHOTO.from||PHOTO.from.distanceTo(e)>.25||!PHOTO.now){PHOTO.from=(PHOTO.from||new THREE.Vector3()).copy(e);const f=LAMPS.floorAt(e.y);let best=null,bd=1e9;
+  for(const q of PRB.list){if(!q.done||q.room.f!==f)continue;const v=PHOTO.v.copy(q.at).sub(e),l=v.length(),d=l+(l>.3&&hb.sight(e,v.multiplyScalar(1/l),l)<l-.1?6:0)-(q===PHOTO.at?.7:0);if(d<bd){bd=d;best=q}}
+  PHOTO.at=best;PHOTO.room=best&&best.room}
+ const now=performance.now();if(PHOTO.at&&PHOTO.at!==PHOTO.now&&(!PHOTO.now||now-PHOTO.t0>700||all)){PHOTO.prev=PHOTO.now;PHOTO.now=PHOTO.at;PHOTO.t0=now}   /* one fade finishes before the next begins */
+ if(!PHOTO.now)return;const o=PHOTO.prev||PHOTO.now;SHELL.u.la.value=PHOTO.now.k;SHELL.u.lb.value=o.k;SHELL.u.fade.value=all?1:Math.min(1,(now-PHOTO.t0)/700)}
 /* the room under the floor, as a bare shell: only the surfaces that face a room, as plain triangles in one mesh with nothing but positions and a
    colour. The room photograph is laid straight onto it, so a pixel costs one look-up, and edges are as true as the house itself. A window is one flat
    pane with the photograph on it; its bars are simply surfaces in front. Doors are separate little shells that follow the real ones. */
-const SHELL={sc:new THREE.Scene(),cam:new THREE.PerspectiveCamera(),flip:new THREE.Matrix4(),rt:new THREE.WebGLRenderTarget(16,16,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter}),doors:[],levels:null,clear:new THREE.Color(),m:null,u:{envT2:{value:null},envD2:{value:null},envP2:{value:new THREE.Vector3()},fade:{value:1}}};
+const SHELL={sc:new THREE.Scene(),cam:new THREE.PerspectiveCamera(),flip:new THREE.Matrix4(),rt:new THREE.WebGLRenderTarget(16,16,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter}),doors:[],levels:null,clear:new THREE.Color(),m:null,u:{la:{value:0},lb:{value:0},fade:{value:1}},lvl:0};
 SHELL.cam.matrixAutoUpdate=false;
 function shellBuild(H,grp){const M=H.inMap.image,C=.1/3,Y0=H.baseY||0,inside=(x,y,z)=>{const i=Math.floor((x-H.x-H.lo[0])/C),j=Math.floor((z-H.z-H.lo[1])/C),q=y-Y0;return i>=0&&j>=0&&i<M.width&&j<M.height&&q>-1.4&&q<6.2&&M.data[(j*M.width+i)*4+(q<2.8?0:1)]>127};
  const P=[],K=[],a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),n=new THREE.Vector3(),e=new THREE.Vector3(),area=[new Map(),new Map()],doorOf=new Map();for(const d of HOUSE_DOORS)if(d.H===H)d.m.traverse(o=>doorOf.set(o,d));
@@ -1706,24 +1812,24 @@ function shellBuild(H,grp){const M=H.inMap.image,C=.1/3,Y0=H.baseY||0,inside=(x,
  const by=new Map();for(let t=0;t<P.length/9;t++){const x=(P[t*9]+P[t*9+3]+P[t*9+6])/3,z=(P[t*9+2]+P[t*9+5]+P[t*9+8])/3,f=(P[t*9+1]+P[t*9+4]+P[t*9+7])/3-Y0>2.85?1:0,k=Math.floor(x/4)+','+Math.floor(z/4)+','+f;(by.get(k)||by.set(k,[]).get(k)).push(t)}
  for(const ts of by.values()){const p=new Float32Array(ts.length*9),k=new Uint8Array(ts.length*12);ts.forEach((t,i)=>{for(let q=0;q<9;q++)p[i*9+q]=P[t*9+q];for(let q=0;q<12;q++)k[i*12+q]=Math.min(255,K[t*12+q]*255)});const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('k',new THREE.BufferAttribute(k,4,true));SHELL.sc.add(new THREE.Mesh(g,SHELL.m))}
  SHELL.levels=area.map(m=>{const t=[...m].sort((x,y)=>y[1]-x[1])[0];return t?t[0]/200:null});SHELL.tris=P.length/9}
-const PHOTO_GLSL=` float photoD(vec3 v){vec3 c=textureLod(envD,v,0.).rgb;return dot(c,vec3(1.,1./255.,1./65025.))*24.;}
+const PHOTO_GLSL=`uniform sampler2DArray prD;int prK=0;
+#define envP prP[prK].xyz
+ float photoD(vec3 v){return dot(texture(prD,vec3(octaUV(v),float(prK))).rg,vec2(1.,1./255.))*24.;}
  /* walk from the surface along the reflected ray; every step asks the photograph how far it could see that way. Past that distance = met something */
  vec3 photo(vec3 o,vec3 d,float blur){float t=min(.05/max(abs(d.y),.05),.5),was=0.,st=.05,open=0.;bool hit=false;
   for(int i=0;i<36;i++){vec3 v=o+d*t-envP;float r=length(v),g=r-photoD(v),e=.025+.004*r*r;if(g>e&&g<e+max(.3,st*1.3)){hit=true;break;}if(g<=e)open=t;was=t;st=clamp(abs(g)*.5,.05,1.5);t+=st;if(t>20.)break;}
   if(hit)for(int i=0;i<5;i++){float m=(was+t)*.5;vec3 v=o+d*m-envP;float r=length(v);if(r-photoD(v)>.012+.002*r*r)t=m;else was=m;}
   vec3 p=o+d*(hit?t:open),v=p-envP;   /* lost (out through a window, or behind something): keep the last thing that could be seen */
-  vec3 c=textureLod(envT,v,blur*clamp(t*.45,.12,1.)).rgb;
+  vec3 c=textureLod(prA,vec3(octaUV(v),float(prK)),max(blur*clamp(t*.45,.12,1.)-prS,0.)).rgb;
   if(night>0.){vec3 q=(hit?p-d*.15:p+normalize(v)*max(photoD(v)-length(v)-.2,0.))-inOrg.xyz;vec2 m=(q.xz-inBox.xy)*inBox.zw;float in_=0.;if(m.x>0.&&m.y>0.&&m.x<1.&&m.y<1.&&q.y>-1.4&&q.y<6.2){vec4 k=texture2D(inT,m);in_=step(.5,q.y<2.8?k.r:k.g);}c*=mix(vec3(1.),vec3(.08,.1,.17),night*(1.-in_));}   /* outdoors seen in the floor is as dark as outdoors */
   return c;}`;
-const houseM=(c,hbv,age=0,rm=NO_ROOMS,lm=0)=>new THREE.ShaderMaterial({defines:c[4]>19.5&&c[4]<20.5?{WALK:1}:{},uniforms:{...U,...HS.u,...WIN.u,camIn:GLASS_IN,shadowMixH:U.shadowMix,...WOOD_U,sidT:{value:SIDING_T},lmT:{value:LM_T},lmOn:{value:lm},inT:{value:rm.tex},inBox:{value:rm.box},inOrg:{value:rm.org},inOn:{value:rm.on},col:{value:new THREE.Vector3(c[0],c[1],c[2])},...LU,vic:{value:0},rough:{value:c[3]},pat:{value:c[4]},hb:{value:hbv},age:{value:age}},side:THREE.DoubleSide,
+const houseM=(c,hbv,age=0,rm=NO_ROOMS,lm=0)=>new THREE.ShaderMaterial({defines:c[4]>19.5&&c[4]<20.5?{WALK:1}:{},uniforms:{...U,...HS.u,...WIN.u,camIn:GLASS_IN,shadowMixH:U.shadowMix,...WOOD_U,...(c[4]>19.5&&c[4]<20.5?PRB.uD:{}),sidT:{value:SIDING_T},lmT:{value:LM_T},lmOn:{value:lm},inT:{value:rm.tex},inBox:{value:rm.box},inOrg:{value:rm.org},inOn:{value:rm.on},col:{value:new THREE.Vector3(c[0],c[1],c[2])},...LU,vic:{value:0},rough:{value:c[3]},pat:{value:c[4]},hb:{value:hbv},age:{value:age}},side:THREE.DoubleSide,
  vertexShader:`uniform vec3 cam;attribute vec2 guv,lmuv;attribute vec4 cav;attribute vec3 gax;varying vec3 vGax;varying vec4 vCav;varying vec2 vG,vLm;varying vec3 vW,vN,vL,vNl;varying float vF;void main(){vGax=gax;vCav=cav;vNl=normal;vG=guv;vLm=lmuv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vL=position;vN=normalize(mat3(modelMatrix)*normal);vF=length(vW-cam);gl_Position=projectionMatrix*viewMatrix*w;}`,
- fragmentShader:`uniform vec3 col,sun,fog,cam;uniform float rough,pat,age,night;uniform vec4 hb,inBox,inOrg;uniform float inOn;uniform float camIn;uniform sampler2D sidT,inT,roomT;uniform vec3 sunW;uniform vec4 roomBox,lampP[40];uniform float vic;uniform float lmOn,envOn,mirOn,mirY;uniform vec2 mirRes;uniform samplerCube envT;
-#ifdef WALK
-uniform samplerCube envD;
-#else
+ fragmentShader:`uniform vec3 col,sun,fog,cam;uniform float rough,pat,age,night;uniform vec4 hb,inBox,inOrg;uniform float inOn;uniform float camIn;uniform sampler2D sidT,inT,roomT;uniform vec3 sunW;uniform vec4 roomBox,lampP[40];uniform float vic,lampAll;uniform int lampN;uniform float lmOn,mirOn,mirY;uniform vec2 mirRes;precision highp sampler2DArray;
+#ifndef WALK
 uniform sampler2D mirT;
 #endif
-uniform vec3 envP,envLo,envHi;precision highp sampler2DArray;uniform sampler2DArray planks,lmT;varying vec3 vGax;varying vec4 vCav;varying vec2 vG,vLm;varying vec3 vW,vN,vL,vNl;varying float vF;${NOISE}${SHADOW}${HS_GLSL}${WIN_GLSL}
+uniform sampler2DArray planks,lmT;varying vec3 vGax;varying vec4 vCav;varying vec2 vG,vLm;varying vec3 vW,vN,vL,vNl;varying float vF;${NOISE}${SHADOW}${HS_GLSL}${WIN_GLSL}${PROBE_GLSL}
 #ifdef WALK
 ${PHOTO_GLSL}
 #endif
@@ -1830,7 +1936,7 @@ ${PHOTO_GLSL}
     /* the plan's squares are 10 cm, so floor and trim right against a wall can land on a wall's square. What you see is on your side of the wall: look a step toward the eye as well */
     if(inside<.5){vec3 q2=vW+G*.12+normalize(cam-vW)*.16-inOrg.xyz;q2=vec3(cr*q2.x-sr*q2.z,q2.y,sr*q2.x+cr*q2.z);m=(q2.xz-inBox.xy)*inBox.zw;im=texture2D(inT,m);inside=step(0.,m.x)*step(m.x,1.)*step(0.,m.y)*step(m.y,1.)*step(-1.4,q2.y)*step(q2.y,6.2)*step(.5,q2.y<2.8?im.r:im.g);}}
    vec3 gn=normalize(cross(dFdx(vW),dFdy(vW)));if(dot(gn,cam-vW)<0.)gn=-gn;
-   float envNear=0.;if(envOn>.5){vec3 o3=max(max(envLo-vW,vW-envHi),0.);envNear=1.-smoothstep(.05,.6,length(o3));}   /* only the room that was photographed */
+   float envNear=0.;vec4 env_=vec4(0.);
   float winPx=.75*max(length(dFdx(vW)),length(dFdy(vW)));
   float lit=0.;if(dot(N,sun)>-.35||dot(Np,sun)>0.){lit=houseSun(vW+gn*.035);if(lit>0.)lit=min(lit,1.);
    if(lit>0.){if(inside>.5&&winOn>.5){lit*=windowSun(vW,winPx);if(lit>.004)lit*=sunLit(vW+sun*(winFar+.9));}else lit=min(lit,sunLit(vW+N*.06));}}   /* trees and hills shade a beam before it reaches the window */   /* a wall facing away needs no shadow */
@@ -1839,7 +1945,7 @@ ${PHOTO_GLSL}
    +vec3(.3,.33,.22)*sunT*max(sun.y,0.)*.55*(.5-.5*Np.y)*(1.-night);amb*=aoD;                  /* sunlit ground bouncing light back up onto walls and eaves */
   amb=mix(amb,amb*.42+vec3(.07,.055,.035),inside);  /* rooms are dimmer, warm */
   vec3 lmS=vec3(0.),lmL=vec3(0.),lmB=vec3(0.);
-  if(lmOn>.5){lmS=texture(lmT,vec3(vLm,0.)).rgb;lmL=texture(lmT,vec3(vLm,1.)).rgb;lmB=texture(lmT,vec3(vLm,2.)).rgb;lmS*=lmS;lmL*=lmL*2.5;lmB*=lmB*.5;if(camIn>.5&&pat>.5&&pat<1.5&&dot(vN,cam-vW)<0.){lmS*=.002;lmL*=.002;lmB*=.002;lit=0.;dif=0.;}   /* path traced: sky, lamps, the sun's bounces. The siding's back, seen through a crack from indoors, is dark */
+  if(lmOn>.5){lmS=texture(lmT,vec3(vLm,0.)).rgb;lmL=texture(lmT,vec3(vLm,1.)).rgb;lmB=texture(lmT,vec3(vLm,2.)).rgb;lmS*=lmS;lmL*=lmL*2.5;lmB*=lmB*.5;if(camIn>.01&&pat>.5&&pat<1.5&&dot(vN,cam-vW)<0.){lmS*=mix(1.,.002,camIn);lmL*=mix(1.,.002,camIn);lmB*=.002;lit=0.;dif=0.;}   /* path traced: sky, lamps, the sun's bounces. The siding's back, seen through a crack from indoors, is dark */
    vec3 out_=sqrt(lmS*ambT*ambT*.62+dot(lmB,sunW)*vec3(1.,.95,.84)*2.2*(1.-night)+lmL*vec3(1.3,.8,.42)*mix(.05,1.7,night))*mix(.75,1.,skyVis(vW));   /* outdoors: the same sum. Porches get the sun bouncing off the lawn, and their lanterns at night */
    amb=mix(out_,vec3(0.),inside);aoD=1.;}
   vec3 lamp=vec3(0.);float gloss=0.,rg=rough,shine=0.,pool=0.;
@@ -1860,10 +1966,11 @@ c=(pat>3.2?vec3(.36,.18,.09):vec3(.76,.57,.35))*mix(vec3(1.),texture(planks,vec3
    vec3 q=vW+G*.14+normalize(cam-vW)*.08-inOrg.xyz;vec4 rm=texture2D(roomT,(q.xz-roomBox.xy)*roomBox.zw);float id=floor((q.y<2.8?rm.r:rm.g)*255.+.5);
    float id2=rm.b>.5?floor((q.y<2.8?rm.g:rm.r)*255.+.5):-99.;
    /* the lamps' light and shadows are in the sheet, all lamps on. Here: how much of it is lit right now, which way it comes from (for the grain), and the glints */
-   {vec3 qs=vW+G*.02-inOrg.xyz,dir=N*.15;float lit_=0.,all_=1e-4;for(int i=0;i<40;i++){float w=lampP[i].w;if(w<-900.)continue;bool own=abs(abs(w)-id)<.5||abs(abs(w)-id2)<.5;vec3 d=lampP[i].xyz-qs;float d2=dot(d,d);if(!own&&d2>64.)continue;
+   {vec3 qs=vW+G*.02-inOrg.xyz,dir=N*.15;float lit_=0.,all_=1e-4;for(int i=0;i<lampN;i++){float w=lampP[i].w;if(w<-900.)continue;bool own=abs(abs(w)-id)<.5||abs(abs(w)-id2)<.5;if(!own&&lampAll>.5)continue;   /* with every lamp on, only the room's own matter here: the rest is in the sheet */
+    vec3 d=lampP[i].xyz-qs;float d2=dot(d,d);if(!own&&d2>64.)continue;
     float dl=sqrt(d2+1e-4),at=1./(1.25+.45*d2);vec3 L=d/dl;float a=at*(own?1.:.12)*(.15+max(dot(G,L),0.));all_+=a;if(w<=0.)continue;lit_+=a;dir+=L*a;
     if(own&&dot(G,L)>0.)gloss+=at*pow(max(dot(Np,normalize(L+normalize(cam-vW))),0.),mix(220.,10.,sqrt(rg)));}
-    dir=normalize(dir);lamp=lmL*(lit_/all_);lamp/=1.+.55*max(lamp-.25,0.);   /* right above a shade the ceiling glows, it doesn't burn */
+    dir=normalize(dir);lamp=lampAll>.5?lmL:lmL*(lit_/all_);lamp/=1.+mix(.55,1.6,smoothstep(.7,.95,-G.y))*max(lamp-mix(.25,.2,smoothstep(.7,.95,-G.y)),0.);   /* right above a shade the ceiling glows, it doesn't burn */
     gloss*=smoothstep(.02,.3,dot(lamp,vec3(.33)));   /* no glint where the lamp's light doesn't reach */
     float relief=clamp(1.+.7*(dot(Np,dir)-dot(N,dir)),.8,1.2);
     /* light adds up as light, and only the sum is turned into a picture: that keeps corners dark and bright spots soft */
@@ -1873,54 +1980,57 @@ c=(pat>3.2?vec3(.36,.18,.09):vec3(.76,.57,.35))*mix(vec3(1.),texture(planks,vec3
   vec3 o=c*(sunT*vec3(.95,.93,.89)*dif*mix(1.12,mix(1.9,.16,night),inside*vic)+amb+lamp*mix(1.25,2.3,night))+vec3(1.,.8,.55)*gloss*(1.-rg)*(.3+.75*shine)*(1.-.7*pool);
   vec3 V=normalize(cam-vW);o+=vec3(1.,.95,.85)*pow(max(dot(Np,normalize(sun+V)),0.),mix(80.,8.,rg))*(1.-rg)*.6*lit*(1.-selfSh);
   {float fr=.04+.96*pow(1.-max(dot(Np,V),0.),5.),up=smoothstep(-.15,.7,reflect(-V,Np).y);   /* satin: the room's own light, seen at a slant */
-   o+=(amb*1.4+lamp*.45)*mix(.25,1.,up)*fr*(1.-rg)*shine*(1.-.7*pool)*(1.-envNear);   /* everywhere the photograph doesn't reach, so the next room isn't matt */
-   bool mirrored=shine>.9&&mirOn>.5&&abs(vW.y-mirY)<.06;
+   float f4=pow(1.-max(dot(Np,V),0.),4.);bool floor_=shine>.9;
+   float ms=floor_&&abs(vW.y-mirY)<.06?mirOn:0.;   /* polished floors: the mirrored room; it comes and goes gradually, and what it leaves is the probes' picture of the same room */
+   vec3 Gf=normalize(cross(dFdx(vW),dFdy(vW)));if(dot(Gf,cam-vW)<0.)Gf=-Gf;vec3 at=vW+Gf*.14+normalize(cam-vW)*.08;
+   if(shine>0.&&ms<.999){vec3 d=reflect(-V,normalize(Np+(Np-N)*(floor_?.5:2.2)));   /* the grain bends what the wood reflects; the floor's thick finish hardly */
+    float k=floor_?.12+.6*f4:(.1+.9*f4)*(1.-rg)*.5,px=log2(max(length(fwidth(vW))*650./max(vF,.1),1.));if(k>.015)env_=probes(at,vW+N*.01,d,max(rg*6.+(floor_?0.:1.4),px));env_.a*=1.-ms;envNear=env_.a;
+    if(env_.a>0.)o=mix(o,env_.rgb*(floor_?1.:1.2),clamp(k,0.,floor_?.72:.3)*(1.-.7*pool)*env_.a);}
+   o+=(amb*1.4+lamp*.45)*mix(.25,1.,up)*fr*(1.-rg)*shine*(1.-.7*pool)*(1.-max(envNear,ms));   /* outdoors, and before the first pictures */
 #ifndef WALK
-   if(mirrored){vec2 m=gl_FragCoord.xy/mirRes+(Np.xz-N.xz)*.045,px=vec2(.6,.5+rg*5.)/mirRes;   /* polished floors: the reflected room, soft along the view like real varnish */
+   if(ms>.001){vec2 m=gl_FragCoord.xy/mirRes+(Np.xz-N.xz)*.045,px=vec2(.6,.5+rg*5.)/mirRes;   /* the reflected room, soft along the view like real varnish */
      vec3 r=.25*(texture2D(mirT,m+px).rgb+texture2D(mirT,m-px).rgb+texture2D(mirT,m+vec2(px.x,-px.y)).rgb+texture2D(mirT,m-vec2(px.x,-px.y)).rgb);
-     o=mix(o,r,(.12+.6*pow(1.-max(dot(Np,V),0.),4.))*(1.-pool));}
+     o=mix(o,r,(.12+.6*f4)*(1.-pool)*ms);}
 #endif
-   if(!mirrored&&shine>0.&&envOn>.5){vec3 d=reflect(-V,normalize(Np+(Np-N)*(shine>.9?.5:2.2)))   /* the grain bends what the wood reflects; the floor's thick finish hardly */
-     ,m=max((envHi-vW)/d,(envLo-vW)/d),hit=vW+d*max(min(min(m.x,m.y),m.z),0.)-envP;float near=envNear;
-     float k=(.1+.9*pow(1.-max(dot(Np,V),0.),4.))*(1.-rg)*(shine>.9?.9:.5)*(1.-.7*pool)*near;   /* the floor shines; upright joinery is only oiled */
-     o=mix(o,textureCube(envT,hit,rg*6.+(shine>.9?0.:1.4)).rgb*1.2,clamp(k,0.,shine>.9?.65:.3));}}
-   if(pat>19.5&&pat<25.){vec3 d=reflect(-V,Np),e=mix(ambT*.55,ambT*1.1,smoothstep(-.3,.6,d.y))+lamp*.35;   /* mirrors and metal: the room's photograph, or just its light where there is none */
-    if(envNear>0.){vec3 m=max((envHi-vW)/d,(envLo-vW)/d),hit=vW+d*max(min(min(m.x,m.y),m.z),0.)-envP;
+   if(pat>19.5&&pat<25.){vec3 d=reflect(-V,Np),e=mix(ambT*.55,ambT*1.1,smoothstep(-.3,.6,d.y))+lamp*.35;   /* mirrors and metal: the room's picture, or just its light where there is none */
 #ifdef WALK
-     e=mix(e,photo(vW+N*.01,d,0.)*1.1,envNear);}
+    vec4 pc=prCell(at);if(pc.a>.5){prK=int(pc.r*255.+.5);float w=prP[prK].w;if(w>0.)e=mix(e,photo(vW+N*.01,d,0.)*1.1,w);}
 #else
-     e=mix(e,textureCube(envT,hit,2.).rgb*1.15,envNear);}
+    env_=probes(at,vW+N*.01,d,2.);e=mix(e,env_.rgb*1.15,env_.a);
 #endif
 
-    o=pat>20.5?mix(o,e*col*1.5+gloss*.35,.72):mix(o*.4,e*col*1.15,.94);}
+    o=pat>20.5?mix(o,e*col*1.5+gloss*.35,.72):mix(o*.4,e*col*1.15,.94);}}
 o*=1.+flashL(vW);gl_FragColor=vec4(o,1.);}`});
 const PRE=[],PRE_M=new THREE.ShaderMaterial({side:THREE.DoubleSide,colorWrite:false,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:2,vertexShader:`void main(){vec4 w=modelMatrix*vec4(position,1.);gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:`void main(){gl_FragColor=vec4(0.);}`});
 PATCHES.push(()=>{for(const [d,H] of PRE)d.visible=Math.hypot(H.x-cam.position.x,H.z-cam.position.z)<45});
 cam.layers.enable(3);   /* only your own eye draws the depth-first copies: not the shadows, mirrors or room photographs */
 const GLASS_IN={value:0};
-{const u={envT:WOOD_U.envT,envD:WOOD_U.envD,envP:WOOD_U.envP,...SHELL.u,mirY:WOOD_U.mirY,ambT:U.ambT,night:U.night},fs=k=>`uniform samplerCube envT,envD,envT2,envD2;uniform vec3 envP,envP2,ambT;uniform float mirY,night,fade;varying vec3 w;varying vec4 kk;
- float seen(vec3 v,vec3 q){float r=length(v);return max(kk.a,1.-smoothstep(.05+.012*r,.12+.03*r,r-dot(q,vec3(1.,1./255.,1./65025.))*24.));}
- void main(){if(w.y<mirY+.004)discard;vec3 a=w-envP,b=w-envP2;
+{const u={...PRB.u,...PRB.uD,...SHELL.u,mirY:WOOD_U.mirY,ambT:U.ambT,night:U.night},fs=k=>`precision highp sampler2DArray;uniform sampler2DArray prA,prD;uniform vec4 prP[${PRB_MAX}];uniform float prS,la,lb;uniform vec3 ambT;uniform float mirY,night,fade;varying vec3 w;varying vec4 kk;${OCTA_GLSL}
+ float seen(vec3 v,vec2 q){float r=length(v);return max(kk.a,1.-smoothstep(.06+.014*r,.14+.03*r,r-dot(q,vec2(1.,1./255.))*24.));}
+ void main(){if(w.y<mirY+.004)discard;vec3 a=w-prP[int(la)].xyz,b=w-prP[int(lb)].xyz,ua=vec3(octaUV(a),la),ub=vec3(octaUV(b),lb);
   /* two photographs, this spot's and the last one's: they cross-fade as you walk, and each fills in what the other could not see */
-  float sa=seen(a,textureLod(envD,a,0.).rgb),sb=seen(b,textureLod(envD2,b,0.).rgb),wa=sa*max(fade,.001),wb=sb*max(1.-fade,.02*(1.-sa)),W=wa+wb;
-  vec3 c=(textureLod(envT,a,0.).rgb*wa+textureLod(envT2,b,0.).rgb*wb)/max(W,1e-4),f=kk.rgb*(ambT*mix(.42,.12,night)+dot(textureLod(envT,a,7.).rgb,vec3(.4)));   /* what neither saw gets its plain colour in the light around it */
+  float sa=seen(a,texture(prD,ua).rg),sb=seen(b,texture(prD,ub).rg),wa=sa*max(fade,.001),wb=sb*max(1.-fade,.02*(1.-sa)),W=wa+wb;
+  vec3 c=(textureLod(prA,ua,0.).rgb*wa+textureLod(prA,ub,0.).rgb*wb)/max(W,1e-4),f=kk.rgb*(ambT*mix(.42,.12,night)+dot(textureLod(prA,ua,7.-prS).rgb,vec3(.4)));   /* what neither saw gets its plain colour in the light around it */
   c=mix(f,c,smoothstep(0.,.02,W));c*=mix(vec3(1.),vec3(.1,.13,.2),kk.a*night);gl_FragColor=vec4(c,1.);}`,
   vs=k=>`${k?'uniform vec4 kv;':'attribute vec4 k;'}varying vec3 w;varying vec4 kk;void main(){kk=${k?'kv':'k'};vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`;
  SHELL.m=new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:u,vertexShader:vs(0),fragmentShader:fs()});
  SHELL.doorM=(k,g)=>new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{...u,kv:{value:new THREE.Vector4(k[0],k[1],k[2],g?1:0)}},vertexShader:vs(1),fragmentShader:fs()})}
-function shellPass(){WOOD_U.mirOn.value=0;if(!WOOD_U.envOn.value||!SHELL.levels)return;const c=SHELL.cam,Y=SHELL.levels[LAMPS.floorAt(cam.position.y)];if(Y===null||Y===undefined||cam.position.y<=Y)return;
- const w=WT.width,h=WT.height;if(SHELL.rt.width!==w||SHELL.rt.height!==h)SHELL.rt.setSize(w,h);
+/* the mirrored floor: which storey, and how far it is faded in. On the stairs it goes out over a quarter second, changes storey, and comes back */
+function shellPass(dt=1){const V=SHELL.levels,on=WOOD_U.mirOn;if(!V||!PHOTO.now){on.value=0;return}const y=cam.position.y,want=V[1]!==null&&y>V[1]+.03?1:0,ok=PHOTO.near&&V[want]!==null&&y>V[want]&&!TIER.noMirror,go=ok&&want===SHELL.lvl?1:0;
+ on.value=Math.max(0,Math.min(1,on.value+(go?1:-1)*dt*4));if(on.value<=0){if(ok)SHELL.lvl=want;else return}
+ const c=SHELL.cam,Y=V[SHELL.lvl];if(y<=Y){on.value=0;return}
+ const w=Math.round(WT.width*TIER.mirror),h=Math.round(WT.height*TIER.mirror);if(SHELL.rt.width!==w||SHELL.rt.height!==h)SHELL.rt.setSize(w,h);
  cam.updateMatrixWorld();c.projectionMatrix.copy(cam.projectionMatrix);c.projectionMatrixInverse.copy(cam.projectionMatrixInverse);c.matrixWorld.multiplyMatrices(SHELL.flip.set(1,0,0,0, 0,-1,0,2*Y, 0,0,1,0, 0,0,0,1),cam.matrixWorld);
  for(const [q,m] of SHELL.doors){q.matrix.copy(m.matrixWorld);q.matrixWorldNeedsUpdate=true}
  WOOD_U.mirY.value=Y;const old=R.getRenderTarget(),alpha=R.getClearAlpha();R.getClearColor(SHELL.clear);WOOD_U.mirT.value=null;R.setClearColor(new THREE.Color(U.ambT.value.x*.5,U.ambT.value.y*.5,U.ambT.value.z*.5),1);R.setRenderTarget(SHELL.rt);R.clear();R.render(SHELL.sc,c);R.setRenderTarget(old);R.setClearColor(SHELL.clear,alpha);
- WOOD_U.mirT.value=SHELL.rt.texture;WOOD_U.mirRes.value.set(w,h);WOOD_U.mirOn.value=1}
-const glassM=new THREE.ShaderMaterial({uniforms:{...U,...WOOD_U,camIn:GLASS_IN,inT:{value:NO_ROOMS.tex},inBox:{value:NO_ROOMS.box},inOrg:{value:NO_ROOMS.org}},transparent:true,depthWrite:false,side:THREE.DoubleSide,
+ WOOD_U.mirT.value=SHELL.rt.texture;WOOD_U.mirRes.value.set(WT.width,WT.height)}
+const glassM=new THREE.ShaderMaterial({uniforms:{...U,...WOOD_U,...PRB.uD,camIn:GLASS_IN,inT:{value:NO_ROOMS.tex},inBox:{value:NO_ROOMS.box},inOrg:{value:NO_ROOMS.org}},transparent:true,depthWrite:false,side:THREE.DoubleSide,
  vertexShader:`varying vec3 vW,vN;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`,
- fragmentShader:`uniform vec3 cam,sun,fog,envP,envLo,envHi;uniform float night,envOn,camIn;uniform samplerCube envT,envD;uniform sampler2D inT;uniform vec4 inBox,inOrg;varying vec3 vW,vN;${PHOTO_GLSL}${SKYREFL}void main(){vec3 N=normalize(vN);vec3 V=normalize(cam-vW);if(dot(N,V)<0.)N=-N;float fr=.06+.94*pow(1.-max(dot(N,V),0.),5.);
+ fragmentShader:`precision highp sampler2DArray;uniform vec3 cam,sun,fog;uniform float night,camIn;uniform sampler2D inT;uniform vec4 inBox,inOrg;varying vec3 vW,vN;${PROBE_GLSL}${PHOTO_GLSL}${SKYREFL}void main(){vec3 N=normalize(vN);vec3 V=normalize(cam-vW);if(dot(N,V)<0.)N=-N;float fr=.06+.94*pow(1.-max(dot(N,V),0.),5.);
   vec3 r=reflect(-V,N),sk=mix(vec3(.05,.07,.05),skyRefl(r),smoothstep(-.08,.12,r.y));   /* the sky above, dark ground and trees below */
-  vec3 c=mix(vec3(.05,.07,.08),sk,clamp(mix(.85,.2,camIn)+fr,0.,.95));c+=vec3(1.,.95,.85)*pow(max(dot(N,normalize(sun+V)),0.),300.)*2.*(1.-night);float lamp=smoothstep(.3,.8,night);c=mix(c,vec3(1.,.6,.22),lamp*(1.-fr*.5));float a=mix(mix(.6+.35*fr,.18+.6*fr,camIn),.92,lamp);   /* a mirror from the street, a window from the room */
-  if(envOn>.5&&camIn>.5){float near=1.-smoothstep(5.,8.,length(vW-envP));   /* seen from inside: the lit room in the pane, the night behind it */
-   if(near>0.){vec3 room=photo(vW+N*.03,reflect(-V,N),0.);float k=clamp(.22+.7*fr,0.,.85);c=mix(c,mix(vec3(.02,.03,.04),room,.85),near);a=mix(a,k,near);}}
+  vec3 c=mix(vec3(.05,.07,.08),sk,clamp(mix(.85,.2,camIn)+fr,0.,.95));c+=vec3(1.,.95,.85)*pow(max(dot(N,normalize(sun+V)),0.),300.)*2.*(1.-night);float lamp=smoothstep(.3,.8,night)*(1.-camIn);c=mix(c,vec3(1.,.6,.22),lamp*(1.-fr*.5));float a=mix(mix(.6+.35*fr,.18+.6*fr,camIn),.92,lamp);   /* a mirror from the street, a window from the room */
+  if(camIn>.01){vec4 pc=prCell(vW+N*.25);prK=int(pc.r*255.+.5);float near=pc.a>.5?camIn*prP[prK].w:0.;   /* seen from inside: the lit room in the pane, the night behind it */
+   if(near>.004){vec3 room=photo(vW+N*.03,reflect(-V,N),0.);float k=clamp(.22+.7*fr,0.,.85);c=mix(c,mix(vec3(.02,.03,.04),room,.85),near);a=mix(a,k,near);}}
   gl_FragColor=vec4(c,a);}`});   /* at night, lamplight in the windows */
 /* Victorian door leaves, read from the hinge and latch plates on the frames (many are modelled standing open):
    name: [hinge x, hinge z, turn from modelled pose to shut, shut direction (atan2 z,x), leaf width] */
@@ -2012,12 +2122,12 @@ function buildHouse(H){const {meta,bytes}=H;const lo=meta.lo,hi=meta.hi,grp=new 
  /* how close anything steep comes to your body: spheres from above step height to the head */
  const near=(lx,lz,fy)=>{let best=1e9;const i0=cl(lx-R-X0,NX),i1=cl(lx+R-X0,NX),j0=cl(lz-R-Z0,NZ),j1=cl(lz+R-Z0,NZ);
   for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)for(const T of cells[i*NZ+j]||[]){if(T[9]>.7)continue;
-   if(Math.max(T[1],T[4],T[7])<fy+.45||Math.min(T[1],T[4],T[7])>fy+1.75)continue;
-   for(const h of [.66,.94,1.22,1.5]){const d=dist2(lx,fy+h,lz,T);if(d<best)best=d}}
+   if(Math.max(T[1],T[4],T[7])<fy+BODY.step()||Math.min(T[1],T[4],T[7])>fy+(BODY.k>.6?1.75:.6))continue;
+   for(const h of BODY.k>.6?[.66,.94,1.22,1.5]:[.43]){const d=dist2(lx,fy+h,lz,T);if(d<best)best=d}}
   return Math.sqrt(best)};
  return {base,box,
   /* the highest surface under your feet (world y) you can step onto, or null */
-  floor(x,z,feet){const [lx,lz]=toLocal(H,x,z);if(lx<X0||lz<Z0||lx>X0+NX*C||lz>Z0+NZ*C)return null;let best=null;const top=feet-base+.45;
+  floor(x,z,feet){const [lx,lz]=toLocal(H,x,z);if(lx<X0||lz<Z0||lx>X0+NX*C||lz>Z0+NZ*C)return null;let best=null;const top=feet-base+BODY.step();
    for(const T of cells[cl(lx-X0,NX)*NZ+cl(lz-Z0,NZ)]||[]){if(T[9]<.6)continue;
     const d=(T[5]-T[8])*(T[0]-T[6])+(T[6]-T[3])*(T[2]-T[8]);if(Math.abs(d)<1e-9)continue;
     const a=((T[5]-T[8])*(lx-T[6])+(T[6]-T[3])*(lz-T[8]))/d,b=((T[8]-T[2])*(lx-T[6])+(T[0]-T[6])*(lz-T[8]))/d,c=1-a-b;if(a<-.001||b<-.001||c<-.001)continue;
@@ -2033,15 +2143,15 @@ function buildHouse(H){const {meta,bytes}=H;const lo=meta.lo,hi=meta.hi,grp=new 
    return best},
   /* is this spot inside a wall, post or door leaf? (for cars: `blocked` below also asks where you stand) */
   solid(x,z,feet){const [lx,lz]=toLocal(H,x,z);if(lx<X0-R||lz<Z0-R||lx>X0+NX*C+R||lz>Z0+NZ*C+R)return false;
-   for(const d of HOUSE_DOORS){if(d.H!==H||base+d.y1<feet+.4||base+d.y0>feet+1.6)continue;const ang=Math.abs(d.open)<=.7?0:d.open;if(d.garage&&ang)continue;
+   for(const d of HOUSE_DOORS){if(d.H!==H||base+d.y1<feet+BODY.step()||base+d.y0>feet+BODY.tall())continue;const ang=Math.abs(d.open)<=.7?0:d.open;if(d.garage&&ang)continue;
     const c=Math.cos(ang),sn=Math.sin(ang),dir=d.garage?d.dir:[d.dir[0]*c+d.dir[1]*sn,-d.dir[0]*sn+d.dir[1]*c];if(doorDist({...d,dir,w:d.fold&&ang?d.w/2:d.w},lx,lz)<R)return true}
-   return near(lx,lz,feet-base)<R},
+   return near(lx,lz,feet-base)<BODY.r()},
   blocked(x,z,feet){const [lx,lz]=toLocal(H,x,z);if(lx<X0-R||lz<Z0-R||lx>X0+NX*C+R||lz>Z0+NZ*C+R)return false;
    const [ox,oz]=toLocal(H,me.x,me.z);
-   for(const d of HOUSE_DOORS){if(d.H!==H||base+d.y1<feet+.4||base+d.y0>feet+1.6)continue;
+   for(const d of HOUSE_DOORS){if(d.H!==H||base+d.y1<feet+BODY.step()||base+d.y0>feet+BODY.tall())continue;
     const ang=Math.abs(d.open)<=.7?0:d.open,c=Math.cos(ang),sn=Math.sin(ang),dir=d.garage?d.dir:[d.dir[0]*c+d.dir[1]*sn,-d.dir[0]*sn+d.dir[1]*c];
-    if(d.garage&&ang)continue;const dd=doorDist({...d,dir,w:d.fold&&ang?d.w/2:d.w},lx,lz);if(dd<R&&dd<doorDist({...d,dir,w:d.fold&&ang?d.w/2:d.w},ox,oz)-1e-4)return true}   /* leaves stop you where they are, open or shut */
-   const n=near(lx,lz,feet-base);return n<R&&n<near(ox,oz,feet-base)-1e-4}}}   /* already touching something: you may still walk away from it */
+    if(d.garage&&ang)continue;const dd=doorDist({...d,dir,w:d.fold&&ang?d.w/2:d.w},lx,lz);if(dd<BODY.r()&&dd<doorDist({...d,dir,w:d.fold&&ang?d.w/2:d.w},ox,oz)-1e-4)return true}   /* leaves stop you where they are, open or shut */
+   const n=near(lx,lz,feet-base);return n<BODY.r()&&n<near(ox,oz,feet-base)-1e-4}}}   /* already touching something: you may still walk away from it */
 await _yield();
 const HOUSE_BUILT=HOUSES.map(buildHouse);
 const yardTick=()=>{if(nearFur.userData.lawn)nearFur.userData.lawn.visible=inPlot(me.x,me.z,9)};
@@ -2059,7 +2169,7 @@ const SWITCHES=[],LAMPS=[],FIX=await FIX_P;
  for(const L of FIX.lamps.map(([x,y,z],k)=>({x,y,z,k}))){const f=L.y<2.8?0:1,g=ids[f],start=near(f,L.x,L.z);if(start<0)continue;let id=g[start];
   if(!id&&next<250){id=++next;const q=[start],seen=[start];g[start]=id;while(q.length){const k=q.pop(),i=k%NX,j=(k/NX)|0;for(const [u,v] of [[i+1,j],[i-1,j],[i,j+1],[i,j-1]]){const n=v*NX+u;if(u>=0&&v>=0&&u<NX&&v<NZ&&!g[n]){g[n]=id;q.push(n);seen.push(n)}}}
    if(seen.some(k=>k%NX===0||k%NX===NX-1||k<NX||k>=NX*(NZ-1)))for(const k of seen)g[k]=251}   /* reaches the edge of the plan: that's outdoors */
-  if(LAMPS.length<40){const lp={id,x:L.x,y:L.y,z:L.z,k:L.k};LAMPS.push(lp);LU.lampP.value[LAMPS.length-1].set(L.x,L.y,L.z,id===251?-999:id)}}
+  if(LAMPS.length<40){const lp={id,x:L.x,y:L.y,z:L.z,k:L.k};LAMPS.push(lp);LU.lampP.value[LAMPS.length-1].set(L.x,L.y,L.z,id===251?-999:id);LU.lampN.value=LAMPS.length}}
  /* closets open outward, into the room: the smaller space beside the door is the closet. Walk-ins (WIR) swing away from whoever opens them */
  for(const d of HOUSE_DOORS){if(d.H!==H||!/Closet|Coats/.test(d.name))continue;const f=d.y0<2?0:1,g=ids[f],size=s=>{const [i,j]=cell(d.c[0]-d.dir[1]*s*.35,d.c[1]+d.dir[0]*s*.35),k0=j*NX+i,v=g[k0];if(v===undefined||v<0)return 0;
    const seen=new Set([k0]),q=[k0];while(q.length&&seen.size<4000){const k=q.pop();for(const n of [k+1,k-1,k+NX,k-NX])if(g[n]===v&&!seen.has(n)){seen.add(n);q.push(n)}}return seen.size};
@@ -2089,8 +2199,8 @@ for(const c of [0,1])for(let pass=0;pass<3;pass++){const was=D.slice();for(let j
    const spots=[],by2=c.slice().sort((a,b)=>Math.hypot(a[0]-mx,a[1]-mz)-Math.hypot(b[0]-mx,b[1]-mz));for(const p of by2)if(spots.length<14&&spots.every(q=>Math.hypot(p[0]-q[0],p[1]-q[1])>7))spots.push(p);
    /* where photographs are taken: clear spots (half a metre from any wall) about 2.5 m apart, so there is always one close by, however open the plan */
    const has=new Set(c.map(q=>q[1]*NX+q[0])),clear=q=>{for(let b=-5;b<=5;b+=5)for(let a=-5;a<=5;a+=5)if(!has.has((q[1]+b)*NX+q[0]+a))return false;return true},pr=by2.filter(clear),probes=[];
-   for(const q of pr)if(probes.every(k=>Math.hypot(q[0]-k[0],q[1]-k[1])>=24))probes.push(q);if(!probes.length)probes.push(by2[0]);
-   LAMPS.rooms.push({id,f,probes:probes.map(p=>new THREE.Vector3(H.x+X0+(p[0]+.5)*C,(H.baseY||0)+(f?4.3:1.3),H.z+Z0+(p[1]+.5)*C)),spots:spots.map(p=>new THREE.Vector3(H.x+X0+(p[0]+.5)*C,(H.baseY||0)+(f?4.3:1.5),H.z+Z0+(p[1]+.5)*C)),x0:H.x+X0+Math.min(...xs)*C-.1,x1:H.x+X0+(Math.max(...xs)+1)*C+.1,z0:H.z+Z0+Math.min(...zs)*C-.1,z1:H.z+Z0+(Math.max(...zs)+1)*C+.1})}}
+   for(const q of pr)if(probes.every(k=>Math.hypot(q[0]-k[0],q[1]-k[1])>=(c.length*C*C>14?33:26)))probes.push(q);if(!probes.length)probes.push(by2[0]);
+   LAMPS.rooms.push({id,f,probes:probes.map(p=>new THREE.Vector3(H.x+X0+(p[0]+.5)*C,(H.baseY||0)+(f?4.3:1.3),H.z+Z0+(p[1]+.5)*C)),area:c.length*C*C,spots:spots.map(p=>new THREE.Vector3(H.x+X0+(p[0]+.5)*C,(H.baseY||0)+(f?4.3:1.5),H.z+Z0+(p[1]+.5)*C)),x0:H.x+X0+Math.min(...xs)*C-.1,x1:H.x+X0+(Math.max(...xs)+1)*C+.1,z0:H.z+Z0+Math.min(...zs)*C-.1,z1:H.z+Z0+(Math.max(...zs)+1)*C+.1})}}
  /* the glow in the air around each lamp */
  const cv=document.createElement('canvas');cv.width=cv.height=64;const x2=cv.getContext('2d'),gr=x2.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,200,130,1)');gr.addColorStop(.25,'rgba(255,170,90,.35)');gr.addColorStop(1,'rgba(255,150,70,0)');x2.fillStyle=gr;x2.fillRect(0,0,64,64);const map=new THREE.CanvasTexture(cv);
  for(const L of LAMPS){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.35}));sp.scale.set(1.1,1.1,1);sp.position.set(H.x+L.x,(H.baseY||0)+L.y,H.z+L.z);scene.add(sp);L.sp=sp}}}
@@ -2098,18 +2208,18 @@ for(const c of [0,1])for(let pass=0;pass<3;pass++){const was=D.slice();for(let j
 {const H=HOUSES.find(H=>H.id==='victorian');if(H&&FIX.place.length)new THREE.GLTFLoader().load('../../assets/models/fixtures.glb',g=>{const box=new THREE.Group();box.position.set(H.x,H.baseY||0,H.z);const kinds={};
  g.scene.traverse(o=>{if(o.isMesh)(kinds[o.material.name.replace(/_(body|glow)$/,'')]||(kinds[o.material.name.replace(/_(body|glow)$/,'')]=[])).push(o)});
  for(const p of FIX.place){const L=LAMPS.find(l=>l.k===p.l),on=L?(L.glow||(L.glow={value:1})):{value:1};for(const o of kinds[p.t]||[]){const body=/_body$/.test(o.material.name),
-   m=new THREE.Mesh(o.geometry,new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{cam:U.cam,ambT:U.ambT,night:U.night,envT:WOOD_U.envT,envOn:WOOD_U.envOn,envP:WOOD_U.envP,on,tD:{value:body?o.material.map:null},tM:{value:body?o.material.metalnessMap:null}},
+   m=new THREE.Mesh(o.geometry,new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{cam:U.cam,ambT:U.ambT,night:U.night,...PRB.u,on,tD:{value:body?o.material.map:null},tM:{value:body?o.material.metalnessMap:null}},
     vertexShader:`varying vec3 w,n;varying vec2 u;void main(){u=uv;vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;n=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*p;}`,
-    fragmentShader:`uniform vec3 cam,ambT,envP;uniform float night,envOn,on;uniform samplerCube envT;uniform sampler2D tD,tM;varying vec3 w,n;varying vec2 u;void main(){vec3 N=normalize(n),V=normalize(cam-w);if(dot(N,V)<0.)N=-N;
+    fragmentShader:`precision highp sampler2DArray;uniform vec3 cam,ambT;uniform float night,on;uniform sampler2D tD,tM;varying vec3 w,n;varying vec2 u;${PROBE_GLSL}void main(){vec3 N=normalize(n),V=normalize(cam-w);if(dot(N,V)<0.)N=-N;
      ${body?`vec3 b=texture2D(tD,u).rgb,q=texture2D(tM,u).rgb;float me=q.b,ro=clamp(q.g,.12,1.),cloth=smoothstep(.4,.6,dot(b,vec3(.333)))*(1.-smoothstep(.25,.5,me));
      vec3 room=ambT*mix(.42,.1,night)*(.75+.25*N.y)+on*vec3(.5,.37,.24)*(.6+.4*max(-N.y,0.));
-     float near=envOn*(1.-smoothstep(4.,7.,length(w-envP)));vec3 r=reflect(-V,N),e=mix(room*(.55+.5*smoothstep(-.4,.8,r.y)),textureLod(envT,r,ro*6.).rgb*1.2,near)+on*vec3(1.,.78,.5)*pow(max(dot(N,V),0.),6.)*.18;
+     vec3 r=reflect(-V,N);vec4 pr=probes(w,w,r,ro*6.);vec3 e=mix(room*(.55+.5*smoothstep(-.4,.8,r.y)),pr.rgb*1.2,pr.a)+on*vec3(1.,.78,.5)*pow(max(dot(N,V),0.),6.)*.18;
      vec3 c=b*(1.-me)*room+b*me*e*1.25+e*(1.-me)*.05*(1.-ro);c=mix(c,b*b*(room*.8+on*vec3(1.35,.98,.6)*(.62+.38*pow(max(dot(N,V),0.),1.5))),cloth);`
      :`vec3 c=mix(vec3(.62,.6,.56)*(ambT*mix(.5,.12,night)+.05),vec3(2.1,1.65,1.05)*(.7+.45*pow(max(dot(N,V),0.),1.2)),on);`}
      gl_FragColor=vec4(c,1.);}`}));
    m.position.set(...p.p);m.scale.setScalar(p.s);m.rotation.y=p.r*Math.PI/180;box.add(m)}}   /* not in the reflections' photographs: thin hanging things come out in rags there */
- scene.add(box);ROOM_SHOTS.forEach(q=>q.key=null)},undefined,e=>console.warn('fixtures',e))}
-function lightToggle(id){if(!id)return;LAMPS.forEach((L,i)=>{if(L.id!==id)return;const v=LU.lampP.value[i];v.w=v.w>0?-id:id;L.sp.visible=v.w>0;if(L.glow)L.glow.value=v.w>0?1:0})}
+ box.userData.indoor=true;scene.add(box);ROOM_SHOTS.forEach(q=>q.key=null)},undefined,e=>console.warn('fixtures',e))}
+function lightToggle(id){if(!id)return;LAMPS.forEach((L,i)=>{if(L.id!==id)return;const v=LU.lampP.value[i];v.w=v.w>0?-id:id;L.sp.visible=v.w>0;if(L.glow)L.glow.value=v.w>0?1:0});LU.lampAll.value=LU.lampP.value.some(v=>v.w<0&&v.w>-900)?0:1}
 addEventListener('keydown',e=>{if(e.code==='KeyL'&&!e.repeat&&LAMPS.roomAt)lightToggle(LAMPS.roomAt(me.x,me.y+1,me.z))});   /* L: the lights of the room you're in */
 /* ---------- the crosshair: you use what you're looking at, and nothing else ----------
    A line from the eye (or from a tap) meets doors, light switches and cars, and stops at the first wall. */
@@ -2523,7 +2633,7 @@ function updateAudio(t,g){if(!AC||muted)return;const now=AC.currentTime;
 const START={x:-1.55,z:13};
 const me={x:START.x,z:START.z,y:null,yaw:0,pitch:-.05},keys={};let started=false,drag=null;
 lightSheets(R,()=>ROOM_SHOTS.forEach(q=>q.key=null));
-window.__dbg={LU,setHour,AIM,aimAt,aimUse,START,LAMPS,SWITCHES,get HOUSE_DOORS(){return HOUSE_DOORS},ROOM_SHOTS,WOOD_U,PHOTO,me,hgt,SURF,U,ground,furGround,nearFur,HOUSE_COLL,HOUSES,HOUSE_BUILT,FAR:FAR_TERRAIN,get sea(){return window.__sea}};   /* lets a test browser stand you at a spot (used to check the sea on a real GPU) */
+window.__dbg={BODY,PRB,PORTAL,get TIER(){return TIER},setHour,AIM,aimAt,aimUse,START,LAMPS,SWITCHES,get HOUSE_DOORS(){return HOUSE_DOORS},ROOM_SHOTS,WOOD_U,PHOTO,me,hgt,SURF,U,ground,furGround,nearFur,HOUSE_COLL,HOUSES,HOUSE_BUILT,FAR:FAR_TERRAIN,get sea(){return window.__sea}};   /* lets a test browser stand you at a spot (used to check the sea on a real GPU) */
 addEventListener('keydown',e=>keys[e.code]=true);addEventListener('keyup',e=>keys[e.code]=false);
 const cv=R.domElement;cv.style.touchAction='none';
 for(const ev of ['touchmove','gesturestart','gesturechange'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});   /* no page scroll or pinch-zoom while playing */
@@ -2591,13 +2701,13 @@ const kuwScene=new THREE.Scene();kuwScene.add(kuw);kuw.frustumCulled=false;
 // This used to be a 4x MSAA target. A multisample target in three r128 keeps its depth in a
 // renderbuffer (WebGLRenderer.setupRenderTarget), so nothing could ever read distance off it — and
 // distance is what the painted air and the datamosh below are made of. So the samples go and
-// WORLD_SS buys a little of the smoothness back: 1 = the old target's resolution, 1.25 smooths
+// TIERS' ss buys a little of the smoothness back: 1 = the old target's resolution, 1.25 smooths
 // the fur's edges at about 1.6x the world pass's shading.
-const WORLD_SS=1.25,ADAPT={k:1,slow:0,ok:0,from:0,tries:0,at:0};
+const ADAPT={k:1,slow:0,ok:0,from:0,tries:0,at:0,top:0};
 /* the world picture keeps light brighter than white (half floats), so the bloom knows a lamp from a white wall */
 const HDR_OK=!!(R.extensions.get('EXT_color_buffer_float')||R.extensions.get('EXT_color_buffer_half_float'))&&!!R.extensions.get('OES_texture_float_linear')||!!R.extensions.get('EXT_color_buffer_half_float');
 /* four samples per pixel along every edge, so trim, bars and corner lines thinner than a pixel stay lines instead of breaking into dashes */
-const WT=new (HDR_OK&&R.capabilities.isWebGL2&&THREE.WebGLMultisampleRenderTarget||THREE.WebGLRenderTarget)(16,16,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,type:HDR_OK?THREE.HalfFloatType:THREE.UnsignedByteType});WT.samples=4;
+const WT=new (HDR_OK&&R.capabilities.isWebGL2&&THREE.WebGLMultisampleRenderTarget||THREE.WebGLRenderTarget)(16,16,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,type:HDR_OK?THREE.HalfFloatType:THREE.UnsignedByteType});WT.samples=TIER.ms;
 WT.depthTexture=new THREE.DepthTexture(16,16);WT.depthTexture.type=THREE.UnsignedIntType;
 // The passes' own scratch targets (a ping-pong), and the datamosh's history (its alpha is how far
 // the picture in that pixel was, which is what lets a far block carry old sky but never old trees).
@@ -2969,7 +3079,7 @@ addEventListener('keydown',e=>{if(e.code==='KeyT')CLD.have=false});   /* a new h
 function composite(dt,T,g){
   // the clouds first (the sky dome lays them over the sky), then the world, into the one target that also carries depth
   cloudPass();
-  SEAM_Y.value=WT.height;EDGE.px.value.set(WT.width,WT.height);R.setRenderTarget(WT);R.clear();R.render(scene,cam);
+  SEAM_Y.value=WT.height;EDGE.px.value.set(WT.width,WT.height);portalTick();patchTick();eyeHide();R.setRenderTarget(WT);R.clear();R.render(scene,cam);eyeShow();
   let src=WT.texture;
   PASSES.vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
   PASSES.invVP.copy(PASSES.vp).invert();
@@ -3031,9 +3141,9 @@ function composite(dt,T,g){
   return FC.texture}
 
 function sizeRT(){const h=480,w=Math.round(h*innerWidth/innerHeight);RT.setSize(w,h);RT2.setSize(w,h);postU.res.value.set(w,h);
-  const pr=Math.min(devicePixelRatio,1.5,600/innerHeight)*WORLD_SS*ADAPT.k,fw=Math.round(innerWidth*pr),fh=Math.round(innerHeight*pr);
+  const pr=Math.min(devicePixelRatio,1.5,600/innerHeight)*TIER.ss*ADAPT.k,fw=Math.round(innerWidth*pr),fh=Math.round(innerHeight*pr);
   WT.setSize(fw,fh);PA.setSize(fw,fh);PB.setSize(fw,fh);FC.setSize(fw,fh);LIT.setSize(fw,fh);BEAM.setSize(Math.max(8,fw>>1),Math.max(8,fh>>1));BLM.forEach((t,i)=>t.setSize(Math.max(4,fw>>(i+1)),Math.max(4,fh>>(i+1))));BUP.forEach((t,i)=>t.setSize(Math.max(4,fw>>(i+1)),Math.max(4,fh>>(i+1))));MOA.setSize(fw,fh);MOB.setSize(fw,fh);
-  filmU.res.value.set(fw,fh);airU.res.value.set(fw,fh);moshU.res.value.set(fw,fh)}sizeRT();addEventListener('resize',sizeRT);
+  filmU.res.value.set(fw,fh);airU.res.value.set(fw,fh);moshU.res.value.set(fw,fh)}sizeRT();addEventListener('resize',sizeRT);GFX.on.push(()=>{if(WT.samples!==TIER.ms){WT.samples=TIER.ms;WT.dispose()}sizeRT()});
 const osd=document.getElementById('osd'),camb=document.getElementById('camb');
 function setLook(n){look=n%4;camOn=look<3;postU.mode.value=look===2?1:0;camb.textContent='Look: '+LOOKS[look]+' (V)';osd.classList.toggle('show',look===2&&started)}
 camb.onclick=()=>setLook(look+1);
@@ -3084,21 +3194,21 @@ const PERF={on:false,el:null,n:0,t0:0,cpu:0,calls:0,tris:0};R.info.autoReset=fal
 const perfToggle=()=>{PERF.on=!PERF.on;if(!PERF.el){PERF.el=document.createElement('pre');PERF.el.style.cssText='position:fixed;left:8px;top:8px;margin:0;padding:6px 9px;background:rgba(0,0,0,.55);color:#eee;font:12px/1.35 ui-monospace,monospace;z-index:9;pointer-events:none;border-radius:6px';document.body.appendChild(PERF.el)}PERF.el.style.display=PERF.on?'block':'none'};
 addEventListener('touchstart',e=>{if(e.touches.length===3)perfToggle()});
 addEventListener('keydown',e=>{if(e.code==='KeyP')perfToggle()});
-/* keeping up: three slow half-seconds running take the picture down a step (never under 70%), ten good seconds bring it back.
-   If two steps bought nothing, the picture was not the holdup (a phone saving power, a slow processor), so it goes back up and stays */
-function adaptTick(now,fps){const A=ADAPT,want=FPS_CAP||60;if(!started||document.hidden||now-PERF.t0>1500){A.slow=A.ok=0;return}
- const set=k=>{A.k=k;A.slow=A.ok=0;A.at=now;sizeRT()};if(A.tries<0)return;
- if(fps<want*.85){A.ok=0;if(++A.slow>=3&&now-A.at>1500){if(A.tries===0)A.from=fps;if(A.tries>=2&&fps<A.from*1.1){A.tries=-1;set(1);return}if(A.k>.71){A.tries++;set(Math.max(.7,A.k-.1))}else A.slow=0}}
- else{A.slow=0;if(fps>want*.96&&++A.ok>=20&&A.k<1&&now-A.at>30000){A.tries=0;set(Math.min(1,A.k+.1))}}}
+/* keeping up: three slow half-seconds running go down a level (below the last one, the picture shrinks a little more). A level that was too much is not tried
+   again for three minutes. If two steps bought nothing, drawing was not the holdup (a phone saving power, a slow processor): back to where it began, and stay */
+function adaptTick(now,fps){const A=ADAPT,want=FPS_CAP||60;if(!GFX.auto||!started||document.hidden||now-PERF.t0>1500){A.slow=A.ok=0;return}if(A.tries<0)return;
+ if(fps<want*.85){A.ok=0;if(++A.slow>=3&&now-A.at>1800){A.slow=0;A.at=now;if(A.tries===0){A.from=fps;A.home=GFX.level}if(A.tries>=2&&fps<A.from*1.1){A.tries=-1;A.k=1;setTier(A.home);return}
+   A.tries++;A.no=now;if(GFX.level<TIERS.length-1)setTier(GFX.level+1);else if(A.k>.76){A.k-=.12;sizeRT()}}}
+ else{A.slow=0;if(fps>want*.96&&++A.ok>=20&&now-A.at>30000&&now-(A.no||-1e9)>180000&&(A.k<1||GFX.level>0)){A.ok=0;A.at=now;A.tries=0;if(A.k<1){A.k=1;sizeRT()}else setTier(GFX.level-1)}}}
 function perfTick(now,cpu){PERF.n++;PERF.cpu+=cpu;PERF.calls+=R.info.render.calls;PERF.tris+=R.info.render.triangles;R.info.reset();
- if(now-PERF.t0>=500){adaptTick(now,PERF.n*1000/(now-PERF.t0));if(PERF.on&&PERF.el){const n=PERF.n,ws=new THREE.Vector2();R.getDrawingBufferSize(ws);PERF.el.textContent=`${(n*1000/(now-PERF.t0)).toFixed(0)} fps  cap ${FPS_CAP||'off'} (F)\ncpu ${(PERF.cpu/n).toFixed(1)} ms/frame\nworld ${WT.width}x${WT.height}  screen ${ws.x}x${ws.y}\ndraws ${(PERF.calls/n|0)}  tris ${((PERF.tris/n)/1000|0)}k\ncores ${navigator.hardwareConcurrency||'?'}`}PERF.n=0;PERF.cpu=0;PERF.calls=0;PERF.tris=0;PERF.t0=now}}
+ if(now-PERF.t0>=500){adaptTick(now,PERF.n*1000/(now-PERF.t0));if(PERF.on&&PERF.el){const n=PERF.n,ws=new THREE.Vector2();R.getDrawingBufferSize(ws);PERF.el.textContent=`${TIERS[GFX.level].name}${GFX.auto?' (auto)':''}  ${(n*1000/(now-PERF.t0)).toFixed(0)} fps  cap ${FPS_CAP||'off'} (F)\ncpu ${(PERF.cpu/n).toFixed(1)} ms/frame\nworld ${WT.width}x${WT.height}  screen ${ws.x}x${ws.y}\ndraws ${(PERF.calls/n|0)}  tris ${((PERF.tris/n)/1000|0)}k\ncores ${navigator.hardwareConcurrency||'?'}`}PERF.n=0;PERF.cpu=0;PERF.calls=0;PERF.tris=0;PERF.t0=now}}
 /* warm-up before the first frame: compile every shader one object at a time with a breath in between, so the
    page (and the hub's LOADING panel) never freezes on one long compile at the first frame */
 for(const o of scene.children){try{R.compile(o,cam)}catch(_){}await _yield()}
 for(const [sc,c] of [[cldScene,postCam],[filmScene,postCam],[kuwScene,postCam],[postScene,postCam],[warmScene,postCam],[blitScene,postCam]]){try{R.compile(sc,c)}catch(_){}await _yield()}
 await new Promise(r=>setTimeout(r,120));   /* give the background compiles a moment to finish before the first frame uses them */
 (function loop(now){if(PAUSED){last=now;requestAnimationFrame(loop);return}if(FPS_CAP&&now-last<1000/FPS_CAP-1.5){requestAnimationFrame(loop);return}frameN++;const _pt0=performance.now();const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;{let h=HOUR+dt*TIME_K*timePace(HOUR);if(h>=24){h-=24;SKY_DAY=(SKY_DAY+1)%7;SKY_DAYN++}setHour(h)}   /* the clock runs: a game day takes DAY_MINUTES real minutes; at midnight the next weekday's skies */LIVE.ang+=dt*PANO_SPIN*LIVE.k*(LIVE.dir.x>=0?1:-1);if(LIVE.ok)WIND_DIR.lerp(LIVE.dir,Math.min(1,dt*.05)).normalize();const g=Math.min(1.6,gust(T)*LIVE.k);U.t.value=T;U.gust.value=g;U.gustL.value+=(g-U.gustL.value)*Math.min(1,dt*(1.6-1.3*U.hDrag.value));
-  if(started&&!CARS.on){{const k=Math.exp(-dt*4);WH.f*=k;WH.s*=k;if(Math.abs(WH.f)<.02)WH.f=0;if(Math.abs(WH.s)<.02)WH.s=0}const RUN=keys.ShiftLeft||TM.run||Math.hypot(WH.f,WH.s)>1.25;const sp=1.8*dt*(RUN?2.2:1),f=Math.max(-1,Math.min(1,(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+TM.f+WH.f)),s=Math.max(-1,Math.min(1,(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+TM.s+WH.s));
+  if(started&&!CARS.on){{const k=Math.exp(-dt*4);WH.f*=k;WH.s*=k;if(Math.abs(WH.f)<.02)WH.f=0;if(Math.abs(WH.s)<.02)WH.s=0}const RUN=keys.ShiftLeft||TM.run||Math.hypot(WH.f,WH.s)>1.25;BODY.tick(dt);const sp=1.8*Math.sqrt(BODY.k)*dt*(RUN?2.2:1),f=Math.max(-1,Math.min(1,(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+TM.f+WH.f)),s=Math.max(-1,Math.min(1,(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+TM.s+WH.s));
     if(me.y===null)me.y=HOUSE_COLL.floor(me.x,me.z,hgt(me.x,me.z)+1.5)??hgt(me.x,me.z);
     {const k=keys.KeyG?40:1,dx=(-Math.sin(me.yaw)*f+Math.cos(me.yaw)*s)*sp*k,dz=(-Math.cos(me.yaw)*f-Math.sin(me.yaw)*s)*sp*k;
      const ok=(x,z)=>(hgt(x,z)>-.4||keys.KeyG)&&!HOUSE_COLL.blocked(x,z,me.y);
@@ -3109,21 +3219,20 @@ await new Promise(r=>setTimeout(r,120));   /* give the background compiles a mom
       for(let i=0;i<n;i++){const dx=-Math.sin(me.yaw)*df+Math.cos(me.yaw)*ds,dz=-Math.cos(me.yaw)*df-Math.sin(me.yaw)*ds;
        if(hgt(me.x+dx,me.z+dz)>-.4&&!HOUSE_COLL.blocked(me.x+dx,me.z+dz,me.y)){me.x+=dx;me.z+=dz;me.y=Math.max(me.y,hgt(me.x,me.z))}else{PAN.vf=PAN.vs=0;break}}}
      if(!drag&&(LOOKV.y||LOOKV.p)){const k=Math.exp(-dt*7);me.yaw+=LOOKV.y*dt*.5;me.pitch=Math.max(-1.3,Math.min(1.2,me.pitch+LOOKV.p*dt*.5));LOOKV.y*=k;LOOKV.p*=k;if(Math.abs(LOOKV.y)+Math.abs(LOOKV.p)<.01)LOOKV.y=LOOKV.p=0}}
-    {const hf=HOUSE_COLL.floor(me.x,me.z,me.y),gr=hgt(me.x,me.z),tgt=Math.max(gr,hf===null?-1e9:hf);me.y=tgt>me.y?tgt:me.y+(tgt-me.y)*Math.min(1,dt*10)}
-    const bob=(f||s)?Math.sin(T*7)*.025:0;if(f||s){stepT+=dt*(RUN?2.2:1);if(stepT>.45){stepT=0;stepSound()}}cam.position.set(me.x,Math.max(me.y,-.3)+1.62+bob,me.z)}
+    {const hf=HOUSE_COLL.floor(me.x,me.z,me.y),gr=hgt(me.x,me.z),tgt=Math.max(gr,hf===null?-1e9:hf);me.y=tgt>me.y?(BODY.k>.6?tgt:Math.min(tgt,Math.max(me.y+dt*2.4,tgt-BODY.step()))):me.y+(tgt-me.y)*Math.min(1,dt*10)}   /* small, a stair is as tall as you: it lifts you, it doesn't snap */
+    const bob=(f||s)?Math.sin(T*(BODY.k>.6?7:9))*.025*Math.max(BODY.k,.12):0;if(f||s){stepT+=dt*(RUN?2.2:1);if(stepT>.45){stepT=0;stepSound()}}cam.position.set(me.x,Math.max(me.y,-.3)+1.62*BODY.k+bob,me.z)}
   else if(!started){if(!EMBED)me.yaw+=dt*.02;cam.position.set(me.x,hgt(me.x,me.z)+1.62,me.z)}   /* embedded: hold the start view (the hub's picture is this view) */
   CARS.tick(dt,T);doorsTick(dt);cam.rotation.set(me.pitch,me.yaw,0);camcorder(dt,T,!!(CARS.on||keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||TM.f||TM.s||WH.f||WH.s||PAN.mv));CARS.after();cam.updateMatrixWorld();aimTick();U.cam.value.copy(cam.position);sky.position.copy(cam.position);U.gorigin.value.set(Math.round(cam.position.x/4)*4,Math.round(cam.position.z/4)*4);SURF.material.uniforms.sorigin.value.set(Math.round(cam.position.x/2.375)*2.375,Math.round(cam.position.z/2.375)*2.375);if(frameN%30===0){shoreDistance(cam.position.x,cam.position.z);SURF.visible=SHORE_D<420;U.surfOn.value=SURF.visible?1:0}FAR_TERRAIN.update(cam.position.x,cam.position.z);streamTrees(cam.position.x,cam.position.z);treeLOD();furGround.material.uniforms.origin.value.set(Math.round(cam.position.x/.5)*.5,Math.round(cam.position.z/.5)*.5);
   const mp=motes.geometry.attributes.position;for(let i=0;i<mp.count;i++){let x=mp.getX(i)+WIND_DIR.x*dt*(.6+g*1.6),z=mp.getZ(i)+WIND_DIR.y*dt*(.6+g*1.6),y=mp.getY(i)+Math.sin(T*1.3+i)*dt*.2;
     if(x-me.x>30)x-=60;if(z-me.z>30)z-=60;if(x-me.x<-30)x+=60;if(z-me.z<-30)z+=60;mp.setXYZ(i,x,y,z)}mp.needsUpdate=true;
   petalsStep(dt,T,g);leavesStep(dt,T,g);updateAudio(T,g);
   // baked sun shadows: re-bake only when the hour key or the player's 12 m cell changes
-  {const c=cam.position, st=SKYST, sk=st.key+'@'+Math.floor(HOUR*12), skF=st.key+'@'+Math.floor(HOUR*4), cell=Math.floor(c.x/12)+','+Math.floor(c.z/12);
+  {const c=cam.position, st=SKYST, up=st.m<.004?'a':st.m>.996?'b':'',sk=st.key+up+'@'+Math.floor(HOUR*(GLASS_IN.value>.5?TIER.sh/2:TIER.sh)), skF=st.key+up+'@'+Math.floor(HOUR*4), cell=Math.floor(c.x/12)+','+Math.floor(c.z/12);
    if(bakeKey!==sk||bakeCell!==cell){bakeKey=sk;bakeCell=cell;bakeShadow(st,c.x,c.z)}
    const cellF=Math.floor(c.x/200)+','+Math.floor(c.z/200);if(bakeFKey!==skF||bakeFCell!==cellF){bakeFKey=skF;bakeFCell=cellF;bakeShadowFar(st,c.x,c.z)}
    houseShadow(st);U.shadowMix.value=st.m}
-   patchTick();
-   GLASS_IN.value=LAMPS.roomAt&&LAMPS.roomAt(cam.position.x,cam.position.y,cam.position.z)?1:0;   /* is the eye in one of the rooms of the floor plan? */
-   if(started){roomShot();shellPass()}
+   indoorTick(dt);
+   roomShot();shellPass(dt)
   const finalTex=composite(dt,T,g);
   if(look===0){filmU.t.value=T;filmU.frame.value=Math.floor(T*24);filmU.tex.value=finalTex;R.setRenderTarget(null);R.render(filmScene,postCam)}
   else if(look===1){blitU.tex.value=finalTex;R.setRenderTarget(RT);R.render(blitScene,postCam);
@@ -3163,7 +3272,8 @@ const PAGES={
   return [...rows.slice(carPage*n,carPage*n+n),['More ('+(carPage+1)+' of '+pages+')',()=>{carPage++;sel=0;draw()}]]},
  music:()=>[['Music: '+(songOn?'on':'off'),()=>{songOn=!songOn;if(songOn)song.play().catch(()=>{songOn=false;draw()});else song.pause();draw()}]],
  settings:()=>[['Sound: '+(muted?'off':'on'),()=>{muteB.onclick();draw()}],['Look: '+['Film','DV','VHS','Analog'][look],()=>{setLook(look+1);draw()}],
-   ['FPS cap: '+(FPS_CAP||'off'),()=>{FPS_CAP=FPS_CAP===60?30:FPS_CAP===30?0:60;draw()}],['Controller',()=>turn('pad')]],
+   ['Graphics: '+(GFX.auto?'Auto ('+TIERS[GFX.level].name+')':TIERS[GFX.level].name),()=>{if(GFX.auto)setTier(0,false);else if(GFX.level<TIERS.length-1)setTier(GFX.level+1,false);else{ADAPT.tries=0;ADAPT.k=1;setTier(0,true)}draw()}],
+   ['FPS cap: '+(FPS_CAP||'off'),()=>{FPS_CAP=FPS_CAP===60?30:FPS_CAP===30?0:60;draw()}],['Size: '+BODY.list[BODY.i][0],()=>{BODY.set(BODY.i+1);draw()}],['Controller',()=>turn('pad')]],
  pad:()=>{const K=PAD.prefs,S=[.6,.8,1,1.3,1.7],set=f=>()=>{f();PAD.save();draw()};return [['Look speed: '+(S.indexOf(K.look)+1||3)+' of 5',set(()=>{K.look=S[(S.indexOf(K.look)+1)%S.length]})],
    ['Invert look: '+(K.invert?'on':'off'),set(()=>{K.invert=!K.invert})],['Rumble: '+(K.rumble?'on':'off'),set(()=>{K.rumble=!K.rumble;if(K.rumble){PAD.used='pad';PAD.rumble(.6,.6,220)}})]]},
  mods:()=>[]};

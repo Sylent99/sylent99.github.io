@@ -246,3 +246,19 @@ Order after any full bake: `join`, `trim`, `riser`. The layers in the repo named
 Order after any full bake: `join`, `trim`, `riser`, `rails`.
 
 `rails` lesson: the game blends four dots of the light sheet for every pixel. On pieces thinner than a dot, the three beside the one underneath were never written and kept old dark values: that was the smudging. Any future piece thinner than about two dots needs all four written, the rebuilt paneling included.
+
+## 13. Recheck, no pop-in, performance, player size (28 December, 00:00 to 02:15)
+
+| Her words | What was done |
+|---|---|
+| "Can you double check every issue fixed today" | New pictures of the spots fixed on the 27th. Holding: paneling, siding, eaves, porch rails, foundation, doors, bathroom lights. Not good enough, and redone: stair kickers (cloudy; `bake-light.py kicks` gives each one soft gradient) and the glow on ceilings (compressed harder on faces that look down). Found on the way: one side of every hollow beam in the upstairs ceiling was baked from the inside and came out black (`PATCH=sixth`); at night, windows glowed orange from inside in rooms you were not standing in. |
+| "make every reflection and lighting effect througout the house have no pop-in" | Rooms used to be photographed for reflections when you walked in, one room at a time, switched off in doorways. Now about 40 reflection probes (`PRB`) cover the house. All stay loaded in one layered texture (octahedral maps, 768 px, colour plus distance), each surface blends the two nearest to itself, and a retaken picture is faded in over 24 steps. The mirrored floor fades when you change storey (`shellPass`), the panes ease between street mirror and window (`indoorTick`). Tested by walking a camera frame by frame from the porch to the fireplace room and up the stairs: no jumps other than the camera passing through solid things. |
+| "do a performance pass so we can get it on lower end hardware" | (1) Four graphics levels (`TIERS`: High, Medium, Low, Lowest), picked from the graphics card's name, stepped down if frames are late, remembered; Settings has the choice, `?gfx=0..3` forces one. (2) Measured in the hall: about 80% of the drawing time was lawn, grass and trees behind the walls. `portalTick` works out which windows and open doors can be seen and draws the outdoors only inside the box they fill on the screen. (3) Trees behind you are skipped. (4) Shadow pictures only for a sun that is up. (5) With every lamp on, a surface only asks its own room's lamps. |
+| "Can we scale the player down now? and push?" | `BODY`: Toy 44 cm (where a game starts), Action figure 30 cm, Pocket 18 cm, Full size. Z or Settings changes it. Speed follows the square root of the size. The step stays at 27 cm so toys can still climb the stairs. Her earlier "scale test should be like 4" could mean a quarter or four sizes: this is both. |
+
+**Not finished or not checked**
+- The outdoor culling was compared with the full picture at 6 random spots of a planned 40 (all identical, 0 pixels different) before the run was stopped. If something outside is ever missing through a window, that is where to look; `?noportal` turns it off.
+- No frame rate has been measured on a real graphics card. In the software renderer the hall took the same time at High before and after the probes (before culling), and about 40% less at Low.
+- Doors move the reflections' distances in one step while the colours fade.
+- Small things' cameras can come within 16 cm of a wall; anything nearer than 10 cm is cut away.
+- Order after any full bake: `join`, `trim`, `riser`, `rails`, `kicks`.
