@@ -324,9 +324,9 @@ events   ${musicLog.join(', ')||'-'}`;
   if(document.body)setInterval(show,250);else addEventListener('DOMContentLoaded',()=>setInterval(show,250));
 }
 function startGame(){
-  if(wantPlay)return;wantPlay=true;const ready=drawn;pressT=ready?-1e9:performance.now();   // already waiting: straight in, no loading screen to look at
+  if(wantPlay)return;wantPlay=true;pressT=performance.now();
   loadGame();go();
-  if(!ready)musicStart();                                // the loading screen's own music, under the panel
+  musicStart();                                          // the loading screen's own music, under the panel
   document.querySelector('.bgw').classList.add('rest');   // the backdrop holds still while the game runs, so it never costs the game a frame
   if(matchMedia('(pointer:coarse)').matches){             // touch screens: the game takes the whole screen
     document.documentElement.classList.add('mfull');
@@ -351,14 +351,8 @@ function stopGame(){
   pic.classList.remove('loading','ready','done');
   document.querySelector('.bgw').classList.remove('rest');
   document.documentElement.classList.remove('mfull');
-  soon(1200);   // and get the next one ready
 }
 addEventListener('popstate',stopGame);   // Back: the game closes, the start menu comes back
-// The world starts loading as soon as this page has settled, hidden under the start picture, and stops dead (drawing nothing) once its first view is
-// ready. So New Game lifts the picture at once. Someone who asked their browser to save data only gets it when they press.
-const early=()=>{if(!(navigator.connection&&navigator.connection.saveData))loadGame()};
-const soon=ms=>setTimeout(()=>(window.requestIdleCallback||(f=>f()))(early,{timeout:1500}),ms);
-if(document.readyState==='complete')soon(200);else addEventListener('load',()=>soon(200),{once:true});
 // The key itself: a press down starts the game at once, and the click that follows only swallows the
 // navigation, because the URL is ours to change. Anything with a modifier, or a middle click, is left
 // alone: the game opens on its own page, the old way.
