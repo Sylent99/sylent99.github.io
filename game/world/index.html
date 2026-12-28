@@ -1699,33 +1699,23 @@ function roomMap(H,base){if(!(H.direct||[]).some(e=>/^Ceiling/.test(e.name||''))
 const LSH_DIST=new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{at:{value:new THREE.Vector3()},far:{value:12}},vertexShader:`varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
  fragmentShader:`uniform vec3 at;uniform float far;varying vec3 w;void main(){float d=length(w-at);if(d<.06)discard;d=min(d/far,.99999);vec3 e=fract(d*vec3(1.,255.,65025.));e-=e.yzz*vec3(1./255.,1./255.,0.);gl_FragColor=vec4(e,1.);}`});
 const LU={sunW:SUN_W,roomT:{value:NO_ROOMS.tex},roomBox:{value:new THREE.Vector4(0,0,1,1)},lampP:{value:Array.from({length:40},()=>new THREE.Vector4(0,0,0,-999))},lampAll:{value:1},lampN:{value:0}};
-/* inside corners of the joinery, found from the shape, so varnish can pool in the grooves without UVs: each corner of a
-   triangle carries its distance to every edge where the neighbouring face turns up toward it. cav.w = 2 marks it as present */
-function creases(src){const g=src.index?src.toNonIndexed():src,P=g.attributes.position.array,Nv=g.attributes.normal.array,n=P.length/3,T=[],E=new Map();
- const V=i=>new THREE.Vector3(P[i*3],P[i*3+1],P[i*3+2]),K=v=>Math.round(v.x*1000)+','+Math.round(v.y*1000)+','+Math.round(v.z*1000);
- for(let t=0;t<n;t+=3){const p=[V(t),V(t+1),V(t+2)],k=p.map(K),N=p[1].clone().sub(p[0]).cross(p[2].clone().sub(p[0])).normalize();
-  if(N.x*(Nv[t*3]+Nv[t*3+3]+Nv[t*3+6])+N.y*(Nv[t*3+1]+Nv[t*3+4]+Nv[t*3+7])+N.z*(Nv[t*3+2]+Nv[t*3+5]+Nv[t*3+8])<0)N.negate();
-  const f={p,N,id:[0,1,2].map(e=>[k[e],k[(e+1)%3]].sort().join('|'))};T.push(f);f.id.forEach((id,e)=>(E.get(id)||E.set(id,[]).get(id)).push([f,p[(e+2)%3]]))}
- const cav=new Float32Array(n*4);
- /* small separate pieces (finials, knobs) are turned, not joined: their facets must not collect varnish */
- const up={},root=k=>{while(up[k]&&up[k]!==k)k=up[k]=up[up[k]]||up[k];return k};
- for(const f of T){const k=f.p.map(K);for(const x of k)up[x]=up[x]||x;up[root(k[1])]=root(k[0]);up[root(k[2])]=root(k[0])}
- const box=new Map();for(const f of T){const r=root(K(f.p[0]));let b=box.get(r);if(!b)box.set(r,b=new THREE.Box3());f.p.forEach(v=>b.expandByPoint(v));f.r=r}
- const small=r=>{const d=box.get(r).getSize(new THREE.Vector3());return Math.max(d.x,d.y,d.z)<.3};
- /* darken a whole flat face or none of it: shading triangle by triangle filled one half of a strip and left the other (dark wedges).
-    A groove is a narrow flat face with a neighbour turning up toward it */
- const fu=T.map((_,i)=>i),find=i=>{while(fu[i]!==i)i=fu[i]=fu[fu[i]];return i},at=new Map(T.map((f,i)=>[f,i]));
- T.forEach((f,i)=>f.id.forEach(id=>E.get(id).forEach(([u])=>{if(u!==f&&f.N.dot(u.N)>.999)fu[find(i)]=find(at.get(u))})));
- const face=new Map();
- T.forEach((f,i)=>{const r=find(i);let q=face.get(r);if(!q)face.set(r,q={area:0,rim:0,inside:false,lines:new Map(),long:0,dir:null});
-  q.area+=f.p[1].clone().sub(f.p[0]).cross(f.p[2].clone().sub(f.p[0])).length()/2;
-  for(let e=0;e<3;e++){const a=f.p[e],nb=E.get(f.id[e]).filter(([u])=>u!==f);
-   if(nb.some(([u])=>find(at.get(u))===r))continue;const len=f.p[(e+1)%3].distanceTo(a);q.rim+=len;if(len>q.long){q.long=len;q.dir=f.p[(e+1)%3].clone().sub(a).normalize()}
-   if(!small(f.r)&&nb.some(([u,o])=>f.N.dot(u.N)<.9&&f.N.dot(o.clone().sub(a))>.002)){q.inside=true;
-    const m=f.N.clone().cross(f.p[(e+1)%3].clone().sub(a)).normalize();if(m.dot(f.p[(e+2)%3].clone().sub(a))<0)m.negate();
-    const c=m.dot(a);q.lines.set([m.x,m.y,m.z,c].map(x=>Math.round(x*200)).join(),{m,c})}}});
- const gax=new Float32Array(n*3);T.forEach((f,t)=>{const d=face.get(find(t)).dir;if(d)for(let k=0;k<3;k++)gax.set([d.x,d.y,d.z],(t*3+k)*3)});   /* grain runs along each flat face's longest edge */
- const bd=g.attributes.brd;if(bd){const B=bd.array;for(let i=0;i<n;i++)if(B[i*4+3]>0){gax.set([B[i*4],B[i*4+1],B[i*4+2]],i*3);cav[i*4]=B[i*4+3]}g.deleteAttribute('brd')}   /* paneling and doors know their boards (tools/house-boards.py) */
+/* the way the grain runs on each flat face of the joinery: along that face's longest outside edge (gax). cav is what paneling
+   and doors know about their boards (tools/house-boards.py). Runs over the whole house while loading, so it is plain numbers */
+function creases(src){const g=src.index?src.toNonIndexed():src,P=g.attributes.position.array,Nv=g.attributes.normal.array,n=P.length/3,F=n/3|0,ids=new Map(),id=new Int32Array(n),N=new Float64Array(F*3),E=new Map();
+ for(let i=0;i<n;i++){const k=((Math.round(P[i*3]*1000)+65536)*131072+Math.round(P[i*3+1]*1000)+65536)*131072+Math.round(P[i*3+2]*1000)+65536;let v=ids.get(k);if(v===undefined)ids.set(k,v=ids.size);id[i]=v}   /* corners within a millimetre are one */
+ const M=ids.size,ek=new Float64Array(n);
+ for(let f=0;f<F;f++){const a=f*9,ux=P[a+3]-P[a],uy=P[a+4]-P[a+1],uz=P[a+5]-P[a+2],vx=P[a+6]-P[a],vy=P[a+7]-P[a+1],vz=P[a+8]-P[a+2];
+  let x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;const l=1/(Math.sqrt(x*x+y*y+z*z)||1);x*=l;y*=l;z*=l;
+  if(x*(Nv[a]+Nv[a+3]+Nv[a+6])+y*(Nv[a+1]+Nv[a+4]+Nv[a+7])+z*(Nv[a+2]+Nv[a+5]+Nv[a+8])<0){x=-x;y=-y;z=-z}N[f*3]=x;N[f*3+1]=y;N[f*3+2]=z;
+  for(let e=0;e<3;e++){const p=id[f*3+e],q=id[f*3+(e+1)%3],k=p<q?p*M+q:q*M+p;ek[f*3+e]=k;const L=E.get(k);L?L.push(f):E.set(k,[f])}}
+ const fu=new Int32Array(F).map((_,i)=>i),find=i=>{while(fu[i]!==i)i=fu[i]=fu[fu[i]];return i};
+ for(let f=0;f<F;f++)for(let e=0;e<3;e++)for(const u of E.get(ek[f*3+e]))if(u!==f&&N[f*3]*N[u*3]+N[f*3+1]*N[u*3+1]+N[f*3+2]*N[u*3+2]>.999)fu[find(f)]=find(u);
+ const long=new Float64Array(F),dir=new Int32Array(F).fill(-1);
+ for(let f=0;f<F;f++){const r=find(f);for(let e=0;e<3;e++){let inner=false;for(const u of E.get(ek[f*3+e]))if(u!==f&&find(u)===r){inner=true;break}if(inner)continue;
+  const a=(f*3+e)*3,b=(f*3+(e+1)%3)*3,x=P[b]-P[a],y=P[b+1]-P[a+1],z=P[b+2]-P[a+2],l=Math.sqrt(x*x+y*y+z*z);if(l>long[r]){long[r]=l;dir[r]=f*3+e}}}
+ const cav=new Float32Array(n*4),gax=new Float32Array(n*3);
+ for(let f=0;f<F;f++){const r=find(f),d=dir[r];if(d<0)continue;const a=d*3,b=(d-d%3+(d%3+1)%3)*3,l=1/long[r],x=(P[b]-P[a])*l,y=(P[b+1]-P[a+1])*l,z=(P[b+2]-P[a+2])*l;for(let k=0;k<3;k++){const o=(f*3+k)*3;gax[o]=x;gax[o+1]=y;gax[o+2]=z}}
+ const bd=g.attributes.brd;if(bd){const B=bd.array;for(let i=0;i<n;i++)if(B[i*4+3]>0){gax.set([B[i*4],B[i*4+1],B[i*4+2]],i*3);cav[i*4]=B[i*4+3]}g.deleteAttribute('brd')}
  g.setAttribute('gax',new THREE.BufferAttribute(gax,3));g.setAttribute('cav',new THREE.BufferAttribute(cav,4));return g}
 /* scanned wood (ambientCG WoodFloor015 and Wood099): colour, then normal x, normal y and roughness packed in one */
 /* stone and brick (tools/house-masonry.py): colour, then normal x, normal y and height packed in one */
