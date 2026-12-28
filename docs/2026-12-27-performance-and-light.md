@@ -262,3 +262,11 @@ Order after any full bake: `join`, `trim`, `riser`, `rails`.
 - Doors move the reflections' distances in one step while the colours fade.
 - Small things' cameras can come within 16 cm of a wall; anything nearer than 10 cm is cut away.
 - Order after any full bake: `join`, `trim`, `riser`, `rails`, `kicks`.
+
+## 14. Cars to scale, and indoors (28 December, 01:57)
+
+| Her words | What was done |
+|---|---|
+| "can you make the cars to scale and spawnable in house" | `CARS.scale(BODY.k)`: cars are always as big as the player (a 44 cm toy gets 1:4 cars). The driving is worked out at real size in a world 1/K times as big and only the picture is shrunk, so weight, gears and slides stay as they were; the speed column shows scale speed. Spawning from the Cars menu indoors looks for clear floor on your storey that you could walk to, and says so if there is none. House floors count as hard ground. Paint indoors loses the sun and keeps the room's share of the sky. The polished floor mirrors the real car model (an exception to "good to leave those tasks for when we build the designer", because a car without a reflection looked as if it hovered). At full size a car that no longer fits its room is put away. |
+
+Checked: spawned and driven in the hall, the fireplace room and upstairs; hit walls without passing through; toy and pocket size. Not checked: driving down the stairs, over door sills onto the porch, and through a controller. You can't open doors from inside a car yet.

@@ -2022,7 +2022,10 @@ function shellPass(dt=1){const V=SHELL.levels,on=WOOD_U.mirOn;if(!V||!PHOTO.now)
  const w=Math.round(WT.width*TIER.mirror),h=Math.round(WT.height*TIER.mirror);if(SHELL.rt.width!==w||SHELL.rt.height!==h)SHELL.rt.setSize(w,h);
  cam.updateMatrixWorld();c.projectionMatrix.copy(cam.projectionMatrix);c.projectionMatrixInverse.copy(cam.projectionMatrixInverse);c.matrixWorld.multiplyMatrices(SHELL.flip.set(1,0,0,0, 0,-1,0,2*Y, 0,0,1,0, 0,0,0,1),cam.matrixWorld);
  for(const [q,m] of SHELL.doors){q.matrix.copy(m.matrixWorld);q.matrixWorldNeedsUpdate=true}
- WOOD_U.mirY.value=Y;const old=R.getRenderTarget(),alpha=R.getClearAlpha();R.getClearColor(SHELL.clear);WOOD_U.mirT.value=null;R.setClearColor(new THREE.Color(U.ambT.value.x*.5,U.ambT.value.y*.5,U.ambT.value.z*.5),1);R.setRenderTarget(SHELL.rt);R.clear();R.render(SHELL.sc,c);R.setRenderTarget(old);R.setClearColor(SHELL.clear,alpha);
+ WOOD_U.mirY.value=Y;const old=R.getRenderTarget(),alpha=R.getClearAlpha();R.getClearColor(SHELL.clear);WOOD_U.mirT.value=null;R.setClearColor(new THREE.Color(U.ambT.value.x*.5,U.ambT.value.y*.5,U.ambT.value.z*.5),1);R.setRenderTarget(SHELL.rt);R.clear();R.render(SHELL.sc,c);if(CARS&&CARS.indoors&&CARS.indoors(1)){const ac=R.autoClear;R.autoClear=false;c.layers.set(2);
+  const gl=R.getContext(),ff=gl.frontFace;R.state.setFlipSided(false);ff.call(gl,gl.CW);gl.frontFace=m=>ff.call(gl,m===gl.CW?gl.CCW:gl.CW);   /* a mirror turns every triangle round: without this the paint is lit from the wrong side */
+  R.render(scene,c);R.state.setFlipSided(false);delete gl.frontFace;gl.frontFace(gl.CCW);c.layers.set(0);R.autoClear=ac}   /* toy cars stand in the polished floor too: the real model, upside down */
+ R.setRenderTarget(old);R.setClearColor(SHELL.clear,alpha);
  WOOD_U.mirT.value=SHELL.rt.texture;WOOD_U.mirRes.value.set(WT.width,WT.height)}
 const glassM=new THREE.ShaderMaterial({uniforms:{...U,...WOOD_U,...PRB.uD,camIn:GLASS_IN,inT:{value:NO_ROOMS.tex},inBox:{value:NO_ROOMS.box},inOrg:{value:NO_ROOMS.org}},transparent:true,depthWrite:false,side:THREE.DoubleSide,
  vertexShader:`varying vec3 vW,vN;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`,
@@ -2120,14 +2123,14 @@ function buildHouse(H){const {meta,bytes}=H;const lo=meta.lo,hi=meta.hi,grp=new 
   const va=d3*d6-d5*d4;if(va<=0&&d4-d3>=0&&d5-d6>=0){const w=(d4-d3)/(d4-d3+d5-d6);return q(1-w,w)}
   const den=1/(va+vb+vc);return q(vb*den,vc*den)};
  /* how close anything steep comes to your body: spheres from above step height to the head */
- const near=(lx,lz,fy)=>{let best=1e9;const i0=cl(lx-R-X0,NX),i1=cl(lx+R-X0,NX),j0=cl(lz-R-Z0,NZ),j1=cl(lz+R-Z0,NZ);
+ const near=(lx,lz,fy,b)=>{let best=1e9;const st=b?b.step:BODY.step(),tp=b?b.top:BODY.k>.6?1.75:.6,hs=b?b.hs:BODY.k>.6?[.66,.94,1.22,1.5]:[.43];const i0=cl(lx-R-X0,NX),i1=cl(lx+R-X0,NX),j0=cl(lz-R-Z0,NZ),j1=cl(lz+R-Z0,NZ);
   for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)for(const T of cells[i*NZ+j]||[]){if(T[9]>.7)continue;
-   if(Math.max(T[1],T[4],T[7])<fy+BODY.step()||Math.min(T[1],T[4],T[7])>fy+(BODY.k>.6?1.75:.6))continue;
-   for(const h of BODY.k>.6?[.66,.94,1.22,1.5]:[.43]){const d=dist2(lx,fy+h,lz,T);if(d<best)best=d}}
+   if(Math.max(T[1],T[4],T[7])<fy+st||Math.min(T[1],T[4],T[7])>fy+tp)continue;
+   for(const h of hs){const d=dist2(lx,fy+h,lz,T);if(d<best)best=d}}
   return Math.sqrt(best)};
  return {base,box,
   /* the highest surface under your feet (world y) you can step onto, or null */
-  floor(x,z,feet){const [lx,lz]=toLocal(H,x,z);if(lx<X0||lz<Z0||lx>X0+NX*C||lz>Z0+NZ*C)return null;let best=null;const top=feet-base+BODY.step();
+  floor(x,z,feet,step=BODY.step()){const [lx,lz]=toLocal(H,x,z);if(lx<X0||lz<Z0||lx>X0+NX*C||lz>Z0+NZ*C)return null;let best=null;const top=feet-base+step;
    for(const T of cells[cl(lx-X0,NX)*NZ+cl(lz-Z0,NZ)]||[]){if(T[9]<.6)continue;
     const d=(T[5]-T[8])*(T[0]-T[6])+(T[6]-T[3])*(T[2]-T[8]);if(Math.abs(d)<1e-9)continue;
     const a=((T[5]-T[8])*(lx-T[6])+(T[6]-T[3])*(lz-T[8]))/d,b=((T[8]-T[2])*(lx-T[6])+(T[0]-T[6])*(lz-T[8]))/d,c=1-a-b;if(a<-.001||b<-.001||c<-.001)continue;
@@ -2142,10 +2145,10 @@ function buildHouse(H){const {meta,bytes}=H;const lo=meta.lo,hi=meta.hi,grp=new 
       const d=(e2x*qx+e2y*qy+e2z*qz)/det;if(d>.02&&d<best)best=d}}}
    return best},
   /* is this spot inside a wall, post or door leaf? (for cars: `blocked` below also asks where you stand) */
-  solid(x,z,feet){const [lx,lz]=toLocal(H,x,z);if(lx<X0-R||lz<Z0-R||lx>X0+NX*C+R||lz>Z0+NZ*C+R)return false;
-   for(const d of HOUSE_DOORS){if(d.H!==H||base+d.y1<feet+BODY.step()||base+d.y0>feet+BODY.tall())continue;const ang=Math.abs(d.open)<=.7?0:d.open;if(d.garage&&ang)continue;
-    const c=Math.cos(ang),sn=Math.sin(ang),dir=d.garage?d.dir:[d.dir[0]*c+d.dir[1]*sn,-d.dir[0]*sn+d.dir[1]*c];if(doorDist({...d,dir,w:d.fold&&ang?d.w/2:d.w},lx,lz)<R)return true}
-   return near(lx,lz,feet-base)<BODY.r()},
+  solid(x,z,feet,b){const rr=b?b.r:BODY.r();const [lx,lz]=toLocal(H,x,z);if(lx<X0-R||lz<Z0-R||lx>X0+NX*C+R||lz>Z0+NZ*C+R)return false;
+   for(const d of HOUSE_DOORS){if(d.H!==H||base+d.y1<feet+(b?b.step:BODY.step())||base+d.y0>feet+(b?b.top:BODY.tall()))continue;const ang=Math.abs(d.open)<=.7?0:d.open;if(d.garage&&ang)continue;
+    const c=Math.cos(ang),sn=Math.sin(ang),dir=d.garage?d.dir:[d.dir[0]*c+d.dir[1]*sn,-d.dir[0]*sn+d.dir[1]*c];if(doorDist({...d,dir,w:d.fold&&ang?d.w/2:d.w},lx,lz)<rr)return true}
+   return near(lx,lz,feet-base,b)<rr},
   blocked(x,z,feet){const [lx,lz]=toLocal(H,x,z);if(lx<X0-R||lz<Z0-R||lx>X0+NX*C+R||lz>Z0+NZ*C+R)return false;
    const [ox,oz]=toLocal(H,me.x,me.z);
    for(const d of HOUSE_DOORS){if(d.H!==H||base+d.y1<feet+BODY.step()||base+d.y0>feet+BODY.tall())continue;
@@ -2260,7 +2263,7 @@ function doorsTick(dt){yardTick();const k=Math.min(1,dt*6);for(const d of HOUSE_
  else{d.open+=(d.want-d.open)*k;d.m.rotation.y=d.open;if(d.fold)d.fold.rotation.y=-2*d.open}}}
 addEventListener('keydown',e=>{if(e.code==='KeyE'&&!e.repeat)aimUse()});   /* E: use what the crosshair is on */
 addEventListener('mousedown',e=>{if(e.button===0&&document.pointerLockElement&&!PAUSED&&!(CARS&&CARS.on))aimUse()});   /* so does a left click, once the mouse is steering the view (the click that catches the mouse does nothing else) */
-const HOUSE_COLL={floor(x,z,feet){let b=null;for(const h of HOUSE_BUILT){const f=h.floor(x,z,feet);if(f!==null&&(b===null||f>b))b=f}return b},blocked(x,z,feet){return HOUSE_BUILT.some(h=>h.blocked(x,z,feet))},solid(x,z,feet){return HOUSE_BUILT.some(h=>h.solid(x,z,feet))}};
+const HOUSE_COLL={floor(x,z,feet,step){let b=null;for(const h of HOUSE_BUILT){const f=h.floor(x,z,feet,step);if(f!==null&&(b===null||f>b))b=f}return b},blocked(x,z,feet){return HOUSE_BUILT.some(h=>h.blocked(x,z,feet))},solid(x,z,feet,b){return HOUSE_BUILT.some(h=>h.solid(x,z,feet,b))}};
 
 U.treesU.value=[0,1,2,3,4,5,6,7].map(()=>new THREE.Vector4(1e5,1e5,1,0));
 
@@ -3182,7 +3185,7 @@ PAD=(await import('../input/pad.js')).default;
 /* the first press on a controller counts as taking control, as a click or a key does */
 PAD.firstUse=()=>{try{startAudio()}catch(_){}try{if(AC&&AC.state==='suspended')AC.resume().catch(()=>{})}catch(_){}if(EMBED)try{parent.postMessage('manca-moved',location.origin)}catch(_){}};
 const PAD_ACT={flash:()=>{CC.flash=!CC.flash},look:()=>setLook(look+1),lamp:()=>{if(LAMPS.roomAt)lightToggle(LAMPS.roomAt(me.x,me.y+1,me.z))}};
-CARS=await import('../vehicle/cars.js').then(m=>m.default({PAD,act:PAD_ACT,THREE,scene,cam,R,hgt,me,keys,U,SUN,PLOT,FOOT,HOUSES,HOUSE_COLL,TG,TM,TP,treeAt,coverAt,pathAt,inHouse,aim:()=>AIM.t,use:aimUse,tap:tapUse,wall:HOUSE_COLL.solid,audio:()=>({AC,master,muted}),playing:()=>started&&!PAUSED}))
+CARS=await import('../vehicle/cars.js').then(m=>m.default({PAD,act:PAD_ACT,THREE,scene,cam,R,hgt,me,keys,U,SUN,PLOT,FOOT,HOUSES,HOUSE_COLL,TG,TM,TP,treeAt,coverAt,pathAt,inHouse,aim:()=>AIM.t,use:aimUse,tap:tapUse,wall:HOUSE_COLL.solid,indoor:()=>GLASS_IN.value,room:(x,y,z)=>LAMPS.roomAt?LAMPS.roomAt(x,y,z):0,audio:()=>({AC,master,muted}),playing:()=>started&&!PAUSED}))
  .catch(e=>{console.error('cars did not load',e);return {on:false,tick(){},after(){},LIST:[]}});
 if(CARS.spawnAt){CARS.spawnAt('cruiser',4.5,17,2.1);CARS.spawnAt('rust',-38,34,.7)}   /* one parked behind where you start, one left out in the field */
 /* ---------- loop ---------- */
@@ -3208,7 +3211,8 @@ for(const o of scene.children){try{R.compile(o,cam)}catch(_){}await _yield()}
 for(const [sc,c] of [[cldScene,postCam],[filmScene,postCam],[kuwScene,postCam],[postScene,postCam],[warmScene,postCam],[blitScene,postCam]]){try{R.compile(sc,c)}catch(_){}await _yield()}
 await new Promise(r=>setTimeout(r,120));   /* give the background compiles a moment to finish before the first frame uses them */
 (function loop(now){if(PAUSED){last=now;requestAnimationFrame(loop);return}if(FPS_CAP&&now-last<1000/FPS_CAP-1.5){requestAnimationFrame(loop);return}frameN++;const _pt0=performance.now();const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;{let h=HOUR+dt*TIME_K*timePace(HOUR);if(h>=24){h-=24;SKY_DAY=(SKY_DAY+1)%7;SKY_DAYN++}setHour(h)}   /* the clock runs: a game day takes DAY_MINUTES real minutes; at midnight the next weekday's skies */LIVE.ang+=dt*PANO_SPIN*LIVE.k*(LIVE.dir.x>=0?1:-1);if(LIVE.ok)WIND_DIR.lerp(LIVE.dir,Math.min(1,dt*.05)).normalize();const g=Math.min(1.6,gust(T)*LIVE.k);U.t.value=T;U.gust.value=g;U.gustL.value+=(g-U.gustL.value)*Math.min(1,dt*(1.6-1.3*U.hDrag.value));
-  if(started&&!CARS.on){{const k=Math.exp(-dt*4);WH.f*=k;WH.s*=k;if(Math.abs(WH.f)<.02)WH.f=0;if(Math.abs(WH.s)<.02)WH.s=0}const RUN=keys.ShiftLeft||TM.run||Math.hypot(WH.f,WH.s)>1.25;BODY.tick(dt);const sp=1.8*Math.sqrt(BODY.k)*dt*(RUN?2.2:1),f=Math.max(-1,Math.min(1,(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+TM.f+WH.f)),s=Math.max(-1,Math.min(1,(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+TM.s+WH.s));
+  if(started)BODY.tick(dt);
+  if(started&&!CARS.on){{const k=Math.exp(-dt*4);WH.f*=k;WH.s*=k;if(Math.abs(WH.f)<.02)WH.f=0;if(Math.abs(WH.s)<.02)WH.s=0}const RUN=keys.ShiftLeft||TM.run||Math.hypot(WH.f,WH.s)>1.25;const sp=1.8*Math.sqrt(BODY.k)*dt*(RUN?2.2:1),f=Math.max(-1,Math.min(1,(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+TM.f+WH.f)),s=Math.max(-1,Math.min(1,(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+TM.s+WH.s));
     if(me.y===null)me.y=HOUSE_COLL.floor(me.x,me.z,hgt(me.x,me.z)+1.5)??hgt(me.x,me.z);
     {const k=keys.KeyG?40:1,dx=(-Math.sin(me.yaw)*f+Math.cos(me.yaw)*s)*sp*k,dz=(-Math.cos(me.yaw)*f-Math.sin(me.yaw)*s)*sp*k;
      const ok=(x,z)=>(hgt(x,z)>-.4||keys.KeyG)&&!HOUSE_COLL.blocked(x,z,me.y);
@@ -3222,7 +3226,7 @@ await new Promise(r=>setTimeout(r,120));   /* give the background compiles a mom
     {const hf=HOUSE_COLL.floor(me.x,me.z,me.y),gr=hgt(me.x,me.z),tgt=Math.max(gr,hf===null?-1e9:hf);me.y=tgt>me.y?(BODY.k>.6?tgt:Math.min(tgt,Math.max(me.y+dt*2.4,tgt-BODY.step()))):me.y+(tgt-me.y)*Math.min(1,dt*10)}   /* small, a stair is as tall as you: it lifts you, it doesn't snap */
     const bob=(f||s)?Math.sin(T*(BODY.k>.6?7:9))*.025*Math.max(BODY.k,.12):0;if(f||s){stepT+=dt*(RUN?2.2:1);if(stepT>.45){stepT=0;stepSound()}}cam.position.set(me.x,Math.max(me.y,-.3)+1.62*BODY.k+bob,me.z)}
   else if(!started){if(!EMBED)me.yaw+=dt*.02;cam.position.set(me.x,hgt(me.x,me.z)+1.62,me.z)}   /* embedded: hold the start view (the hub's picture is this view) */
-  CARS.tick(dt,T);doorsTick(dt);cam.rotation.set(me.pitch,me.yaw,0);camcorder(dt,T,!!(CARS.on||keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||TM.f||TM.s||WH.f||WH.s||PAN.mv));CARS.after();cam.updateMatrixWorld();aimTick();U.cam.value.copy(cam.position);sky.position.copy(cam.position);U.gorigin.value.set(Math.round(cam.position.x/4)*4,Math.round(cam.position.z/4)*4);SURF.material.uniforms.sorigin.value.set(Math.round(cam.position.x/2.375)*2.375,Math.round(cam.position.z/2.375)*2.375);if(frameN%30===0){shoreDistance(cam.position.x,cam.position.z);SURF.visible=SHORE_D<420;U.surfOn.value=SURF.visible?1:0}FAR_TERRAIN.update(cam.position.x,cam.position.z);streamTrees(cam.position.x,cam.position.z);treeLOD();furGround.material.uniforms.origin.value.set(Math.round(cam.position.x/.5)*.5,Math.round(cam.position.z/.5)*.5);
+  if(CARS.scale&&started)CARS.scale(BODY.k);CARS.tick(dt,T);doorsTick(dt);cam.rotation.set(me.pitch,me.yaw,0);camcorder(dt,T,!!(CARS.on||keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||TM.f||TM.s||WH.f||WH.s||PAN.mv));CARS.after();cam.updateMatrixWorld();aimTick();U.cam.value.copy(cam.position);sky.position.copy(cam.position);U.gorigin.value.set(Math.round(cam.position.x/4)*4,Math.round(cam.position.z/4)*4);SURF.material.uniforms.sorigin.value.set(Math.round(cam.position.x/2.375)*2.375,Math.round(cam.position.z/2.375)*2.375);if(frameN%30===0){shoreDistance(cam.position.x,cam.position.z);SURF.visible=SHORE_D<420;U.surfOn.value=SURF.visible?1:0}FAR_TERRAIN.update(cam.position.x,cam.position.z);streamTrees(cam.position.x,cam.position.z);treeLOD();furGround.material.uniforms.origin.value.set(Math.round(cam.position.x/.5)*.5,Math.round(cam.position.z/.5)*.5);
   const mp=motes.geometry.attributes.position;for(let i=0;i<mp.count;i++){let x=mp.getX(i)+WIND_DIR.x*dt*(.6+g*1.6),z=mp.getZ(i)+WIND_DIR.y*dt*(.6+g*1.6),y=mp.getY(i)+Math.sin(T*1.3+i)*dt*.2;
     if(x-me.x>30)x-=60;if(z-me.z>30)z-=60;if(x-me.x<-30)x+=60;if(z-me.z<-30)z+=60;mp.setXYZ(i,x,y,z)}mp.needsUpdate=true;
   petalsStep(dt,T,g);leavesStep(dt,T,g);updateAudio(T,g);
