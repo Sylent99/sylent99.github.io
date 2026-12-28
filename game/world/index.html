@@ -422,12 +422,16 @@ addEventListener('keydown',e=>{if(e.code==='KeyT')setHour(HOUR+1);if(e.code==='K
 /* what the camera can see this frame, for the layers that are drawn in patches around you */
 const VIEW=new THREE.Frustum(),VIEW_M=new THREE.Matrix4(),VIEW_S=new THREE.Sphere(),PATCHES=[];
 const inView=(x,y,z,r)=>{VIEW_S.center.set(x,y,z);VIEW_S.radius=r;return VIEW.intersectsSphere(VIEW_S)};
+/* indoors each opening has its own view: a thin pyramid from your eye through its corners that starts at the glass, so nothing on your side of the wall counts */
+const _vb=new THREE.Box3();
+function groundSeen(x,z,hw,top){const a=hgt(x-hw,z-hw),b=hgt(x+hw,z-hw),c=hgt(x-hw,z+hw),d=hgt(x+hw,z+hw),e=hgt(x,z);_vb.min.set(x-hw,Math.min(a,b,c,d,e)-.3,z-hw);_vb.max.set(x+hw,Math.max(a,b,c,d,e)+top,z+hw);
+ if(PORTAL.none)return false;const F=PORTAL.crop&&PORTAL.views;if(!F)return VIEW.intersectsBox(_vb);for(const f of F)if(f.intersectsBox(_vb))return true;return false}
 function patchTick(){VIEW_M.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse.copy(cam.matrixWorld).invert());const c=PORTAL.crop;
  if(c)VIEW_M.premultiply(PORTAL.m.set(2/(c[2]-c[0]),0,0,-(c[2]+c[0])/(c[2]-c[0]), 0,2/(c[3]-c[1]),0,-(c[3]+c[1])/(c[3]-c[1]), 0,0,1,0, 0,0,0,1));VIEW.setFromProjectionMatrix(VIEW_M);for(const f of PATCHES)f()}
 /* indoors, the outdoors is only there through windows and open doors. Which openings your eye could see is worked out from where you stand (tested from half a
    metre around you too, so it is known before you get there); everything outside is then drawn only inside the box on the screen those openings fill, or not at
    all if there are none. The lawn and the woods were most of the work in every room before this. crop: that box (-1..1), null outdoors, none: no opening in sight */
-const PORTAL={crop:null,none:false,list:null,m:new THREE.Matrix4(),vis:new Set(),job:null,at:null,out:null,hid:[],off:/[?&]noportal\b/.test(location.search)};
+const PORTAL={crop:null,none:false,list:null,m:new THREE.Matrix4(),vis:new Set(),views:null,pool:[],m2:new THREE.Matrix4(),late:null,job:null,at:null,out:null,hid:[],off:/[?&]noportal\b/.test(location.search)};
 /* the panes put together into whole windows: middle, facing, and how far each reaches along the wall and up */
 function portalList(H){const X=H.x,Y=H.baseY||0,Z=H.z,L=WIN.list,up=L.map((_,i)=>i),find=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i};
  const R4=L.map(([cx,cy,cz,nx,nz,sl])=>{const u=cx*nz-cz*nx,d=cx*nx+cz*nz,s=sl.reduce((a,b)=>Math.abs(b[0])<Math.abs(a[0])?b:a);return {nx,nz,d,u0:u+s[1],u1:u+s[2],y0:cy+s[3],y1:cy+s[4]}});
@@ -437,7 +441,7 @@ function portalList(H){const X=H.x,Y=H.baseY||0,Z=H.z,L=WIN.list,up=L.map((_,i)=
   for(const a of [.06,.5,.94])for(const b of [.06,.5,.94])in_.push(pt(o.u0+(o.u1-o.u0)*a,o.y0+(o.y1-o.y0)*b,-.22));   /* just inside the glass */
   return {k,door:o.door,n:new THREE.Vector3(o.nx,0,o.nz),mid:pt((o.u0+o.u1)/2,(o.y0+o.y1)/2,0),r:Math.hypot(o.u1-o.u0,o.y1-o.y0)/2,in_,c:[pt(o.u0,o.y0,0),pt(o.u1,o.y0,0),pt(o.u1,o.y1,0),pt(o.u0,o.y1,0)]}})}
 const _pv=new THREE.Vector3(),_pd=new THREE.Vector3(),_pw=[0,1,2,3].map(()=>new THREE.Vector4());
-function portalTick(){PORTAL.crop=null;PORTAL.none=false;if(PORTAL.off||!GLASS_IN.want||!WIN.list||typeof HOUSE_BUILT==='undefined')return;const H=HOUSES.find(h=>h.id==='victorian'),hb=HOUSE_BUILT.find(h=>h.box),e=cam.position;if(!H||!hb||!hb.sight)return;
+function portalTick(){PORTAL.crop=null;PORTAL.none=false;PORTAL.views=null;if(PORTAL.off||!GLASS_IN.want||!WIN.list||typeof HOUSE_BUILT==='undefined')return;const H=HOUSES.find(h=>h.id==='victorian'),hb=HOUSE_BUILT.find(h=>h.box),e=cam.position;if(!H||!hb||!hb.sight)return;
  const W=PORTAL.list||(PORTAL.list=portalList(H));
  if(!PORTAL.at||(!PORTAL.job&&PORTAL.at.distanceTo(e)>.1)){const far=!PORTAL.at||PORTAL.at.distanceTo(e)>2;PORTAL.at=e.clone();const eyes=[e.clone()];for(const [x,z] of [[.5,0],[-.5,0],[0,.5],[0,-.5]]){_pd.set(x*2,0,z*2);if(hb.sight(e,_pd,.6)>=.55)eyes.push(e.clone().add(_pv.set(x,0,z)))}
   PORTAL.job={eyes,i:0,seen:new Set(),all:far}}
@@ -446,22 +450,32 @@ function portalTick(){PORTAL.crop=null;PORTAL.none=false;if(PORTAL.off||!GLASS_I
    if(on){J.seen.add(w.k);PORTAL.vis.add(w.k)}}
   if(J.i>=W.length){PORTAL.vis=J.seen;PORTAL.job=null}}
  /* their box on the screen */
- let x0=9,y0=9,x1=-9,y1=-9;VIEW_M.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse.copy(cam.matrixWorld).invert());
+ const views=[];let x0=9,y0=9,x1=-9,y1=-9;VIEW_M.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse.copy(cam.matrixWorld).invert());
  for(const k of PORTAL.vis){const w=W[k];if(w.door&&w.door[0]==='+'){const n=w.door.slice(1),d=HOUSE_DOORS.find(d=>d.name===n);if(d&&Math.abs(d.open)<.004)continue}
-  if(w.mid.distanceTo(e)<w.r+.7)return;   /* standing in it: the whole view */
+  if(Math.abs(_pv.copy(e).sub(w.mid).dot(w.n))<(w.door?.6:.28)&&w.mid.distanceTo(e)<w.r+.6)return;   /* standing in it: the whole view */
   const P=w.c.map((c,i)=>_pw[i].set(c.x,c.y,c.z,1).applyMatrix4(VIEW_M)),near=.05,put=(x,y,ww)=>{x0=Math.min(x0,x/ww);x1=Math.max(x1,x/ww);y0=Math.min(y0,y/ww);y1=Math.max(y1,y/ww)};
   let a0=9,b0=9,a1=-9,b1=-9,any=false;for(let i=0;i<4;i++){const a=P[i],b=P[(i+1)%4],pp=(x,y,ww)=>{any=true;a0=Math.min(a0,x/ww);a1=Math.max(a1,x/ww);b0=Math.min(b0,y/ww);b1=Math.max(b1,y/ww)};
    if(a.w>near)pp(a.x,a.y,a.w);if((a.w>near)!==(b.w>near)){const t=(near-a.w)/(b.w-a.w);pp(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,near)}}
-  if(!any||a1<-1||a0>1||b1<-1||b0>1)continue;x0=Math.min(x0,a0);x1=Math.max(x1,a1);y0=Math.min(y0,b0);y1=Math.max(y1,b1)}
+  if(!any||a1<-1||a0>1||b1<-1||b0>1)continue;
+  {const l=Math.max(-1,a0-.03),b=Math.max(-1,b0-.03),q=Math.max(Math.min(1,a1+.03),l+.02),t=Math.max(Math.min(1,b1+.03),b+.02),f=PORTAL.pool[views.length]||(PORTAL.pool[views.length]=new THREE.Frustum());
+   f.setFromProjectionMatrix(PORTAL.m2.multiplyMatrices(PORTAL.m.set(2/(q-l),0,0,-(q+l)/(q-l), 0,2/(t-b),0,-(t+b)/(t-b), 0,0,1,0, 0,0,0,1),VIEW_M));f.planes[5].setFromNormalAndCoplanarPoint(w.n,w.mid);views.push(f)}
+  x0=Math.min(x0,a0);x1=Math.max(x1,a1);y0=Math.min(y0,b0);y1=Math.max(y1,b1)}
  if(x1<x0){PORTAL.none=true;PORTAL.crop=[3,3,3.01,3.01];return}
- x0=Math.max(-1,x0-.03);y0=Math.max(-1,y0-.03);x1=Math.min(1,x1+.03);y1=Math.min(1,y1+.03);PORTAL.crop=[x0,y0,Math.max(x1,x0+.02),Math.max(y1,y0+.02)]}
+ x0=Math.max(-1,x0-.03);y0=Math.max(-1,y0-.03);x1=Math.min(1,x1+.03);y1=Math.min(1,y1+.03);PORTAL.crop=[x0,y0,Math.max(x1,x0+.02),Math.max(y1,y0+.02)];PORTAL.views=views}
+/* two empty marks in the drawing order: between them only the box the openings fill on the screen can be painted. Leaving that to the walls' depth is not enough:
+   grass has see-through edges, and then a card may work a pixel out before it notices the wall in front of it */
+const FENCE=[999,1e6].map((o,i)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(9,3));const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,depthTest:false}));m.frustumCulled=false;m.renderOrder=o;m.visible=false;m.userData.indoor=true;scene.add(m);
+ m.onBeforeRender=()=>{const c=PORTAL.crop,w=WT.width,h=WT.height;if(!i&&c&&!PORTAL.none){const x=Math.max(0,Math.floor((c[0]+1)/2*w)-1),y=Math.max(0,Math.floor((c[1]+1)/2*h)-1);_pw[0].set(x,y,Math.min(w,Math.ceil((c[2]+1)/2*w)+1)-x,Math.min(h,Math.ceil((c[3]+1)/2*h)+1)-y);R.state.scissor(_pw[0]);R.state.setScissorTest(true)}else{R.state.setScissorTest(false);R.state.scissor(WT.scissor)}};return m});
 /* just for your eye's own picture (shadows and reflections need them all): put away what this view can't show, and bring it back after */
 function eyeHide(){const hid=PORTAL.hid;hid.length=0;const put=o=>{o.visible=false;hid.push(o)};
  for(const pool of [POOL_B,POOL_P])for(const t of pool)if(t.visible){const k=t.scale.x,p=t.position;if(PORTAL.none||!inView(p.x,p.y+5.5*k,p.z,9.5*k))put(t)}
  for(const f of [FAR.domeA,FAR.domeB,FAR.spireA,FAR.spireB])for(const m of f.cells)if(m.visible){const b=m.geometry.boundingSphere;if(PORTAL.none||PORTAL.crop&&!inView(b.center.x,b.center.y,b.center.z,b.radius))put(m)}
  if(!PORTAL.out)PORTAL.out=scene.children.filter(o=>{if(o.isLight||o.isSprite||o.userData.indoor||POOL_B.includes(o)||POOL_P.includes(o))return false;let house=false;o.traverse(m=>{if(m.layers.mask&2||m.isSprite)house=true});return !house&&!(CARS.isCar&&CARS.isCar(o))});
- if(PORTAL.none)for(const o of PORTAL.out)if(o.visible)put(o)}
-const eyeShow=()=>{for(const o of PORTAL.hid)o.visible=true;PORTAL.hid.length=0};
+ if(PORTAL.none)for(const o of PORTAL.out)if(o.visible)put(o);
+ /* through a window: the walls go first and the outdoors after, so what the walls hide is never worked out (the ground was painted in full under the floor, then covered) */
+ if(PORTAL.crop&&!PORTAL.none){if(!PORTAL.late){PORTAL.late=[];for(const o of [...PORTAL.out,...POOL_B,...POOL_P])o.traverse(m=>{if((m.isMesh||m.isPoints)&&!(Array.isArray(m.material)?m.material:[m.material]).some(q=>q.transparent))PORTAL.late.push(m)})}
+  for(const m of PORTAL.late)m.renderOrder+=1000;FENCE[0].visible=FENCE[1].visible=true;PORTAL.shift=true}}
+const eyeShow=()=>{for(const o of PORTAL.hid)o.visible=true;PORTAL.hid.length=0;if(PORTAL.shift){for(const m of PORTAL.late)m.renderOrder-=1000;FENCE[0].visible=FENCE[1].visible=false;PORTAL.shift=false}};
 /* shadow pictures use one plain material, which ignores where each copy of an instanced mesh goes: every copy lands on the first.
    So draw one copy (tens of millions of triangles less, same picture) */
 function shadowDraw(rt,c,mat){const was=new Map();scene.traverseVisible(o=>{const g=o.isMesh&&o.geometry;if(g&&g.isInstancedBufferGeometry&&!was.has(g)){was.set(g,g.instanceCount);g.instanceCount=Math.min(1,g.instanceCount)}});
@@ -894,7 +908,7 @@ const furGround=(()=>{const pg=new THREE.PlaneGeometry(72,72,96,96);pg.rotateX(-
  const G=new THREE.Group();G.material=m.material;const T=6,W=96/T,quads=Array.from({length:T*T},()=>[]),ix=pg.index.array;
  for(let q=0;q<ix.length;q+=6){const k=q/6,cx=k%96,cz=Math.floor(k/96);quads[Math.floor(cz/W)*T+Math.floor(cx/W)].push(ix[q],ix[q+1],ix[q+2],ix[q+3],ix[q+4],ix[q+5])}
  const ps=quads.map((I,k)=>{const h=new THREE.InstancedBufferGeometry();h.setIndex(I);h.setAttribute('position',g.attributes.position);h.setAttribute('aS',g.attributes.aS);h.instanceCount=TIER.fur;GFX.on.push(()=>{h.instanceCount=TIER.fur});const q=new THREE.Mesh(h,m.material);q.frustumCulled=false;G.add(q);return [q,-36+(k%T+.5)*12,-36+(Math.floor(k/T)+.5)*12]});
- PATCHES.push(()=>{const o=m.material.uniforms.origin.value;for(const [q,x,z] of ps)q.visible=inView(o.x+x,hgt(o.x+x,o.y+z)+.4,o.y+z,10)});
+ PATCHES.push(()=>{const o=m.material.uniforms.origin.value;for(const [q,x,z] of ps)q.visible=groundSeen(o.x+x,o.y+z,6.4,1.6)});
  scene.add(G);return G})();
 
 
@@ -953,7 +967,7 @@ const nearFur=(()=>{const S=16,strands=(SEG,LOCKS,PER)=>{const strand=[];for(let
    const geo=index=>{const h=new THREE.InstancedBufferGeometry();h.setAttribute('position',g.attributes.position);h.setIndex(index);h.setAttribute('aL',aL);h.setAttribute('aR',aR);h.instanceCount=ids.length;return h},aL=new THREE.InstancedBufferAttribute(l,4),aR=new THREE.InstancedBufferAttribute(q,2);
    const o=new THREE.Mesh(geo(g.index),mesh.material);o.userData={hi:o.geometry,lo:geo(new THREE.BufferAttribute(new Uint16Array(lo),1))};o.frustumCulled=false;par.add(o);return o});
   PATCHES.push(()=>{if(!par.visible)return;const cx=cam.position.x,cz=cam.position.z;cells.forEach((o,k)=>{const wrap=(c,e)=>c+S*Math.floor((e-c)/S+.5),x0=wrap(k%4*4+2,cx),z0=wrap((k>>2)*4+2,cz);let on=false,d=99;
-   for(const x of [x0,x0-S,x0+S])for(const z of [z0,z0-S,z0+S]){const dx=Math.max(0,Math.abs(x-cx)-2.25),dz=Math.max(0,Math.abs(z-cz)-2.25),r=Math.hypot(dx,dz);if(r>8||Math.max(Math.abs(x-cx),Math.abs(z-cz))>10.3)continue;if(inView(x,hgt(x,z)+.3,z,3.6)){on=true;d=Math.min(d,r)}}
+   for(const x of [x0,x0-S,x0+S])for(const z of [z0,z0-S,z0+S]){const dx=Math.max(0,Math.abs(x-cx)-2.25),dz=Math.max(0,Math.abs(z-cz)-2.25),r=Math.hypot(dx,dz);if(r>8||Math.max(Math.abs(x-cx),Math.abs(z-cz))>10.3)continue;if(groundSeen(x,z,2.4,1.5)){on=true;d=Math.min(d,r)}}
    o.visible=on;if(on)o.geometry=d>3.5?o.userData.lo:o.userData.hi})})};
  split(m,G);if(m.userData.lawn){const LG=new THREE.Group();G.add(LG);split(m.userData.lawn,LG);G.userData.lawn=LG}
  scene.add(G);return G})();
@@ -1021,7 +1035,7 @@ function bladeField(count,radius,opts){
   const cells=[...by].map(([k,ids])=>{const [i0,j0]=k.split(',').map(Number),g=new THREE.InstancedBufferGeometry();for(const n of ['position','aLean','aAcr'])g.setAttribute(n,base.attributes[n]);g.setIndex(base.index);let lo=1e9,hi=-1e9;
    for(const n of ['aOff','aShape','aCol']){const src=base.attributes[n],w=src.itemSize,a=new Float32Array(ids.length*w);ids.forEach((i,j)=>{for(let c=0;c<w;c++)a[j*w+c]=src.array[i*w+c];if(n==='aOff'){lo=Math.min(lo,a[j*w+1]);hi=Math.max(hi,a[j*w+1])}});g.setAttribute(n,new THREE.InstancedBufferAttribute(a,w))}
    const thin=()=>{g.instanceCount=Math.ceil(ids.length*TIER.grass)};thin();GFX.on.push(thin);const q=new THREE.Mesh(g,mat);q.frustumCulled=false;G.add(q);return [q,(i0+.5)*Q,(lo+hi)/2+.4,(j0+.5)*Q,15+(hi-lo)/2+1]});
-  PATCHES.push(()=>{const c=cam.position;for(const [q,x,y,z,rad] of cells)q.visible=Math.hypot(x-c.x,z-c.z)<reach+rad&&inView(x,y,z,rad)});
+  PATCHES.push(()=>{const c=cam.position;for(const [q,x,y,z,rad] of cells)q.visible=Math.hypot(x-c.x,z-c.z)<reach+rad&&inView(x,y,z,rad)&&groundSeen(x,z,Q/2+.5,2.2)});
   return G}
 await _yield();
 const grassCol=(x,z)=>{const n=Math.sin(x*.05)*Math.cos(z*.04)*.5+.5,dry=Math.random()*.3+n*.4;
