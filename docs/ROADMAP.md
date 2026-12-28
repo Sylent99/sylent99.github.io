@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 28 December 2026, 18:20.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 28 December 2026, 18:50.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -372,6 +372,15 @@ Asked for with: "Read docs/2026-12-28-handover.md in SYLENT99/sylent99.github.io
 * Short white dashes were scattered over the siding. With 4x MSAA, a pixel on the edge of a board could read its position, facing and light from just outside the board. Those values are now `centroid`, so they are read inside it. Doing it for the light sheet position alone did not help; position and facing were what mattered.
 * Bright pixels counted in three zoomed views: 412 to 313, 35 to 4, 17 to 2. Most of what is left in the first view is window trim and the balcony corner, not dashes.
 * Left alone: slivers of sun on the board ends beside the balcony, and on the edge of the post there. They look like real sunlight.
+
+#### 4.2.6 "Can we make it so the game loads near instantly like it used to?" (28 December, 18:23): on the site
+* **Why it stopped being instant:** the home page used to load the game hidden under the start picture as soon as the page opened. Commit e767f41 (24 December, the loading screen, made in another AI's session) dropped that, so loading only began on New Game. It loads early again, 0.2 s after the page has settled, and again after quitting. Browsers set to save data only load it on the press.
+* While it waits the game draws nothing (checked: 0 frames in 3 seconds), so it should not keep the fans going. It does work hard while it loads, now while the title is up.
+* If it is ready when New Game is pressed, the 0.9 s pause for the controls list and the loading music are skipped. If it is not ready, the loading screen is as before. A press on the title screen's controller no longer starts the hidden game's sound.
+* **Ten seconds of maths gone:** which reflection spots serve each 20 cm of the house was worked out on every load. It is kept in `assets/models/victorian_probes.bin.gz` (4 KB, `tools/test/probe-map.mjs`). If the house or the spots change, the game notices, warns in the console and works it out itself.
+* **Smaller:** the house model travels packed, 14.0 MB to 4.3 MB, nothing lost, and no longer waits for the light file first. All downloads together went from 53.7 to 43.3 MB in the test. After changing `victorian.glb` or `fixtures.glb` run `tools/pack.py` and raise the `?v=` in `glbPacked`, or the old model stays on the site.
+* The 12 MB loading music no longer downloads in full before it is needed.
+* First picture on the test machine: 48.9 s before, 37.8 s after. That machine has no graphics card; most of what is left is drawing. **Not measured on her PC or phone.**
 
 ### 4.3 Not fixed
 

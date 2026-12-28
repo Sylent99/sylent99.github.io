@@ -19,3 +19,6 @@ They expect to live in `/home/claude/work` with `playwright-core` installed ther
 | `thin.mjs` | flicker of thin things: the same view nudged by part of a pixel, thin-bar smoothing off and on. `V='[["name",[camera],[look at],[[x0,y0,x1,y1],...]]]'`, house metres and picture pixels; saves both pictures in `st/` |
 | `skate.mjs` | the desk-toy skateboard, stepped by hand: floor, kitchen island, push, ollie, kickflip, a wall, off the edge (run it before `skate-page.mjs`, it writes the server that one uses) |
 | `skate-page.mjs` | the skate practice page, then the desk skateboard through the real menu and keys, at toy and full size |
+| `load.mjs` | what the game downloads, how big, and when its first picture is drawn (run `skate.mjs` first: it writes the server this one uses; so for `hub.mjs`) |
+| `hub.mjs` | the home page: the game loads by itself, stops drawing when ready, opens on New Game, and the next one loads after quitting |
+| `probe-map.mjs` | works out the reflection map and saves it (needs `_srv.mjs`, written by `mv.mjs`) |

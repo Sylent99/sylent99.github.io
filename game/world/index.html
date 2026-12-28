@@ -269,9 +269,12 @@ function mirrorParts({c,n,w,h,uv}){const U=[n[2],0,-n[0]],box=(u0,u1,v0,v1,d0,d1
    for(const t of q){const u=t[0]>0?u1:u0,v=t[1]>0?v1:v0,d=t[2]>0?d1:d0;P.push(c[0]+U[0]*u+n[0]*d,c[1]+v,c[2]+U[2]*u+n[2]*d);const m=[0,0,0];m[ax]=s;N.push(U[0]*m[0]+n[0]*m[2],m[1],U[2]*m[0]+n[2]*m[2])}I.push(o,o+1,o+2,o,o+2,o+3)}return [P,N,I]};
  const part=(name,mat,paint,B)=>{const P=[],N=[],I=[];for(const [p,q,i] of B){const o=P.length/3;P.push(...p);N.push(...q);I.push(...i.map(v=>v+o))}return {role:'wall.main',P:new Float32Array(P),N:new Float32Array(N),I:new Uint32Array(I),U2:Float32Array.from({length:P.length/3*2},(_,i)=>uv[i&1]),brd:null,name,part:name,mat,...(paint?{paint}:{})}};
  const a=w/2,b=h/2,f=.045;return [part('Mirror_New','Mirror Material',null,[box(-a+f*.6,a-f*.6,-b+f*.6,b-f*.6,.002,.012)]),part('Mirror_Frame','','edge',[box(-a,a,b-f,b,.002,.028),box(-a,a,-b,-b+f,.002,.028),box(-a,-a+f,-b+f,b-f,.002,.028),box(a-f,a,-b+f,b-f,.002,.028)])]}
+/* the big models travel packed (tools/pack.py makes the .gz beside each .glb): same model, a third of the size. If the packed one can't be had, the plain one is */
+const unpack=async buf=>{const m=new Uint8Array(buf,0,2);return m[0]===31&&m[1]===139?await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():buf};
+const glbPacked=async url=>{const L=new THREE.GLTFLoader();try{const f=await fetch(url+'.gz?v=1');if(!f.ok)throw new Error(f.status);const buf=await unpack(await f.arrayBuffer());return await new Promise((ok,no)=>L.parse(buf,'',ok,no))}
+ catch(e){console.warn('packed model',url,e);return new Promise((ok,no)=>L.load(url,ok,undefined,no))}};
 async function glbHouseDirect(url){
- const LIGHT=await lightUVs();
- const gltf=await new Promise((ok,no)=>new THREE.GLTFLoader().load(url,ok,undefined,no));
+ const [LIGHT,gltf]=await Promise.all([lightUVs(),glbPacked(url)]);   /* both at once */
  const scene=gltf.scene;scene.updateMatrixWorld(true);
  const direct=[],lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];
  const roleOf=n=>/Door|Handle|Knob|Circle/i.test(n)?'door.leaf':/Glass|Lantern/i.test(n)?'glass':/Ceiling/i.test(n)?'ceiling.main':/Roof|Gutter/i.test(n)?'roof.tile':/^Ground Floor$|Floorboards|Shower_Floor|Porch|Deck|Stair/i.test(n)?'floor.slab':'wall.main';
@@ -1759,6 +1762,7 @@ const PROBE_GLSL=`uniform sampler2DArray prA;uniform vec4 prP[${PRB_MAX}],prM;un
  PRB.flat={sc,m:q.material,cam:new THREE.OrthographicCamera(-1,1,1,-1,0,1),lv:[]};for(let n=N,l=0;n>=8;n>>=1,l++)PRB.flat.lv.push(null)}
 const WOOD_U={planks:WOOD_T,...PRB.u,mirT:{value:null},mirRes:{value:new THREE.Vector2(1,1)},mirY:{value:0},mirOn:{value:0}};
 /* set the layers up once the house's rooms are known */
+PRB.keptP=fetch('../../assets/models/victorian_probes.bin.gz?v=1').then(async f=>{if(!f.ok)throw new Error(f.status);const b=await unpack(await f.arrayBuffer()),d=new Int32Array(b,0,3);PRB.kept={W:d[0],D:d[1],sum:d[2],px:new Uint8Array(b,12)}}).catch(e=>console.warn('reflection map',e));
 function probesInit(){if(PRB.ready||!LAMPS.rooms||!LAMPS.rooms.length)return PRB.ready;const H=HOUSES.find(h=>h.id==='victorian'),hb=HOUSE_BUILT.find(h=>h.box);if(!hb||!H||!hb.sight)return false;
  for(const room of LAMPS.rooms.slice().sort((a,b)=>b.area-a.area))if(room.area>1.7)for(const at of room.probes)if(PRB.list.length<PRB_MAX){const q={at,room,k:PRB.list.length,key:null,done:false,on:0};PRB.list.push(q);ROOM_SHOTS.set(at,q);PRB.u.prP.value[q.k].set(at.x,at.y,at.z,0)}
  const gl=R.getContext(),N=PRB.N,L=PRB.list.length+1,A=gl.TEXTURE_2D_ARRAY,lv=PRB.flat.lv.length,mk=(T,levels,fmt,min,mag,n)=>{const t=gl.createTexture();R.state.activeTexture(gl.TEXTURE0);R.state.bindTexture(A,t);gl.texStorage3D(A,levels,fmt,N,N,n);
@@ -1766,9 +1770,12 @@ function probesInit(){if(PRB.ready||!LAMPS.rooms||!LAMPS.rooms.length)return PRB
  PRB.gA=mk(PRB.A,lv,gl.RGBA8,gl.LINEAR_MIPMAP_LINEAR,gl.LINEAR,L);PRB.gD=mk(PRB.D,1,gl.RG8,gl.NEAREST,gl.NEAREST,L-1);
  PRB.rt=new THREE.WebGLCubeRenderTarget(PHONE?384:512,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter});PRB.dt=new THREE.WebGLCubeRenderTarget(PHONE?256:512,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter});
  PRB.cube=new THREE.CubeCamera(.05,26000,PRB.rt);PRB.flat.lv=PRB.flat.lv.map((_,l)=>new THREE.WebGLRenderTarget(N>>l,N>>l,{depthBuffer:false,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,generateMipmaps:false}));
+ /* worked out once and kept (tools/test/probe-map.mjs): finding it takes ten seconds of nothing but walls and lines. The sum of where the spots are tells whether it still fits the house */
+ const sum=PRB.list.reduce((a,q)=>(a*31+Math.round((q.at.x-H.x)*100)*7+Math.round((q.at.y-(H.baseY||0))*100)*13+Math.round((q.at.z-H.z)*100)+q.room.f)%2147483647,PRB.list.length),kept=PRB.kept;
  /* the map: for every 20 cm, the two nearest spots that can be seen from there (walls count against a spot, so a room is served by its own) */
- const C=.2,b=hb.box,W=Math.min(500,Math.ceil((b.max.x-b.min.x)/C)),D=Math.min(500,Math.ceil((b.max.z-b.min.z)/C)),px=new Uint8Array(W*2*D*4),Y=H.baseY||0,e=new THREE.Vector3(),v=new THREE.Vector3();
- for(const f of [0,1]){const mine=PRB.list.filter(q=>q.room.f===f);for(let j=0;j<D;j++)for(let i=0;i<W;i++){const x=b.min.x+(i+.5)*C,z=b.min.z+(j+.5)*C,y=Y+(f?4.3:1.3);let id=LAMPS.roomAt(x,y,z),near=!!id;
+ const C=.2,b=hb.box,W=Math.min(500,Math.ceil((b.max.x-b.min.x)/C)),D=Math.min(500,Math.ceil((b.max.z-b.min.z)/C)),fits=kept&&kept.W===W&&kept.D===D&&kept.sum===sum,px=fits?kept.px:new Uint8Array(W*2*D*4),Y=H.baseY||0,e=new THREE.Vector3(),v=new THREE.Vector3();
+ PRB.sum=sum;if(kept&&!fits)console.warn('the reflection map is out of date: run tools/test/probe-map.mjs');
+ if(!fits)for(const f of [0,1]){const mine=PRB.list.filter(q=>q.room.f===f);for(let j=0;j<D;j++)for(let i=0;i<W;i++){const x=b.min.x+(i+.5)*C,z=b.min.z+(j+.5)*C,y=Y+(f?4.3:1.3);let id=LAMPS.roomAt(x,y,z),near=!!id;
    for(let a=-2;a<=2&&!near;a++)for(let c=-2;c<=2&&!near;c++)if(LAMPS.roomAt(x+a*C,y,z+c*C))near=true;   /* and half a metre beyond a room's edge: doorways, frames, sills */
    if(!near)continue;e.set(x,y,z);
    const c=mine.map(q=>[Math.hypot(q.at.x-x,q.at.z-z)+(id&&q.room.id!==id?1.2:0),q]).sort((a,b)=>a[0]-b[0]).slice(0,5).map(([d,q])=>{v.copy(q.at).sub(e);const l=v.length();return [d+(l>.3&&hb.sight(e,v.multiplyScalar(1/l),l)<l-.1?6:0),q]}).sort((a,b)=>a[0]-b[0]);
@@ -2277,7 +2284,7 @@ for(const c of [0,1])for(let pass=0;pass<3;pass++){const was=D.slice();for(let j
  const cv=document.createElement('canvas');cv.width=cv.height=64;const x2=cv.getContext('2d'),gr=x2.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,200,130,1)');gr.addColorStop(.25,'rgba(255,170,90,.35)');gr.addColorStop(1,'rgba(255,150,70,0)');x2.fillStyle=gr;x2.fillRect(0,0,64,64);const map=new THREE.CanvasTexture(cv);
  for(const L of LAMPS){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.35}));sp.scale.set(1.1,1.1,1);sp.position.set(H.x+L.x,(H.baseY||0)+L.y,H.z+L.z);scene.add(sp);L.sp=sp}}}
 /* the fixtures themselves: brass, glass and cloth lit by their own bulbs, with the room reflected in the metal. Each knows its light, so a switch turns its glow off too */
-{const H=HOUSES.find(H=>H.id==='victorian');if(H&&FIX.place.length)new THREE.GLTFLoader().load('../../assets/models/fixtures.glb',g=>{const box=new THREE.Group();box.position.set(H.x,H.baseY||0,H.z);const kinds={};
+{const H=HOUSES.find(H=>H.id==='victorian');if(H&&FIX.place.length)glbPacked('../../assets/models/fixtures.glb').then(g=>{const box=new THREE.Group();box.position.set(H.x,H.baseY||0,H.z);const kinds={};
  g.scene.traverse(o=>{if(o.isMesh)(kinds[o.material.name.replace(/_(body|glow)$/,'')]||(kinds[o.material.name.replace(/_(body|glow)$/,'')]=[])).push(o)});
  for(const p of FIX.place){const L=LAMPS.find(l=>l.k===p.l),on=L?(L.glow||(L.glow={value:1})):{value:1};for(const o of kinds[p.t]||[]){const body=/_body$/.test(o.material.name),
    m=new THREE.Mesh(o.geometry,new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{cam:U.cam,ambT:U.ambT,night:U.night,...PRB.u,on,tD:{value:body?o.material.map:null},tM:{value:body?o.material.metalnessMap:null}},
@@ -2290,7 +2297,7 @@ for(const c of [0,1])for(let pass=0;pass<3;pass++){const was=D.slice();for(let j
      :`vec3 c=mix(vec3(.62,.6,.56)*(ambT*mix(.5,.12,night)+.05),vec3(2.1,1.65,1.05)*(.7+.45*pow(max(dot(N,V),0.),1.2)),on);`}
      gl_FragColor=vec4(c,1.);}`}));
    m.position.set(...p.p);m.scale.setScalar(p.s);m.rotation.y=p.r*Math.PI/180;box.add(m)}}   /* not in the reflections' photographs: thin hanging things come out in rags there */
- box.userData.indoor=true;scene.add(box);ROOM_SHOTS.forEach(q=>q.key=null)},undefined,e=>console.warn('fixtures',e))}
+ box.userData.indoor=true;scene.add(box);ROOM_SHOTS.forEach(q=>q.key=null)}).catch(e=>console.warn('fixtures',e))}
 function lightToggle(id){if(!id)return;LAMPS.forEach((L,i)=>{if(L.id!==id)return;const v=LU.lampP.value[i];v.w=v.w>0?-id:id;L.sp.visible=v.w>0;if(L.glow)L.glow.value=v.w>0?1:0});LU.lampAll.value=LU.lampP.value.some(v=>v.w<0&&v.w>-900)?0:1}
 addEventListener('keydown',e=>{if(e.code==='KeyL'&&!e.repeat&&LAMPS.roomAt)lightToggle(LAMPS.roomAt(me.x,me.y+1,me.z))});   /* L: the lights of the room you're in */
 /* ---------- the crosshair: you use what you're looking at, and nothing else ----------
@@ -3257,7 +3264,8 @@ function checkDrawn(){const gl=R.getContext(),w=gl.drawingBufferWidth,h=gl.drawi
 const FRESH='?v='+(/[?&]v=(\d+)/.exec(location.search)||[0,Date.now()])[1];   /* these files always match this page: never an old copy from the browser's cache beside a new game */
 PAD=(await import('../input/pad.js'+FRESH)).default;
 /* the first press on a controller counts as taking control, as a click or a key does */
-PAD.firstUse=()=>{try{startAudio()}catch(_){}try{if(AC&&AC.state==='suspended')AC.resume().catch(()=>{})}catch(_){}if(EMBED)try{parent.postMessage('manca-moved',location.origin)}catch(_){}};
+PAD.firstUse=function first(){if(!started){PAD.firstUse=first;return}   /* the home page loads the game early: a press on its menu is not a press in here */
+ try{startAudio()}catch(_){}try{if(AC&&AC.state==='suspended')AC.resume().catch(()=>{})}catch(_){}if(EMBED)try{parent.postMessage('manca-moved',location.origin)}catch(_){}};
 const PAD_ACT={flash:()=>{CC.flash=!CC.flash},look:()=>setLook(look+1),lamp:()=>{if(LAMPS.roomAt)lightToggle(LAMPS.roomAt(me.x,me.y+1,me.z))}};
 CARS=await import('../vehicle/cars.js'+FRESH).then(m=>m.default({PAD,act:PAD_ACT,THREE,scene,cam,R,hgt,me,keys,U,SUN,PLOT,FOOT,HOUSES,HOUSE_COLL,TG,TM,TP,treeAt,coverAt,pathAt,inHouse,aim:()=>AIM.t,use:aimUse,tap:tapUse,wall:HOUSE_COLL.solid,body:()=>BODY.k,cast:BODY_WORLD.cast,indoor:()=>GLASS_IN.value,room:(x,y,z)=>LAMPS.roomAt?LAMPS.roomAt(x,y,z):0,audio:()=>({AC,master,muted}),playing:()=>started&&!PAUSED,busy:()=>!!(SKATE&&SKATE.on),ride:()=>!!(SKATE&&SKATE.near()&&SKATE.enter())}))
  .catch(e=>{console.error('cars did not load',e);return {on:false,tick(){},after(){},LIST:[]}});
@@ -3289,6 +3297,7 @@ function perfTick(now,cpu){PERF.n++;PERF.cpu+=cpu;PERF.calls+=R.info.render.call
    page (and the hub's LOADING panel) never freezes on one long compile at the first frame */
 for(const o of scene.children){try{R.compile(o,cam)}catch(_){}await _yield()}
 for(const [sc,c] of [[cldScene,postCam],[filmScene,postCam],[kuwScene,postCam],[postScene,postCam],[warmScene,postCam],[blitScene,postCam]]){try{R.compile(sc,c)}catch(_){}await _yield()}
+await PRB.keptP;
 await new Promise(r=>setTimeout(r,120));   /* give the background compiles a moment to finish before the first frame uses them */
 (function loop(now){if(PAUSED){last=now;requestAnimationFrame(loop);return}if(FPS_CAP&&now-last<1000/FPS_CAP-1.5){requestAnimationFrame(loop);return}frameN++;const _pt0=performance.now();const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;{let h=HOUR+dt*TIME_K*timePace(HOUR);if(h>=24){h-=24;SKY_DAY=(SKY_DAY+1)%7;SKY_DAYN++}setHour(h)}   /* the clock runs: a game day takes DAY_MINUTES real minutes; at midnight the next weekday's skies */LIVE.ang+=dt*PANO_SPIN*LIVE.k*(LIVE.dir.x>=0?1:-1);if(LIVE.ok)WIND_DIR.lerp(LIVE.dir,Math.min(1,dt*.05)).normalize();const g=Math.min(1.6,gust(T)*LIVE.k);U.t.value=T;U.gust.value=g;U.gustL.value+=(g-U.gustL.value)*Math.min(1,dt*(1.6-1.3*U.hDrag.value));
   if(started){BODY.tick(dt);const q=BODY.near();if(Math.abs(cam.near-q)>1e-4){cam.near=q;cam.updateProjectionMatrix();for(const u of [beamU,litU,airU,moshU])u.npc.value=q}}
