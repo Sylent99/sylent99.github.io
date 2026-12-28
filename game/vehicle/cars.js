@@ -290,10 +290,10 @@ let skinN=0;
 api.spawnAt=(id,x,z,yaw,skin)=>put0(id,x/K,z/K,yaw,skin);
 const put0=(id,x,z,yaw,skin,feet)=>{const s=CARS.find(c=>c.id===id);if(!s)return;const c=new Car(s,x,z,yaw,feet);if(s.skins&&(c.skin=skin||s.skins[skinN++%s.skins.length])===s.skins[0])c.skin=null;return add(c,model(id))};
 /* a clear spot ahead of you, side on, so you see the car */
-function spot(s){const on=api.car,y0=on?on.yaw+Math.PI:me.yaw,x0=on?on.p.x:me.x/K,z0=on?on.p.z:me.z/K,f0=on?on.p.y-on.h:me.y/K,L=s.half[1]+.4,W=s.half[0]+.35,home=X.inHouse(x0,z0,0)&&!!X.room(x0*K,f0*K+.3,z0*K);
+function spot(s){const on=api.car,y0=on?on.yaw+Math.PI:me.yaw,x0=on?on.p.x:me.x/K,z0=on?on.p.z:me.z/K,f0=on?on.p.y-on.h:ground(x0,z0,me.y/K+.3),L=s.half[1]+.4,W=s.half[0]+.35,home=X.inHouse(x0,z0,0)&&!!X.room(x0*K,f0*K+.3,z0*K);
  const free=(x,z,yaw,feet)=>{const c=Math.cos(yaw),n=Math.sin(yaw);for(const a of [-1,0,1])for(const b of [-1,-.5,0,.5,1])if(X.wall(x+c*a*W+n*b*L,z-n*a*W+c*b*L,feet))return false;return true};
- if(home||X.inHouse(x0,z0,2.5/K)){   /* indoors (or on the porch): on your floor, clear of the walls, and nothing between you and it */
-  for(const d of [s.half[1]+1.6,s.half[1]+2.6,6,8,11,14])for(const a of [0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6,2.2,-2.2,3.1]){const x=x0-Math.sin(y0+a)*d,z=z0-Math.cos(y0+a)*d,g=ground(x,z,f0+.3);if(Math.abs(g-f0)>.12||list.some(o=>Math.hypot(o.p.x-x,o.p.z-z)<o.s.half[1]+L&&Math.abs(o.p.y-o.h-g)<3))continue;
+ if(home||X.inHouse(x0,z0,2.5/K)){   /* indoors (or on the porch): on your floor, clear of the walls, and nothing between you and it; from the stairs or a landing, the floor below will do */
+  for(const drop of [.12,1.4/K])for(const d of [s.half[1]+1.6,s.half[1]+2.6,6,8,11,14])for(const a of [0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6,2.2,-2.2,3.1]){const x=x0-Math.sin(y0+a)*d,z=z0-Math.cos(y0+a)*d,g=ground(x,z,f0+.3);if(g>f0+.12||g<f0-drop||list.some(o=>Math.hypot(o.p.x-x,o.p.z-z)<o.s.half[1]+L&&Math.abs(o.p.y-o.h-g)<3))continue;
    let ok=true;for(let u=.15;u<1&&ok;u+=.6/d)if(X.wall(x0+(x-x0)*u,z0+(z-z0)*u,f0))ok=false;if(!ok)continue;
    for(const t of [Math.PI/2,Math.PI/2+.8,Math.PI/2-.8,Math.PI]){const yaw=y0+a+t,c=Math.cos(yaw),n=Math.sin(yaw);if(!free(x,z,yaw,g))continue;let flat=true;for(const b of [-1,1])for(const q of [-1,1])if(Math.abs(ground(x+c*q*W+n*b*L,z-n*q*W+c*b*L,g+.3)-g)>.12)flat=false;if(flat)return [x,z,yaw,g+.2]}}
   if(home)return null}
@@ -328,21 +328,22 @@ addEventListener('keydown',e=>{if(!X.playing()||typing())return;const k=e.code,e
  if((k==='KeyC'||k==='F2')&&!e.repeat){eat();api.openMenu&&api.openMenu();return}
  if(k==='Enter'&&!e.repeat){if(api.on){eat();leave()}else if(enter())eat();return}
  if(!api.on)return;
- const c=api.car;if(k==='KeyL'){eat();if(!e.repeat)c.lights=!c.lights}else if(k==='KeyH'){eat();if(!e.repeat)sound('horn',.6)}else if(k==='KeyR'){eat();if(!e.repeat)right(c)}else if(k==='KeyX'){eat();if(!e.repeat){side=(side+1)%3;CAM=null}}else if(k==='KeyE'||k==='KeyG'||k==='Space')e.preventDefault()},true);
+ const c=api.car;if(k==='KeyL'){eat();if(!e.repeat)c.lights=!c.lights}else if(k==='KeyH'){eat();if(!e.repeat)sound('horn',.6)}else if(k==='KeyR'){eat();if(!e.repeat)right(c)}else if(k==='KeyX'){eat();if(!e.repeat){side=(side+1)%3;CAM=null}}else if(k==='KeyB'){eat();back=true}else if(k==='KeyE'||k==='KeyG'||k==='Space')e.preventDefault()},true);
+addEventListener('keyup',e=>{if(e.code==='KeyB')back=false});addEventListener('blur',()=>{back=false});
 function right(c){let {x,z}=c.p;if(hgt(x,z)<-.2){x=c.dry.x;z=c.dry.z}c.place(x,z,c.yaw);CAM=null}
-let was=[],rsT=0,runOn=false,rumT=0;
-/* on foot: left stick walks, right stick looks, A or a click of the left stick runs, RB or X opens what's in front of you, Y gets in a car,
+let hush=false,padAt=0,back=false,was=[],rsT=0,runOn=false,rumT=0;
+/* on foot: left stick walks, right stick looks, A jumps, B ducks (slides at a run, lets go of a ledge), a click of the left stick or holding LB runs, RB or X opens what's in front of you, Y gets in a car,
    d-pad up the flashlight, down the room's lights, left the look, right the cars. In a car: see drive() below */
-function pad(dt){const p=PAD.pick();if(!p){if(was.length){was=[];X.TM.f=X.TM.s=0;X.TM.run=false}return null}
- const b=i=>PAD.btn(p,i),now=p.buttons.map(x=>x.pressed||x.value>.5),hit=i=>now[i]&&!was[i],[lx,ly]=PAD.stick(p,0),[rx,ry]=PAD.stick(p,1),K=PAD.prefs;
+function pad(dt){const p=PAD.pick();if(!p){if(was.length){was=[];X.TM.f=X.TM.s=0;X.TM.run=X.TM.jump=X.TM.duck=false}return null}
+ const b=i=>PAD.btn(p,i),now=p.buttons.map(x=>x.pressed||x.value>.5),hit=i=>now[i]&&!was[i],[lx,ly]=PAD.stick(p,0),[rx,ry]=PAD.stick(p,1),K=PAD.prefs,t=performance.now();if(t-padAt>250)hush=true;padAt=t;if(hush&&!now[0]&&!now[1])hush=false;   /* back from the menu: the A that closed it is not a jump */
  if(hit(15))api.openMenu&&api.openMenu();
- if(api.on){const c=api.car;if(hit(3))leave();if(hit(12))c.lights=!c.lights;if(hit(13))right(c);if(hit(14)){side=(side+1)%3;CAM=null}if(hit(10))sound('horn',.6);X.TM.f=X.TM.s=0;runOn=false}
+ if(api.on){const c=api.car;if(hit(3))leave();if(hit(12))c.lights=!c.lights;if(hit(13))right(c);if(hit(14)){side=(side+1)%3;CAM=null}if(hit(10))sound('horn',.6);X.TM.f=X.TM.s=0;X.TM.jump=X.TM.duck=false;runOn=false}
  else if(X.playing()){if(hit(3))enter();if(hit(5)||hit(2))X.use();if(hit(12))X.act.flash();if(hit(13))X.act.lamp();if(hit(14))X.act.look();
-  X.TM.f=-ly;X.TM.s=lx;const m=Math.hypot(lx,ly);if(hit(10))runOn=!runOn;if(m<.2)runOn=false;X.TM.run=(now[0]||runOn)&&m>.2;
+  X.TM.f=-ly;X.TM.s=lx;const m=Math.hypot(lx,ly);if(hit(10))runOn=!runOn;if(m<.2)runOn=false;X.TM.run=(now[4]||runOn)&&m>.2;X.TM.jump=now[0]&&!hush;X.TM.duck=now[1]&&!hush;
   const q=Math.hypot(rx,ry),k=q>0?Math.pow(q,1.7)/q:0;me.yaw-=rx*k*2.9*K.look*dt;me.pitch=cl(me.pitch-ry*k*2.0*K.look*(K.invert?-1:1)*dt,-1.3,1.2)}
  /* right stick down: a tap throws the drift, a hold is the handbrake */
  const rd=(p.axes[3]||0)>.6&&Math.abs(p.axes[2]||0)<.5;let tap=false;if(rd)rsT+=dt;else{tap=rsT>0&&rsT<.3;rsT=0}
- was=now;return {tap,gas:PAD.dz(b(7),.04),brake:PAD.dz(b(6),.04),steer:PAD.dz(p.axes[0]||0,.08),hand:now[0]||rsT>.15,lx:rx,ly:Math.min(0,ry)}}
+ was=now;return {tap,back:api.on&&now[4],gas:PAD.dz(b(7),.04),brake:PAD.dz(b(6),.04),steer:PAD.dz(p.axes[0]||0,.08),hand:now[0]||rsT>.15,lx:rx,ly:Math.min(0,ry)}}
 /* what the car is doing, in your hands */
 function feel(c,dt){rumT-=dt;const landed=c.contacts>2&&c._air>.25;if(landed)PAD.rumble(Math.min(1,c._air*1.1),.4,200);c._air=c.air;if(rumT>0)return;rumT=.11;
  const s=c.burn||(c.hook&&c.hook.k==='loose')?.5:c.drift?.32:c.skid>3?Math.min(.35,c.skid*.04):0,g=c.contacts&&!c.wh[2].hard?Math.min(.10,c.v.length()*.0035):0;if(s+g>.03)PAD.rumble(s*.35,Math.max(s,g),130)}
@@ -365,20 +366,43 @@ api.tick=(dt,T)=>{light();const P=pad(dt),c=api.car;if(tipT>0)tipT-=dt;
   swing(k,dt);if(k.asleep<1||k===c||k.lights!==k._l){k._l=k.lights;pose(k)}k.hit*=Math.exp(-dt*6)}
  if(api.on&&c){me.x=c.p.x*K;me.z=c.p.z*K;me.y=(c.p.y-c.h)*K;camera(c,dt,P);engineSound(c);feel(c,dt);hudT-=dt;if(hudT<=0){hudT=.05;drawHud(c)}}
  else{look0=null;if(tipT<=0)tip('')}};
-/* the chase camera: behind the way you're going, easing round as you turn. X or d-pad left: the bonnet, then the side */
-function camera(c,dt,P){const s=c.s,f=c.fwd,sp=c.v.length(),vf=c.v.dot(f);
+/* the chase camera. The way it moves is Ironclad's (cars.rs), written new with this game's own numbers: picture a stick off the back of the car with the camera
+   hanging from its tip on an elastic rope. The stick follows where the car points; the rope feels what you'd feel sitting in it. Speeding up lets it trail,
+   braking swings it in toward the car, a corner swings it to the outside, a landing presses it down, and it always comes to rest without swinging about.
+   It looks at a spot ahead of the car, so the view turns and tips with the swing by itself. X or d-pad left: the bonnet, then the side. B or LB: look behind */
+const ROPE={HZ:[.95,.85,1.15],DAMP:[1,.95,.6],PER_G:[.42,.55,.06],MOST:[1.3,1.3,.45],POWER:.55,FEEL:1.6,G:1.5,            /* along, sideways, up: how quick, how damped, metres a g holds it out, the furthest */
+ HEAD:3.4,LAG:.085,LAG_MOST:.17,LAG_HZ:.6,LAG_DAMP:.65,AHEAD:3.6,DROP:.35,ROLL:.05,ROLL_MOST:.045,TURN:3.6,SHAKE:.0032};
+const rope=(c,y)=>({y,h:c.p.y,d:0,o:[0,0,0],v:[0,0,0],feed:[0,0,0],feel:0,lag:0,lagV:0,rev:0,revV:0,back:0,rpm:c.rpm||800,ph:[0,0,0],was:c.v.clone(),at:c.p.clone()});
+function camera(c,dt,P){const s=c.s,f=c.fwd,sp=c.v.length(),vf=c.v.dot(f),h=Math.min(dt,.05);if(h<=0)return;
  if(look0){let d=me.yaw-look0.y;if(Math.abs(d)<1&&(d||me.pitch!==look0.p)&&!X.TP.size){orbit+=d;orbP=cl(orbP+(me.pitch-look0.p),-.5,.6);orbT=1.2}}
  if(P&&(P.lx||P.ly<-.15)){orbit+=(-P.lx*2.4-orbit)*Math.min(1,dt*6);orbT=.25}orbT-=dt;if(orbT<0){orbit*=Math.exp(-dt*3);orbP*=Math.exp(-dt*3)}
- const head=Math.atan2(f.x,f.z),go=vf>3?Math.atan2(c.v.x,c.v.z):vf<-2.5?head+Math.PI:head,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
- let eye,at;
- if(side===1){eye=c.p.clone().addScaledVector(f,s.half[1]*.28).addScaledVector(c.up,s.top-c.h+.06);const y=head+orbit;at=eye.clone().add(V(Math.sin(y),f.y+orbP,Math.cos(y)).multiplyScalar(10))}
- else{const goal=side===2?head+Math.PI/2:vf<-2.5?go:head+wrap(go-head)*.55;if(!CAM)CAM={y:goal,h:c.p.y,d:0};CAM.y+=wrap(goal-CAM.y)*Math.min(1,dt*(2.2+sp*.09));CAM.h+=(c.p.y-CAM.h)*Math.min(1,dt*9);CAM.h=cl(CAM.h,c.p.y-1.2,c.p.y+.8);CAM.d+=(cl(sp/45,0,1)-CAM.d)*Math.min(1,dt*2);
-  const y=CAM.y+orbit,D0=s.half[1]+3.5+CAM.d*1.1,H=1.15+s.top*.42-orbP*3;const ctr=V(c.p.x,CAM.h+s.top*.42,c.p.z);let k=1;for(let i=1;i<=6;i++){const u=i/6;if((K>.6?X.wall(ctr.x-Math.sin(y)*D0*u,ctr.z-Math.cos(y)*D0*u,CAM.h+.2)&&i>3:X.eyeWall(ctr.x-Math.sin(y)*D0*u,ctr.z-Math.cos(y)*D0*u,CAM.h+H*u))){k=Math.max(.2,(i-1)/6);break}}k=KK=k<KK?k:KK+(k-KK)*Math.min(1,dt*3);
-  eye=V(ctr.x-Math.sin(y)*D0*k,CAM.h+H,ctr.z-Math.cos(y)*D0*k);eye.y=Math.max(eye.y,hgt(eye.x,eye.z)+.7);at=ctr.addScaledVector(V(Math.sin(y),0,Math.cos(y)),2.2)}
- if(c.hit>1){const k=Math.min(.12,c.hit*.012);eye.x+=(Math.random()-.5)*k;eye.y+=(Math.random()-.5)*k}
+ const head=Math.atan2(f.x,f.z),go=vf>3?Math.atan2(c.v.x,c.v.z):head,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),k=q=>1-Math.exp(-dt*q),behind=back||P&&P.back,road=c.contacts>1;
+ if(!CAM||CAM.at.distanceTo(c.p)>6)CAM=rope(c,side===2?head+Math.PI/2:head);const C=CAM;C.at.copy(c.p);
+ /* what you'd feel in the seat, in g, smoothed so a gear change or a seam doesn't kick it; in the air there is nothing to feel */
+ const goal=side===2?head+Math.PI/2:head+wrap(go-head)*.5;if(road||side===2)C.y+=wrap(goal-C.y)*k(ROPE.HEAD+sp*.06);
+ C.back=vf<-1.5&&side===0?C.back+dt:vf>-.3?0:C.back;C.revV+=(ROPE.TURN**2*((C.back>.5?1:0)-C.rev)-2*ROPE.TURN*C.revV)*h;C.rev+=C.revV*h;   /* backing up for more than a moment: it swings round to look where you're going */
+ const y0=C.y+C.lag+Math.PI*C.rev,ax=[Math.sin(y0),Math.cos(y0)],G=9.81*h;
+ const a=[c.v.x-C.was.x,c.v.y-C.was.y,c.v.z-C.was.z].map(v=>v/G);C.was.copy(c.v);C.feel+=((road?1:0)-C.feel)*k(9);
+ const g=[a[0]*ax[0]+a[2]*ax[1],-a[0]*ax[1]+a[2]*ax[0],a[1]].map(v=>cl(v,-ROPE.G,ROPE.G)*C.feel);for(let i=0;i<3;i++)C.feed[i]+=(g[i]-C.feed[i])*k(TWO*ROPE.FEEL);
+ /* the stick trails the car a little into a turn, and catches up as the turn lets go */
+ const want=road&&side!==2?cl(-c.w.y*ROPE.LAG*cl(sp/8,0,1),-ROPE.LAG_MOST,ROPE.LAG_MOST):0,wl=TWO*ROPE.LAG_HZ;C.lagV+=(wl*wl*(want-C.lag)-2*ROPE.LAG_DAMP*wl*C.lagV)*h;C.lag+=C.lagV*h;
+ if(c.hit>2&&!(C.hit>2))C.v[1]+=(c._ram||(Math.random()<.5?-1:1))*Math.min(2.2,c.hit*.22);C.hit=c.hit;
+ for(let n=0;n<4;n++)for(let i=0;i<3;i++){const w=TWO*ROPE.HZ[i],hang=-ROPE.PER_G[i]*C.feed[i]*(i===0&&C.feed[0]>0?ROPE.POWER*(1-.6*Math.min(1,Math.abs(C.feed[1]))):1),edge=cl((Math.abs(C.o[i])/ROPE.MOST[i]-.7)/.3,0,1);
+  C.v[i]+=(w*w*(hang-C.o[i])-(2*ROPE.DAMP[i]*w+12*edge)*C.v[i])*h/4;C.o[i]=cl(C.o[i]+C.v[i]*h/4,-ROPE.MOST[i],ROPE.MOST[i])}
+ C.h+=c.v.y*h*(road?1:.85);C.h+=(c.p.y-C.h)*k(road?5:9);C.h=cl(C.h,c.p.y-1.2,c.p.y+.8);C.d+=(cl(sp/45,0,1)-C.d)*k(2);
+ let eye,at,roll=0;
+ if(side===1||behind&&side!==2){const y=head+(behind?Math.PI:orbit);eye=c.p.clone().addScaledVector(f,s.half[1]*(behind?-.98:.28)).addScaledVector(c.up,(behind?s.top*.72:s.top+.06)-c.h);at=eye.clone().add(V(Math.sin(y),(behind?-f.y-.05:f.y)+orbP,Math.cos(y)).multiplyScalar(10))}
+ else{const y=C.y+C.lag+Math.PI*C.rev+orbit,sn=Math.sin(y),cs=Math.cos(y),D0=s.half[1]+3.5+C.d*.9-C.o[0],H=1.15+s.top*.42-orbP*3+C.o[2];const ctr=V(c.p.x,C.h+s.top*.42,c.p.z),off=side===2?0:C.o[1],put=u=>[ctr.x-sn*D0*u-cs*off*u,ctr.z-cs*D0*u+sn*off*u];let q=1;
+  for(let i=1;i<=8;i++){const u=i/8,[x,z]=put(u);if(K>.6?X.wall(x,z,C.h+.2)&&i>4:X.eyeWall(x,z,C.h+H*u)){q=Math.max(.2,(i-1)/8);break}}q=KK=q<KK?KK+(q-KK)*Math.min(1,dt*18):KK+(q-KK)*Math.min(1,dt*3);
+  const [x,z]=put(q);eye=V(x,C.h+H,z);eye.y=Math.max(eye.y,hgt(eye.x,eye.z)+.7);at=ctr.add(V(sn*ROPE.AHEAD,-ROPE.DROP*C.d,cs*ROPE.AHEAD));roll=side===2?0:cl(C.o[1]*ROPE.ROLL,-ROPE.ROLL_MOST,ROPE.ROLL_MOST)}
+ /* the engine, through the mount: finer and faster as it revs */
+ C.rpm+=((c.rpm||800)-C.rpm)*k(5);const rev=cl(C.rpm/(s.red||5000),0,1),amp=ROPE.SHAKE*rev*rev*(road?1:.3)*(side===1?1.5:1);[7,9.7,6.1].forEach((z,i)=>{C.ph[i]=(C.ph[i]+TWO*z*(.5+rev)*h)%TWO});
+ C.shake=[amp*Math.sin(C.ph[0]),amp*.6*Math.sin(C.ph[1]),amp*.8*Math.sin(C.ph[2])+roll];
+ if(c.hit>1){const q=Math.min(.08,c.hit*.008);eye.x+=(Math.random()-.5)*q;eye.y+=(Math.random()-.5)*q}
  const d=at.sub(eye).normalize();cam.position.copy(eye).multiplyScalar(K);me.yaw=Math.atan2(-d.x,-d.z);me.pitch=Math.asin(d.y);look0={y:me.yaw,p:me.pitch}}
+const TWO=Math.PI*2;
 /* after the camcorder has had its say: a wider view with speed, and the headlamps (the game's one torch beam, moved to the nose) */
-api.after=()=>{const c=api.car;if(!api.on||!c)return;cam.fov=62+10*cl(c.v.length()/45,0,1);cam.updateProjectionMatrix();if(side===1)cam.rotation.z+=Math.asin(cl(-c.left.y,-1,1))*.6;
+api.after=()=>{const c=api.car;if(!api.on||!c)return;cam.fov=62+10*(CAM?CAM.d:0);cam.updateProjectionMatrix();if(CAM&&CAM.shake){cam.rotation.x+=CAM.shake[0];cam.rotation.y+=CAM.shake[1];cam.rotation.z+=CAM.shake[2]}if(side===1)cam.rotation.z+=Math.asin(cl(-c.left.y,-1,1))*.6;
  if(c.lights){const f=c.fwd,p=c.p.clone().addScaledVector(f,s0(c)).addScaledVector(c.up,.25);U.flash.value.set(p.x*K,p.y*K,p.z*K,3.2*Math.max(.25,U.night.value));U.flashDir.value.copy(f).addScaledVector(c.up,-.1).normalize()}};
 const s0=c=>-1.2;
 
