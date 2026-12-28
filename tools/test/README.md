@@ -1,0 +1,18 @@
+Page tests used on 27 and 28 December 2026, copied as they were. They run the real game in headless Chrome with a software renderer: right for pictures, collisions and old-against-new comparisons, useless for real frame rates.
+
+They expect to live in `/home/claude/work` with `playwright-core` installed there, Chrome at `/usr/bin/google-chrome`, the repo at `/home/claude/repo` (or `ROOT=...`), a folder `st/` for pictures, and `three@0.128.0` unpacked at `/tmp/t128/node_modules/three`
+(the shell cannot reach the CDN). `mv.mjs` writes `_srv.mjs`, which `lag`, `lagb`, `ab3` and `desk` need, so run it first. Run one Chrome at a time.
+
+| Script | What it does |
+|---|---|
+| `still.mjs`, `six.sh` | still pictures of given spots |
+| `mv.mjs` | every move at given sizes, then tens of thousands of random steps |
+| `sp2.mjs` | spawns every car in many rooms |
+| `cv.mjs` | the car camera through a drive |
+| `cpu.mjs` | time per frame for the car's own work |
+| `lag.mjs`, `lagb.mjs`, `ab3.mjs` | what a frame costs on foot and in a car, by material, and geometry against pixels |
+| `pcheck.mjs`, `pc.mjs` | pictures with the window culling on and off, compared pixel by pixel (`N=14 node pc.mjs`) |
+| `desk.mjs` | the desk-toy mode, start to finish (`TOP=2.9,-3.6,1.5708,-.62` for the kitchen island) |
+| `full.mjs`, `lock.mjs` | the game played from the home page |
+| `ld.mjs` | the loading screen |
+| `syn.sh` | syntax check of the game page |
