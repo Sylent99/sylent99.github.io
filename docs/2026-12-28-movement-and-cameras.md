@@ -81,3 +81,11 @@ ones this game already had, and the rope's numbers (`ROPE`) are new.
 ## 7. Next
 
 Her order: the wood panels rebuilt as clean geometry (fireplace room first), then the backyard skatepark and track, then the interior designer with furniture and the final bake.
+
+## 8. Later the same day: 18 cm is the largest toy
+
+> "Can we make toy (18cm) the largest RC"
+
+Read as: no toy size above 18 cm. The 44 cm and 30 cm sizes are gone. Z (or Settings) now goes between **Toy, 18 cm**, where a game starts, and **Full size**. Cars follow your size, so toy cars are 1:10: the Cruiser
+is 53 cm long. The choice is saved as `manca-scale` (the size itself, not its place in the list); a saved full size carries over, a saved 44 or 30 cm becomes 18 cm.
+Where sections above say 44 cm, that was the size at the time.

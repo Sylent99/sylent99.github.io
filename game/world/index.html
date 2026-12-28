@@ -384,10 +384,11 @@ liveWind();setInterval(liveWind,15*60*1000);
 
 /* ---------- your size ----------
    Eye height, stride and what counts as a step all follow one number. Speed follows its square root, the way small animals move for their size: a toy crosses a room
-   in seconds, not minutes. A toy can still climb the stairs (a riser is 24 cm), but nothing taller. Z or the settings page changes it; the first is where a game starts */
-const BODY={list:[['Toy, 44 cm',.25],['Action figure, 30 cm',.17],['Pocket, 18 cm',.1],['Full size',1]],i:0,k:1,want:.25,step:()=>BODY.k>.6?.45:.27,r:()=>BODY.k>.6?.2:.155,tall:()=>Math.max(1.6*BODY.k,BODY.step()+.03),
- set(n){BODY.i=(n+BODY.list.length)%BODY.list.length;BODY.want=BODY.list[BODY.i][1];try{localStorage.setItem('manca-size',BODY.i)}catch(_){}},tick(dt){BODY.k*=Math.pow(BODY.want/BODY.k,1-Math.exp(-dt*3));if(Math.abs(BODY.k/BODY.want-1)<.002)BODY.k=BODY.want}};
-try{const v=localStorage.getItem('manca-size');if(v!==null&&BODY.list[+v])BODY.set(+v)}catch(_){}
+   in seconds, not minutes. A toy can still climb the stairs (a riser is 24 cm), but nothing taller. Z or the settings page changes it; the first is where a game starts.
+   18 cm is the biggest a toy gets (Beatrice, 28 Dec): that makes the cars 1:10, the size real RC cars are */
+const BODY={list:[['Toy, 18 cm',.1],['Full size',1]],i:0,k:1,want:.1,step:()=>BODY.k>.6?.45:.27,r:()=>BODY.k>.6?.2:.155,tall:()=>Math.max(1.6*BODY.k,BODY.step()+.03),
+ set(n){BODY.i=(n+BODY.list.length)%BODY.list.length;BODY.want=BODY.list[BODY.i][1];try{localStorage.setItem('manca-scale',BODY.want)}catch(_){}},tick(dt){BODY.k*=Math.pow(BODY.want/BODY.k,1-Math.exp(-dt*3));if(Math.abs(BODY.k/BODY.want-1)<.002)BODY.k=BODY.want}};
+try{const v=localStorage.getItem('manca-scale'),n=BODY.list.findIndex(l=>l[1]===+v);if(v!==null?n>0:localStorage.getItem('manca-size')==='3')BODY.set(v!==null?n:1)}catch(_){}
 addEventListener('keydown',e=>{if(e.code==='KeyZ'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)BODY.set(BODY.i+1)});
 
 /* ---------- how much to draw ----------
