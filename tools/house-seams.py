@@ -121,9 +121,17 @@ def joints(ok):
         for s in (1, -1): r.append([a+o, b_+o, b_+o+w*s, a+o+w*s])
     return r
 rows = tidy(find([p for p in fixed if WOOD.search(p[0])], fixed)); n0 = len(rows); rows += joints(lambda w: not LEAF.match(w)); print('fixed', n0, 'corners', len(rows)-n0, 'joints')
+FIX = json.loads(re.search(r'const DOOR_FIX=(\{.*?\});', open('game/world/index.html', encoding='utf-8').read(), re.S).group(1))
 sets = []                                           # doors carry their own lines, in the pose they were modelled in; the game hangs them on the leaf
 for nm in sorted({p[0] for p in parts if LEAF.match(p[0])}):
     own = [p for p in parts if p[0] == nm]; r = tidy(find(own, own))+joints(lambda w: w == nm)
+    if re.match(r'Door_(Bed_03|Games_Room)_Closet', clean(nm)):       # bifolds: a line that crosses the fold is cut there, so each half carries its own piece
+        hx, hz, turn, face, wd = FIX[clean(nm)][:5]; c_, s_ = np.cos(turn), np.sin(turn); along = lambda p: ((p[0]-hx)*c_+(p[2]-hz)*s_)*np.cos(face)+(-(p[0]-hx)*s_+(p[2]-hz)*c_)*np.sin(face); cut = []
+        for q in r:
+            a_, b2 = along(q[0])-wd/2, along(q[1])-wd/2
+            if a_*b2 >= 0 or abs(a_-b2) < 1e-4: cut.append(q); continue
+            t = a_/(a_-b2); m = q[0]+(q[1]-q[0])*t; L_ = q[1]-q[0]; L_ = L_/np.linalg.norm(L_); i_ = q[2]-q[1]; i_ = i_-L_*(i_@L_); e_ = L_*.0015; cut += [[q[0], m-e_, m-e_+i_, q[3]], [m+e_, q[1], q[2], m+e_+i_]]
+        r = cut
     if r: sets.append((clean(nm), r))
 print('doors', len(sets), 'lines', sum(len(r) for _, r in sets))
 V = np.concatenate([np.array(rows, np.float32)]+[np.array(r, np.float32) for _, r in sets]); lo = V.reshape(-1, 3).min(0); size = V.reshape(-1, 3).max(0)-lo

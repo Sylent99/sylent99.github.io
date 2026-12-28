@@ -210,3 +210,4 @@ Her words: "I think you should make light placement really accurate and set up t
 * **Switches** turn a fixture's glow off along with its light.
 * **Found on the way:** the upstairs ceilings were inside out for the bake, so they were black. `PATCH=third bake-light.py patch LAYER` bakes only such faces over a finished layer; a full bake now turns them itself.
 * Fixtures are left out of the reflections' photographs, where thin hanging things come out in rags. So mirrors and floors do not show them.
+* **Bifold closets:** lines crossing the fold were left hanging in the air when the doors opened (the same kind of fault she found on the front door). `house-seams.py` now cuts them at the fold.
