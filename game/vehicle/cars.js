@@ -54,7 +54,7 @@ export default function makeCars(X0){const {THREE,scene,cam,R,me,keys,U,SUN,PAD}
 let K=1;const SC=new THREE.Group();SC.userData.indoor=true;scene.add(SC);
 const hgt=(x,z)=>X0.hgt(x*K,z*K)/K,bodyK=()=>K>.6?undefined:{r:.2*K,step:.3*K,top:1.7*K,hs:[.5*K,.85*K,1.2*K]};
 const X={...X0,inHouse:(x,z,m)=>X0.inHouse(x*K,z*K,m*K),TG:X0.TG,treeAt:(i,j)=>{const t=X0.treeAt(i,j);return t&&{...t,x:t.x/K,z:t.z/K,sc:t.sc/K}},pathAt:(x,z)=>X0.pathAt(x*K,z*K),coverAt:(x,z)=>X0.coverAt(x*K,z*K),
- wall:(x,z,feet)=>X0.wall(x*K,z*K,feet*K,bodyK()),eyeWall:(x,z,feet)=>X0.wall(x*K,z*K,feet*K,K>.6?undefined:{r:.15,step:.02,top:.3,hs:[.12]}),floor:(x,z,feet)=>{const f=X0.HOUSE_COLL.floor(x*K,z*K,feet*K,K>.6?.45:.3*K);return f===null?null:f/K}};
+ wall:(x,z,feet)=>X0.wall(x*K,z*K,feet*K,bodyK()),eyeWall:(x,z,feet)=>X0.wall(x*K,z*K,feet*K,K>.6?undefined:{r:1.5*Math.max(.04,Math.min(.1,K)),step:.02,top:.3,hs:[.12]}),floor:(x,z,feet)=>{const f=X0.HOUSE_COLL.floor(x*K,z*K,feet*K,K>.6?.45:.3*K);return f===null?null:f/K}};
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Q=()=>new THREE.Quaternion(),cl=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*t;
 const LAYER=2;cam.layers.enable(LAYER);   /* the cars live on their own layer: the baked sun shadows and room mirrors never see them, so a moving car leaves no stale shadow behind */
 const list=[],api={on:false,car:null,list,LIST:CARS,mine:null,openMenu:null};window.__cars=api;
@@ -290,34 +290,39 @@ let skinN=0;
 api.spawnAt=(id,x,z,yaw,skin)=>put0(id,x/K,z/K,yaw,skin);
 const put0=(id,x,z,yaw,skin,feet)=>{const s=CARS.find(c=>c.id===id);if(!s)return;const c=new Car(s,x,z,yaw,feet);if(s.skins&&(c.skin=skin||s.skins[skinN++%s.skins.length])===s.skins[0])c.skin=null;return add(c,model(id))};
 /* a clear spot ahead of you, side on, so you see the car */
+const desk=()=>X.body()>K*2;   /* a desk toy: you're full size and drive it from where you stand */
 function spot(s){const on=api.car,y0=on?on.yaw+Math.PI:me.yaw,x0=on?on.p.x:me.x/K,z0=on?on.p.z:me.z/K,f0=on?on.p.y-on.h:ground(x0,z0,me.y/K+.3),L=s.half[1]+.4,W=s.half[0]+.35,home=X.inHouse(x0,z0,0)&&!!X.room(x0*K,f0*K+.3,z0*K);
  const free=(x,z,yaw,feet)=>{const c=Math.cos(yaw),n=Math.sin(yaw);for(const a of [-1,0,1])for(const b of [-1,-.5,0,.5,1])if(X.wall(x+c*a*W+n*b*L,z-n*a*W+c*b*L,feet))return false;return true};
+ const flatAt=(x,z,yaw,g)=>{const c=Math.cos(yaw),n=Math.sin(yaw);for(const b of [-1,1])for(const q of [-1,1])if(Math.abs(ground(x+c*q*W+n*b*L,z-n*q*W+c*b*L,g+.3)-g)>.12)return false;return true},gap=!on&&desk()?1.7/K:0;
+ /* a desk toy goes where you look: a worktop, a shelf, the floor */
+ if(gap){const v=V(0,0,-1).applyQuaternion(cam.quaternion),h={n:V()},t=X.cast(cam.position,v,3.1,h);if(t<3.1-1e-4&&Math.abs(h.n.y)>.9){const q=cam.position.clone().addScaledVector(v,t).multiplyScalar(1/K),g=ground(q.x,q.z,q.y+.3);
+  if(Math.abs(g-q.y)<.3)for(let i=0;i<8;i++){const yaw=me.yaw+Math.PI/2+i*Math.PI/8;if(free(q.x,q.z,yaw,g)&&flatAt(q.x,q.z,yaw,g)&&!list.some(o=>Math.hypot(o.p.x-q.x,o.p.z-q.z)<o.s.half[1]+L&&Math.abs(o.p.y-o.h-g)<3))return [q.x,q.z,yaw,g+.2]}}}
  if(home||X.inHouse(x0,z0,2.5/K)){   /* indoors (or on the porch): on your floor, clear of the walls, and nothing between you and it; from the stairs or a landing, the floor below will do */
-  for(const drop of [.12,1.4/K])for(const d of [s.half[1]+1.6,s.half[1]+2.6,6,8,11,14])for(const a of [0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6,2.2,-2.2,3.1]){const x=x0-Math.sin(y0+a)*d,z=z0-Math.cos(y0+a)*d,g=ground(x,z,f0+.3);if(g>f0+.12||g<f0-drop||list.some(o=>Math.hypot(o.p.x-x,o.p.z-z)<o.s.half[1]+L&&Math.abs(o.p.y-o.h-g)<3))continue;
+  for(const drop of [.12,1.4/K])for(const d of gap?[gap,gap*1.3,gap*1.7,gap*2.3,gap*.7]:[s.half[1]+1.6,s.half[1]+2.6,6,8,11,14])for(const a of [0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6,2.2,-2.2,3.1]){const x=x0-Math.sin(y0+a)*d,z=z0-Math.cos(y0+a)*d,g=ground(x,z,f0+.3);if(g>f0+.12||g<f0-drop||list.some(o=>Math.hypot(o.p.x-x,o.p.z-z)<o.s.half[1]+L&&Math.abs(o.p.y-o.h-g)<3))continue;
    let ok=true;for(let u=.15;u<1&&ok;u+=.6/d)if(X.wall(x0+(x-x0)*u,z0+(z-z0)*u,f0))ok=false;if(!ok)continue;
-   for(const t of [Math.PI/2,Math.PI/2+.8,Math.PI/2-.8,Math.PI]){const yaw=y0+a+t,c=Math.cos(yaw),n=Math.sin(yaw);if(!free(x,z,yaw,g))continue;let flat=true;for(const b of [-1,1])for(const q of [-1,1])if(Math.abs(ground(x+c*q*W+n*b*L,z-n*q*W+c*b*L,g+.3)-g)>.12)flat=false;if(flat)return [x,z,yaw,g+.2]}}
+   for(const t of [Math.PI/2,Math.PI/2+.8,Math.PI/2-.8,Math.PI]){const yaw=y0+a+t;if(free(x,z,yaw,g)&&flatAt(x,z,yaw,g))return [x,z,yaw,g+.2]}}
   if(home)return null}
- for(const d of [6,8,11,14,18,24])for(const a of [0,.5,-.5,1,-1,1.6,-1.6,2.4,-2.4,3.1]){const x=x0-Math.sin(y0+a)*d,z=z0-Math.cos(y0+a)*d;
+ for(const d of gap?[gap,gap*1.5,gap*2,gap*3]:[6,8,11,14,18,24])for(const a of [0,.5,-.5,1,-1,1.6,-1.6,2.4,-2.4,3.1]){const x=x0-Math.sin(y0+a)*d,z=z0-Math.cos(y0+a)*d;
   if(X.inHouse(x,z,L)||hgt(x,z)<.1||list.some(o=>Math.hypot(o.p.x-x,o.p.z-z)<o.s.half[1]+L))continue;let ok=true;for(let i=-1;i<=1&&ok;i++)for(let j=-1;j<=1&&ok;j++){const t=X.treeAt(Math.round(x*K/X.TG)+i,Math.round(z*K/X.TG)+j);if(t&&Math.hypot(t.x-x,t.z-z)<L+.6)ok=false}
-  for(let k=0;k<8&&ok;k++)if(X.wall(x+Math.cos(k*.785)*L,z+Math.sin(k*.785)*L,hgt(x,z)))ok=false;if(ok)return [x,z,y0+a+Math.PI/2]}return [x0-Math.sin(y0)*7,z0-Math.cos(y0)*7,y0+Math.PI/2]}
-api.spawn=id=>{const mine=id==='mine',s=mine?api.mine.s:CARS.find(c=>c.id===id);if(!s)return;const q=spot(s);if(!q){tip(K>.6?'No room for a car in here. Z makes you both toy size':'No room here, try a clearer bit of floor',3);return}const [x,z,y,f]=q;if(mine)return add(new Car(s,x,z,y,f),api.mine.model);return put0(id,x,z,y,undefined,f)};
+  for(let k=0;k<8&&ok;k++)if(X.wall(x+Math.cos(k*.785)*L,z+Math.sin(k*.785)*L,hgt(x,z)))ok=false;if(ok)return [x,z,y0+a+Math.PI/2]}const far=gap||7;return [x0-Math.sin(y0)*far,z0-Math.cos(y0)*far,y0+Math.PI/2]}
+api.spawn=id=>{const mine=id==='mine',s=mine?api.mine.s:CARS.find(c=>c.id===id);if(!s)return;const q=spot(s);if(!q){tip(K>.6?'No room for a car in here. Z changes the size':'No room here, try a clearer bit of floor',3);return}const [x,z,y,f]=q;if(mine)return add(new Car(s,x,z,y,f),api.mine.model);return put0(id,x,z,y,undefined,f)};
 /* you changed size: the cars change with you, each staying on the spot it stands on */
 api.scale=k=>{if(k===K)return;const q=K/k;for(const c of list){const f=c.p.y-c.h;c.p.multiplyScalar(q);c.p.y=f*q+c.h;c.dry={...c.dry,x:c.dry.x*q,z:c.dry.z*q,y:c.dry.y*q};c.asleep=0;c.shadeAt=null}K=k;SC.scale.setScalar(K);mpAt=null;if(CAM)CAM=null;
  if(K>.6)for(const c of [...list]){if(c===api.car||!X.inHouse(c.p.x,c.p.z,0))continue;const f=c.fwd,l=c.left,[hx,hz]=c.s.half;if([[0,0],[1,1],[-1,1],[1,-1],[-1,-1],[1,0],[-1,0]].some(([u,v])=>X.wall(c.p.x+l.x*u*hx+f.x*v*hz,c.p.z+l.z*u*hx+f.z*v*hz,c.p.y-c.h)))drop(c)}   /* full size again: a car that no longer fits the room it was in is put away */
  for(const c of list)pose(c)};
 api.indoors=(m=0)=>list.some(c=>c.ready&&X.inHouse(c.p.x,c.p.z,m));
 api.clear=()=>{for(const c of [...list])if(c!==api.car)drop(c)};
-let going=0,CAM=null,KK=1;
+let going=0,CAM=null,KK=1,stood=null;   /* stood: where you were when you took a desk toy's controls */
 /* what of a car a line of sight meets: the car, and the front door if that's the part */
 const RC=new THREE.Raycaster();RC.layers.set(LAYER);
 api.look=(o,v,max0)=>{let best=null;const max=max0/K;SC.updateMatrixWorld();for(const c of list){if(!c.ready)continue;const dx=c.p.x-o.x/K,dy=c.p.y-o.y/K,dz=c.p.z-o.z/K,t=dx*v.x+dy*v.y+dz*v.z,R0=c.s.half[1]+1.3;if(dx*dx+dy*dy+dz*dz>(max+R0)**2||t<-R0||Math.hypot(dx-v.x*t,dy-v.y*t,dz-v.z*t)>R0)continue;
   c.root.updateMatrixWorld(true);RC.set(o,v);RC.near=0;RC.far=max0;const h=RC.intersectObject(c.root,true).find(h=>h.object.isMesh);if(!h||(best&&h.distance>=best.d))continue;
   let d=null;for(let k=h.object;k&&k!==c.root;k=k.parent){d=c.doors.find(q=>q.m===k);if(d)break}best={car:c,d:h.distance,panel:d||null}}return best};
 api.door=(c,d)=>door(c,d.left,d.want?0:1);
-function enter(c=(X.aim()||{}).car){if(!c||going)return false;going=1;const d=door(c,true,1);need('start');setTimeout(()=>{going=0;if(!list.includes(c))return;api.car=c;api.on=true;c.engine=true;c.asleep=0;c.lights=c.lights||U.night.value>.35;CAM=null;sound('start',.55);PAD.rumble(.25,.45,260);door(c,true,0);hud.style.display='block';tip('')},d?420:0);return true}
-function leave(){const c=api.car;if(!c||going)return;if(c.v.length()>7){tip('Slow down to get out',1.5);return}going=1;door(c,true,1);setTimeout(()=>{going=0;const l=c.left,f=c.fwd;
+function enter(c=(X.aim()||{}).car){if(!c||going)return false;going=1;const far=desk(),d=far?false:door(c,true,1);stood=far?{x:me.x,y:me.y,z:me.z,yaw:me.yaw,pitch:me.pitch}:null;need('start');setTimeout(()=>{going=0;if(!list.includes(c))return;api.car=c;api.on=true;c.engine=true;c.asleep=0;c.lights=c.lights||U.night.value>.35;CAM=null;sound('start',.55);PAD.rumble(.25,.45,260);if(!far)door(c,true,0);hud.style.display='block';tip('')},d?420:0);return true}
+function leave(){const c=api.car;if(!c||going)return;const far=desk();if(!far&&c.v.length()>7){tip('Slow down to get out',1.5);return}going=1;if(!far)door(c,true,1);setTimeout(()=>{going=0;const l=c.left,f=c.fwd;
   for(const [a,b] of [[1,.1],[-1,.1],[1,-.7],[0,-1.4],[0,1.4]]){const k=c.s.half[0]+.55,x=c.p.x+l.x*a*k+f.x*b*(a?1:c.s.half[1]),z=c.p.z+l.z*a*k+f.z*b*(a?1:c.s.half[1]);me.x=x*K;me.z=z*K;if(!X.wall(x,z,c.p.y-c.h)&&!list.some(o=>o!==c&&Math.hypot(o.p.x-x,o.p.z-z)<1.2))break}
-  me.y=ground(me.x/K,me.z/K,c.p.y-c.h+.5)*K;me.yaw=c.yaw+Math.PI;me.pitch=-.05;api.on=false;api.car=null;c.engine=false;c.in={gas:0,brake:0,steer:0,hand:false};sound('stop',.45);engineSound(null);hud.style.display='none';setTimeout(()=>door(c,true,0),650);cam.fov=62;cam.updateProjectionMatrix()},380)}
+  me.y=ground(me.x/K,me.z/K,c.p.y-c.h+.5)*K;me.yaw=c.yaw+Math.PI;me.pitch=-.05;if(far&&stood)Object.assign(me,stood);stood=null;api.on=false;api.car=null;c.engine=false;c.in={gas:0,brake:0,steer:0,hand:false};sound('stop',.45);engineSound(null);hud.style.display='none';if(!far)setTimeout(()=>door(c,true,0),650);cam.fov=62;cam.updateProjectionMatrix()},far?0:380)}
 api.leave=leave;api.enter=enter;
 const tipE=document.createElement('div');tipE.style.cssText='position:fixed;left:50%;bottom:9%;transform:translateX(-50%);padding:6px 14px;background:rgba(0,0,0,.6);color:#f4f2ec;font:16px Unitblock,monospace;opacity:0;transition:opacity .25s;pointer-events:none;z-index:6;white-space:nowrap';document.body.appendChild(tipE);
 let tipT=0,tipS='';function tip(t,hold=0){if(tipT>0&&!hold&&t)return;if(hold)tipT=hold;if(t!==tipS){tipS=t;if(t)tipE.textContent=t}tipE.style.opacity=t?1:0}

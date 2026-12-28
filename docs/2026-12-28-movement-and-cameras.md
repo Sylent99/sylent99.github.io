@@ -89,3 +89,27 @@ Her order: the wood panels rebuilt as clean geometry (fireplace room first), the
 Read as: no toy size above 18 cm. The 44 cm and 30 cm sizes are gone. Z (or Settings) now goes between **Toy, 18 cm**, where a game starts, and **Full size**. Cars follow your size, so toy cars are 1:10: the Cruiser
 is 53 cm long. The choice is saved as `manca-scale` (the size itself, not its place in the list); a saved full size carries over, a saved 44 or 30 cm becomes 18 cm.
 Where sections above say 44 cm, that was the size at the time.
+
+### Correction, a little later
+
+> "but I wanted the smaller sizes too..."
+
+The reading above was wrong: "the largest RC" meant the largest of several toys, not the only one. Three toy sizes (18, 12 and 7 cm) were built and tried, but never pushed, because she then decided:
+
+> "also, maybe we can have just 2 toy sizes / 1:10 and desk toy / Full size human, car / 1:10 toy, car / Full size human, desktop toy"
+
+### Three ways to play (`BODY.list`)
+
+| Z or Settings | You | Cars |
+|---|---|---|
+| Full size | full size | full size |
+| Toy 1:10 (where a game starts) | 18 cm | 1:10, the Cruiser is 53 cm long |
+| Full size, desk-toy car | full size | 1:24, the Cruiser is 22 cm long. "Desk toy" was hers, 1:24 was picked for her: change the `1/24` in `BODY.list` |
+
+* `BODY.k` is your size and `BODY.c` the cars' size. They were one number before.
+* **Desk toy:** the car list puts it where you are looking, up to 3.1 m away, on a floor or on anything flat such as a worktop. If you look at nothing flat, it goes on the floor 1.7 m ahead. Enter (Y) says "drive" instead of
+  "get in": the view goes to the car, you stay where you stand, and Enter puts you back exactly there (`stood` in `cars.js`), at any speed.
+* `BODY.near`: behind a desk toy the picture starts 4 cm from the eye instead of 10, or the floor would be cut open. The sunbeam, mist and film effects are told too (`npc`).
+* The choice is saved as `manca-mode`. A saved full size from before carries over; anything else starts at 1:10.
+* Checked in the running game: placed on the hall floor and on the kitchen island, driven on the floor, let go, back at the same spot. Not checked: driving off the edge of the worktop, changing
+  size while driving, a desk toy on the lawn (the mown grass is taller than the car), a controller, a phone.
