@@ -1641,7 +1641,7 @@ function finePlan(D,NX,NZ){const S=3,W=NX*S,Q=NZ*S,O=new Uint8Array(W*Q*4);
 /* contact shading in the woodwork: a thin strip along every true inside corner (found by tools/house-seams.py), darkest in the corner and
    gone within 13 mm. It multiplies what is under it, so the wood and the light on it stay as they are */
 const SEAM_Y={value:900};
-async function seams(grp){try{const f=await fetch('../../assets/models/victorian_seams.bin.gz');if(!f.ok)return;let u=new Uint8Array(await f.arrayBuffer());
+async function seams(grp){try{const f=await fetch('../../assets/models/victorian_seams.bin.gz?v=2');if(!f.ok)return;let u=new Uint8Array(await f.arrayBuffer());
  if(u[0]===31&&u[1]===139)u=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
  const hl=new DataView(u.buffer).getUint32(0,true),head=JSON.parse(new TextDecoder().decode(u.slice(4,4+hl))),n=head[0],b=new Float32Array(u.buffer.slice(4+hl,28+hl)),q=new Uint16Array(u.buffer.slice(28+hl)),by=new Map();
  for(let i=0;i<n;i++){const x=b[0]+q[i*12]/65535*b[3],y=b[1]+q[i*12+1]/65535*b[4],z=b[2]+q[i*12+2]/65535*b[5],k=Math.floor(x/4)+','+Math.floor(z/4)+','+(y>2.85);(by.get(k)||by.set(k,[]).get(k)).push(i)}

@@ -66,8 +66,10 @@ def find(wood, solid):
                 o = FN[j]*.0006; rows.append([p+o, q+o, q+o+I[j]*w-D[j]*m1, p+o+I[j]*w+D[j]*m0])
             a = z+1
     return rows
-def tidy(rows, solid):
-    """The model's triangles chop one corner into many short runs, which showed as dashes. Runs on the same line become one, with one width; crumbs go."""
+def tidy(rows, solid, leaf=False):
+    """The model's triangles chop one corner into many short runs, which showed as dashes. Runs on the same line become one, with one width; crumbs go.
+    leaf: a door. Its panels each keep their own outline: a groove never runs on across the post or rail between two panels (that drew a grid), and the short
+    top and bottom of an inner outline are kept, or only its sides are left."""
     if not rows: return rows
     sc_ = rs.EmbreeScene(); TriangleMesh(sc_, np.concatenate([p[1] for p in solid]).astype(np.float32))
     def carries_on(p, I, D):                          # is the surface beside the line still at the same depth here? then the groove runs on past the post
@@ -89,10 +91,10 @@ def tidy(rows, solid):
         ids = np.array(ids); D = np.average(d[ids], axis=0, weights=ln[ids]); D /= np.linalg.norm(D); f = np.average(foot[ids], axis=0, weights=ln[ids]); I = np.average(inn[ids], axis=0, weights=ln[ids]); I -= D*(I@D); I /= np.linalg.norm(I)
         t = np.sort(np.stack([(R[ids, 0]*D).sum(1), (R[ids, 1]*D).sum(1)], 1), 1); o = np.argsort(t[:, 0]); t = t[o]; W = w[ids][o]; C0, C1 = c0[ids][o], c1[ids][o]; f = f-D*(f@D); a, z, ws, ls, ma, mz = t[0, 0], t[0, 1], [W[0]], [t[0, 1]-t[0, 0]], C0[0], C1[0]
         def put():
-            if z-a < (.03 if ma and mz else .15): return              # a short run that doesn't end in two corners is a scrap
+            if z-a < (.03 if ma and mz else .07 if leaf else .15): return              # a short run that doesn't end in two corners is a scrap
             m = np.average(ws, weights=np.maximum(ls, 1e-6)); m = min(m, (z-a)*.45); out.append([f+D*a, f+D*z, f+D*(z-m*mz)+I*m, f+D*(a+m*ma)+I*m])
         for k in range(1, len(t)):
-            if t[k, 0] <= z+(.05 if t[k, 0]-z <= .05 or t[k, 0]-z > .2 or not all(carries_on(f+D*(z+(t[k, 0]-z)*u_), I, D) for u_ in (.25, .5, .75)) else .2):      # a groove that simply carries on past a post is one groove
+            if t[k, 0] <= z+(.05 if t[k, 0]-z <= .05 or leaf or t[k, 0]-z > .2 or not all(carries_on(f+D*(z+(t[k, 0]-z)*u_), I, D) for u_ in (.25, .5, .75)) else .2):      # a groove that simply carries on past a post is one groove
                 if t[k, 1] > z: z, mz = t[k, 1], C1[k]
                 ws.append(W[k]); ls.append(t[k, 1]-t[k, 0])
             else: put(); a, z, ws, ls, ma, mz = t[k, 0], t[k, 1], [W[k]], [t[k, 1]-t[k, 0]], C0[k], C1[k]
@@ -130,7 +132,9 @@ rows = tidy(find([p for p in fixed if WOOD.search(p[0])], fixed), fixed); n0 = l
 FIX = json.loads(re.search(r'const DOOR_FIX=(\{.*?\});', open('game/world/index.html', encoding='utf-8').read(), re.S).group(1))
 sets = []                                           # doors carry their own lines, in the pose they were modelled in; the game hangs them on the leaf
 for nm in sorted({p[0] for p in parts if LEAF.match(p[0])}):
-    own = [p for p in parts if p[0] == nm]; r = tidy(find(own, own), own)          # no joints on doors: they read as stray lines
+    own = [p for p in parts if p[0] == nm]; r = tidy(find(own, own), own, True)          # no joints on doors: they read as stray lines
+    xz = np.concatenate([p[1] for p in own]).reshape(-1, 3)[:, [0, 2]]; ax_ = np.linalg.svd(xz-xz.mean(0), full_matrices=False)[2][0]; t_ = xz@ax_      # short upright scraps at the leaf's two sides are its hinges, not grooves
+    r = [q for q in r if not (np.linalg.norm(q[1]-q[0]) < .15 and abs((q[1]-q[0])[1]) > .06 and min((q[0]+q[1])[[0, 2]]@ax_/2-t_.min(), t_.max()-(q[0]+q[1])[[0, 2]]@ax_/2) < .035)]
     if re.match(r'Door_(Bed_03|Games_Room)_Closet', clean(nm)):       # bifolds: a line that crosses the fold is cut there, so each half carries its own piece
         hx, hz, turn, face, wd = FIX[clean(nm)][:5]; c_, s_ = np.cos(turn), np.sin(turn); along = lambda p: ((p[0]-hx)*c_+(p[2]-hz)*s_)*np.cos(face)+(-(p[0]-hx)*s_+(p[2]-hz)*c_)*np.sin(face); cut = []
         for q in r:
