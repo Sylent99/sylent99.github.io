@@ -121,11 +121,14 @@ if layer == 'rails':                                    # python3.13 tools/bake-
     from PIL import Image; from scipy.spatial import cKDTree
     every = lit; lit = [p for p in every if p['name'] == 'Subsurfed_Porch']; X, Y_, PP, FF = texels(.05); W3 = np.array([[a_, b2, 1-a_-b2] for a_ in np.linspace(0, 1, 9) for b2 in np.linspace(0, 1, 9) if a_+b2 <= 1.0001]); qx, qy, qp, qf = [X], [Y_], [PP], [FF]
     for p in lit:
-        T = p['P'][p['I']]; U = p['uv'].reshape(-1, 3, 2)*SIZE; q_ = np.einsum('kc,tcd->tkd', W3, U); i_ = np.clip(q_.astype(int), 0, SIZE-1); qx.append(i_[..., 0].ravel()); qy.append(i_[..., 1].ravel()); qp.append(np.einsum('kc,tcd->tkd', W3, T).reshape(-1, 3)); qf.append(np.repeat(p['f'], len(W3), 0))
+        T = p['P'][p['I']]; U = p['uv'].reshape(-1, 3, 2)*SIZE; q_ = np.einsum('kc,tcd->tkd', W3, U); g_ = np.einsum('kc,tcd->tkd', W3, T).reshape(-1, 3)
+        for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1)): i_ = np.clip(np.floor(q_-.5).astype(int)+[dx, dy], 0, SIZE-1); qx.append(i_[..., 0].ravel()); qy.append(i_[..., 1].ravel()); qp.append(g_); qf.append(np.repeat(p['f'], len(W3), 0))          # all four dots the game blends between, not only the one underneath
     qx, qy, qp, qf = map(np.concatenate, (qx, qy, qp, qf)); _, one = np.unique(qy.astype(np.int64)*SIZE+qx, return_index=True); qx, qy, qp, qf = qx[one], qy[one], qp[one].astype(np.float32), qf[one].astype(np.float32)
-    k_ = lambda P, F: np.concatenate([P, F*.28], 1).astype(np.float32); src_ = np.random.default_rng(5).permutation(len(X))[:60000]; tr = cKDTree(k_(PP[src_], FF[src_])); print(len(qx), 'dots from', len(X))
+    k_ = lambda P, F: np.concatenate([P, F*.28], 1).astype(np.float32); print(len(qx), 'dots from', len(X))
     for f in TRIM:
         E = np.asarray(Image.open(OUT+f+'.webp').convert('RGB')).astype(np.float32)/255; new = E.copy()
+        few = np.random.default_rng(6).permutation(len(X))[:4000]; far = cKDTree(np.concatenate([PP[few], FF[few]*.9], 1)); d_, m_ = far.query(np.concatenate([PP, FF*.9], 1), k=60, workers=-1); ref = np.quantile((E[Y_[few], X[few]]**2).mean(1)[m_], .65, axis=1); good = (E[Y_, X]**2).mean(1) > .6*ref          # dark clusters: judged against a metre of the same woodwork facing the same way
+        src_ = np.where(good)[0]; tr = cKDTree(k_(PP[src_], FF[src_])); print(f, 'left out', int((~good).sum()), 'of', len(good))
         for s0 in range(0, len(qx), 100000):
             z = slice(s0, s0+100000); d, n_ = tr.query(k_(qp[z], qf[z]), k=160, workers=-1); n_ = src_[n_]; v = E[Y_[n_], X[n_]]**2; l_ = v.mean(2); hi_ = np.quantile(l_, .7, axis=1)[:, None]; w = np.exp(-(d/.3)**2)*(l_ > .45*hi_)*(l_ < 2.2*hi_)+1e-9; w /= w.sum(1)[:, None]; new[qy[z], qx[z]] = np.sqrt((v*w[..., None]).sum(1))
         Image.fromarray((new*255+.5).astype(np.uint8)).save(OUT+f+'.webp', quality=92, method=4)

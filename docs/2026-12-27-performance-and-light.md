@@ -244,3 +244,5 @@ Order after any full bake: `join`, `trim`, `riser`. The layers in the repo named
 | "And we'd rebuild the panels..." | Next: the paneling rebuilt as clean geometry, fireplace room first. |
 
 Order after any full bake: `join`, `trim`, `riser`, `rails`.
+
+`rails` lesson: the game blends four dots of the light sheet for every pixel. On pieces thinner than a dot, the three beside the one underneath were never written and kept old dark values: that was the smudging. Any future piece thinner than about two dots needs all four written, the rebuilt paneling included.
