@@ -569,6 +569,14 @@ She sent a drawing titled "Truck Pivot Angle" and a pasted text about pivot angl
 * Told her: a license covers the code, not the idea of an ice skating or caster board mechanic; code written by an AI may have weak or no copyright in the US; a visible credit is a request, not a duty, under MIT. Making it a duty would take another license, her decision.
 * "RipStik" is Razor's name. The game says "caster board"; keep it so.
 
+Then, 05:31:
+
+| Her words | What was done |
+|---|---|
+| "can you unadd that it's so verbose / I just want simple categories" | `CREDITS.md` and the long README text (both described above) are removed. The README has one table of four categories. The copyright lines on the workshop files stay. |
+| "The skateboarding is CC0 right" | No: MIT, since its first version. Not changed. |
+| "I think some of these things may be better if they purchased the license idk / there's certain things I wanted people to have and other things I view as valuable" | Nothing relicensed. **Open: she says which parts are for everyone and which are valuable.** Versions already published under MIT stay MIT; only later versions can be sold or closed. |
+
 ## 2. What the game is
 
 Two long talks on 28 December: 13:21 to 14:39, and 14:49 to 17:27. **Nothing in this section is built.** She called it "a hard brain storm session, but we did actually get somewhere / I'd say we're 90%", and at 17:15: "anyway, i finally felt some excitement today".
