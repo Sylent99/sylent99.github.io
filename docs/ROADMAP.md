@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 28 December 2026, 21:20.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 28 December 2026, 21:50.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -148,6 +148,22 @@ She sent the test's result with no words of her own. **Before the fixes, Firefox
 * Landed more than 20 degrees crooked, the old easy grip swings the board round without losing speed, then the wheels take over. Ramps, powerslides and reverts still turn the old way.
 * An ollie and a kickflip still work. **How it feels: nobody has tried it yet.**
 * The sliders for looseness and hardness are on the skate page only.
+
+### 1.5 Her first ride on the new steering (28 December, 21:20 to 21:50)
+
+| Her words | What was done |
+|---|---|
+| "Hmm, it's okay at lower speeds but bad at higher speeds" / "higher speeds got too wide" | More grip as speed comes (`WHEEL.GRIP` 1.7, `FAST` 1.3). Full stick, radius before and after: 6 m/s 3.7 to 2.5 m, 10 m/s 10.9 to 4.8 m, 14 m/s 22.4 to 9.8 m. Slow turns are as they were (1.2 to 1.3 m). Steady, no spinning out, at every speed measured. |
+| "and the body lean doesn't look natural, and should probably affect weight distribution" | The body is no longer one stiff tilt: hips go in, the back follows about half way, over the heels you sit back and fold forward, over the toes the chest stays up, knees take the load, shoulders turn into the curve. The lean loads the inside wheels until the pull of the turn balances it. |
+| "and the feet barely move" | Claude first took this to mean a missing pushing motion and began on it. |
+| "Not what I asked for and not why the feet looked frozen." (21:21) | **Pushing motion left out. Don't add one unless she asks.** Claude had decided the meaning instead of asking. |
+| "Well it's like, lower speeds kind of more steer with the feet, not the body" / "The lean is more of a how much weight is on the front and helping your body counter the gs" (21:23) | **The rule for steering.** Slow: the feet tip the deck. They slide to the toe or heel edge, the other end of the foot lifts, the front foot turns into the curve, the body stays nearly upright (8 degrees at 2 m/s). Fast: the body leans by how hard the turn pulls (35 degrees at 7 m/s) and moves weight onto the front truck (`BODY_L.nose`). |
+| "You can actually partly use the car's suspension for how the body leans and responds" / "Except it leans into turns rather than out of turns" (21:24) | `bodyRide` in `ride.js`: the car's spring (1.9 a second, damping 0.6 against the car's 0.55), driven by the pull of the turn, turned round so it leans in. The same spring carries leaning forward when speeding up, back when braking, and knees sinking under load. |
+| "But it did see a large improvement" | About the trucks and four wheels in 1.4. |
+| "And we need to port the car's camera as well" | The rope camera from `cars.js` (`ROPE`), in `skate.js`, at a skater's size: trails when you speed up, comes in when you brake, swings to the outside of a corner, tilts a little, widens with speed. It follows the way you roll, not the deck. Bonnet and side views were not brought over. The skate page keeps its own camera. |
+
+* **Weight on the front truck is small on purpose** (`NOSE` .05). At .22 the back slid out at 6 m/s and above.
+* Checked by numbers and four pictures (`tools/test/turn.mjs`, `carve.mjs`): slow and fast, both ways; ollie and kickflip still work; the skate page runs. **Not checked: how it feels, the camera in motion, a controller.**
 
 ## 2. What the game is
 

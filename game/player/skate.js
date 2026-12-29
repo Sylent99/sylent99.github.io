@@ -60,7 +60,7 @@ function knock(freq,vol,len){const A=X.audio();if(!A.AC||A.muted)return;const t=
 
 /* ---------------------------------------------------------------- putting it down, taking it, letting it go */
 const SK={on:false,out:false,get S(){return S},G,indoors:()=>SK.out};
-let home=null,stood=null,acc=0,cy=null,orb=0,orbP=0,orbT=0,look0=null,fall=0,eyeY=0,pull=1,still=0;
+let home=null,stood=null,acc=0,cy=null,orb=0,orbP=0,orbT=0,look0=null,pull=1,still=0;
 const free=(x,y,z)=>!H.wall(x/K,z/K,y/K)&&[[1,0],[-1,0],[0,1],[0,-1]].every(([a,b])=>Math.abs(X.floor(x+a*.35*K,z+b*.35*K,y+.01,.1*K)-y)<.02*K+.004);
 /* where you look, if that is flat; or else the floor ahead of you */
 function spot(){const v=new THREE.Vector3(0,0,-1).applyQuaternion(cam.quaternion),h={n:new THREE.Vector3()},t=X.cast(cam.position,v,3.1,h),big=BODY.k>.6;
@@ -68,11 +68,11 @@ function spot(){const v=new THREE.Vector3(0,0,-1).applyQuaternion(cam.quaternion
  for(const d of big?[1.3,1,1.7,.7]:[.45,.3,.7,1])for(const a of [0,.4,-.4,.8,-.8,1.4,-1.4,2.2,-2.2,3.1]){const x=me.x-Math.sin(me.yaw+a)*d,z=me.z-Math.cos(me.yaw+a)*d,y=X.floor(x,z,me.y+.05,.05);if(Math.abs(y-me.y)>.2||!free(x,y,z))continue;
   let ok=true;for(let u=.2;u<1&&ok;u+=.1)if(H.wall((me.x+(x-me.x)*u)/K,(me.z+(z-me.z)*u)/K,me.y/K))ok=false;if(ok)return [x,y,z]}
  return null}
-function put(x,y,z,yaw){Object.assign(S,{yaw,vy:0,air:false,trick:null,rot:null,grind:null,manual:null,slide:null,grab:null,revert:null,seq:[],buf:[],aHold:null,pending:null,tilt:0,crouch:0,stumble:0,gN:null});S.vel.set(0,0,0);S.pos.set(x/K,y/K+G.FEEL.hover,z/K);G.clear();G.RIG.lastYaw=yaw;home=[x,y,z,yaw];cy=null}
+function put(x,y,z,yaw){Object.assign(S,{yaw,vy:0,air:false,trick:null,rot:null,grind:null,manual:null,slide:null,grab:null,revert:null,seq:[],buf:[],aHold:null,pending:null,tilt:0,crouch:0,stumble:0,gN:null,lean:0,leanV:0,yawV:0,lat:0});S.vel.set(0,0,0);S.pos.set(x/K,y/K+G.FEEL.hover,z/K);G.clear();G.RIG.lastYaw=yaw;home=[x,y,z,yaw];cy=null;C=null}
 SK.spawn=()=>{if(SK.on)SK.leave();K=size();const q=spot();if(!q){X.tip('No flat spot here. Look at a worktop or a clear bit of floor',3);return false}
  SK.out=true;SC.visible=true;put(q[0],q[1],q[2],me.yaw+Math.PI/2);SK.enter();return true};   /* facing the way you look: the board's nose is +x at yaw 0 */
 SK.near=()=>SK.out&&!SK.on&&Math.hypot(S.pos.x*K-me.x,S.pos.z*K-me.z)<3.2&&Math.abs(S.pos.y*K-me.y)<2.2;
-SK.enter=()=>{if(SK.on||!SK.out)return false;stood={x:me.x,y:me.y,z:me.z,yaw:me.yaw,pitch:me.pitch};SK.on=true;cy=null;orb=orbP=0;look0=null;for(const k in KEYS)delete KEYS[k];for(const k in LATCH)delete LATCH[k];SK.hold=true;
+SK.enter=()=>{if(SK.on||!SK.out)return false;stood={x:me.x,y:me.y,z:me.z,yaw:me.yaw,pitch:me.pitch};SK.on=true;cy=null;C=null;orb=orbP=0;look0=null;for(const k in KEYS)delete KEYS[k];for(const k in LATCH)delete LATCH[k];SK.hold=true;
  X.tip(PAD.used==='pad'?'Stick rolls and leans · d-pad down pops · Y lets go':'W rolls · A D lean · Space pops · J L flip · Enter lets go',6);return true};
 SK.leave=()=>{if(!SK.on)return;SK.on=false;if(BODY.k>.6||stood&&Math.hypot(stood.x-S.pos.x*K,stood.z-S.pos.z*K)<.3)Object.assign(me,stood);else{me.x=S.pos.x*K;me.z=S.pos.z*K;me.y=(S.pos.y-G.FEEL.hover)*K;me.pitch=-.1}S.vel.multiplyScalar(.2);cam.fov=62;cam.updateProjectionMatrix();X.tip('')};
 SK.reset=()=>{if(home)put(...home)};
@@ -103,14 +103,25 @@ SK.tick=dt=>{if(!SK.out)return;const p=SK.on?PAD.pick():null;
  {const g=H.floor(S.pos.x,S.pos.z,S.pos.y-G.FEEL.hover),h=Math.max(0,S.pos.y-G.FEEL.hover-g),q=1+h*.5;blob.position.set(S.pos.x,g+.012,S.pos.z);blob.rotation.y=S.yaw;blob.scale.set(q,1,q);blob.material.opacity=.75/(1+h*1.6)}
  SC.scale.setScalar(K);SC.updateMatrixWorld(true);roll(dt);
  if(SK.on)camera(dt)};
-/* behind the skater and a little to the open side, looking where they are rolling. It turns slowly and climbs slowly, so a pop goes up in the picture and the spin is the skater's, not yours */
-function camera(dt){const sp=Math.hypot(S.vel.x,S.vel.z),k=r=>1-Math.exp(-dt*r),P=S.pos,fl=P.y-G.FEEL.hover;
+/* the car's chase camera (game/vehicle/cars.js, ROPE), on the board: the camera hangs from the tip of a stick behind you on an elastic rope. Speeding up lets it trail, braking brings it in,
+   a corner swings it to the outside, a landing presses it down, and it comes to rest without swinging about. It follows the way you roll, never the deck, so spins stay the skater's.
+   Sizes are a skater's instead of a car's, and full speed is 14 m/s instead of 45 */
+const ROPE={HZ:[.95,.85,1.15],DAMP:[1,.95,.6],PER_G:[.3,.3,.06],MOST:[.8,.7,.35],POWER:.55,FEEL:1.6,G:1.8,HEAD:3.6,LAG:.06,LAG_MOST:.17,LAG_HZ:.6,LAG_DAMP:.65,AHEAD:1.3,DROP:.15,ROLL:.08,ROLL_MOST:.05},TWO=Math.PI*2;
+let C=null;
+function camera(dt){const h=Math.min(dt,.05);if(h<=0)return;const sp=Math.hypot(S.vel.x,S.vel.z),k=r=>1-Math.exp(-h*r),P=S.pos,fl=P.y-G.FEEL.hover,road=!S.air,vy=S.air?S.vy:0;
  if(look0){const d=wrap(me.yaw-look0.y),e=me.pitch-look0.p;if(Math.abs(d)<1&&(d||e)){orb+=d;orbP=cl(orbP+e,-.5,.5);orbT=1.4}}orbT-=dt;if(orbT<0){orb*=Math.exp(-dt*3);orbP*=Math.exp(-dt*3)}
- const want=sp>.7?Math.atan2(-S.vel.z,S.vel.x):cy===null?S.yaw:cy;if(cy===null){cy=want;eyeY=fl;pull=1}cy+=wrap(want-cy)*k(sp>.7?2.6:0);
- eyeY+=(fl-eyeY)*k(S.air?2.2:7);eyeY=cl(eyeY,fl-1.6,fl+1.2);
- const a=cy+orb,fx=Math.cos(a),fz=-Math.sin(a),D=2.25+Math.min(.7,sp*.06),up=1.95-orbP*3.2,SIDE=1.05,ex=u=>[P.x-fx*D*u-fz*SIDE*u,P.z-fz*D*u+fx*SIDE*u];
- let q=1;for(let i=1;i<=8;i++){const u=i/8,[x,z]=ex(u);if(X.wall(x*K,z*K,(eyeY+.55+(up-.55)*u)*K,{r:.05,step:.01,top:.1,hs:[.02]})){q=Math.max(.3,(i-1)/8);break}}pull=q<pull?pull+(q-pull)*Math.min(1,dt*16):pull+(q-pull)*Math.min(1,dt*2.5);
- const [x,z]=ex(pull),eye=new THREE.Vector3(x,eyeY+.55+(up-.55)*pull+(1-pull)*.7,z),at=new THREE.Vector3(P.x+fx*.45,eyeY+.55,P.z+fz*.45),d=at.sub(eye).normalize();
- cam.position.copy(eye).multiplyScalar(K);me.x=P.x*K;me.z=P.z*K;me.y=fl*K;me.yaw=Math.atan2(-d.x,-d.z);me.pitch=Math.asin(cl(d.y,-1,1));look0={y:me.yaw,p:me.pitch}
- const f=62+Math.min(9,sp*.8);if(Math.abs(cam.fov-f)>.05){cam.fov+=(f-cam.fov)*k(4);cam.updateProjectionMatrix()}}
+ const go=sp>.7?Math.atan2(-S.vel.z,S.vel.x):cy===null?S.yaw:cy;if(cy===null||!C){cy=go;pull=1;C={h:fl,d:0,o:[0,0,0],v:[0,0,0],feed:[0,0,0],feel:0,lag:0,lagV:0,was:[S.vel.x,vy,S.vel.z],go}}
+ cy+=wrap(go-cy)*k(sp>.7?ROPE.HEAD+sp*.2:0);
+ const y0=cy+C.lag,ax=[Math.cos(y0),-Math.sin(y0)],now=[S.vel.x,vy,S.vel.z],a=now.map((v,i)=>(v-C.was[i])/(9.81*h));C.was=now;C.feel+=((road?1:0)-C.feel)*k(9);
+ const g=[a[0]*ax[0]+a[2]*ax[1],-a[0]*ax[1]+a[2]*ax[0],a[1]].map(v=>cl(v,-ROPE.G,ROPE.G)*C.feel);for(let i=0;i<3;i++)C.feed[i]+=(g[i]-C.feed[i])*k(TWO*ROPE.FEEL);   /* along, to the right, up */
+ const turn=wrap(go-C.go)/h;C.go=go;const want=road?cl(-turn*ROPE.LAG*cl(sp/4,0,1),-ROPE.LAG_MOST,ROPE.LAG_MOST):0,wl=TWO*ROPE.LAG_HZ;C.lagV+=(wl*wl*(want-C.lag)-2*ROPE.LAG_DAMP*wl*C.lagV)*h;C.lag+=C.lagV*h;
+ for(let n=0;n<4;n++)for(let i=0;i<3;i++){const w=TWO*ROPE.HZ[i],hang=-ROPE.PER_G[i]*C.feed[i]*(i===0&&C.feed[0]>0?ROPE.POWER:1),edge=cl((Math.abs(C.o[i])/ROPE.MOST[i]-.7)/.3,0,1);
+  C.v[i]+=(w*w*(hang-C.o[i])-(2*ROPE.DAMP[i]*w+12*edge)*C.v[i])*h/4;C.o[i]=cl(C.o[i]+C.v[i]*h/4,-ROPE.MOST[i],ROPE.MOST[i])}
+ C.h+=(fl-C.h)*k(road?7:2.2);C.h=cl(C.h,fl-1.6,fl+1.2);C.d+=(cl(sp/14,0,1)-C.d)*k(2);   /* it climbs slowly in the air, so a pop goes up in the picture */
+ const y=cy+C.lag+orb,fx=Math.cos(y),fz=-Math.sin(y),D=2.35+C.d*.7-C.o[0],up=1.7-orbP*3.2+C.o[2],off=C.o[1],ex=u=>[P.x-fx*D*u-fz*off*u,P.z-fz*D*u+fx*off*u];
+ let q=1;for(let i=1;i<=8;i++){const u=i/8,[x,z]=ex(u);if(X.wall(x*K,z*K,(C.h+.55+(up-.55)*u)*K,{r:.05,step:.01,top:.1,hs:[.02]})){q=Math.max(.3,(i-1)/8);break}}pull=q<pull?pull+(q-pull)*Math.min(1,dt*16):pull+(q-pull)*Math.min(1,dt*2.5);
+ const [x,z]=ex(pull),eye=new THREE.Vector3(x,C.h+.55+(up-.55)*pull+(1-pull)*.7,z),at=new THREE.Vector3(P.x+fx*ROPE.AHEAD,C.h+.6-ROPE.DROP*C.d,P.z+fz*ROPE.AHEAD),d=at.sub(eye).normalize();
+ C.roll=cl(C.o[1]*ROPE.ROLL,-ROPE.ROLL_MOST,ROPE.ROLL_MOST);cam.position.copy(eye).multiplyScalar(K);me.x=P.x*K;me.z=P.z*K;me.y=fl*K;me.yaw=Math.atan2(-d.x,-d.z);me.pitch=Math.asin(cl(d.y,-1,1));look0={y:me.yaw,p:me.pitch}}
+/* after the camcorder has had its say, as with the cars: a wider view with speed, and the tilt of the rope */
+SK.after=()=>{if(!SK.on||!C)return;const f=62+10*C.d;if(Math.abs(cam.fov-f)>.02){cam.fov=f;cam.updateProjectionMatrix()}cam.rotation.z+=C.roll||0};
 return SK}

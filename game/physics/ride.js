@@ -27,19 +27,28 @@ function grindMagnet(dt,inp){if(!S.air)S.mag=null;if(!FEEL.magnet||!(inp.LT>.3||
    sideways by the car's tyre curve (game/vehicle/cars.js). Nothing else turns the board: standing still it can't turn, and past its grip it slides.
    FEEL.hard: 1 = middling street wheels; soft (under 1) holds and carves tighter, hard slides sooner */
 const SM=(x,a,b)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
-const WHEEL={GRIP:1.15,SHAPE:1.5,STIFF:9,TRACK:.088,TURN2:.06,DAMP:1.5,OVER:1.06};   // TURN2: how hard you and the board are to turn (radius squared); OVER: a full lean asks a little more than the wheels have
-function truckSteer(dt,x,speed){const g=9.8,P=Math.tan(TRUCK.PIVOT),mu=WHEEL.GRIP/FEEL.hard,A=TRUCK.WB/2,cy=Math.cos(S.yaw),sy=Math.sin(S.yaw);
+const WHEEL={GRIP:1.7,FAST:1.3,NOSE:.05,SHAPE:1.5,STIFF:9,TRACK:.088,TURN2:.06,DAMP:4,OVER:1.25};   // TURN2: how hard you and the board are to turn (radius squared); OVER: a full lean asks for this much of what the wheels have; FAST: extra grip that comes with speed, as your body gets behind the wheels; NOSE: how much weight a hard, fast carve puts on the front truck
+function truckSteer(dt,x,speed){const g=9.8,P=Math.tan(TRUCK.PIVOT),mu=(WHEEL.GRIP+WHEEL.FAST*SM(speed,3,12))/FEEL.hard,A=TRUCK.WB/2,cy=Math.cos(S.yaw),sy=Math.sin(S.yaw);
  const tv=cy*S.vel.x-sy*S.vel.z<-.05?-1:1,most=Math.min(Math.sin(FEEL.loose*Math.PI/180),mu*g*WHEEL.OVER*A/(P*Math.max(speed*speed,.01)));   // you can't lean further than the wheels can hold you
  const want=x*Math.asin(most),w=15;S.leanV=(S.leanV||0)+(w*w*(want-S.lean)-2*w*(S.leanV||0))*dt;S.lean+=S.leanV*dt;
  const st=Math.atan(Math.sin(S.lean*tv)*P),n=6,h=dt/n,on=S.manual?(S.manual.type==='nose'?[1]:[-1]):[1,-1];let pull=0;
- for(let k=0;k<n;k++){const c=Math.cos(S.yaw),q=Math.sin(S.yaw);let a=c*S.vel.x-q*S.vel.z,b=q*S.vel.x+c*S.vel.z,r=S.yawV||0,Fa=0,Fb=0,T=0;   // a: along the board, b: to its right, r: turning right
+ for(let k=0;k<n;k++){const c=Math.cos(S.yaw),q=Math.sin(S.yaw);let a=c*S.vel.x-q*S.vel.z,b=q*S.vel.x+c*S.vel.z,r=S.yawV||0,Fa=0,Fb=0,T=0;const off=Math.max(-.6,Math.min(.6,(Math.tan(BODY_L.roll)-S.lat/g)*2));   // a: along the board, b: to its right, r: turning right
   for(const e of on)for(const sd of [1,-1]){const u=a-r*sd*WHEEL.TRACK,v=b+r*e*A,d=e*st,cs=Math.cos(d),sn=Math.sin(d),al=u*cs+v*sn,sl=-u*sn+v*cs;   // how fast this wheel rolls, and is dragged sideways
-   const N=g/(on.length*2)*(1+sd*tv*Math.max(-.6,Math.min(.6,S.lean*1.6))),F=-mu*N*Math.sin(WHEEL.SHAPE*Math.atan(WHEEL.STIFF*Math.atan2(sl,Math.max(Math.abs(al),1.2))));
+   const N=g/(on.length*2)*(1+sd*tv*off)*(on.length>1?1+e*tv*BODY_L.nose:1),F=-mu*N*Math.sin(WHEEL.SHAPE*Math.atan(WHEEL.STIFF*Math.atan2(sl,Math.max(Math.abs(al),1.2))));
    const fa=-F*sn,fb=F*cs;Fa+=fa;Fb+=fb;T+=e*A*fb-sd*WHEEL.TRACK*fa}
-  a+=Fa*h;b+=Fb*h;r=(r+T/WHEEL.TURN2*h)*Math.exp(-WHEEL.DAMP*h);S.yawV=r;S.vel.x=c*a+q*b;S.vel.z=-q*a+c*b;S.yaw-=r*h;pull+=Fb/n}
- S.lat=pull*tv}
-/* landed crooked: until the board is within 20 degrees of where it's going, the old easy grip swings it round and keeps your speed */
-const lined=v=>{if(v<.05)return true;const a=Math.cos(S.yaw)*S.vel.x-Math.sin(S.yaw)*S.vel.z;return Math.abs(a)>v*.94};
+  a+=Fa*h;b+=Fb*h;r=(r+T/WHEEL.TURN2*h)*Math.exp(-WHEEL.DAMP*(1+speed*.2)*h);S.yawV=r;S.vel.x=c*a+q*b;S.vel.z=-q*a+c*b;S.yaw-=r*h;pull+=Fb/n}
+ S.lat=pull*tv;const v1=Math.hypot(S.vel.x,S.vel.z);if(v1<speed&&v1>.01)S.vel.multiplyScalar((v1+.5*(speed-v1))/v1)}   // a carve costs speed, but only half of what the wheels scrub
+/* the body on the board, on the car's suspension (cars.js: a spring, and a damper that lets it settle without bobbing), turned round: a car's body is thrown out of a corner, a skater leans
+   into it to stand against the pull. The pull does it, so slowly rolling you stay upright and your feet steer; fast, the body has to come in (Beatrice, 28 Dec).
+   roll: + = in to the right of where you roll. pitch: + = toward the way you roll. nose: the share of weight moved onto the leading truck. sink: knees taking the load */
+const BODY_L={HZ:1.9,DAMP:.6,roll:0,rollV:0,pitch:0,pitchV:0,sink:0,sinkV:0,nose:0,was:0};
+function bodyRide(dt,inp){const w=Math.PI*2*BODY_L.HZ,g=9.8,sp=Math.hypot(S.vel.x,S.vel.z),G=S.air?0:S.lat/g,acc=dt>0?Math.max(-1,Math.min(1,(sp-BODY_L.was)/dt/g)):0;BODY_L.was=sp;
+ const spring=(k,t,f=w)=>{BODY_L[k+'V']+=(f*f*(t-BODY_L[k])-2*BODY_L.DAMP*f*BODY_L[k+'V'])*dt;BODY_L[k]+=BODY_L[k+'V']*dt};
+ const fast=SM(sp,2.5,9),hard=Math.min(1,Math.abs(G)/1.6);
+ spring('roll',S.air?BODY_L.roll*.6:.72*Math.tanh(Math.atan(G)/.72)*(.35+.65*SM(sp,1.5,5)));spring('pitch',S.air?0:.35*acc+.16*fast*hard-(inp.brake>.3&&sp>.3?.16:0),w*.8);spring('sink',S.air?0:Math.hypot(1,G)-1,w*1.3);
+ BODY_L.nose=Math.max(-.2,Math.min(.2,WHEEL.NOSE*fast*hard+BODY_L.pitch*.15))}
+/* landed crooked: until the board is within 20 degrees of where it's going (once the wheels have it, they keep it up to 37), the old easy grip swings it round and keeps your speed */
+const lined=v=>{if(v<.05)return true;const a=Math.cos(S.yaw)*S.vel.x-Math.sin(S.yaw)*S.vel.z;return Math.abs(a)>v*(S.yawV?.8:.94)};
 function step(dt,inp){
  if(FOOT.on){S.t+=dt;inp0=inp;footStep(dt,inp,S.t);return}   // on foot (foot.js)
  if(inp.stepBtn&&!prev.stepBtn&&footCanStepOff()){footOff();return}
@@ -71,6 +80,7 @@ function step(dt,inp){
  else if(S.trucked=!S.air&&!S.slide&&!S.rm&&!S.revert&&!(S.manual&&(S.manual.spin||S.manual.toe||!/^(manual|nose)$/.test(S.manual.type)))&&lined(speed)){truckSteer(dt,!DPAD.on&&(S.aHold||S.yHeldNollie)?0:inp.lx,speed);if(!S.manual)S.yaw-=turn*slowK*slowK*dt}
  else S.yaw-=turn*dt;
  if(!S.trucked){const q=Math.exp(-dt*14);S.lean*=q;S.leanV=0;S.lat=S.yawV=0}
+ bodyRide(dt,inp);
  if(!S.air&&BIKE.on){bikeDrive(dt,inp)}
  else if(!S.air){
   // push up to push speed, slow with the stick back, then coast

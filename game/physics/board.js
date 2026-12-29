@@ -78,7 +78,7 @@ function rigTrucks(dt){
  else if(!S.air&&!S.revert){steer=Math.atan(TRUCK.WB*-yawRate/(2*Math.max(speed,.6)));   // + = turning right
   lean=Math.atan(Math.tan(steer)/Math.tan(TRUCK.PIVOT));lean=Math.max(-TRUCK.MAX_LEAN,Math.min(TRUCK.MAX_LEAN,lean));
   steer=Math.atan(Math.tan(lean)*Math.tan(TRUCK.PIVOT))}   // what the bushings allow
- const k=Math.min(1,dt*(S.air?6:S.trucked?40:12));RIG.body+=((S.trucked&&!S.air?Math.atan(S.lat/9.8)*.75*RIG.tv:0)-RIG.body)*Math.min(1,dt*9);RIG.lean+=(lean-RIG.lean)*k;RIG.steer+=(steer-RIG.steer)*k;
+ const k=Math.min(1,dt*(S.air?6:S.trucked?40:12));RIG.body=BODY_L.roll*RIG.tv;RIG.lean+=(lean-RIG.lean)*k;RIG.steer+=(steer-RIG.steer)*k;
  const bc=Math.cos(board.rotation.y)>=0?1:-1;   // the model may be turned round after a shove-it
  for(const h of board.userData.hangers){h.g.rotation.set(-RIG.lean*bc,-h.front*bc*RIG.steer,0,'XYZ')}   // level on the ground, axle turned
  // wheels: roll at the board's speed on the ground; spin down slowly in the air
@@ -222,6 +222,6 @@ function readInput(){const K=c=>!!(KEYS[c]||LATCH[c]);
 
 /* ---------------------------------------------------------------- the board's state */
 const S={pos:new THREE.Vector3(0,FEEL.hover,0),vel:new THREE.Vector3(),yaw:0,vy:0,air:false,crouch:0,
- trick:null,rot:null,grind:null,buf:[],rm:false,tilt:0,tt:0,landT:-9,grab:null,revert:null,revertBuf:-9,t:0,apexT:-9,manual:null,slide:null,flipOut:null,slap:null,trigPend:null,ffPend:null,aHold:null,forceDouble:false,yDown:null,nollieUntil:-9,chainNollie:false,chainInWin:false,seq:[],seqT:0,firstDown:null,pending:null,lean:0,
+ trick:null,rot:null,grind:null,buf:[],rm:false,tilt:0,tt:0,landT:-9,grab:null,revert:null,revertBuf:-9,t:0,apexT:-9,manual:null,slide:null,flipOut:null,slap:null,trigPend:null,ffPend:null,aHold:null,forceDouble:false,yDown:null,nollieUntil:-9,chainNollie:false,chainInWin:false,seq:[],seqT:0,firstDown:null,pending:null,lean:0,leanV:0,yawV:0,lat:0,
  roll:0,spin:0,pitch:0,bob:0};
 let prev={};
