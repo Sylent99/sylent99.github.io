@@ -1,3 +1,5 @@
+# Manca: physics workshop
+# Copyright (c) 2026 Sylent99. MIT License (see LICENSE).
 import sys,time,numpy as np,cma;from multiprocessing import Pool;from env import *
 def fit(a):
     p,st=a;s=0

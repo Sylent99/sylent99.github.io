@@ -1,3 +1,7 @@
+/*
+ * Manca: the speed test
+ * Copyright (c) 2026 Sylent99. MIT License (see LICENSE).
+ */
 /* The speed test (Settings > Speed test in the pause menu). It answers three questions about the computer it runs on:
    where a load spends its time, what one picture costs in each place and which part of the world that goes to, and which jobs
    that only run now and then are long enough to be seen as a stutter.

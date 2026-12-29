@@ -1,3 +1,5 @@
+# Manca: physics workshop
+# Copyright (c) 2026 Sylent99. MIT License (see LICENSE).
 import sys;from feet import *
 def table(z,seed,v0=1.5,T=12):
     q=ride(z,v0,T,.1,seed);h=q['hf'];up=h>.006;print(timing(q));n=len(h);out=[]

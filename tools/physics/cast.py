@@ -1,3 +1,5 @@
+# Manca: physics workshop
+# Copyright (c) 2026 Sylent99. MIT License (see LICENSE).
 """The caster board by the same principle as the skates, set by hand (Beatrice, 29 Dec, 03:52: "rather than a blade, it's a rotating disc that grips the surface, the slip is in the bearing", "try making that ramp be more of an "s" curve").
 A wheel rolls along itself and holds across, like a blade. It hangs on a free swivel, so it always turns to where it is dragged: swing an end from side to side while rolling and its wheel draws an S.
 The S is the ramp. While an end moves out, the foot shoves it out against a wheel that is turned out too, and the ground answers in and forward; at the edge of the S it all swaps.

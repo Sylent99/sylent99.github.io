@@ -1,3 +1,5 @@
+# Manca: physics workshop
+# Copyright (c) 2026 Sylent99. MIT License (see LICENSE).
 from cg import *
 B=dict(hz=1.6,shove=110.,back_m=.12,front_m=-.04,front_shove=1.)
 if __name__=='__main__':

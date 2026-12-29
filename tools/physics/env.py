@@ -1,3 +1,5 @@
+# Manca: physics workshop
+# Copyright (c) 2026 Sylent99. MIT License (see LICENSE).
 import mujoco as mj,numpy as np
 from scipy.optimize import least_squares
 from model import xml

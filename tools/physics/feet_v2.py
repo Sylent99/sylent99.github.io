@@ -1,3 +1,5 @@
+# Manca: physics workshop
+# Copyright (c) 2026 Sylent99. MIT License (see LICENSE).
 """Skating by placing the feet. The skater decides where each foot goes and which way it points; the joints follow; the ice decides what comes of it.
 One leg's beat, u from 0 to 1, read off Beatrice's video: set down under the body, glide on it bent, turn it out and push it out to the side until nearly straight, lift, bring it back in next to the other. The other leg is half a beat behind."""
 import sys,time,re,numpy as np,mujoco as mj;import iceenv as E;from ice import ixml

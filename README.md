@@ -4,10 +4,19 @@
 
 Each part of this repository is licensed separately. The terms for each part are listed below.
 
-- Source code, except the control scheme: MIT
-- Control scheme: all rights reserved
+- Source code, except the control scheme: MIT. This includes the snakeboard, the caster boards, the ice skates, how the skateboard rides, and the physics workshop (`game/physics/glide.js`, `game/physics/ride.js`, `game/physics/board.js`, `game/player/skate.js`, `tools/physics/`)
+- Control scheme (`game/physics/controls.js`, which also holds the skater's poses): all rights reserved
 - Documentation: CC BY 4.0
 - Names and logos: reserved
+
+### In short
+
+This is a summary, not the license. The full text is in `LICENSE`.
+
+- **Without asking, you may** use, change, share and sell the MIT parts, on their own or in your own game.
+- **You must** keep the copyright notice and license text with every copy of the code: "Copyright (c) 2026 Sylent99".
+- **Please** also credit Sylent99 where people will see it. See `CREDITS.md`.
+- **Ask first** before using the control scheme, the names or the logos.
 
 ### Third-party assets
 

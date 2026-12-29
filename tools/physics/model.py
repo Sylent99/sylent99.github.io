@@ -1,3 +1,5 @@
+# Manca: physics workshop
+# Copyright (c) 2026 Sylent99. MIT License (see LICENSE).
 """Caster board and a jointed skater, real sizes and weights (about 65 kg + 3 kg board). x = forward, y = left, z = up. The skater stands sideways, facing y-minus (right)."""
 import math
 R=.036; TRAIL=.045

@@ -1,3 +1,5 @@
+# Manca: physics workshop
+# Copyright (c) 2026 Sylent99. MIT License (see LICENSE).
 import cast as C,numpy as np,itertools,sys;from multiprocessing import Pool
 def f(a):
     geo,k=a

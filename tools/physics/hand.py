@@ -1,3 +1,5 @@
+# Manca: physics workshop
+# Copyright (c) 2026 Sylent99. MIT License (see LICENSE).
 """Skating set by hand, nothing learnt (Beatrice, 29 Dec, 03:38: "push sideways and back and the ride foot straight", "measure eficiency", "try one foot strides", "try less self-learning").
 The push goes straight across the pushing foot's own blade: seen from the body, out by cos(turn) and back by sin(turn). All of it then goes into the body and none into sliding.
 A blade only slides along itself, so while the skater rolls at v the leg goes out at v*sin(turn), no quicker and no slower. The turn is chosen so that the leg gets to its full reach in the time of a push:

@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 05:07.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 05:35.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -559,6 +559,15 @@ She sent a drawing titled "Truck Pivot Angle" and a pasted text about pivot angl
 * The old skates still pop at the feet and knees; only their arms were changed.
 * Still one T-push with each foot from a standstill, and never a push without the riding foot down.
 * Not checked: feel, controller, Firefox. Waiting for her word: more engine for the cars (1.23).
+
+### 1.25 Licensing and credit (29 December, 05:26)
+
+| Her words | What was done |
+|---|---|
+| "Can you update the licensing of the repo if someone might steal something like the snake board, ice skates, or ripstick, etc / it should fall under something / or lmk what people can do without my permission / I just want to be credited for things that I did" | They were already under the MIT License, which lets people use the code but makes them keep her copyright notice. **The terms were not changed.** `README.md` now names the boards and skates and says in short what people may do; `CREDITS.md` is new: how to credit her, what she did, and that the code was written with Claude. The physics workshop's files and the speed test had no notice; they do now. |
+
+* Told her: a license covers the code, not the idea of an ice skating or caster board mechanic; code written by an AI may have weak or no copyright in the US; a visible credit is a request, not a duty, under MIT. Making it a duty would take another license, her decision.
+* "RipStik" is Razor's name. The game says "caster board"; keep it so.
 
 ## 2. What the game is
 

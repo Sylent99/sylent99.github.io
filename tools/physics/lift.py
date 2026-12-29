@@ -1,3 +1,5 @@
+# Manca: physics workshop
+# Copyright (c) 2026 Sylent99. MIT License (see LICENSE).
 import sys;from feet import *
 def lifts(z,v0=1.5,T=12):
     best=None

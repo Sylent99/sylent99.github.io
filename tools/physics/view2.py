@@ -1,3 +1,5 @@
+# Manca: physics workshop
+# Copyright (c) 2026 Sylent99. MIT License (see LICENSE).
 import json,sys;import feet as Z;from iceenv import *
 def rec(p,v0,sd,T=12):
     r=[];q=Z.ride(p,v0,T,.1,sd,rec=r);return q,r[::2]

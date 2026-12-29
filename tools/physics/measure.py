@@ -1,3 +1,5 @@
+# Manca: physics workshop
+# Copyright (c) 2026 Sylent99. MIT License (see LICENSE).
 """The same yardstick for any of the skaters: how much of the work done by the muscles ends up as speed, and which way the pushing foot really goes (seen from the body, straight across its blade or along it)."""
 import numpy as np,mujoco as mj;_step=mj.mj_step
 class Meter:

@@ -1,3 +1,5 @@
+# Manca: physics workshop
+# Copyright (c) 2026 Sylent99. MIT License (see LICENSE).
 import sys;from iceenv import *;import iceenv
 def fit2(a):
     p,delta=a;t=0;cs=[(0.0,1,6),(1.2,2,8),(4,3,6)]

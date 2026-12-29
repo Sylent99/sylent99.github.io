@@ -1,3 +1,5 @@
+# Manca: physics workshop
+# Copyright (c) 2026 Sylent99. MIT License (see LICENSE).
 from cg8 import *
 if __name__=='__main__':
     G=dict(plate=30.,down=.06,back=.038,stiff=4.)

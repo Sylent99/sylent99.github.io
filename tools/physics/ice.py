@@ -1,3 +1,5 @@
+# Manca: physics workshop
+# Copyright (c) 2026 Sylent99. MIT License (see LICENSE).
 """The same skater on ice skates. Faces and travels along -y. Each blade is a thin rounded edge: slides along (.006), holds across (.8). Feet are free to lift."""
 import re,mujoco as mj,numpy as np
 from model import xml
