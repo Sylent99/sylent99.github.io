@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 03:25.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 03:44.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -392,6 +392,38 @@ She sent a drawing titled "Truck Pivot Angle" and a pasted text about pivot angl
 * The feet still pass about 50 cm apart; in the video they nearly touch. Not solved.
 * `feet.npy` is the squat, `feet_v2.py` and `feet_v2.npy` the upright one. The page shows the best squat from standing, the best after a small push, the upright one, and the first wiggle.
 * An idea if falling stays a problem: the practice searches 33 numbers by trial. A small neural network trained in the same simulation is the usual way robots learn this and copes better, but takes hours of computing, not minutes. To discuss with her first.
+
+### 1.16 Set by hand: push sideways and back, one-foot strides, efficiency (29 December, 03:30 to 03:44)
+
+| Her words | What was done |
+|---|---|
+| "what can we take from this" (03:30) | Answered: the stride, the rule for the push and the timing are worth having in the game; the balancing by itself and the long training are not. Offered to put the stride on the game's ice skates. **Not answered yet, not done.** |
+| "the feet pronate too much / like they slide forward and out instead of the push sideways and back and the ride foot straight" | Right, and it can be measured. Seen from the body, only 57 to 70% of the pushing foot's movement went across its own blade; the rest was sliding along it, forward and out, which does nothing. Now 80 to 90%. The riding foot is kept straight. |
+| "a lot of energy wasted, so you should measure eficiency" | `tools/physics/measure.py`: of the work the muscles do, how much ends up as speed. Table below. |
+| "aldo try one foot strides... keep the ride foot straight and planted, and the push foot goes back in and pushes again" | Done, the first ride on the page. |
+| "try less "self-learning"" | Nothing is learnt in the new one. `tools/physics/hand.py`: a page of rules. A few settings (how long a push lasts, how hard, how far, how much weight on the pushing foot) were picked by measuring a short list. |
+
+| Over the same 5 seconds, from about 1.5 m/s | Leg work that became speed | Speed at the end |
+|---|---|---|
+| Upright, taught itself (1.14) | 11 to 15% | 2.6 to 2.9 m/s |
+| Squat, taught itself (1.15) | 14% (started faster, 2 m/s) | 3.4 m/s |
+| **One-foot strides, by hand** | **29%** | 3.4 m/s (4.6 after 12 s) |
+| **Both feet in turn, by hand** | **27%** | 4.0 m/s (5.7 after 12 s) |
+
+**The rules** (this is what would go into the game):
+
+* The push goes straight across the pushing foot's own blade: out by cos(turn) and back by sin(turn), seen from the body.
+* A blade only slides along itself. So while the skater rolls at v, the leg goes out at v x sin(turn), no quicker and no slower.
+* The foot turns so that the leg reaches its full length in the time of one push: turn = asin(reach / (push time x speed)). About 50 to 65 degrees at 1.5 m/s, 15 at 5 m/s. Slow is short and sideways, fast is long and narrow. Nobody has to choose it.
+* The riding foot points straight and stays under the body. In one-foot strides it leaves a single straight line and hardly slows between pushes.
+* The pushing foot takes 65 to 80% of the weight while it pushes, or it slips.
+* Both feet in turn: a push takes .42 s and starts .09 s after the other foot has lifted, so that foot lands during the push. Air .34 s, half a beat .51 s, as in her video.
+
+**The skater is held up here.** A turning force on the hips keeps it upright and a sideways one keeps it on its line (50 to 100 N on average, about a tenth of its weight). They never push forward or up; the work they put in is 1% of the legs' and is counted. The self-taught ones had no such help, and fell. So this shows how the push should go, not that it can balance. In the game, the game does the balancing.
+
+* The feet come together now, which 1.13 to 1.15 never managed.
+* Muscles that swing the leg back in and stop it count as work too, so 100% is not possible. What a real skater would score by this yardstick was not looked up.
+* The page: one-foot strides, both feet in turn, and the self-taught squat. Orange arrows show which way each foot pushes on the ice and how hard.
 
 ## 2. What the game is
 

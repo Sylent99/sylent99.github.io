@@ -12,4 +12,8 @@ A jointed skater simulated in MuJoCo, outside the game. Nothing here is loaded b
     python3 lift.py feet.npy           when each foot leaves the ice
     python3 view2.py feet.npy          records the stride for the page
 
+    python3 hand.py                    the stride set by hand, nothing learnt: this is the one to use
+    python3 measure.py                 how efficient each version is
+    python3 view3.py                   records them for the page
+
 `feet.npy` is the real stride (the squat); `feet_v2.py` with `feet_v2.npy` the upright one before it. `ice2_stride.npy` and `ice2_swizzle.npy` are what it has learned so far.
