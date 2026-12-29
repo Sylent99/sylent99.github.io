@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 13:25.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 15:55.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -665,6 +665,32 @@ Talk only. **Nothing built, nothing decided except where a row says so.**
 **Checked** by numbers (`tools/test/turnstick.mjs`): flick, hold, slow push, LT + stick, manual + pivot all work; a half push, a diagonal, standing still, RT held and landing with the stick still out do nothing. **Not checked: feel, a real controller.**
 
 **Still a trigger and the right stick together:** the pivot in a manual (both triggers held). It waits for the manual's own control.
+
+### 1.30 Her own skating, filmed for reference (29 December, 15:45)
+
+"Some skating references I did today": five clips of herself on flat ground (`IMG_4186`, `4187`, `4190`, `4191`, `4192`). **The videos are not in the repo and must not be: it is public and they show her and the place.** Read by Claude from still frames, 7 to 14 a second, so times are good to about a tenth of a second. She has not checked this reading. **Nothing built from it yet.** She rides goofy here: right foot in front, left foot pushes.
+
+**One push, from the side (`4190`):**
+| Time | What the body does |
+|---|---|
+| 0 | Upright, both feet on, knees nearly straight |
+| +.3 s | The back foot lifts off. The front foot already points along the board, all the weight on it |
+| +.6 s | The pushing foot lands flat beside the board, close to the front foot. The body only now starts to fold |
+| +.7 to 1.0 s | Folds forward to about 45 degrees, hips go back, both knees bend, arms hang and drift forward |
+| +1.0 to 1.4 s | The back leg straightens out behind, heel up, off the toe last. The front knee stays bent, both arms reach ahead |
+
+**Several pushes in a row, from above (`4186`, `4187`):** about 1.1 s from one push to the next. The foot swings through past the front foot, reaches out ahead, lands and sweeps back. The front foot stays pointing along the board the whole time, and the back foot does not come back onto the board in between.
+
+**Getting set after the last push (`4186`, `4187`, `4191`), always in this order:**
+1. The back foot comes back on, across the board, near the middle.
+2. .6 to 1 s later the front foot turns from along the board to across it, quickly (.1 to .2 s in `4191`).
+3. The back foot slides out to the tail (seen in `4186`).
+
+**After that (`4186` from 5 s, `4187` from 5 s):** the nose swings side to side, about 1.3 to 1.4 s for one full swing. The front knee swings across with it and the feet stay planted. Claude could not tell from above whether this is carving, pumping or tic-tacs: **ask her.**
+
+**`4192`:** the view while riding a long curve. Useful for the camera.
+
+**What the game does now:** speed builds smoothly while you hold the stick, and the skater does not push at all. The rule in 1.4 stands ("Don't add one unless she asks"): she has been asked whether these clips are her asking.
 
 ## 2. What the game is
 
