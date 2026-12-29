@@ -1,17 +1,22 @@
 """Caster board and a jointed skater, real sizes and weights (about 65 kg + 3 kg board). x = forward, y = left, z = up. The skater stands sideways, facing y-minus (right)."""
 import math
 R=.036; TRAIL=.045
-def xml(feet='weld',plate=30.,trail=TRAIL,swdamp=.002):
+def xml(feet='weld',plate=30.,trail=TRAIL,swdamp=.002,down=None,back=.028):   # down, back: the fork as Beatrice drew it (29 Dec, 04:10): straight down the swivel, then bent back to the axle
+   
     def end(n,s,x):
         # swivel axis: 30 degrees back from upright (its bottom end toward the tail); the wheel sits behind it, so it trails
         a=math.radians(plate); ax=(math.sin(a),0,math.cos(a)); zc=-.035     # swivel centre under the deck
         # point on the axis at wheel height, then back by TRAIL
         wz=-.085; wx=(wz-zc)*math.tan(a)-trail
+        elbow=None
+        if down is not None:
+            ca,sa=math.cos(a),math.sin(a);elbow=(-down*sa,-down*ca);wx=-down*sa-back*ca;wz=zc-down*ca+back*sa
+        leg=f'<geom type="capsule" fromto="0 0 0 {wx:.4f} 0 {wz-zc:.4f}" size=".007" mass=".12" contype="0" conaffinity="0" rgba=".7 .7 .75 1"/>' if elbow is None else ''.join(f'<geom type="capsule" fromto="0 {y} 0 {elbow[0]:.4f} {y} {elbow[1]:.4f}" size=".006" mass=".03" contype="0" conaffinity="0" rgba=".25 .28 .3 1"/><geom type="capsule" fromto="{elbow[0]:.4f} {y} {elbow[1]:.4f} {wx:.4f} {y} {wz-zc:.4f}" size=".006" mass=".03" contype="0" conaffinity="0" rgba=".25 .28 .3 1"/>' for y in (.021,-.021))+f'<geom type="box" pos="0 0 -.002" euler="0 {a:.4f} 0" size=".034 .026 .003" mass=".02" contype="0" conaffinity="0" rgba=".7 .72 .75 1"/>'
         return f'''<geom name="deck{n}" type="ellipsoid" size=".155 .115 .012" mass=".75" rgba=".18 .44 .56 1" contype="0" conaffinity="0"/>
      <site name="grip{n}" pos="0 0 .012"/>
      <geom name="edge{n}L" type="sphere" size=".008" pos="0 .11 -.004" mass=".001" contype="2" conaffinity="1" friction=".4"/><geom name="edge{n}R" type="sphere" size=".008" pos="0 -.11 -.004" mass=".001" contype="2" conaffinity="1" friction=".4"/>
      <body name="fork{n}" pos="0.02 0 {zc}"><joint name="swivel{n}" axis="{ax[0]:.4f} 0 {ax[2]:.4f}" damping="{swdamp}" frictionloss=".01"/>
-      <geom type="capsule" fromto="0 0 0 {wx:.4f} 0 {wz-zc:.4f}" size=".007" mass=".12" contype="0" conaffinity="0" rgba=".7 .7 .75 1"/>
+      {leg}
       <body name="wheel{n}" pos="{wx:.4f} 0 {wz-zc:.4f}"><joint name="roll{n}" axis="0 1 0" damping=".0004"/>
        <geom name="tyre{n}" type="ellipsoid" size="{R} .016 {R}" mass=".12" friction="1.1 .002 .0002" condim="4" contype="2" conaffinity="1" rgba=".95 .92 .85 1"/></body></body>'''
     # skater: the pelvis hangs in the air over the board; legs are built from the hips down and stuck to the decks at the feet

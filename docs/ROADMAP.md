@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 04:06.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 04:15.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -473,6 +473,19 @@ She sent a drawing titled "Truck Pivot Angle" and a pasted text about pivot angl
 * The page: T-push then strides, caster board, caster with the back pushing, and the caster with no slant that goes nowhere.
 
 **Not in the game yet, any of it.** What would change there: the simulated caster board (`casterSim`, 1.10) chooses a rhythm found by trial; it could use this rule instead. Its rake is 30 degrees and its trail 5 cm already.
+
+### 1.19 The caster's shape, from her drawing (29 December, 04:10 to 04:15)
+
+| Her words | What was done |
+|---|---|
+| (a photo of a caster board's wheel, with her lines on it: the plate's slant, the bend in the fork, and a side view with both casters facing the same way) | The fork was the wrong shape: a long straight leg, about 8 cm. Hers is short and bent: down the swivel about 4 cm, then back to the axle 2 to 3.5 cm, the wheel tucked up under the deck. Rebuilt so (`down`, `back` in `tools/physics/model.py`). Sizes are read off a photo taken at an angle, so roughly. |
+| "you put them on backwards that's why" (04:13) | Checked before changing anything. A side view was started and stopped by her. |
+| "The slant should face back (opposite of the rake a bike headtube has) / The fork (like a bike) should face back (not like a bike)" | **The rule for the caster.** Measured while rolling, both casters: the bottom of the swivel points back, and the fork bends back to the wheel, 100% of the time. So the new one is as she says. What she had open was the old fork; the new one had not been put on the page yet. |
+
+* Tried 24, 30 and 36 degrees with the fork bending back 1.4 to 4.5 cm: 30 degrees and about 2 cm were best of these (17% of the leg work became speed, 3.8 m/s after 7.5 s). It hardly differs from the old long fork in speed. Under about 1.5 cm the wheel no longer trails and it goes nowhere.
+* With the slant facing the other way the wheels spin round and the board rolls backward or stops.
+* The page has an "Up close" button for the wheels, with a dark blue arrow on the ground for the way it rolls.
+* The game's own caster boards (`glide.js`) are not changed. Their drawn fork is short already.
 
 ## 2. What the game is
 
