@@ -30,18 +30,18 @@ const SM=(x,a,b)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t
 const WHEEL={GRIP:2.8,NOSE:.05,SHAPE:1.5,STIFF:16,TRACK:.088,TURN2:.06,DAMP:6,OVER:1.1,AHEAD:.9,BACK:14,KEEP:.8};   /* Urethane instead of ice blades: rolls freely along, holds hard across, so STIFF is high (full hold at 6 degrees of slip; the cars' tyres want more). GRIP is one number at every speed (Beatrice: "Weight and friction and speed are constants").
    TURN2: how hard you and the board are to turn (radius squared); OVER: a full lean asks for this much of what the wheels have; NOSE: how much weight a hard, fast carve puts on the front truck;
    AHEAD: how far, in g, the feet may turn the board ahead of the body; BACK: how quickly the back truck follows the front one; KEEP: the share of speed a carve gives back */
-function truckSteer(dt,x,speed){const g=9.8,P=GL.P||Math.tan(TRUCK.PIVOT),mu=WHEEL.GRIP/FEEL.hard,A=GL.A||TRUCK.WB/2,TW=GL.A?0:WHEEL.TRACK,cy=Math.cos(S.yaw),sy=Math.sin(S.yaw),v2=Math.max(speed*speed,.01);
+function truckSteer(dt,x,speed){const g=9.8,P=GL.P||Math.tan(TRUCK.PIVOT),mu=WHEEL.GRIP/FEEL.hard,A0=GL.A||TRUCK.WB/2,A=A0*2/(1+GL.back),TW=GL.one?0:WHEEL.TRACK,cy=Math.cos(S.yaw),sy=Math.sin(S.yaw),v2=Math.max(speed*speed,.01);
  const tv=cy*S.vel.x-sy*S.vel.z<-.05?-1:1,most=Math.min(Math.sin(FEEL.loose*Math.PI/180),mu*g*WHEEL.OVER*A/(P*v2));   // you can't lean further than the wheels can hold you
  /* the body goes first and it takes its time; the turn can only be as hard as the body is in to hold it, plus what the feet do by themselves. Slowly rolling that is all of it, so the feet steer.
     Fast, a carve builds as you lean, and to go from one side to the other you have to come up and over, like on a surfboard */
  const ask=x*most*v2*P/(A*g),hold=Math.tan(BODY_L.lean);S.wantG=ask;
  const got=Math.max(hold-WHEEL.AHEAD,Math.min(hold+WHEEL.AHEAD,ask)),want=Math.asin(Math.max(-most,Math.min(most,got*A*g/(P*v2)))),w=24*Math.sqrt(20/FEEL.loose),tight=w/24;   /* loose and tight are the bushings: loose leans further and comes back slowly, tight leans little and snaps back */
  S.leanV=(S.leanV||0)+(w*w*(want-S.lean)-2*w*(S.leanV||0))*dt;S.lean+=S.leanV*dt;S.leanB+=(S.lean-S.leanB)*Math.min(1,dt*WHEEL.BACK*tight);   // two sets of skates: the front one starts the turn and the back one comes after it
- const n=8,h=dt/n,on=S.manual?(S.manual.type==='nose'?[1]:[-1]):[1,-1],ST={1:0,'-1':0};let pull=0;for(const e of [1,-1])ST[e]=Math.atan(Math.sin((e*tv>0?S.lean:S.leanB)*tv)*P);
+ const n=8,h=dt/n,on=S.manual?(S.manual.type==='nose'?[1]:[-1]):[1,-1],ST={1:0,'-1':0};let pull=0;for(const e of [1,-1])ST[e]=Math.atan(Math.sin((e*tv>0?S.lean:S.leanB)*tv)*P*(e<0?GL.back:1))+GL.st[e>0?0:1];
  for(let k=0;k<n;k++){const c=Math.cos(S.yaw),q=Math.sin(S.yaw);let a=c*S.vel.x-q*S.vel.z,b=q*S.vel.x+c*S.vel.z,r=S.yawV||0,Fa=0,Fb=0,T=0;const off=Math.max(-.6,Math.min(.6,(Math.tan(BODY_L.lean)-S.lat/g)*2));   // a: along the board, b: to its right, r: turning right
-  for(const e of on)for(const sd of [1,-1]){const u=a-r*sd*TW,v=b+r*e*A,d=e*ST[e],cs=Math.cos(d),sn=Math.sin(d),al=u*cs+v*sn,sl=-u*sn+v*cs;   // how fast this wheel rolls, and is dragged sideways
+  for(const e of on)for(const sd of [1,-1]){const u=a-r*sd*TW,v=b+r*e*A0,d=e*ST[e],cs=Math.cos(d),sn=Math.sin(d),al=u*cs+v*sn,sl=-u*sn+v*cs;   // how fast this wheel rolls, and is dragged sideways
    const N=g/(on.length*2)*(1+sd*tv*off)*(on.length>1?1+e*tv*BODY_L.nose*.2:1),F=-mu*N*Math.sin(WHEEL.SHAPE*Math.atan(WHEEL.STIFF*Math.atan2(sl,Math.max(Math.abs(al),1.2))));
-   const fa=-F*sn,fb=F*cs;Fa+=fa;Fb+=fb;T+=e*A*fb-sd*TW*fa}
+   const fa=-F*sn,fb=F*cs;Fa+=fa;Fb+=fb;T+=e*A0*fb-sd*TW*fa}
   a+=Fa*h;b+=Fb*h;r=(r+T/WHEEL.TURN2*h)*Math.exp(-WHEEL.DAMP*h);S.yawV=r;S.vel.x=c*a+q*b;S.vel.z=-q*a+c*b;S.yaw-=r*h;pull+=Fb/n}
  S.lat=pull*tv;const v1=Math.hypot(S.vel.x,S.vel.z);if(v1<speed&&v1>.01)S.vel.multiplyScalar((v1+WHEEL.KEEP*(speed-v1))/v1)}
 /* the body on the board, on the car's suspension (cars.js: a spring, and a damper that lets it settle without bobbing), turned round: a car's body is thrown out of a corner, a skater leans

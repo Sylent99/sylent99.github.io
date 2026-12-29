@@ -1,35 +1,52 @@
 /*
- * Manca: the caster board and the ice skates
+ * Manca: the caster board, the snakeboard and the ice skates
  * Copyright (c) 2026 Sylent99. MIT License (see LICENSE).
  *
- * Two more things to ride, sharing the skateboard's body (bodyRide: the gradual lean and the legs as suspension), its wheels (truckSteer) and the skater.
+ * Three more things to ride, sharing the skateboard's body (bodyRide: the gradual lean and the legs as suspension), its wheels (truckSteer) and the skater.
  * A plain script like the others, wrapped by game/player/skate.js. GL (board.js) says which one is on.
  *
- * What sets the three apart (Beatrice, 28 Dec): on a skateboard the front truck is turned round, so one lean steers the two ends opposite ways. On a caster board both casters
- * trail the same way: tilting both decks alike only slides it sideways, and twisting them against each other turns it. On skates each foot is its own blade.
+ * What sets them apart (Beatrice, 28 Dec): on a skateboard the front truck is turned round, so one lean steers the two ends opposite ways. On a caster board both casters
+ * trail the same way: tilting both decks alike only slides it sideways, and twisting them against each other turns it. A snakeboard's deck stays flat:
+ * the footplates turn, and the trucks turn with them. On skates each foot is its own blade.
  * The constants are the same for all: gravity, rolling loss, air, and how fast a leg can straighten.
  */
-const GLIDE={AXIS:60*Math.PI/180,   // a caster's swivel axis from the deck (30 degrees back from upright)
- HALF:.29,TILT:.36,WIG_HZ:1.75,WIG:.3,WIG_PUSH:9,LEG_V:2.6,PUSH:1.15,STRIDE_HZ:1.25,EDGE:1.9,ROCKER:.85,TURN:3.6,STOP:.75,POP:3.1,BLADE:.075};
+const GLIDE={LEG_V:2.6,PUSH:1.15,STRIDE_HZ:1.25,EDGE:1.9,ROCKER:.85,TURN:3.6,STOP:.75,POP:3.1,BLADE:.075};
 /* a leg can only straighten so fast. Pushing sideways off something that rolls or glides, the faster you go the less of that push points forward: the same limit for a wiggle and for a stride */
 const legShare=v=>GLIDE.LEG_V/Math.hypot(v,GLIDE.LEG_V);
-Object.assign(GL,{f:0,b:0,wasB:0,wasF:0,ph:0,amp:0,stop:0,crouch:0,spin:0});
+/* the two that are driven by wiggling. P, A: how a lean steers the wheels, and half the distance between them. back: the back end's share of the steering. HZ: wiggles a second.
+   REACH: how far the back end is swung to each side, in metres. MOST: the furthest a wheel is turned. F: how hard the foot pushes sideways, in g. DELAY: how far the front follows behind the back, in seconds
+   caster: the front wheel pivots and steers; the back foot does the pushing, off each flip, and the decks only twist a little (TWIST) because the bar between them flexes
+   snake: both footplates turn the same way, the front half a second after the back, and the board goes along like a snake */
+const WIGGLE={caster:{P:Math.tan(60*Math.PI/180),A:.29,back:.35,HZ:1.7,REACH:.085,MOST:.4,F:2.2,DELAY:0,TWIST:.42},snake:{P:1.5,A:.33,back:1,HZ:.95,REACH:.2,MOST:.5,F:1.8,DELAY:.5,TWIST:0}};
+Object.assign(GL,{f:0,b:0,ph:0,amp:0,stop:0,crouch:0,spin:0,lp:0,work:0,wasX:0,yawLP:0,swing:0});
 
 /* ---------------------------------------------------------------- how they look */
 const CAST=(()=>{const g=new THREE.Group(),deckM=new THREE.MeshStandardMaterial({color:0x2f6f8f,roughness:.55}),grip=new THREE.MeshStandardMaterial({color:0x1d1d20,roughness:.95}),
   metal=new THREE.MeshStandardMaterial({color:0xb9bcc2,metalness:.85,roughness:.35}),ure=new THREE.MeshStandardMaterial({color:0xf1ead8,roughness:.55}),ends=[];
  for(const e of [1,-1]){const d=new THREE.Group();g.add(d);const s=new THREE.Shape(),N=28;for(let i=0;i<=N;i++){const a=i/N*Math.PI*2,x=Math.cos(a),y=Math.sin(a);s[i?'lineTo':'moveTo'](.155*Math.sign(x)*Math.pow(Math.abs(x),.7),.115*Math.sign(y)*Math.pow(Math.abs(y),.8))}
   const top=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.014,bevelEnabled:true,bevelThickness:.004,bevelSize:.004,bevelSegments:2}),deckM),gr=new THREE.Mesh(new THREE.ShapeGeometry(s),grip);for(const m of [top,gr]){m.rotation.x=-Math.PI/2;m.position.x=e*.24}gr.position.y=.0195;gr.scale.set(.9,.86,1);d.add(top,gr);
-  const c=new THREE.Group();c.position.set(e*.24+.02,-.004,0);d.add(c);   // both casters trail the same way: behind their swivel
-  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.013,.013,.03,12),metal);stem.rotation.z=.52;c.add(stem);
-  const sw=new THREE.Group();c.add(sw);const fork=new THREE.Mesh(new THREE.BoxGeometry(.012,.05,.046),metal);fork.position.set(-.02,-.03,0);fork.rotation.z=-.5;const w=new THREE.Mesh(new THREE.CylinderGeometry(.036,.036,.026,24),ure);w.rotation.x=Math.PI/2;w.position.set(-.032,-.042,0);const hub=new THREE.Mesh(new THREE.BoxGeometry(.02,.008,.028),metal);w.add(hub);sw.add(fork,w);ends.push({d,sw,w})}
+  /* the caster sits on a plate facing 30 degrees to the rear, so its swivel runs down and back, and the fork is raked like a bicycle's: the wheel trails and finds its own way. Both ends the same way round */
+  const c=new THREE.Group();c.position.set(e*.24+.03,-.002,0);c.rotation.z=-Math.PI/6;d.add(c);
+  const plate=new THREE.Mesh(new THREE.BoxGeometry(.075,.006,.06),metal),stem=new THREE.Mesh(new THREE.CylinderGeometry(.014,.016,.014,14),metal);plate.position.y=-.004;stem.position.y=-.012;c.add(plate,stem);
+  const wedge=new THREE.Mesh(new THREE.BoxGeometry(.05,.022,.05),deckM);wedge.position.set(e*.24+.012,-.002,0);d.add(wedge);
+  const sw=new THREE.Group();sw.position.y=-.018;c.add(sw);for(const z of [-.019,.019]){const f=new THREE.Mesh(new THREE.BoxGeometry(.011,.046,.004),metal);f.position.set(-.009,-.019,z);f.rotation.z=-.38;sw.add(f)}
+  const w=new THREE.Mesh(new THREE.CylinderGeometry(.036,.036,.026,24),ure);w.rotation.x=Math.PI/2;w.position.set(-.02,-.04,0);const hub=new THREE.Mesh(new THREE.BoxGeometry(.02,.008,.028),metal);w.add(hub);sw.add(w);ends.push({d,sw,w})}
  const bar=new THREE.Mesh(new THREE.CylinderGeometry(.016,.016,.2,14),metal);bar.rotation.z=Math.PI/2;bar.position.y=.002;g.add(bar);g.visible=false;trickRot.add(g);return {g,ends}})();
+/* the snakeboard: two footplates on a bar, each with its truck fixed under it, so plate and wheels turn together */
+const SNAKE=(()=>{const g=new THREE.Group(),pl=new THREE.MeshStandardMaterial({color:0x7a3fa0,roughness:.5}),grip=new THREE.MeshStandardMaterial({color:0x1d1d20,roughness:.95}),metal=new THREE.MeshStandardMaterial({color:0xb9bcc2,metalness:.85,roughness:.35}),
+  strap=new THREE.MeshStandardMaterial({color:0x26262c,roughness:.8}),ure=new THREE.MeshStandardMaterial({color:0xd9f06a,roughness:.5}),ends=[];
+ const bar=new THREE.Mesh(new THREE.BoxGeometry(.56,.022,.07),pl);bar.position.y=-.006;g.add(bar);
+ for(const e of [1,-1]){const d=new THREE.Group();d.position.x=e*.3;g.add(d);const p=new THREE.Mesh(new THREE.CylinderGeometry(.135,.13,.016,28),pl);p.scale.z=1.12;p.position.y=.012;const gr=new THREE.Mesh(new THREE.CylinderGeometry(.125,.125,.002,28),grip);gr.scale.z=1.12;gr.position.y=.0215;d.add(p,gr);
+  const st=new THREE.Mesh(new THREE.TorusGeometry(.062,.009,8,18,Math.PI),strap);st.position.set(0,.022,-.045);d.add(st);
+  const base=new THREE.Mesh(new THREE.BoxGeometry(.07,.024,.05),metal);base.position.y=-.014;const ax=new THREE.Mesh(new THREE.CylinderGeometry(.009,.009,.19,10),metal);ax.rotation.x=Math.PI/2;ax.position.y=-.046;const hg=new THREE.Mesh(new THREE.BoxGeometry(.03,.026,.13),metal);hg.position.y=-.036;d.add(base,hg,ax);const ws=[];
+  for(const z of [-.092,.092]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.032,.032,.034,22),ure);w.rotation.x=Math.PI/2;w.position.set(0,-.046,z);const hub=new THREE.Mesh(new THREE.BoxGeometry(.018,.036,.007),metal);w.add(hub);d.add(w);ws.push(w)}ends.push({d,ws})}
+ g.visible=false;trickRot.add(g);return {g,ends}})();
 const BLADES=[0,1].map(()=>{const g=new THREE.Group(),steel=new THREE.MeshStandardMaterial({color:0xd8dde2,metalness:.9,roughness:.2}),white=new THREE.MeshStandardMaterial({color:0xe9e6df,roughness:.5});
  const s=new THREE.Shape();s.moveTo(-.15,.022);s.quadraticCurveTo(-.16,.003,-.13,.001);s.quadraticCurveTo(0,-.003,.13,.001);s.quadraticCurveTo(.175,.006,.17,.026);s.lineTo(-.15,.022);
  const bl=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.004,bevelEnabled:false}),steel);bl.position.z=-.002;g.add(bl);for(const x of [-.085,.085]){const h=new THREE.Mesh(new THREE.CylinderGeometry(.018,.012,.05,10),white);h.position.set(x,.045,0);g.add(h)}
  const sole=new THREE.Mesh(new THREE.BoxGeometry(.27,.012,.075),white);sole.position.set(.005,.072,0);g.add(sole);g.visible=false;scene.add(g);return g});
-function setGlide(kind){GL.kind=kind;board.visible=kind==='board';CAST.g.visible=kind==='caster';for(const b of BLADES)b.visible=kind==='ice';RIDER.yawOff=0;
- Object.assign(GL,{f:0,b:0,wasB:0,wasF:0,ph:0,amp:0,stop:0,crouch:0,P:kind==='caster'?Math.tan(GLIDE.AXIS):0,A:kind==='caster'?GLIDE.HALF:0,wig:[0,0]})}
+function setGlide(kind){const V=WIGGLE[kind];GL.kind=kind;board.visible=kind==='board';CAST.g.visible=kind==='caster';SNAKE.g.visible=kind==='snake';for(const b of BLADES)b.visible=kind==='ice';RIDER.yawOff=0;
+ Object.assign(GL,{f:0,b:0,ph:0,amp:0,stop:0,crouch:0,lp:0,work:0,wasX:0,swing:0,yawLP:S.yaw,P:V?V.P:0,A:V?V.A:0,back:V?V.back:1,one:kind==='caster',st:[0,0]})}
 
 /* ---------------------------------------------------------------- how they move */
 function glideStep(dt,inp){const now=S.t+=dt;inp0=inp;const g=FEEL.grav,cy=Math.cos(S.yaw),sy=Math.sin(S.yaw),prevPos=S.pos.clone();let sp=Math.hypot(S.vel.x,S.vel.z);
@@ -42,13 +59,16 @@ function glideStep(dt,inp){const now=S.t+=dt;inp0=inp;const g=FEEL.grav,cy=Math.
   const gy=groundAt(S.pos.x,S.pos.z);if(S.pos.y<=gy&&S.vy<0){S.pos.y=gy;BODY_L.legV+=Math.min(14,-S.vy*2.2);S.air=false;S.vy=0;S.landT=now}}
  else{
   let push=0;
-  if(GL.kind==='caster'){GL.ph=GL.amp>.02?GL.ph+dt*GLIDE.WIG_HZ*Math.PI*2:0;
-   /* the feet twist the decks: the back one does most of the wiggling. Speed comes from the twisting itself, yours on the stick or the skater's own when you push */
-   const w=Math.sin(GL.ph)*GLIDE.WIG*GL.amp;GL.wig=[-w*.35,w];
-   const lim=GLIDE.TILT,f=Math.max(-lim,Math.min(lim,S.lean+GL.wig[0])),b=Math.max(-lim,Math.min(lim,-S.leanB+GL.wig[1])),df=(f-GL.f)/dt,db=(b-GL.b)/dt;GL.f=f;GL.b=b;   // turning: front deck into it, back deck against it
-   if(sp<FEEL.push)push=GLIDE.WIG_PUSH*(Math.abs(db)*Math.abs(Math.sin(b))+Math.abs(df)*Math.abs(Math.sin(f)))*legShare(sp);
+  if(WIGGLE[GL.kind]){const V=WIGGLE[GL.kind],w=Math.PI*2*V.HZ;GL.ph=GL.amp>.02?GL.ph+dt*w:Math.PI*.27;   // it starts mid-swing, or the first flip would send you off to one side
+   /* how far to turn the wheels so the back end swings REACH to each side: less the faster you roll, and never so much that it would throw you */
+   const v=Math.max(sp,.8),rate=Math.min(V.REACH/V.A*w,.9*9.8/v),turn=Math.min(V.MOST,rate*V.A*(GL.one?2:1)/v)*GL.amp;
+   GL.st=GL.one?[0,Math.sin(GL.ph)*turn]:[-Math.sin(GL.ph-V.DELAY*w)*turn,Math.sin(GL.ph)*turn];
+   /* the push. A foot shoving the back end sideways off a wheel that holds: the part of that shove that points forward is how fast the end is swinging against how fast you roll. Holding a turn is
+      not swinging, so only the back and forth counts (what is left after the slow part, lp). Your own flicks of the stick swing it just the same */
+   const u=(S.yawV||0)*V.A;GL.lp+=(u-GL.lp)*Math.min(1,dt*3);const swing=u-GL.lp;GL.swing=swing;GL.work=Math.min(1,Math.max(0,GL.work-dt*1.6)+Math.abs((inp.lx||0)-GL.wasX)*.6);GL.wasX=inp.lx||0;
+   const on=Math.max(GL.amp,GL.work),s1=Math.abs(swing)+(sp<1?.55*GL.amp*(1-sp):0);if(sp<FEEL.push)push=V.F*9.8*on*s1/Math.hypot(sp,s1,.05);
    S.vel.x+=cy*push*dt;S.vel.z-=sy*push*dt;sp=Math.hypot(S.vel.x,S.vel.z);
-   if(Math.cos(S.yaw)*S.vel.x-Math.sin(S.yaw)*S.vel.z<-.2){S.yaw+=Math.PI;const q=GL.f;GL.f=GL.b;GL.b=q}   // casters only trail one way: rolled backwards, they flip round and that end is the front
+   if(GL.one&&Math.cos(S.yaw)*S.vel.x-Math.sin(S.yaw)*S.vel.z<-.2)S.yaw+=Math.PI;   // casters only trail one way: rolled backwards, they flip round and that end is the front
    truckSteer(dt,inp.lx,sp)}
   else iceSteer(dt,inp,sp,go);
   sp=Math.hypot(S.vel.x,S.vel.z);
@@ -75,9 +95,13 @@ function iceSteer(dt,inp,sp,go){const g=9.8,v=Math.max(sp,.01),mu=GLIDE.EDGE/FEE
 function glidePose(){pivot.position.copy(S.pos);S.gN=S.gN||new THREE.Vector3(0,1,0);{const G=S.air?{x:0,z:0}:groundGrad(S.pos.x,S.pos.z);S.gN.lerp(_gn.set(-G.x,1,-G.z).normalize(),.2).normalize()}
  pivot.quaternion.setFromUnitVectors(YAX,S.gN).multiply(_qy.setFromAxisAngle(YAX,S.yaw));const a=Math.cos(S.yaw)*S.vel.x-Math.sin(S.yaw)*S.vel.z;RIG.tv=a<-.05?-1:1;RIG.lean=0;RIG.body=BODY_L.roll*RIG.tv;
  trickRot.rotation.set(0,0,0);trickRot.position.set(0,0,0);
- if(GL.kind==='caster'){const P=Math.tan(GLIDE.AXIS);[GL.f,GL.b].forEach((t,i)=>{const e=CAST.ends[i];e.d.rotation.x=t;e.sw.rotation.y=-Math.atan(Math.sin(t)*P);e.w.children[0].rotation.y-=a/.036*.016});CAST.g.position.y=.004;
-  CAST.g.rotation.y=-GL.wig[1]*.22}   // the whole board snakes as it goes
- RIDER.yawOff=GL.kind==='ice'?($('regular').checked?Math.PI/2:-Math.PI/2):0;RIDER.press=0}
+ const V=WIGGLE[GL.kind];GL.feet=null;let off=0;
+ if(V){const tv=RIG.tv,e0=[S.lean,-S.leanB*V.back],turn=[0,1].map(i=>Math.atan(Math.sin(e0[i])*V.P)*tv+(i?-1:1)*GL.st[i]);   // where each end's wheels point, + = right
+  /* you stay facing the way you go while the board works from side to side under you */
+  GL.yawLP+=Math.atan2(Math.sin(S.yaw-GL.yawLP),Math.cos(S.yaw-GL.yawLP))*.07;off=-Math.max(-.6,Math.min(.6,Math.atan2(Math.sin(S.yaw-GL.yawLP),Math.cos(S.yaw-GL.yawLP))))*.75;
+  if(GL.one){turn.forEach((t,i)=>{const e=CAST.ends[i],q=i?'b':'f';GL[q]+=(t*V.TWIST-GL[q])*.3;e.d.rotation.x=GL[q];e.sw.rotation.y=-t*1.1;e.w.children[0].rotation.y-=a/.036*.016});CAST.g.position.y=.008;GL.feet={F:[GL.f,0],B:[GL.b,0]}}
+  else{turn.forEach((t,i)=>{const e=SNAKE.ends[i];e.d.rotation.y=-t;for(const w of e.ws)w.children[0].rotation.y-=a/.032*.016});SNAKE.g.position.y=.006;GL.feet={F:[0,turn[0]],B:[0,turn[1]]}}}
+ RIDER.yawOff=GL.kind==='ice'?($('regular').checked?Math.PI/2:-Math.PI/2):off;RIDER.press=0}
 /* skates: where each foot is, in the board's own frame (x ahead, z right), its height over the ice, and how far it points out */
 function iceFeet(){const L=[],amp=GL.amp,turn=Math.max(-1,Math.min(1,RIG.body/.45)),st=GL.stop;
  for(const sd of [1,-1]){const q=((GL.ph*2+(sd>0?0:1))%2),out=q<.6?ease(q/.6):q<1.1?1-ease((q-.6)/.5):0,up=q>=.6&&q<1.1?Math.sin(Math.PI*(q-.6)/.5):0,in_=sd*turn>0?1:-1,t=Math.abs(turn);

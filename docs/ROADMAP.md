@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 28 December 2026, 23:55.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 00:50.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -227,6 +227,21 @@ She sent a drawing titled "Truck Pivot Angle" and a pasted text about pivot angl
 
 * All the caster and skate numbers are first guesses by Claude. **Nobody has ridden either.** Not checked: controller, sound (both use the board's wheels), stairs, the skate practice page (they are only in the house).
 * Making speed by the legs, as here, is what 1.6 suggests for carving on the skateboard too. Not done there.
+
+### 1.9 The caster board rebuilt, and a snakeboard (29 December, 00:24)
+
+| Her words | What was done |
+|---|---|
+| "Hmm ice skates are pretty good actually" | The first ride to get a yes. Left as they were. |
+| "I want to work on the caster board / The twist motion is much more subtle and the back moves more side to side, and the flex is helping with the foot angle" | Rebuilt. The decks twist only a little (`TWIST` .42 of what the wheel turns). The back end really swings: 12 degrees each way at 4 m/s, less the faster you roll. Each deck eases toward its angle on its own, as the bar between them gives, and each foot tips with its deck. The skater stays facing ahead while the board works underneath. |
+| "thing freeskates / or, sideways ice skates skates" | Read as "think freeskates": a picture of how it should feel. **Freeskates themselves were not added.** |
+| "The casters are mounted onto 30 degree rear facing plates / and then they have a rake to them, like bike forks" | Modelled so: a plate at 30 degrees to the rear under each deck, a raked fork, the wheel trailing. The steering uses the same angle. |
+| "so the front wheel pivots and the rear one is doing the pushing by moving back and forth (it's pushing off each flip)" | The front wheel does most of the steering (the back has 35% of it). All the drive comes from the back swinging: the push is the sideways shove of the foot times how fast that end swings against how fast you roll. Holding a turn gives nothing. Flicking the stick from side to side drives it too. |
+| "and we can add snakeboard, which is like a skateboard but the trucks don't tilt (or maybe they tilt and turn at the same time but the trucks are different idk), the whole section they're mounted on turns and you wiggle them the same direction but the front one delayed half a second. the motion is legit like a snake" | **Snakeboard**, in the C menu. The deck stays flat; each footplate turns with its truck fixed under it, and the foot with it. Both turn the same way, the front half a second after the back (`DELAY`). It wiggles slower (.95 a second against 1.7) and wider (21 degrees each way at 4 m/s). The shoulders wind against the feet. |
+
+* Both are one piece of code with two sets of numbers: `WIGGLE` in `game/physics/glide.js`. How far the wheels turn is not set by hand: it is worked out from how far the back should swing (`REACH`).
+* Measured (`KINDS=caster,snake node glide.mjs`): caster 3 m/s after 1.2 s, 6 after 3.5, 8.0 m/s after 8 s; snake 0.9, 3.3 and 7.8. Neither drifts off to one side. The skateboard's and the skates' numbers are unchanged.
+* **Nobody has ridden either in this form.** Not checked: controller, sound (still the skateboard's wheels), going down stairs.
 
 ## 2. What the game is
 
