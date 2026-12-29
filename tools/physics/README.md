@@ -19,3 +19,12 @@ A jointed skater simulated in MuJoCo, outside the game. Nothing here is loaded b
     python3 view4.py                   records them for the page
 
 `feet.npy` is the real stride (the squat); `feet_v2.py` with `feet_v2.npy` the upright one before it. `ice2_stride.npy` and `ice2_swizzle.npy` are what it has learned so far.
+
+All of them with the same skater (ROADMAP 1.32):
+
+    python3 boards.py                  the skateboard and the snakeboard: checks
+    python3 opt.py                     searches the snakeboard's timing (8 minutes), writes snake_x.npy
+    python3 opt_push.py                tidies up the skateboard push (90 seconds), writes push_k.json
+    python3 opt_carve.py               searches the carve (slow)
+    python3 view5.py                   rides everything, prints the table, writes the page
+    python3 snake.py                   the small snakeboard model behind the game's (3 minutes)

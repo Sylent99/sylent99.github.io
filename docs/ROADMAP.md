@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 16:20.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 16:55.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -711,6 +711,44 @@ Talk only. **Nothing built, nothing decided except where a row says so.**
 **Numbers** (`tools/test/kick.mjs`), before and after: held from standing, after .25 s 3.4 and 5.1 m/s, after .5 s 6.6 and 8.6, after 1 s 13.0 and 15.0, top speed the same 19. One tap from standing 5.2 and 6.9.
 
 **Checked:** numbers; stick figures against her side clip; four pictures of the real skater; tricks, slides, spins, manuals as before; the practice page runs. **Not checked: feel, a controller, how it looks in motion, pushing up a slope.** A tap still makes the body dip suddenly (it did before: the crouch is set at once); could be softened.
+
+### 1.32 A stick for each foot on the snakeboard, and all of them simulated together (29 December, 16:05 to 16:55)
+
+| Her words | What was done |
+|---|---|
+| "proposal for snake boarding, make the right stick control the front foot, so you can LS -> then RS ->" | **Built, on the site.** Left stick = back plate, right stick = front plate. |
+| "If we look at the simulation screen, there's some stuff to learn about how all of these skating tools tie together / Like the t push is like a push in skateboarding but the foot is more perpendicular" | Right. It is one shove off a planted foot. A shoe grips every way, so it can point ahead; a blade only grips across itself, so it has to be turned. |
+| "Let's try to run simulation of all of them" | Done: skates, skateboard (push, carve), snakeboard, caster board. One skater, one weight. |
+| "And I think physics are gonna start being consistent" | They are, see the table. |
+
+**The snakeboard in the game** (`SNK`, `snakeSim` in `glide.js`). It had a made-up forward push; that is gone. The sticks turn the plates, the wheels roll and hold, and the shoulders and hips follow the feet by one fixed rule. Found by search on flicks with gaps of .08 to .27 s, so ordinary thumbs work.
+* Measured, 1.2 flicks a second, after 6 s: front foot .1 s after the back 6.1 m/s, .2 s 4.1, .3 s 2.4, together 1.1, front first 1.6. Holding W: 7.6 after 8 s (the old one 7.7).
+* Holding the right stick turns that way; holding the left one swings the tail that way, so the nose goes the other. Both the same way: it goes along at a slant.
+* Left stick forward is still the motor, and it does the wiggling by itself.
+* The old one is in the list as "Snakeboard (old)" to compare.
+
+**All of them in MuJoCo** (`tools/physics/boards.py`, `view5.py`; page: the private artifact "Skater learning to skate"). After 12 s, nothing pushing the skater forward from outside:
+
+| Ride | Speed, start to end (m/s) | Leg and body work that became speed |
+|---|---|---|
+| Ice skates, T-push then strides | 0 to 4.1 | 18% |
+| Caster board | .7 to 4.2 | 12% |
+| Snakeboard, back foot first | .7 to 4.1 | 8% |
+| Skateboard, pushing | .7 to 3.1 | 5% |
+| Snakeboard, feet together | .7 to 2.1 | 2% |
+| Snakeboard, front foot first | .7 to -1.5 (backwards) | |
+| Skateboard, carving | 3.0 to 2.4 | loses less than rolling |
+| Skateboard, just rolling | 3.0 to 2.1 | |
+
+**What ties them together** (Claude's reading of the results):
+1. Something is held by the ground, and you shove against it. Shoe: held every way. Wheel or blade: held across only, so it has to be turned first.
+2. The wigglers: back end first, front end follows. Reversed, they stall or go backwards.
+3. On the snakeboard the speed comes from hips and shoulders together: without the hips 2.8, without the shoulders 1.6, plates still -1.2 (from 1.0).
+4. A skateboard's trucks balance you: the skater stood on it 10 s with no balancing at all, because leaning steers the board back under you. With the trucks turned round it fell in 2 s.
+
+**Not the same yet, game against workshop:** the wheels' grip (game 2.8 times your weight, workshop 1.1, about real), leg strength (far more in the game), and top speeds. The game's skateboard and skates are driven harder than a person can. The caster board in the game's menu under "Caster board" is the old formula; "(simulated)" is the real one.
+
+**Cautions:** the skater is held upright by a turning force on the hips (and on one foot a sideways one); its work is counted. The skates run on ice with its own friction. The carve's search was cut short, so a better carve may exist. **Not checked: how the snakeboard feels, a real controller.**
 
 ## 2. What the game is
 
