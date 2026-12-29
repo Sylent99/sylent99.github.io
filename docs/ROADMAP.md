@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 28 December 2026, 21:00.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 28 December 2026, 21:20.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -20,8 +20,8 @@ Repo: `SYLENT99/sylent99.github.io`. The game runs on the home page, sylent99.gi
 
 | | What | Where it stands |
 |---|---|---|
-| **Now** | A stable 60 to 120 frames a second with no stutter, a smaller world, and a new way of drawing the outside from inside the house (section 1.1) | **First round of fixes on the site (1.3), waiting for her second speed test in Firefox.** World: the houses share one plot (her decision, 1.2) |
-| **Now** | About 20 seconds to load, every time, on her PC (section 1.1) | **Cause found and cut down (1.3), her Firefox not timed again yet.** Her first test: 32.9 s, of which 21.8 s was building shaders |
+| **Now** | A stable 60 to 120 frames a second with no stutter, a smaller world, and a new way of drawing the outside from inside the house (section 1.1) | **First round of fixes confirmed by her second speed test (1.4): no late frames indoors; outdoors 15 to 19 ms.** World: the houses share one plot (her decision, 1.2) |
+| **Now** | About 20 seconds to load, every time, on her PC (section 1.1) | **32.9 s before, 21.7 s after (1.4), her Firefox.** Shaders are 8.1 s of it now |
 | **Next** | The skateboard and skater as a desk toy (section 3): make it feel good | On the site. She tried it 28 December 19:07: "it technically works, but there isn't anything about it that feels particularly good yet". Sliders are on the skate page; the house reads the same saved values |
 | Next | Grinding real edges in the house, step 2 (section 3) | Not started. Extend `tools/house-edges.py` to the whole house |
 | Next | The wood panels, fireplace room first (4.3) | Not started. She has not said whether this comes before or after grinding |
@@ -127,6 +127,27 @@ She sent the test's result with no words of her own. **Before the fixes, Firefox
 * The hall: about 800 to 1,100 separate things drawn per picture. Joining them is the way down.
 * The plain house shader still takes about 3 s. Its shadows are the largest single part left.
 * 103 of 143 files were downloaded again (34 MB, about 3 s): probably every push to the site makes the browser fetch everything again. A store that goes by content would fix it.
+
+### 1.4 Second speed test, the missing ground, and steering by the trucks (28 December, 21:00 to 21:20)
+
+**Her second test, Firefox, 20:59:** first picture 21.7 s (was 32.9), shaders 8.1 s (was 21.8). Walking in the hall: 418 frames, 0 late (was 119 late). Driving the toy car in the hall: 420 frames, 0 late (was 121). Walking on the lawn: 19 late (was 159). One picture: porch 17.7 ms (36.0), lawn 15.4 to 18.5 (34 to 37), hall 16.9 (14.4, not better).
+**Not solved:** in the first ten seconds of play there were single frames of 2,803 and 1,368 ms, nearly all of it the page's own work. Not the sound starting (84 ms on the test machine). Something at the first click or the first frames; look there first.
+
+| Her words | What was done |
+|---|---|
+| A picture with no ground, only grass over grey (21:00, sent without words) | Claude's mistake in 1.3: the noise picture was the 17th in the ground's shader, and Windows allows 16, so no ground was drawn. The litter now borrows the leaves' relief. The test browser allows 32 and could not show it; **`tools/test/limit.mjs` counts them. Run it after any shader change.** |
+| "turning feels the worst since it doesn't actually steer based on the trucks" (21:00) | True: the stick turned the board at a fixed rate and the trucks were turned afterwards to match. Turned round, next rows. |
+| "It shouldn't be 15 minutes" (21:07) | Said after Claude gave that as the time. Keep steps short. |
+| "The wheel physics can be borrowed from the cars, and we can use a tire grip/hardness multiplier does that make sense" / "4 wheels" | `truckSteer` in `game/physics/ride.js`: four wheels, each with its own direction and its own drag, pushing by the car's tyre curve (`SHAPE` 1.5 and `STIFF` 9, as in `cars.js`). `FEEL.hard` is the multiplier: "Wheel hardness (soft grips, hard slides)". |
+| "And the trucks already turn from the pivot and kingpin" | Kept: tan(steer) = sin(lean) x tan(33 degrees), front one way, back the other. The stick only leans the deck; "Loose trucks" sets how far (18 degrees). |
+
+* Measured at full stick (`tools/test/turn.mjs`): circle of 1.25 m at 1.5 m/s, 1.3 m at 3, 3.7 m at 6, 11 m at 10. At 6 m/s, hardness 0.7 gives 2.6 m and 1.6 gives 6.3 m. Leaned in after a quarter of a second. Carving costs speed.
+* How far you can lean at speed follows from the grip, so a full lean slides a little (about 5 degrees).
+* The kickturn by stick now only happens under about 1.5 m/s. It used to happen up to 3.5, which covered much of the steering.
+* The skater leans into the turn by how hard it pulls (`RIG.body`).
+* Landed more than 20 degrees crooked, the old easy grip swings the board round without losing speed, then the wheels take over. Ramps, powerslides and reverts still turn the old way.
+* An ollie and a kickflip still work. **How it feels: nobody has tried it yet.**
+* The sliders for looseness and hardness are on the skate page only.
 
 ## 2. What the game is
 

@@ -115,8 +115,9 @@ function riderPose0(dt){
  // hips over the middle of the board, a bit back; lean with the deck
  const centre=W(new THREE.Vector3(0,0,0).applyMatrix4(trickRot.matrix));
  if(toeS){centre.x=aF.x;centre.z=aF.z;centre.add(W(rf(.05,0,0)).sub(W(new THREE.Vector3())))}   // toe spin: you're over the wheel
- const lean=RIG.lean;
- const hips=centre.clone().add(W(rf(-.05,hipH,toe*.02)).sub(W(new THREE.Vector3())));
+ /* a carve pulls you outward, so you lean in over the inside edge, by how hard it pulls (RIG.body): the board tips a little, you tip a lot */
+ const tip=h=>W(new THREE.Vector3(0,(Math.cos(RIG.body)-1)*h,Math.sin(RIG.body)*h)).sub(W(new THREE.Vector3()));
+ const hips=centre.clone().add(W(rf(-.05,hipH,toe*.02)).sub(W(new THREE.Vector3()))).add(tip(hipH));
  /* no-comply: the skater stays down on the planted foot while the board pops up front; the body only rises to the board
     (a hop if it's up high) as the trick comes in to be caught */
  if(ncHold>0){const g=W(new THREE.Vector3(0,FEEL.hover-S.pos.y,0));const low=g.clone().add(W(rf(-.05,.7,toe*.02)).sub(W(new THREE.Vector3())));

@@ -22,6 +22,24 @@ function grindMagnet(dt,inp){if(!S.air)S.mag=null;if(!FEEL.magnet||!(inp.LT>.3||
  if(!S.rot||!S.rot.v){let e;   // turn toward lined up (grind) or square across (slide), whichever you're nearest
   if(best.across<.6){e=(best.ad<Math.PI/2?0:Math.sign(best.d)*Math.PI)-best.d}else e=Math.sign(best.d)*Math.PI/2-best.d;
   S.yaw+=e*Math.min(1,dt*4*k)}}
+/* steering: trucks and four wheels (Beatrice, 28 Dec: the car's wheel physics, with a grip / hardness multiplier). The stick leans the deck; the lean turns each truck about its
+   pivot and kingpin, front one way, back the other; then every wheel is asked, on its own, which way it points and which way it is really being dragged, and pushes
+   sideways by the car's tyre curve (game/vehicle/cars.js). Nothing else turns the board: standing still it can't turn, and past its grip it slides.
+   FEEL.hard: 1 = middling street wheels; soft (under 1) holds and carves tighter, hard slides sooner */
+const SM=(x,a,b)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+const WHEEL={GRIP:1.15,SHAPE:1.5,STIFF:9,TRACK:.088,TURN2:.06,DAMP:1.5,OVER:1.06};   // TURN2: how hard you and the board are to turn (radius squared); OVER: a full lean asks a little more than the wheels have
+function truckSteer(dt,x,speed){const g=9.8,P=Math.tan(TRUCK.PIVOT),mu=WHEEL.GRIP/FEEL.hard,A=TRUCK.WB/2,cy=Math.cos(S.yaw),sy=Math.sin(S.yaw);
+ const tv=cy*S.vel.x-sy*S.vel.z<-.05?-1:1,most=Math.min(Math.sin(FEEL.loose*Math.PI/180),mu*g*WHEEL.OVER*A/(P*Math.max(speed*speed,.01)));   // you can't lean further than the wheels can hold you
+ const want=x*Math.asin(most),w=15;S.leanV=(S.leanV||0)+(w*w*(want-S.lean)-2*w*(S.leanV||0))*dt;S.lean+=S.leanV*dt;
+ const st=Math.atan(Math.sin(S.lean*tv)*P),n=6,h=dt/n,on=S.manual?(S.manual.type==='nose'?[1]:[-1]):[1,-1];let pull=0;
+ for(let k=0;k<n;k++){const c=Math.cos(S.yaw),q=Math.sin(S.yaw);let a=c*S.vel.x-q*S.vel.z,b=q*S.vel.x+c*S.vel.z,r=S.yawV||0,Fa=0,Fb=0,T=0;   // a: along the board, b: to its right, r: turning right
+  for(const e of on)for(const sd of [1,-1]){const u=a-r*sd*WHEEL.TRACK,v=b+r*e*A,d=e*st,cs=Math.cos(d),sn=Math.sin(d),al=u*cs+v*sn,sl=-u*sn+v*cs;   // how fast this wheel rolls, and is dragged sideways
+   const N=g/(on.length*2)*(1+sd*tv*Math.max(-.6,Math.min(.6,S.lean*1.6))),F=-mu*N*Math.sin(WHEEL.SHAPE*Math.atan(WHEEL.STIFF*Math.atan2(sl,Math.max(Math.abs(al),1.2))));
+   const fa=-F*sn,fb=F*cs;Fa+=fa;Fb+=fb;T+=e*A*fb-sd*WHEEL.TRACK*fa}
+  a+=Fa*h;b+=Fb*h;r=(r+T/WHEEL.TURN2*h)*Math.exp(-WHEEL.DAMP*h);S.yawV=r;S.vel.x=c*a+q*b;S.vel.z=-q*a+c*b;S.yaw-=r*h;pull+=Fb/n}
+ S.lat=pull*tv}
+/* landed crooked: until the board is within 20 degrees of where it's going, the old easy grip swings it round and keeps your speed */
+const lined=v=>{if(v<.05)return true;const a=Math.cos(S.yaw)*S.vel.x-Math.sin(S.yaw)*S.vel.z;return Math.abs(a)>v*.94};
 function step(dt,inp){
  if(FOOT.on){S.t+=dt;inp0=inp;footStep(dt,inp,S.t);return}   // on foot (foot.js)
  if(inp.stepBtn&&!prev.stepBtn&&footCanStepOff()){footOff();return}
@@ -35,21 +53,24 @@ function step(dt,inp){
  // steering: carve the heading; in the air the stick turns the board slowly
  /* slow, the board turns like a kickturn: weight on the tail, the nose comes up and swings round, so the slower you go the
     tighter it turns (on the spot when stopped). Fast, it's a carve. A powerslide steers too, a bit slower than a carve. */
- const slowK=S.air?0:1-Math.min(1,speed/3.5);
+ const slowK=S.air?0:Math.sqrt(1-SM(speed,.5,1.5));   // only near a stop: rolling, the trucks steer
  /* a kickturn is a pivot, not a steer: near a stop with the stick pushed, the deck swings round on its tail (the nose up
     like a manual) while your momentum carries straight on, then you peel off the new way as it comes back down — the way
     a revert or a rail whip does. While the deck is coming round the wheels aren't gripping (see pivT below), so the board
     keeps its line instead of arcing. A manual pivot on the right stick is the same. */
- const pivotHold=(!S.air&&!S.manual&&!S.slide&&!S.grind&&!S.grab&&!BIKE.on&&Math.abs(inp.lx)>.3&&speed<3.5)||!!(S.manual&&S.manual.spin);
+ const pivotHold=(!S.air&&!S.manual&&!S.slide&&!S.grind&&!S.grab&&!BIKE.on&&Math.abs(inp.lx)>.3&&speed<1)||!!(S.manual&&S.manual.spin);
  S.pivT=(S.pivT||0)+((pivotHold?1:0)-(S.pivT||0))*Math.min(1,dt*(pivotHold?9:4));
  const turn=(S.manual&&(S.manual.spin||S.manual.toe)||!DPAD.on&&!S.air&&(S.aHold||S.yHeldNollie)?0:inp.lx)*FEEL.turn*(S.air?.6:S.slide&&S.slide.on?.7:1+FEEL.kick*slowK*slowK);
  if(!S.air&&!S.manual&&!S.slide&&!BIKE.on){const k=Math.abs(inp.lx)*slowK*slowK;S.kick=(S.kick||0)+(k-(S.kick||0))*Math.min(1,dt*12);   // how far the nose is lifted for it
   // tic-tac: rock the stick side to side when slow and each swing nudges you forward
   const sd=Math.abs(inp.lx)>.6?Math.sign(inp.lx):0;if(sd&&S.ticSide&&sd!==S.ticSide&&now-S.ticT<.6&&speed<3.5){const d=speed>.3&&S.vel.dot(fwd)<0?-1:1;S.vel.addScaledVector(fwd,d*FEEL.ticTac);if(!S.ticShown||now-S.ticShown>1.5){showTrick('Tic-tac','rock the stick side to side');S.ticShown=now}}
   if(sd){if(sd!==S.ticSide)S.ticT=now;S.ticSide=sd}}else S.kick=0;
+ S.trucked=false;
  if(BIKE.on){if(S.air)bikeAir(dt,inp)}
  else if(S.air&&S.rot){const da=S.rot.v*dt;S.yaw+=da;S.rot.a+=da}
+ else if(S.trucked=!S.air&&!S.slide&&!S.rm&&!S.revert&&!(S.manual&&(S.manual.spin||S.manual.toe||!/^(manual|nose)$/.test(S.manual.type)))&&lined(speed)){truckSteer(dt,!DPAD.on&&(S.aHold||S.yHeldNollie)?0:inp.lx,speed);if(!S.manual)S.yaw-=turn*slowK*slowK*dt}
  else S.yaw-=turn*dt;
+ if(!S.trucked){const q=Math.exp(-dt*14);S.lean*=q;S.leanV=0;S.lat=S.yawV=0}
  if(!S.air&&BIKE.on){bikeDrive(dt,inp)}
  else if(!S.air){
   // push up to push speed, slow with the stick back, then coast
@@ -70,7 +91,7 @@ function step(dt,inp){
   // grip: the travel direction swings toward the nose, keeping speed (low grip = slides like it's on air).
   // A pivot has no grip at all while the deck comes round: you keep your line, and pick up the new one as it settles.
   speed=S.vel.length();
-  if(speed>.01){const a=Math.atan2(-S.vel.z,S.vel.x);let d=S.yaw-a;d=Math.atan2(Math.sin(d),Math.cos(d));
+  if(speed>.01&&!(S.trucked&&(S.pivT||0)<.05)){const a=Math.atan2(-S.vel.z,S.vel.x);let d=S.yaw-a;d=Math.atan2(Math.sin(d),Math.cos(d));
    const back=Math.abs(d)>Math.PI/2;   // rolling backwards stays backwards
    const target=back?S.yaw+Math.PI:S.yaw;let e=target-a;e=Math.atan2(Math.sin(e),Math.cos(e));
    const na=a+e*Math.min(1,FEEL.grip*(1-(S.pivT||0))*dt);S.vel.set(Math.cos(na)*speed,0,-Math.sin(na)*speed)}
