@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 04:49.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 04:53.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -528,6 +528,24 @@ She sent a drawing titled "Truck Pivot Angle" and a pasted text about pivot angl
 
 * The skates cross the room 2.8 times slower than they did: 0.66 m/s after 2 s, against 2.4 for the skateboard, which is pushed much harder (`FEEL.accel` 13). If they now feel slow, make the legs stronger (`STRIDE.PUSH`), not the clock faster.
 * The toy cars are unchanged.
+
+### 1.23 The quicker clock was the wrong fix (29 December, 04:50 to 04:53)
+
+| Her words | What was done |
+|---|---|
+| "I don't think the faster clock for the toy cars is right at all, why would you increase clock speed as a solution to the car feelng sluggish" | She is right. The clock of 1.13 made small things fall at the right speed, but it also sped up the steering, the suspension and the engine, and hid the slowness instead of mending it. **Taken out altogether**, with Settings, Toy speed and `toys.mjs`. `cars.js` is as it was before 1.13. **Rule: never change the speed of time to change how something feels.** |
+
+* Then the cars were timed (`tools/test/road.mjs`). Nothing lags: they move 0.1 to 0.2 s after the gas, the steering is half in after 0.1 s and nearly all after 0.3 to 0.5 s. They have ordinary engines: Cruiser 0 to 60 mph in 8.0 s, Sedan 7.3, Hatchback 7.4, Old wagon 12.4. In a room ten times their size that looks slow.
+* Tried, **not in the game, waiting for her word**, the same cars with more engine and nothing else changed:
+
+| 0 to 60 mph | Now | Engine x1.6 | Engine x2.2 |
+|---|---|---|---|
+| Cruiser | 8.0 s | 4.9 s | 3.9 s |
+| Sedan | 7.3 s | 5.4 s | 5.0 s |
+| Hatchback | 7.4 s | 5.6 s | 5.2 s |
+| Old wagon | 12.4 s | 7.6 s | 5.7 s |
+
+* Past about x1.6 the front wheel drive cars (Sedan, Hatchback) only spin their wheels.
 
 ## 2. What the game is
 
