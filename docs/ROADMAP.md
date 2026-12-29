@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 28 December 2026, 19:15.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 28 December 2026, 20:00.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -20,7 +20,7 @@ Repo: `SYLENT99/sylent99.github.io`. The game runs on the home page, sylent99.gi
 
 | | What | Where it stands |
 |---|---|---|
-| **Now** | A stable 60 to 120 frames a second with no stutter, a smaller world, and a new way of drawing the outside from inside the house (section 1.1) | Not started. Her words, 28 December 19:07 |
+| **Now** | A stable 60 to 120 frames a second with no stutter, a smaller world, and a new way of drawing the outside from inside the house (section 1.1) | **A speed test is on the site (1.2); waiting for its result from her PC.** Nothing has been made faster yet. World: the houses share one plot (her decision, 1.2) |
 | **Now** | About 20 seconds to load, every time, on her PC (section 1.1) | **Not solved.** Claude measured 9 s in another browser; what she gets is what counts |
 | **Next** | The skateboard and skater as a desk toy (section 3): make it feel good | On the site. She tried it 28 December 19:07: "it technically works, but there isn't anything about it that feels particularly good yet". Sliders are on the skate page; the house reads the same saved values |
 | Next | Grinding real edges in the house, step 2 (section 3) | Not started. Extend `tools/house-edges.py` to the whole house |
@@ -60,6 +60,34 @@ Her whole message:
 **The 20 seconds:** Claude timed 8.7 and 9.0 s on her PC on 28 December (4.2.6), but in the Claude app's own browser, with the game page opened directly and not through New Game on the home page, in a small window. She gets about 20 s, every time. **Do not tell her it loads in 9.** Not known why they differ. Ask which browser she uses, and time it there the way she plays: home page, New Game, picture. To check first: whether her browser keeps the 40 MB between visits, whether it keeps the finished shaders, and what loading inside the home page adds. In the browser's console, choose the game's frame, then `performance.getEntriesByType('mark')` lists where the time went.
 
 **The skateboard after that:** she has said it does not feel good, not why. Ask one thing at a time (push, turn, pop, landing) and do not guess at numbers. Her words for the aim are in 2.2: cat-like, flow, feeling good when taking it easy.
+
+### 1.2 The evening of 28 December, from 19:29
+
+| Her words | What was done, or what it settles |
+|---|---|
+| "Read docs/ROADMAP.md in SYLENT99/sylent99.github.io and start at section 1.1." (19:29) | Started with step 1 of the order in 1.1: measuring. |
+| "I play in Firefox" | Answers the question in 1.1. Claude's 8.7 and 9.0 s were timed in the Claude app's own browser, which is built on Chrome. Loading and stutters have to be judged in Firefox. |
+| "My screen is 60 HZ" | The goal on her PC is a locked 60. A 120 setting would show her nothing. Doing less work per frame still matters, for quiet fans. |
+| "And idk how far the player should be able to walk as I'm not sure whether it's about all houses appearing at the same time, or if they technically take the same plot and they're all intertwined, so you can walk in one house and walk out the other" | Two readings, open at that moment. Claude said the shared plot is easier for speed, because only one house has to be drawn at a time. |
+| "Take control of my computer would be better right?" (19:47) | Answered: partly. Claude can see Firefox on her screen but not click or type in it. The built-in browser can be controlled, but is not Firefox. |
+| "Sorry, I stopped you because I wasn't exactly sure what 1.1 was and I was hoping things could go by quicker since I really want to get skating and driving right / that was an issue in the past due to long load times and stutters" (19:50) | **What it is all for: skating and driving that feel right.** Speed work is there to serve that. Keep it short and say plainly what a section number means. |
+| "And I think I'd like them to share a plot" | **The houses share one plot**, intertwined: walk into one, out of another. "I think" is hers. How that works is not designed. |
+| "Driving to different locations isn't really what my game is about, and the actual city might be within the house" | The outside world can be small. "Might" is hers: the city inside the house is an idea, not settled. |
+| "So, I'd be really happy if I could get my game feeling like a real game tonight" | The aim for the evening. |
+
+**The speed test** (`game/world/speed.js`, opened with Settings > Speed test (1 min) in the pause menu, only downloaded when asked for). It reports:
+* where the load spent its time, and which files were downloaded again;
+* late frames while she played before the test, with the jobs that ran just before each one (`JOB()`, `FRAMES`, `lateTick` in `game/world/index.html`; this small log is always on);
+* the cost of one picture in six places, and in three of them with grass, trees, far land, everything outdoors, the house, the mirror, the finishing passes, edge smoothing and most of the pixels taken away in turn;
+* the extra cost of the jobs that run now and then: three kinds of shadow, trees, reflection pictures, a sky photo;
+* walking in the hall, walking on the lawn, and driving the toy car, seven seconds each.
+The numbers are page plus graphics card, worked out by making frames back to back. The hour is held at 13:00 while single pictures are measured, and her place, size and hour are put back afterwards.
+
+**Checked:** run from start to finish twice through the real menu in the test browser. Its numbers there say nothing about her PC (no graphics card). **Not checked:** Firefox, which cannot be installed on the test machine.
+
+**Suspects to look at when her result is in, none confirmed:** Firefox may build every shader again on each load, where Chrome keeps them; sky photos are 4096 x 2048 and are unpacked and sent to the card in one go when a new one is due; reflection pictures are redrawn while you move about indoors.
+
+**Next:** her result, then the biggest stutter and the biggest cost, then skating (ask her one thing: push, turn, pop or landing), then driving.
 
 ## 2. What the game is
 

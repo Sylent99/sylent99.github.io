@@ -75,6 +75,8 @@ if(/[?&]dbgtick\b/.test(location.search)){window.requestAnimationFrame=cb=>setTi
 /* Loading: the map files and the houses all download and decode at the same time (they used to go one after another). */
 /* The world is built in pieces with a breath between them (await _yield()), and the trees one at a time, so the page
    never locks up for long while it loads: the hub's LOADING panel and keyboard keep moving. */
+/* JOB names a piece of work that only runs now and then; the frame loop writes down which ones came just before a late frame (Settings > Speed test shows them) */
+const FRAMES={n:0,ms:0,log:[],now:[],was:[],own:0,shaders:0,pics:0},JOB=n=>{if(!FRAMES.now.includes(n))FRAMES.now.push(n)},TEST={on:false,hold:false},CLOCK={run:true};
 const MARK=n=>{try{performance.mark('manca:'+n)}catch(_){}};   /* time marks: performance.getEntriesByType('mark') says where a load spends its time */
 /* a breath only when the page has been busy for a while: there are 350 places to take one, and the browser makes each last 4 to 15 ms */
 const _bc=new MessageChannel(),_bq=[];let _bt=performance.now();_bc.port1.onmessage=()=>{_bt=performance.now();const f=_bq.shift();f&&f()};
@@ -413,7 +415,7 @@ const GFX={auto:true,level:0,on:[]},TIER={...TIERS[0]};
 {let g='';try{const c=document.createElement('canvas').getContext('webgl'),x=c&&c.getExtension('WEBGL_debug_renderer_info');g=x?String(c.getParameter(x.UNMASKED_RENDERER_WEBGL)):'';const l=c&&c.getExtension('WEBGL_lose_context');l&&l.loseContext()}catch(_){}
  const weak=/SwiftShader|llvmpipe|Basic Render/i.test(g)?3:/Intel|UHD|Iris|Mali|PowerVR|Radeon\(TM\) Graphics|Radeon Graphics|Vega \d+ Graphics|GT ?[67]\d\d\b|GeForce MX/i.test(g)?2:/Adreno|Apple GPU/i.test(g)||matchMedia('(pointer:coarse)').matches?1:0;
  GFX.card=g;GFX.level=weak;try{const v=JSON.parse(localStorage.getItem('manca-gfx')||'null');if(v&&v.card===g&&TIERS[v.level]){GFX.level=v.level;GFX.auto=v.auto!==false}}catch(_){}const q=/[?&]gfx=([0-3])/.exec(location.search);if(q){GFX.level=+q[1];GFX.auto=false}Object.assign(TIER,TIERS[GFX.level])}
-function setTier(n,auto){GFX.level=Math.max(0,Math.min(TIERS.length-1,n));if(auto!==undefined)GFX.auto=auto;Object.assign(TIER,TIERS[GFX.level]);for(const f of GFX.on)f();try{localStorage.setItem('manca-gfx',JSON.stringify({card:GFX.card,level:GFX.level,auto:GFX.auto}))}catch(_){}}
+function setTier(n,auto){JOB('graphics level changed');GFX.level=Math.max(0,Math.min(TIERS.length-1,n));if(auto!==undefined)GFX.auto=auto;Object.assign(TIER,TIERS[GFX.level]);for(const f of GFX.on)f();try{localStorage.setItem('manca-gfx',JSON.stringify({card:GFX.card,level:GFX.level,auto:GFX.auto}))}catch(_){}}
 
 /* ---------- renderer / scene ---------- */
 const R=new THREE.WebGLRenderer({antialias:false});R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.outputEncoding=THREE.sRGBEncoding;
@@ -518,7 +520,7 @@ const sunCam=new THREE.OrthographicCamera(-30,30,30,-30,1,220);
 const BAKE_HOURS=[5,7,9,11,13,15,17,19], BAKE_RT=[];
 for(let i=0;i<BAKE_HOURS.length;i++){const rt=new THREE.WebGLRenderTarget(2048,2048);rt.depthTexture=new THREE.DepthTexture(2048,2048);rt.depthTexture.type=THREE.UnsignedIntType;BAKE_RT.push({rt,mat:new THREE.Matrix4(),hour:BAKE_HOURS[i]})}
 let bakeKey=-1,bakeCell='';
-function bakeShadow(keyI,cx,cz){ // render both bracketing keys around the player
+function bakeShadow(keyI,cx,cz){JOB('sun shadow near you'); // render both bracketing keys around the player
   /* keyI is the sky state: bake the current photo's sun into slot 0 and the next photo's into slot 1; the shader fades them with the photos */
   const i0=0,suns=[keyI.sunA,keyI.sunB];
   const saveH=HOUR; for(const k of [0,1]){if(k?keyI.m<.004:keyI.m>.996)continue;   /* only a sun that is up */
@@ -536,7 +538,7 @@ const SHADOW_DEPTH=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPack
 /* the wide shadow bake: 1.4 km around the player, re-baked when the hour key changes or you've walked 200 m */
 const sunCamF=new THREE.OrthographicCamera(-700,700,700,-700,10,6000),FAR_RT=[0,1].map(()=>{const rt=new THREE.WebGLRenderTarget(2048,2048);rt.depthTexture=new THREE.DepthTexture(2048,2048);rt.depthTexture.type=THREE.UnsignedIntType;return rt});
 let bakeFKey=-1,bakeFCell='';
-function bakeShadowFar(keyI,cx,cz){const saveH=HOUR,suns=[keyI.sunA,keyI.sunB];
+function bakeShadowFar(keyI,cx,cz){JOB('sun shadow far away');const saveH=HOUR,suns=[keyI.sunA,keyI.sunB];
   [0,1].forEach((k,j)=>{if(j?keyI.m<.004:keyI.m>.996)return;SUN.copy(suns[j]);
    sunCamF.position.set(cx+SUN.x*3000,cam.position.y+SUN.y*3000,cz+SUN.z*3000);sunCamF.lookAt(cx,cam.position.y-1,cz);sunCamF.updateMatrixWorld();
    (j?U.sunMatFB:U.sunMatFA).value.multiplyMatrices(sunCamF.projectionMatrix,sunCamF.matrixWorldInverse);
@@ -664,7 +666,7 @@ function skyState(h){const K=daySet();let i=K.length-1;for(let k=0;k<K.length;k+
   night:SKY_PHOTOS[A[1]].n*(1-m)+SKY_PHOTOS[B[1]].n*m,key:A[1]+'>'+B[1]}}
 /* the photos load when first needed; only a few stay in memory */
 const SKY_TEX={},_skyLoader=new THREE.TextureLoader();
-function skyTex(name){let e=SKY_TEX[name];if(!e){e=SKY_TEX[name]={ready:false};e.t=_skyLoader.load('map/skies/sky_'+name+'.jpg',()=>{e.ready=true;if(SKYST)skyApply()});
+function skyTex(name){let e=SKY_TEX[name];if(!e){e=SKY_TEX[name]={ready:false};e.t=_skyLoader.load('map/skies/sky_'+name+'.jpg',()=>{e.ready=true;JOB('sky photo arrived');if(SKYST)skyApply()});
   e.t.wrapS=THREE.RepeatWrapping;e.t.minFilter=THREE.LinearFilter;e.t.generateMipmaps=false}
  e.used=performance.now();const keys=Object.keys(SKY_TEX);if(keys.length>5){keys.sort((x,y)=>SKY_TEX[x].used-SKY_TEX[y].used);const old=keys[0];if(old!==name&&!(SKYST&&(old===SKYST.a||old===SKYST.b))){SKY_TEX[old].t.dispose();delete SKY_TEX[old]}}return e}
 function skyApply(){const st=SKYST,A=skyTex(st.a),B=skyTex(st.b),offA=skyOff(st.a,HOUR),offB=skyOff(st.b,HOUR);
@@ -1542,7 +1544,7 @@ float winSun(vec3 p,mat4 M,vec3 s,int i,float px){vec2 q=(M*vec4(p,1.)).xy*.5+.5
   vec4 e=clamp(vec4(u-b.y,b.z-u,h.y-b.w,c.x-h.y)/w+.5,0.,1.);float g=e.x*e.y*e.z*e.w;if(g>0.)winFar=max(winFar,t);A+=g;}
  return min(A,1.);}
 float windowSun(vec3 p,float px){if(winOn<.5)return 1.;if(shadowMixH<.004)return winSun(p,hsMA,winA,0,px);if(shadowMixH>.996)return winSun(p,hsMB,winB,1,px);return mix(winSun(p,hsMA,winA,0,px),winSun(p,hsMB,winB,1,px),shadowMixH);}`;
-function houseShadow(st){const h=HOUSE_BUILT.find(h=>h.box);if(!h)return;const key=st.key+'@'+Math.floor(HOUR*(WIN.list?Math.min(20,TIER.sh*1.7):12))+(st.m<.004?'a':st.m>.996?'b':'')+'|'+HOUSE_DOORS.map(d=>(Math.abs(d.open)<.01?'x':Math.round(d.open*5))).join('');if(key===HS.key){windowTick(st);return}HS.key=key;const HV=HOUSES.find(h=>h.id==='victorian')||{},S=(HV.sashes||[]).slice();
+function houseShadow(st){const h=HOUSE_BUILT.find(h=>h.box);if(!h)return;const key=st.key+'@'+Math.floor(HOUR*(WIN.list?Math.min(20,TIER.sh*1.7):12))+(st.m<.004?'a':st.m>.996?'b':'')+'|'+HOUSE_DOORS.map(d=>(Math.abs(d.open)<.01?'x':Math.round(d.open*5))).join('');if(key===HS.key){windowTick(st);return}HS.key=key;JOB('sun through the windows');const HV=HOUSES.find(h=>h.id==='victorian')||{},S=(HV.sashes||[]).slice();
  if(WIN.list){WIN.shut=new Set();for(const d of HOUSE_DOORS)if((d.garage||/^Doors_(Back_Glass|Front$|Balcony$)/.test(d.name))&&Math.abs(d.open)<.01){WIN.shut.add(d.name);if(!d.garage)S.push(d.m)}}   /* an outside door with glass is drawn as shapes while it is shut */
  if(!HS.rt){const rt=HS.rt=new THREE.WebGLRenderTarget(4096,2048);rt.depthTexture=new THREE.DepthTexture(4096,2048);rt.depthTexture.type=THREE.UnsignedIntType;rt.scissorTest=true}
  const c=h.box.getCenter(new THREE.Vector3()),cm=HS.cam,v=new THREE.Vector3();
@@ -1808,7 +1810,7 @@ function probeStep(){let J=PRB.job;const e=cam.position;
 /* every frame: carry on with the pictures, and pick the two spots the floor's mirror looks through */
 function roomShot(all){if(!probesInit())return;const e=cam.position,hb=HOUSE_BUILT.find(h=>h.box),far=hb.box.distanceToPoint(e);
  if(all){const L=PRB.list.slice().sort((a,b)=>a.at.distanceTo(e)-b.at.distanceTo(e)).slice(0,all===true?4:all);for(const q of L){const k=probeKey(q);if(q.done&&q.key===k)continue;q.done=false;q.key=k;q.hr=HOUR;q.hb=Math.round(HOUR*TIER.hr);PRB.job={q,i:0};while(PRB.job)probeStep();q.on=1;PRB.u.prP.value[q.k].w=1}}
- else if(far<60){const fresh=PRB.list.some(q=>!q.done);if(fresh||--PRB.wait<=0){PRB.wait=PRB.job&&PRB.job.i>=12?1:2*TIER.pace;probeStep()}}
+ else if(far<60){const fresh=PRB.list.some(q=>!q.done);if(fresh||--PRB.wait<=0){PRB.wait=PRB.job&&PRB.job.i>=12?1:2*TIER.pace;if(probeStep())JOB('reflection picture')}}
  for(const q of PRB.list)if(q.done&&q.on<1){q.on=Math.min(1,q.on+.03);PRB.u.prP.value[q.k].w=q.on}
  if(far>9){PHOTO.near=false;return}PHOTO.near=true;
  if(!PHOTO.from||PHOTO.from.distanceTo(e)>.25||!PHOTO.now){PHOTO.from=(PHOTO.from||new THREE.Vector3()).copy(e);const f=LAMPS.floorAt(e.y);let best=null,bd=1e9;
@@ -2459,7 +2461,7 @@ function band(f1,f2,cx,cz,r0,r1,used,inc){f1.n=0;f2.n=0;const I0=Math.floor((cx-
   const f=t.pine?f2:f1;if(f.n>=f.cap)continue;f.a.array.set([t.x,hgt(t.x,t.z)-.3,t.z,fl*(t.pine?t.sc*1.:t.sc*.9)],f.n*4);f.n++}
  for(const f of [f1,f2]){if(f.sort)f.sort(cx,cz);else{f.g.instanceCount=f.n;f.a.needsUpdate=true}}}
 function streamTrees(cx,cz,force){
- if(!force&&streamAt&&Math.hypot(cx-streamAt[0],cz-streamAt[1])<8)return;streamAt=[cx,cz];
+ if(!force&&streamAt&&Math.hypot(cx-streamAt[0],cz-streamAt[1])<8)return;streamAt=[cx,cz];JOB('trees around you');
  const near=[];const R=220,i0=Math.floor((cx-R)/TG),i1=Math.ceil((cx+R)/TG),j0=Math.floor((cz-R)/TG),j1=Math.ceil((cz+R)/TG);
  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const t=treeAt(i,j);if(t){t.d=Math.hypot(t.x-cx,t.z-cz);t.key=i+','+j;if(t.d<R)near.push(t)}}
  near.sort((a,b)=>a.d-b.d);
@@ -3115,7 +3117,7 @@ function halfWidth(tx,ty,d){const aspect=tx/ty,k=d+1,edge=Math.atan(tx),full=k*M
  if(fits(full))return full;let lo=.05,hi=full;for(let i=0;i<20;i++){const m=(lo+hi)/2;if(fits(m))lo=m;else hi=m}return lo}
 
 // which passes are on, and their state across frames
-const PASS={air:true,mosh:true,panini:true};
+const PASS={light:true,air:true,mosh:true,panini:true};
 addEventListener('keydown',e=>{if(e.code==='KeyB')PASS.air=!PASS.air;
  if(e.code==='KeyX')PASS.mosh=!PASS.mosh;if(e.code==='KeyN')PASS.panini=!PASS.panini;if(e.code==='KeyK')panU.cel.value=panU.cel.value>0?0:.6;   // cel is now opt-in
  if(e.code==='KeyB'||e.code==='KeyX'||e.code==='KeyN')console.log('passes',JSON.stringify(PASS))});
@@ -3193,7 +3195,7 @@ function composite(dt,T,g){
     {const st=SKYST,lw=THREE.MathUtils.smoothstep(SUN.y,.32,.03)*(1-n);airU.lightTint.value.copy(st.tint).multiply(new THREE.Vector3(1+.12*lw,1-.02*lw,1-.2*lw));   /* low sun: golden light */
      airU.groundMist.value=.55*THREE.MathUtils.smoothstep(HOUR,4.2,5.5)*(1-THREE.MathUtils.smoothstep(HOUR,7.5,9))}
     R.setRenderTarget(PA);R.render(airScene,postCam);src=PA.texture}
-  src=lightPass(src,n);
+  if(PASS.light)src=lightPass(src,n);
   // the datamosh, with its own history of what the far picture looked like
   if(false){ // datamosh disabled: smeared far blocks did not read well
     if(!PASSES.frame)PASSES.prevVP.copy(PASSES.vp);   // nothing has moved yet: no motion
@@ -3283,12 +3285,12 @@ addEventListener('touchstart',e=>{if(e.touches.length===3)perfToggle()});
 addEventListener('keydown',e=>{if(e.code==='KeyP')perfToggle()});
 /* keeping up: three slow half-seconds running go down a level (below the last one, the picture shrinks a little more). A level that was too much is not tried
    again for three minutes. If two steps bought nothing, drawing was not the holdup (a phone saving power, a slow processor): back to where it began, and stay */
-function adaptTick(now,fps){const A=ADAPT,want=FPS_CAP||60;if(!GFX.auto||!started||document.hidden||now-PERF.t0>1500){A.slow=A.ok=0;return}if(A.tries<0)return;
+function adaptTick(now,fps){const A=ADAPT,want=FPS_CAP||60;if(TEST.on||!GFX.auto||!started||document.hidden||now-PERF.t0>1500){A.slow=A.ok=0;return}if(A.tries<0)return;
  if(fps<want*.85){A.ok=0;if(++A.slow>=3&&now-A.at>1800){A.slow=0;A.at=now;if(A.tries===0){A.from=fps;A.home=GFX.level}if(A.tries>=2&&fps<A.from*1.1){A.tries=-1;A.k=1;setTier(A.home);return}
    A.tries++;A.no=now;if(GFX.level<TIERS.length-1)setTier(GFX.level+1);else if(A.k>.76){A.k-=.12;sizeRT()}}}
  else{A.slow=0;if(fps>want*.96&&++A.ok>=20&&now-A.at>30000&&now-(A.no||-1e9)>180000&&(A.k<1||GFX.level>0)){A.ok=0;A.at=now;A.tries=0;if(A.k<1){A.k=1;sizeRT()}else setTier(GFX.level-1)}}}
 function perfTick(now,cpu){PERF.n++;PERF.cpu+=cpu;PERF.calls+=R.info.render.calls;PERF.tris+=R.info.render.triangles;R.info.reset();
- if(now-PERF.t0>=500){adaptTick(now,PERF.n*1000/(now-PERF.t0));if(PERF.on&&PERF.el){const n=PERF.n,ws=new THREE.Vector2();R.getDrawingBufferSize(ws);PERF.el.textContent=`${TIERS[GFX.level].name}${GFX.auto?' (auto)':''}  ${(n*1000/(now-PERF.t0)).toFixed(0)} fps  cap ${FPS_CAP||'off'} (F)\ncpu ${(PERF.cpu/n).toFixed(1)} ms/frame\nworld ${WT.width}x${WT.height}  screen ${ws.x}x${ws.y}\ndraws ${(PERF.calls/n|0)}  tris ${((PERF.tris/n)/1000|0)}k\ncores ${navigator.hardwareConcurrency||'?'}`}PERF.n=0;PERF.cpu=0;PERF.calls=0;PERF.tris=0;PERF.t0=now}}
+ if(now-PERF.t0>=500){adaptTick(now,PERF.n*1000/(now-PERF.t0));if(PERF.on&&PERF.el){const n=PERF.n,ws=new THREE.Vector2();R.getDrawingBufferSize(ws);PERF.el.textContent=`${TIERS[GFX.level].name}${GFX.auto?' (auto)':''}  ${(n*1000/(now-PERF.t0)).toFixed(0)} fps  cap ${FPS_CAP||'off'} (F)\ncpu ${(PERF.cpu/n).toFixed(1)} ms/frame\nworld ${WT.width}x${WT.height}  screen ${ws.x}x${ws.y}\ndraws ${(PERF.calls/n|0)}  tris ${((PERF.tris/n)/1000|0)}k\ncores ${navigator.hardwareConcurrency||'?'}`}PERF.last=PERF.calls/PERF.n|0;PERF.n=0;PERF.cpu=0;PERF.calls=0;PERF.tris=0;PERF.t0=now}}
 /* warm-up before the first frame: compile every shader one object at a time with a breath in between, so the
    page (and the hub's LOADING panel) never freezes on one long compile at the first frame */
 MARK('modules');/* into the same kind of picture the world is really drawn into: three.js makes a different shader for the screen itself, so without this all of them were made twice.
@@ -3299,7 +3301,7 @@ R.setRenderTarget(WT);{const cs=new Set();let lot=[];const piece={isScene:true,f
 R.setRenderTarget(null);try{R.compile(blitScene,postCam)}catch(_){}
 MARK('shaders');await PRB.keptP;
 await new Promise(r=>setTimeout(r,120));   /* give the background compiles a moment to finish before the first frame uses them */
-(function loop(now){if(PAUSED){last=now;requestAnimationFrame(loop);return}if(FPS_CAP&&now-last<1000/FPS_CAP-1.5){requestAnimationFrame(loop);return}frameN++;const _pt0=performance.now();const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;{let h=HOUR+dt*TIME_K*timePace(HOUR);if(h>=24){h-=24;SKY_DAY=(SKY_DAY+1)%7;SKY_DAYN++}setHour(h)}   /* the clock runs: a game day takes DAY_MINUTES real minutes; at midnight the next weekday's skies */LIVE.ang+=dt*PANO_SPIN*LIVE.k*(LIVE.dir.x>=0?1:-1);if(LIVE.ok)WIND_DIR.lerp(LIVE.dir,Math.min(1,dt*.05)).normalize();const g=Math.min(1.6,gust(T)*LIVE.k);U.t.value=T;U.gust.value=g;U.gustL.value+=(g-U.gustL.value)*Math.min(1,dt*(1.6-1.3*U.hDrag.value));
+function frame(now){frameN++;const _pt0=performance.now();const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;if(CLOCK.run){let h=HOUR+dt*TIME_K*timePace(HOUR);if(h>=24){h-=24;SKY_DAY=(SKY_DAY+1)%7;SKY_DAYN++}setHour(h)}   /* the clock runs: a game day takes DAY_MINUTES real minutes; at midnight the next weekday's skies */LIVE.ang+=dt*PANO_SPIN*LIVE.k*(LIVE.dir.x>=0?1:-1);if(LIVE.ok)WIND_DIR.lerp(LIVE.dir,Math.min(1,dt*.05)).normalize();const g=Math.min(1.6,gust(T)*LIVE.k);U.t.value=T;U.gust.value=g;U.gustL.value+=(g-U.gustL.value)*Math.min(1,dt*(1.6-1.3*U.hDrag.value));
   if(started){BODY.tick(dt);const q=BODY.near();if(Math.abs(cam.near-q)>1e-4){cam.near=q;cam.updateProjectionMatrix();for(const u of [beamU,litU,airU,moshU])u.npc.value=q}}
   if(started&&!RIDING()){{const k=Math.exp(-dt*4);WH.f*=k;WH.s*=k;if(Math.abs(WH.f)<.02)WH.f=0;if(Math.abs(WH.s)<.02)WH.s=0}const RUN=keys.ShiftLeft||keys.ShiftRight||TM.run||Math.hypot(WH.f,WH.s)>1.25,f=Math.max(-1,Math.min(1,(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+TM.f+WH.f)),s=Math.max(-1,Math.min(1,(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+TM.s+WH.s));
     if(me.y===null)me.y=HOUSE_COLL.floor(me.x,me.z,hgt(me.x,me.z)+1.5)??hgt(me.x,me.z);
@@ -3332,7 +3334,24 @@ await new Promise(r=>setTimeout(r,120));   /* give the background compiles a mom
     postU.tex.value=RT.texture;postU.t.value=T;R.setRenderTarget(null);R.render(postScene,postCam)}
   else{warmU.tex.value=finalTex;warmU.t.value=T;warmU.res.value.set(R.domElement.width,R.domElement.height);R.setRenderTarget(null);R.render(warmScene,postCam)}
   if(EMBED&&!drawnSent&&frameN%2===0)checkDrawn();
-  perfTick(now,performance.now()-_pt0);requestAnimationFrame(loop)})(last);
+  perfTick(now,FRAMES.own=performance.now()-_pt0)}
+/* a frame is late when the screen went more than one and a half of its turns without a new picture. The jobs of the two frames before it are written down with it: the graphics card runs a little behind the page */
+let AWAY=false;addEventListener('visibilitychange',()=>{AWAY=true});
+function lateTick(now){const F=FRAMES,gap=now-last;if(gap>3000||document.hidden||!started||AWAY){AWAY=document.hidden;F.now=[];F.was=[];return}F.n++;F.ms+=gap;
+ if(gap>1500/(FPS_CAP||60)){F.log.push({gap,own:F.own,jobs:[...new Set([...F.was,...F.now])].sort()});if(F.log.length>600)F.log.shift()}F.was=F.now;F.now=[];
+ const p=R.info.programs?R.info.programs.length:0,t=R.info.memory.textures;if(p>F.shaders)JOB('new shader');if(t>F.pics)JOB('new picture on the card');F.shaders=p;F.pics=t}
+(function loop(now){if(PAUSED||TEST.hold){last=now;requestAnimationFrame(loop);return}if(FPS_CAP&&now-last<1000/FPS_CAP-1.5){requestAnimationFrame(loop);return}lateTick(now);frame(now);requestAnimationFrame(loop)})(last);
+/* ---------- the speed test: game/world/speed.js, only fetched when it is asked for ---------- */
+async function speedTest(){if(TEST.on)return;const box=document.createElement('div');box.style.cssText='position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;padding:20px;box-sizing:border-box;font:16px/1.4 Unitblock,monospace;color:#f6ecce';
+ const line=document.createElement('div');line.style.cssText='background:#000;padding:10px 16px';line.textContent='Speed test: about a minute. Leave the window open and in front';box.appendChild(line);document.body.appendChild(box);
+ const eat=e=>{e.stopImmediatePropagation();if(e.code==='Escape'&&!TEST.on)shut()},shut=()=>{removeEventListener('keydown',eat,true);box.remove()};addEventListener('keydown',eat,true);if(document.pointerLockElement)document.exitPointerLock();
+ let text;try{const m=await import('./speed.js'+FRESH);text=await m.default({THREE,R,scene,cam,WT,me,keys,BODY,CARS,U,GFX,TIER,ADAPT,PASS,HOUSES,hgt,floor:BODY_WORLD.floor,mover:MOVER,eyes:EYES,wood:WOOD_U,tiers:TIERS,frames:FRAMES,test:TEST,time:CLOCK,frame,setHour,
+   last:()=>last,hour:()=>HOUR,draws:()=>PERF.last||0,resize:sizeRT,retarget:()=>{for(const f of GFX.on)f()},house:scene.children.filter(o=>{let y=false;o.isGroup&&o.traverse(m=>{if(m.userData.pre)y=true});return y}),fur:furGround,nearFur,ground,sky,far:FAR_TERRAIN.grp,sea:window.__sea,surf:SURF,poolB:POOL_B,poolP:POOL_P,farTrees:FAR,
+   jobs:{'sun shadow near you':()=>{bakeKey=-1},'sun shadow far away':()=>{bakeFKey=-1},'sun through the windows':()=>{HS.key=''},'trees around you':()=>{streamAt=null},'reflection picture (one side)':()=>{PRB.wait=0;if(!PRB.job&&PRB.list[0])PRB.list[0].key=''},'sky photo onto the card':()=>{U.panoT.value.needsUpdate=true}}})(t=>{line.textContent='Speed test: '+t})}catch(e){console.error(e);text='The speed test could not start: '+e.message;TEST.on=TEST.hold=false}
+ last=performance.now();window.__speed=text;console.log(text);
+ const pre=document.createElement('textarea');pre.readOnly=true;pre.value=text;pre.style.cssText='width:min(860px,96vw);height:70vh;box-sizing:border-box;background:#000;color:#eee;border:0;padding:12px;font:12px/1.4 ui-monospace,Consolas,monospace;white-space:pre;resize:none';
+ const row=document.createElement('div'),bt=(t,f)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.style.cssText='height:44px;padding:0 18px;margin:0 5px;border:0;background:#b8a7ff;color:#0b0b0b;font:18px Unitblock,monospace;cursor:pointer';b.onclick=()=>f(b);row.appendChild(b)};
+ bt('Copy',async b=>{pre.select();try{await navigator.clipboard.writeText(text)}catch(_){document.execCommand('copy')}b.textContent='Copied'});bt('Close',shut);line.remove();box.append(pre,row)}
 /* ---------- pause menu: her "Start card" concept. Esc, controller Start, or the hub's pause button on touch ---------- */
 {const css=document.createElement('style');css.textContent=`
 @font-face{font-family:Unitblock;src:url('../../assets/ui/fonts/Unitblock-JpJma.ttf')}
@@ -3363,7 +3382,7 @@ const PAGES={
  music:()=>[['Music: '+(songOn?'on':'off'),()=>{songOn=!songOn;if(songOn)song.play().catch(()=>{songOn=false;draw()});else song.pause();draw()}]],
  settings:()=>[['Sound: '+(muted?'off':'on'),()=>{muteB.onclick();draw()}],['Look: '+['Film','DV','VHS','Analog'][look],()=>{setLook(look+1);draw()}],
    ['Graphics: '+(GFX.auto?'Auto ('+TIERS[GFX.level].name+')':TIERS[GFX.level].name),()=>{if(GFX.auto)setTier(0,false);else if(GFX.level<TIERS.length-1)setTier(GFX.level+1,false);else{ADAPT.tries=0;ADAPT.k=1;setTier(0,true)}draw()}],
-   ['FPS cap: '+(FPS_CAP||'off'),()=>{FPS_CAP=FPS_CAP===60?30:FPS_CAP===30?0:60;draw()}],['Size: '+BODY.list[BODY.i][0],()=>{BODY.set(BODY.i+1);draw()}],['Camera motion: '+(EYES.amount>.9?'full':EYES.amount>.1?'gentle':'off'),()=>{EYES.setAmount(EYES.amount>.9?.4:EYES.amount>.1?0:1);draw()}],['Controller',()=>turn('pad')]],
+   ['FPS cap: '+(FPS_CAP||'off'),()=>{FPS_CAP=FPS_CAP===60?30:FPS_CAP===30?0:60;draw()}],['Size: '+BODY.list[BODY.i][0],()=>{BODY.set(BODY.i+1);draw()}],['Camera motion: '+(EYES.amount>.9?'full':EYES.amount>.1?'gentle':'off'),()=>{EYES.setAmount(EYES.amount>.9?.4:EYES.amount>.1?0:1);draw()}],['Controller',()=>turn('pad')],['Speed test (1 min)',()=>{resume(false);speedTest()}]],
  pad:()=>{const K=PAD.prefs,S=[.6,.8,1,1.3,1.7],set=f=>()=>{f();PAD.save();draw()};return [['Look speed: '+(S.indexOf(K.look)+1||3)+' of 5',set(()=>{K.look=S[(S.indexOf(K.look)+1)%S.length]})],
    ['Invert look: '+(K.invert?'on':'off'),set(()=>{K.invert=!K.invert})],['Rumble: '+(K.rumble?'on':'off'),set(()=>{K.rumble=!K.rumble;if(K.rumble){PAD.used='pad';PAD.rumble(.6,.6,220)}})]]},
  mods:()=>[]};
