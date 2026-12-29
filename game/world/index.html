@@ -409,8 +409,8 @@ addEventListener('keydown',e=>{if(e.code==='KeyZ'&&!e.repeat&&!e.ctrlKey&&!e.met
    Four levels. What costs most goes first and what you'd miss least: the resolution above the screen's own, layers in the lawn's fur, far grass, how often
    shadows and reflections are taken again. Light, shadows and reflections themselves stay on at every level. Auto starts from what the graphics card is,
    steps down if frames are late, remembers where it ended up, and is not in a hurry to climb back (each change is a small visible jump) */
-const TIERS=[{name:'High',ss:1.25,ms:4,fur:34,grass:1,mirror:1,pace:1,hr:4,sh:12},{name:'Medium',ss:1.08,ms:4,fur:23,grass:.7,mirror:.7,pace:2,hr:3,sh:8},
- {name:'Low',ss:.88,ms:2,fur:15,grass:.45,mirror:.5,pace:3,hr:2,sh:6},{name:'Lowest',ss:.68,ms:2,fur:10,grass:.25,mirror:.4,pace:4,hr:2,sh:4}];
+const TIERS=[{name:'High',ss:1.25,ms:4,fur:34,grass:1,mirror:1,pace:1,hr:2,sh:12},{name:'Medium',ss:1.08,ms:4,fur:23,grass:.7,mirror:.7,pace:2,hr:2,sh:8},
+ {name:'Low',ss:.88,ms:2,fur:15,grass:.45,mirror:.5,pace:3,hr:1,sh:6},{name:'Lowest',ss:.68,ms:2,fur:10,grass:.25,mirror:.4,pace:4,hr:1,sh:4}];
 const GFX={auto:true,level:0,on:[]},TIER={...TIERS[0]};
 {let g='';try{const c=document.createElement('canvas').getContext('webgl'),x=c&&c.getExtension('WEBGL_debug_renderer_info');g=x?String(c.getParameter(x.UNMASKED_RENDERER_WEBGL)):'';const l=c&&c.getExtension('WEBGL_lose_context');l&&l.loseContext()}catch(_){}
  const weak=/SwiftShader|llvmpipe|Basic Render/i.test(g)?3:/Intel|UHD|Iris|Mali|PowerVR|Radeon\(TM\) Graphics|Radeon Graphics|Vega \d+ Graphics|GT ?[67]\d\d\b|GeForce MX/i.test(g)?2:/Adreno|Apple GPU/i.test(g)||matchMedia('(pointer:coarse)').matches?1:0;
@@ -456,9 +456,9 @@ const _pv=new THREE.Vector3(),_pd=new THREE.Vector3(),_pw=[0,1,2,3].map(()=>new 
 function portalTick(){PORTAL.crop=null;PORTAL.none=false;PORTAL.views=null;if(PORTAL.off||!GLASS_IN.want||!WIN.list||typeof HOUSE_BUILT==='undefined')return;const H=HOUSES.find(h=>h.id==='victorian'),hb=HOUSE_BUILT.find(h=>h.box),e=cam.position;if(!H||!hb||!hb.sight)return;
  const W=PORTAL.list||(PORTAL.list=portalList(H));
  if(!PORTAL.at||(!PORTAL.job&&PORTAL.at.distanceTo(e)>.1)){const far=!PORTAL.at||PORTAL.at.distanceTo(e)>2;PORTAL.at=e.clone();const eyes=[e.clone()];for(const [x,z] of [[.5,0],[-.5,0],[0,.5],[0,-.5]]){_pd.set(x*2,0,z*2);if(hb.sight(e,_pd,.6)>=.55)eyes.push(e.clone().add(_pv.set(x,0,z)))}
-  PORTAL.job={eyes,i:0,seen:new Set(),all:far}}
- const J=PORTAL.job;if(J){const t0=performance.now();for(;J.i<W.length;J.i++){if(!J.all&&performance.now()-t0>1.5)break;const w=W[J.i];let on=false;
-   for(const q of J.eyes){if(_pv.copy(q).sub(w.mid).dot(w.n)>.3)continue;for(const p of w.in_){_pd.copy(p).sub(q);const l=_pd.length();if(l<.4||hb.sight(q,_pd.multiplyScalar(1/l),l)>=l-.03){on=true;break}}if(on)break}
+  PORTAL.job={eyes,i:0,e:0,p:0,seen:new Set(),all:far}}
+ const J=PORTAL.job;if(J){const t0=performance.now();let rays=0;look:for(;J.i<W.length;J.i++,J.e=J.p=0){const w=W[J.i];let on=false;   /* a few lines of sight each frame, and it can stop in the middle of a window: one window can need 45 of them */
+   for(;J.e<J.eyes.length&&!on;J.e++,J.p=0){const q=J.eyes[J.e];if(_pv.copy(q).sub(w.mid).dot(w.n)>.3)continue;for(;J.p<w.in_.length;J.p++){if(!J.all&&(rays>=60||rays>7&&performance.now()-t0>=1))break look;rays++;_pd.copy(w.in_[J.p]).sub(q);const l=_pd.length();if(l<.4||hb.sight(q,_pd.multiplyScalar(1/l),l)>=l-.03){on=true;break}}}
    if(on){J.seen.add(w.k);PORTAL.vis.add(w.k)}}
   if(J.i>=W.length){PORTAL.vis=J.seen;PORTAL.job=null}}
  /* their box on the screen */
@@ -665,15 +665,32 @@ function skyState(h){const K=daySet();let i=K.length-1;for(let k=0;k<K.length;k+
   tint:new THREE.Vector3(tA[0]+(tB[0]-tA[0])*m,tA[1]+(tB[1]-tA[1])*m,tA[2]+(tB[2]-tA[2])*m),
   night:SKY_PHOTOS[A[1]].n*(1-m)+SKY_PHOTOS[B[1]].n*m,key:A[1]+'>'+B[1]}}
 /* the photos load when first needed; only a few stay in memory */
-const SKY_TEX={},_skyLoader=new THREE.TextureLoader();
-function skyTex(name){let e=SKY_TEX[name];if(!e){e=SKY_TEX[name]={ready:false};e.t=_skyLoader.load('map/skies/sky_'+name+'.jpg',()=>{e.ready=true;JOB('sky photo arrived');if(SKYST)skyApply()});
-  e.t.wrapS=THREE.RepeatWrapping;e.t.minFilter=THREE.LinearFilter;e.t.generateMipmaps=false}
+const SKY_TEX={},_skyLoader=new THREE.TextureLoader(),SKY_Q=[];
+/* a sky photo is 32 MB once unpacked: unpacking and sending it in one go held the game up for three frames. It is unpacked in the background now, and sent in eight strips, one a frame (skyFeed) */
+function skyLoad(name,e){const url='map/skies/sky_'+name+'.jpg',done=()=>{e.ready=true;if(SKYST)skyApply()},t=e.t=new THREE.Texture(),plain=()=>{const q=_skyLoader.load(url,()=>{e.t=q;done()});q.wrapS=THREE.RepeatWrapping;q.minFilter=THREE.LinearFilter;q.generateMipmaps=false};
+ if(typeof createImageBitmap!=='function')return plain();
+ fetch(url).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob()}).then(b=>createImageBitmap(b,{imageOrientation:'flipY',premultiplyAlpha:'none'})).then(async b=>{const N=8,W=b.width,H=b.height,h=H/N,c=document.createElement('canvas');c.width=64;c.height=32;
+  const strips=await Promise.all(Array.from({length:N},(_,i)=>createImageBitmap(b,0,i*h,W,h)));{const g=c.getContext('2d',{willReadFrequently:true});g.translate(0,32);g.scale(1,-1);g.drawImage(b,0,0,64,32)}b.close();t.image=c;
+  const gl=R.getContext(),G=gl.createTexture(),T2=gl.TEXTURE_2D,on=()=>{R.state.activeTexture(gl.TEXTURE0);R.state.bindTexture(T2,G);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4)};
+  SKY_Q.push(()=>{on();gl.texStorage2D(T2,1,gl.RGBA8,W,H);for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(T2,k,v)});
+  strips.forEach((s,i)=>SKY_Q.push(()=>{on();gl.texSubImage2D(T2,0,0,i*h,gl.RGBA,gl.UNSIGNED_BYTE,s);s.close()}));
+  SKY_Q.push(()=>{const q=R.properties.get(t);q.__webglTexture=G;t.addEventListener('dispose',()=>{gl.deleteTexture(G);R.properties.remove(t)});done()});
+  if(!SKY_Q.live)while(SKY_Q.length)SKY_Q.shift()()}).catch(x=>{console.warn('sky photo',name,x);plain()})}
+const skyFeed=()=>{SKY_Q.live=started;if(SKY_Q.length){JOB('sky photo');SKY_Q.shift()()}};
+function skyTex(name){let e=SKY_TEX[name];if(!e){e=SKY_TEX[name]={ready:false};skyLoad(name,e)}
  e.used=performance.now();const keys=Object.keys(SKY_TEX);if(keys.length>5){keys.sort((x,y)=>SKY_TEX[x].used-SKY_TEX[y].used);const old=keys[0];if(old!==name&&!(SKYST&&(old===SKYST.a||old===SKYST.b))){SKY_TEX[old].t.dispose();delete SKY_TEX[old]}}return e}
 function skyApply(){const st=SKYST,A=skyTex(st.a),B=skyTex(st.b),offA=skyOff(st.a,HOUR),offB=skyOff(st.b,HOUR);
  if(A.ready){U.panoT.value=A.t;U.panoOff.value=offA}
  if(B.ready){U.panoT2.value=B.t;U.panoOff2.value=offB;U.panoMix.value=A.ready?st.m:1}else{U.panoT2.value=U.panoT.value;U.panoOff2.value=U.panoOff.value;U.panoMix.value=0}}
 const _pano=new THREE.Texture();
-const U={...PLOT_U,pano:{value:1},panoT:{value:_pano},panoOff:{value:0},panoT2:{value:_pano},panoOff2:{value:0},panoMix:{value:0},cloudCov:{value:.5},cloudScale:{value:.0015},cloudDens:{value:4.5},cloudTop:{value:.82},cloudBright:{value:2.0},cloudBase:{value:.82},cloudVol:{value:_cv},cloudDet:{value:_cd},cloudWx:{value:_cw},heroVol:{value:_hvT},heroA:{value:_heroA},heroB:{value:_heroB},lodR:{value:new THREE.Vector4(60,76,60,76)},surfOn:{value:1},flash:{value:new THREE.Vector4()},flashDir:{value:new THREE.Vector3(0,0,-1)},night:{value:0},gain:{value:1},hxfA:{value:[0,1,2,3,4,5,6,7].map(k=>{const h=HOUSES[k];return h?new THREE.Vector4(h.x,h.z,Math.cos(h.rot),Math.sin(h.rot)):new THREE.Vector4(1e6,1e6,1,0)})},hboxA:{value:[0,1,2,3,4,5,6,7].map(k=>{const h=HOUSES[k];return h&&!(PLOT&&h===PLOT.h)?new THREE.Vector4(h.lo[0]-.4,h.hi[0]+.4,h.lo[1]-.4,h.hi[1]+.4):new THREE.Vector4(1,0,1,0)})},hmap:{value:hmapT},hzT:{value:HZ_RT.texture},hzG:{value:new THREE.Vector4(AX,BZ,1/MS,0)},hzN:{value:new THREE.Vector2(MC,MR)},hzSun:{value:SUN},ambT:{value:new THREE.Vector3(.74,.86,1.08)},sunT:{value:new THREE.Vector3(1.05,1.,.92)},cmap:{value:colT},hgrid:{value:new THREE.Vector4(AX,BZ,1/MS,0)},msize:{value:new THREE.Vector2(MC,MR)},gorigin:{value:new THREE.Vector2()},roughT:{value:roughT},litN:{value:litN},dirtT:{value:dirtT},dirtN:{value:dirtN},litT:{value:litT},leafyT:{value:leafyT},leafyN:{value:leafyN},barkT:{value:barkT},barkH:{value:barkH},pathT:{value:pathT},treesU:{value:[]},shadowMapA:{value:null},shadowMapB:{value:null},shadowFA:{value:null},shadowFB:{value:null},sunMatFA:{value:new THREE.Matrix4()},sunMatFB:{value:new THREE.Matrix4()},shadowMix:{value:0},sunMatA:{value:new THREE.Matrix4()},sunMatB:{value:new THREE.Matrix4()},gTex:{value:gTex},gTex2:{value:gTex2},t:{value:0},gust:{value:.6},wind:{value:WIND_DIR},sun:{value:SUN},fog:{value:FOG},cam:{value:new THREE.Vector3()},hStiff:{value:.53},hLen:{value:1.5},hSway:{value:.24},hDrag:{value:1.0},hBrown:{value:.04},hAmount:{value:1.6},hClump:{value:0},hShape:{value:.5},gustL:{value:.6}};
+/* NOISE_T: fbm() as a picture. It repeats every 64 units of what fbm is asked for, with 32 dots to a unit */
+const NOISE_T=(()=>{const hf=!!R.extensions.get('EXT_color_buffer_float')||!!R.extensions.get('EXT_color_buffer_half_float'),rt=new THREE.WebGLRenderTarget(2048,2048,{depthBuffer:false,stencilBuffer:false,type:hf?THREE.HalfFloatType:THREE.UnsignedByteType,format:hf&&R.extensions.get('EXT_color_buffer_float')?THREE.RedFormat:THREE.RGBAFormat,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping,generateMipmaps:false});
+ const m=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,fragmentShader:`precision highp float;varying vec2 v;
+  float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float n(vec2 p,float w,float o){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec2 a=mod(i,w)+o,b=mod(i+1.,w)+o;return mix(mix(h(a),h(vec2(b.x,a.y)),f.x),mix(h(vec2(a.x,b.y)),h(b),f.x),f.y);}
+  void main(){vec2 p=v*64.;gl_FragColor=vec4(n(p,64.,0.)*.5+n(p*2.,128.,71.)*.25+n(p*4.,256.,233.)*.125+n(p*8.,512.,619.)*.0625+n(p*16.,1024.,1301.)*.03125);}`});
+ const sc=new THREE.Scene(),q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),m);q.frustumCulled=false;sc.add(q);R.setRenderTarget(rt);R.render(sc,new THREE.OrthographicCamera(-1,1,1,-1,0,1));R.setRenderTarget(null);m.dispose();q.geometry.dispose();return rt.texture})();
+const U={...PLOT_U,noiseT:{value:NOISE_T},pano:{value:1},panoT:{value:_pano},panoOff:{value:0},panoT2:{value:_pano},panoOff2:{value:0},panoMix:{value:0},cloudCov:{value:.5},cloudScale:{value:.0015},cloudDens:{value:4.5},cloudTop:{value:.82},cloudBright:{value:2.0},cloudBase:{value:.82},cloudVol:{value:_cv},cloudDet:{value:_cd},cloudWx:{value:_cw},heroVol:{value:_hvT},heroA:{value:_heroA},heroB:{value:_heroB},lodR:{value:new THREE.Vector4(60,76,60,76)},surfOn:{value:1},flash:{value:new THREE.Vector4()},flashDir:{value:new THREE.Vector3(0,0,-1)},night:{value:0},gain:{value:1},hxfA:{value:[0,1,2,3,4,5,6,7].map(k=>{const h=HOUSES[k];return h?new THREE.Vector4(h.x,h.z,Math.cos(h.rot),Math.sin(h.rot)):new THREE.Vector4(1e6,1e6,1,0)})},hboxA:{value:[0,1,2,3,4,5,6,7].map(k=>{const h=HOUSES[k];return h&&!(PLOT&&h===PLOT.h)?new THREE.Vector4(h.lo[0]-.4,h.hi[0]+.4,h.lo[1]-.4,h.hi[1]+.4):new THREE.Vector4(1,0,1,0)})},hmap:{value:hmapT},hzT:{value:HZ_RT.texture},hzG:{value:new THREE.Vector4(AX,BZ,1/MS,0)},hzN:{value:new THREE.Vector2(MC,MR)},hzSun:{value:SUN},ambT:{value:new THREE.Vector3(.74,.86,1.08)},sunT:{value:new THREE.Vector3(1.05,1.,.92)},cmap:{value:colT},hgrid:{value:new THREE.Vector4(AX,BZ,1/MS,0)},msize:{value:new THREE.Vector2(MC,MR)},gorigin:{value:new THREE.Vector2()},roughT:{value:roughT},litN:{value:litN},dirtT:{value:dirtT},dirtN:{value:dirtN},litT:{value:litT},leafyT:{value:leafyT},leafyN:{value:leafyN},barkT:{value:barkT},barkH:{value:barkH},pathT:{value:pathT},treesU:{value:[]},shadowMapA:{value:null},shadowMapB:{value:null},shadowFA:{value:null},shadowFB:{value:null},sunMatFA:{value:new THREE.Matrix4()},sunMatFB:{value:new THREE.Matrix4()},shadowMix:{value:0},sunMatA:{value:new THREE.Matrix4()},sunMatB:{value:new THREE.Matrix4()},gTex:{value:gTex},gTex2:{value:gTex2},t:{value:0},gust:{value:.6},wind:{value:WIND_DIR},sun:{value:SUN},fog:{value:FOG},cam:{value:new THREE.Vector3()},hStiff:{value:.53},hLen:{value:1.5},hSway:{value:.24},hDrag:{value:1.0},hBrown:{value:.04},hAmount:{value:1.6},hClump:{value:0},hShape:{value:.5},gustL:{value:.6}};
 setHour(HOUR);   /* put the sun where the sky photo has it from the first frame */
 /* ---------- SKY-COLOURED LIGHT: shade takes the colour of the sky overhead, sunlight the colour of the sky around the sun ----------
    Read from the current sky photo(s) (shrunk to 64x32 once each) twice a second, so a golden evening warms the land and a
@@ -708,11 +725,11 @@ vec3 skyRefl(vec3 r){r.y=abs(r.y)+.03;r=normalize(r);return panoS(r)*.92;}`;
 const SHADOW=`uniform sampler2D shadowMapA,shadowMapB;uniform mat4 sunMatA,sunMatB;uniform float shadowMix;uniform vec4 flash;uniform vec3 flashDir;
 float flashL(vec3 p){vec3 L=p-flash.xyz;float d=max(length(L),.01);return flash.w*smoothstep(.86,.97,dot(L/d,flashDir))*9./(1.+d*d*.35);}
 float sunLit1(vec3 wp,mat4 sunMat,sampler2D shadowMap){vec4 sc=sunMat*vec4(wp,1.);vec3 p=sc.xyz*.5+.5;if(p.x<0.||p.x>1.||p.y<0.||p.y>1.||p.z>1.)return 1.;
- float l=0.;vec2 tx=vec2(1./2048.);for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){l+=smoothstep(p.z-.0022,p.z+.0008,texture2D(shadowMap,p.xy+vec2(float(i),float(j))*tx*1.2).r);}return l/9.;}
+ float l=0.;vec2 tx=vec2(1./2048.);for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){l+=smoothstep(p.z-.0022,p.z+.0008,textureLod(shadowMap,p.xy+vec2(float(i),float(j))*tx*1.2,0.).r);}return l/9.;}
 /* far shadows: a second, wide bake (1.4 km across) so trees and houses keep their shadows as far as you can see */
 uniform sampler2D shadowFA,shadowFB;uniform mat4 sunMatFA,sunMatFB;
 float sunLitF1(vec3 wp,mat4 sunMat,sampler2D shadowMap){vec4 sc=sunMat*vec4(wp,1.);vec3 p=sc.xyz*.5+.5;if(p.x<0.||p.x>1.||p.y<0.||p.y>1.||p.z>1.)return 1.;
- float l=0.;vec2 tx=vec2(1./2048.);for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){l+=smoothstep(p.z-.00045,p.z+.00012,texture2D(shadowMap,p.xy+vec2(float(i),float(j))*tx).r);}return l/9.;}
+ float l=0.;vec2 tx=vec2(1./2048.);for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){l+=smoothstep(p.z-.00045,p.z+.00012,textureLod(shadowMap,p.xy+vec2(float(i),float(j))*tx,0.).r);}return l/9.;}
 /* baked terrain light (see HZ_RT): hill shadows for any sun, and how much sky a spot sees */
 uniform sampler2D hzT;uniform vec4 hzG;uniform vec2 hzN;uniform vec3 hzSun;
 #ifndef AMBT_DECL
@@ -721,13 +738,13 @@ uniform vec3 ambT,sunT;   /* shade and sunlight colours, read from the sky photo
 #endif
 
 vec2 hzUV(vec3 wp){return clamp((vec2((wp.x+hzG.x)*hzG.z,-(wp.z+hzG.y)*hzG.z)+.5)/hzN,vec2(.0005),vec2(.9995));}
-float hzOne(vec2 uv,float i){float tl=floor(i/4.),ch=i-tl*4.;vec4 v=texture2D(hzT,(uv+vec2(mod(tl,2.),floor(tl/2.)))*.5);return ch<.5?v.r:ch<1.5?v.g:ch<2.5?v.b:v.a;}
+float hzOne(vec2 uv,float i){float tl=floor(i/4.),ch=i-tl*4.;vec4 v=textureLod(hzT,(uv+vec2(mod(tl,2.),floor(tl/2.)))*.5,0.);return ch<.5?v.r:ch<1.5?v.g:ch<2.5?v.b:v.a;}
 float terrainSun(vec3 wp){if(hzSun.y<-.01)return 1.;vec2 uv=hzUV(wp);float fi=fract(atan(-hzSun.z,hzSun.x)/6.2831853)*16.,i0=floor(fi);
  float e=mix(hzOne(uv,i0),hzOne(uv,mod(i0+1.,16.)),fi-i0)*1.5708;float el=asin(clamp(hzSun.y,-1.,1.));return smoothstep(e-.012,e+.03,el);}
-float skyVis(vec3 wp){vec2 uv=hzUV(wp);float s=0.;for(int k=0;k<4;k++){vec4 v=texture2D(hzT,(uv+vec2(mod(float(k),2.),floor(float(k)/2.)))*.5)*1.5708;vec4 c=cos(v);s+=dot(c*c,vec4(1.));}return s/16.;}
+float skyVis(vec3 wp){vec2 uv=hzUV(wp);float s=0.;for(int k=0;k<4;k++){vec4 v=textureLod(hzT,(uv+vec2(mod(float(k),2.),floor(float(k)/2.)))*.5,0.)*1.5708;vec4 c=cos(v);s+=dot(c*c,vec4(1.));}return s/16.;}
 float sunLit(vec3 wp){float ts=terrainSun(wp);if(ts<.002)return 0.;vec4 sc=sunMatA*vec4(wp,1.);vec2 q=sc.xy*.5+.5;float edge=min(min(q.x,1.-q.x),min(q.y,1.-q.y));
  float nearL=0.,k=shadowMix;if(edge>0.){if(k<.996)nearL=sunLit1(wp,sunMatA,shadowMapA)*(1.-k);if(k>.004)nearL+=sunLit1(wp,sunMatB,shadowMapB)*k;if(k<.996&&k>.004||k<=.004)nearL/=k<=.004?1.-k:1.;else nearL/=k;}if(edge>.12)return nearL*ts;
- float farL=k<.004?sunLitF1(wp,sunMatFA,shadowFA):k>.996?sunLitF1(wp,sunMatFB,shadowFB):mix(sunLitF1(wp,sunMatFA,shadowFA),sunLitF1(wp,sunMatFB,shadowFB),k);return mix(farL,nearL,smoothstep(0.,.12,edge))*ts;}`;
+ float fa=0.,fb=0.;if(k<=.996)fa=sunLitF1(wp,sunMatFA,shadowFA);if(k>=.004)fb=sunLitF1(wp,sunMatFB,shadowFB);float farL=k<.004?fa:k>.996?fb:mix(fa,fb,k);return mix(farL,nearL,smoothstep(0.,.12,edge))*ts;}`;
 /* ---------- sky with drifting clouds ---------- */
 const NOISE=`
 #ifndef AMBT_DECL
@@ -736,14 +753,15 @@ uniform vec3 ambT,sunT;   /* shade and sunlight colours, read from the sky photo
 #endif
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n2(p);p*=2.03;a*=.5;}return v;}
+uniform highp sampler2D noiseT;   /* five octaves of n2, worked out once (NOISE_T) and looked up: this used to be done from scratch every time, and Windows needed seconds to build it into each shader */
+float fbm(vec2 p){return textureLod(noiseT,p*.015625,0.).r;}
 precision highp sampler3D;uniform float cloudCov,cloudScale,cloudDens,cloudTop,cloudBright,cloudBase;uniform sampler3D cloudVol;
 float hash3(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
 float noise3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(mix(hash3(i),hash3(i+vec3(1,0,0)),f.x),mix(hash3(i+vec3(0,1,0)),hash3(i+vec3(1,1,0)),f.x),f.y),
             mix(mix(hash3(i+vec3(0,0,1)),hash3(i+vec3(1,0,1)),f.x),mix(hash3(i+vec3(0,1,1)),hash3(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fbm3(vec3 p,int oc){float v=0.,a=.55;for(int i=0;i<8;i++){if(i>=oc)break;v+=a*noise3(p);p=p*2.07+vec3(1.7,9.2,3.1);a*=.5;}return v;}
-${CLOUD_GLSL}`;
+uniform float pano;float cshade(vec3 w,float tt,vec3 sun){return 0.;}   /* the photographed skies cover every hour, so no live clouds and no shadows from them (the clouds pass still has the field itself) */`;
 const SKYU={cloudTex:{value:null},skyRes:{value:new THREE.Vector2(1,1)}};
 const sky=new THREE.Mesh(new THREE.SphereGeometry(22000,48,24),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{...U,top:{value:SKYTOP},...SKYU},
  vertexShader:`varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
@@ -1505,18 +1523,18 @@ if(has(/^Doors_/)&&!has(/Handle/))return VIC.frontDoor;
  return /Skirting|Cornice|Frame|Architrave|Stair|Rail|Banist/i.test(n)?VIC.woodTrim:VIC.trim}
 /* the house's own sun shadows: two tight maps (one per sky photo's sun) holding only the house, ~2.5 cm a pixel, so trim,
    sills and railings shade the wall behind them. Redrawn when the sun moves on or a door swings. */
-const HS={u:{hsA:{value:null},hsMA:{value:new THREE.Matrix4()},hsMB:{value:new THREE.Matrix4()},hsOn:{value:0}},rt:null,key:'',cam:new THREE.OrthographicCamera(-1,1,1,-1,0,1),depth:new THREE.MeshDepthMaterial({side:THREE.DoubleSide})};
+const HS={u:{hsA:{value:null},hsMA:{value:new THREE.Matrix4()},hsMB:{value:new THREE.Matrix4()},hsOn:{value:0}},rt:null,key:'',todo:[],busy:false,hour:-99,cam:new THREE.OrthographicCamera(-1,1,1,-1,0,1),depth:new THREE.MeshDepthMaterial({side:THREE.DoubleSide})};
 const HS_GLSL=`uniform sampler2D hsA;uniform mat4 hsMA,hsMB;uniform float hsOn,shadowMixH;   /* the two suns' maps lie side by side in one texture: a material may only have 16 */
 float hsOne(vec3 p,mat4 M,float side){vec4 c=M*vec4(p,1.);vec3 q=c.xyz*.5+.5;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.)return 1.;
  vec2 uv=q.xy*2048.-.5,i=floor(uv),f=uv-i;float l=0.;for(int x=-1;x<=2;x++)for(int y=-1;y<=2;y++){float wx=x==-1?1.-f.x:x==2?f.x:1.,wy=y==-1?1.-f.y:y==2?f.y:1.;
-  l+=wx*wy*step(q.z-.0004,texture2D(hsA,vec2(clamp(i.x+float(x)+.5,.5,2047.5)/4096.+side,(i.y+float(y)+.5)/2048.)).r);}return l/9.;}
-float houseSun(vec3 p){if(hsOn<.5)return 1.;if(shadowMixH<.004)return hsOne(p,hsMA,0.);if(shadowMixH>.996)return hsOne(p,hsMB,.5);return mix(hsOne(p,hsMA,0.),hsOne(p,hsMB,.5),shadowMixH);}`;
+  l+=wx*wy*step(q.z-.0004,textureLod(hsA,vec2(clamp(i.x+float(x)+.5,.5,2047.5)/4096.+side,(i.y+float(y)+.5)/2048.),0.).r);}return l/9.;}
+float houseSun(vec3 p){if(hsOn<.5)return 1.;float r=0.;for(int s=0;s<2;s++){float w=s==0?1.-shadowMixH:shadowMixH;if(w<.004)continue;if(w>.996)w=1.;r+=w*hsOne(p,s==0?hsMA:hsMB,float(s)*.5);}return r;}`;
 /* sunbeams with drawn edges. The shadow picture below decides whether anything stands in the light; where the beam ENDS comes from the windows' real
    shapes (tools/house-windows.py): a spot's line to the sun crosses the window's plane, and the distance to the opening's edge there is exact, so the edge has no
    pixels however close you look, and it softens with distance the way the sun's own width makes it. winT holds, for both suns, a 512 x 512 plan of which openings
    (up to four) each line may pass, and below them each opening: middle, facing, and the box that is clear at every depth of its frame, seen along the sun */
 const WIN={N:512,list:null,d:new Float32Array(512*1032*4),tex:null,u:{winT:{value:null},winOn:{value:0},winA:{value:new THREE.Vector3()},winB:{value:new THREE.Vector3()}}};
-WIN.tex=new THREE.DataTexture(WIN.d,512,1032,THREE.RGBAFormat,THREE.FloatType);WIN.tex.minFilter=WIN.tex.magFilter=THREE.NearestFilter;WIN.u.winT.value=WIN.tex;WIN.near=new Float32Array(512*512*4);WIN.box=[new Float32Array(4096),new Float32Array(4096)];WIN.zero=new THREE.Vector2(0,1024);WIN.rows=new THREE.DataTexture(WIN.d.subarray(1024*512*4),512,8,THREE.RGBAFormat,THREE.FloatType);
+WIN.tex=new THREE.DataTexture(WIN.d,512,1032,THREE.RGBAFormat,THREE.FloatType);WIN.quarter=[0,1,2,3].map(k=>new THREE.DataTexture(WIN.d.subarray(k*256*512*4,(k+1)*256*512*4),512,256,THREE.RGBAFormat,THREE.FloatType));WIN.tex.minFilter=WIN.tex.magFilter=THREE.NearestFilter;WIN.u.winT.value=WIN.tex;WIN.near=new Float32Array(512*512*4);WIN.box=[new Float32Array(4096),new Float32Array(4096)];WIN.zero=new THREE.Vector2(0,1024);WIN.rows=new THREE.DataTexture(WIN.d.subarray(1024*512*4),512,8,THREE.RGBAFormat,THREE.FloatType);
 fetch('../../assets/models/victorian_windows.json').then(f=>f.json()).then(j=>{WIN.list=j;HS.key=''}).catch(e=>console.warn('windows',e));
 /* the openings as this sun sees them: cheap, so it runs as the sun moves and the beams glide */
 function windowBoxes(i,sun,H){const N=WIN.N,D=WIN.d,X=H.x,Y=H.baseY||0,Z=H.z,B=WIN.box[i];
@@ -1543,19 +1561,21 @@ float winSun(vec3 p,mat4 M,vec3 s,int i,float px){vec2 q=(M*vec4(p,1.)).xy*.5+.5
   float t=dot(a.xyz-p,n)/dot(s,n);if(t<.03)continue;vec3 h=p+s*t-a.xyz;float u=dot(h,vec3(n.z,0.,-n.x)),w=max(px,t*.0093);
   vec4 e=clamp(vec4(u-b.y,b.z-u,h.y-b.w,c.x-h.y)/w+.5,0.,1.);float g=e.x*e.y*e.z*e.w;if(g>0.)winFar=max(winFar,t);A+=g;}
  return min(A,1.);}
-float windowSun(vec3 p,float px){if(winOn<.5)return 1.;if(shadowMixH<.004)return winSun(p,hsMA,winA,0,px);if(shadowMixH>.996)return winSun(p,hsMB,winB,1,px);return mix(winSun(p,hsMA,winA,0,px),winSun(p,hsMB,winB,1,px),shadowMixH);}`;
-function houseShadow(st){const h=HOUSE_BUILT.find(h=>h.box);if(!h)return;const key=st.key+'@'+Math.floor(HOUR*(WIN.list?Math.min(20,TIER.sh*1.7):12))+(st.m<.004?'a':st.m>.996?'b':'')+'|'+HOUSE_DOORS.map(d=>(Math.abs(d.open)<.01?'x':Math.round(d.open*5))).join('');if(key===HS.key){windowTick(st);return}HS.key=key;JOB('sun through the windows');const HV=HOUSES.find(h=>h.id==='victorian')||{},S=(HV.sashes||[]).slice();
+float windowSun(vec3 p,float px){if(winOn<.5)return 1.;float r=0.;for(int s=0;s<2;s++){float w=s==0?1.-shadowMixH:shadowMixH;if(w<.004)continue;if(w>.996)w=1.;r+=w*winSun(p,s==0?hsMA:hsMB,s==0?winA:winB,s,px);}return r;}`;
+/* the house's shadow in small steps, one a frame: draw it, work out the openings, send them to the card in two halves. All at once only the first time, or when the clock is moved by hand */
+function houseShadow(st){const h=HOUSE_BUILT.find(h=>h.box);if(!h)return;if(HS.todo.length){HS.todo.shift()();return}const key=st.key+'@'+Math.floor(HOUR*(WIN.list?Math.min(16,TIER.sh*1.4):12))+(st.m<.004?'a':st.m>.996?'b':'')+'|'+HOUSE_DOORS.map(d=>(Math.abs(d.open)<.01?'x':Math.round(d.open*5))).join('');if(key===HS.key||HS.busy&&HS.rt&&Math.abs(HOUR-HS.hour)<.3){windowTick(st);return}const now=!HS.rt||Math.abs(HOUR-HS.hour)>=.3||!WIN.list||!WIN.u.winOn.value;HS.hour=HOUR;HS.key=key;JOB('sun through the windows');const HV=HOUSES.find(h=>h.id==='victorian')||{},S=(HV.sashes||[]).slice();
  if(WIN.list){WIN.shut=new Set();for(const d of HOUSE_DOORS)if((d.garage||/^Doors_(Back_Glass|Front$|Balcony$)/.test(d.name))&&Math.abs(d.open)<.01){WIN.shut.add(d.name);if(!d.garage)S.push(d.m)}}   /* an outside door with glass is drawn as shapes while it is shut */
  if(!HS.rt){const rt=HS.rt=new THREE.WebGLRenderTarget(4096,2048);rt.depthTexture=new THREE.DepthTexture(4096,2048);rt.depthTexture.type=THREE.UnsignedIntType;rt.scissorTest=true}
  const c=h.box.getCenter(new THREE.Vector3()),cm=HS.cam,v=new THREE.Vector3();
  [st.sunA,st.sunB].forEach((sun,i)=>{if(i?st.m<.004:st.m>.996)return;   /* only the sun that is up */
+  HS.todo.push(()=>{
   cm.position.copy(c).addScaledVector(sun,60);cm.lookAt(c);cm.updateMatrixWorld();cm.matrixWorldInverse.copy(cm.matrixWorld).invert();
   const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(let k=0;k<8;k++){v.set(k&1?h.box.max.x:h.box.min.x,k&2?h.box.max.y:h.box.min.y,k&4?h.box.max.z:h.box.min.z).applyMatrix4(cm.matrixWorldInverse);[v.x,v.y,v.z].forEach((x,j)=>{lo[j]=Math.min(lo[j],x);hi[j]=Math.max(hi[j],x)})}
   Object.assign(cm,{left:lo[0],right:hi[0],bottom:lo[1],top:hi[1],near:-hi[2]-1,far:-lo[2]+1});cm.updateProjectionMatrix();
   (i?HS.u.hsMB:HS.u.hsMA).value.multiplyMatrices(cm.projectionMatrix,cm.matrixWorldInverse);
   cm.layers.set(1);HS.rt.viewport.set(i*2048,0,2048,2048);HS.rt.scissor.set(i*2048,0,2048,2048);R.setRenderTarget(HS.rt);scene.overrideMaterial=HS.depth;for(const m of S)m.visible=!WIN.list;R.clear();R.render(scene,cm);for(const m of S)m.visible=true;scene.overrideMaterial=null;   /* the sashes and bars are drawn as shapes instead */
-  if(WIN.list)windowMap(i,sun,(i?HS.u.hsMB:HS.u.hsMA).value,HV)});
- if(WIN.list){WIN.tex.needsUpdate=true;WIN.u.winOn.value=1;WIN.u.winA.value.copy(st.sunA);WIN.u.winB.value.copy(st.sunB)}
+  });if(WIN.list){HS.todo.push(()=>windowMap(i,sun,(i?HS.u.hsMB:HS.u.hsMA).value,HV));if(!now)for(const k of [0,1])HS.todo.push(()=>R.copyTextureToTexture(new THREE.Vector2(0,i*512+k*256),WIN.quarter[i*2+k],WIN.tex))}});
+ if(now){while(HS.todo.length)HS.todo.shift()();if(WIN.list){WIN.tex.needsUpdate=true;WIN.u.winOn.value=1;WIN.u.winA.value.copy(st.sunA);WIN.u.winB.value.copy(st.sunB)}}else HS.todo.push(()=>{WIN.at=null;windowTick(st)});
  HS.u.hsA.value=HS.rt.depthTexture;HS.u.hsOn.value=1}
 /* the garage door split by depth: the front is the frame, the back of each recess is a panel, and a sloped moulding joins them */
 function garageLayers(e){const {P,I}=e;let front=1e9,back=-1e9;for(let i=0;i<P.length;i+=3){front=Math.min(front,P[i]);back=Math.max(back,P[i])}
@@ -1748,7 +1768,7 @@ const PROBE_GLSL=`uniform sampler2DArray prA;uniform vec4 prP[${PRB_MAX}],prM;un
  /* rgb: what the ray sees, blended from the two nearest spots; a: how much of it there is (0 outdoors, or before the first picture) */
  vec4 probes(vec3 at,vec3 p,vec3 d,float lod){vec4 c=prCell(at);if(c.a<.5)return vec4(0.);int a=int(c.r*255.+.5),b=int(c.g*255.+.5);
   float da=length((p-prP[a].xyz).xz),db=length((p-prP[b].xyz).xz),w=a==b?0.:1.-smoothstep(-.7,.7,db-da),ra=prP[a].w*(1.-w),rb=prP[b].w*w,W=ra+rb;if(W<.004)return vec4(0.);
-  vec3 o=vec3(0.);if(ra>.004)o+=prOne(a,p,d,lod)*ra;if(rb>.004)o+=prOne(b,p,d,lod)*rb;return vec4(o/W,min(W,1.));}`.replace(/PR_STEPS/g,PHONE?'1':'3');
+  vec3 o=vec3(0.);for(int s=0;s<2;s++){float r=s==0?ra:rb;if(r>.004)o+=prOne(s==0?a:b,p,d,lod)*r;}return vec4(o/W,min(W,1.));}`.replace(/PR_STEPS/g,PHONE?'1':'3');
 {const N=PRB.N,sc=new THREE.Scene(),q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{cube:{value:null},dist:{value:null},prA:PRB.u.prA,k:{value:0},lod:{value:0},mode:{value:0},f:{value:1}},
   vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
   fragmentShader:`precision highp sampler2DArray;uniform samplerCube cube,dist;uniform sampler2DArray prA;uniform float k,lod,mode,f;varying vec2 v;
@@ -1801,16 +1821,19 @@ function indoorTick(dt){if(LAMPS.roomAt){const e=cam.position,H=HOUSE_BUILT.find
      const id=LAMPS.roomAt(e.x,e.y,e.z);if(id)GLASS_IN.want=1;else if(!H||!H.box.containsPoint(e)||!probeAt(e.x,e.y,e.z))GLASS_IN.want=0;const w=GLASS_IN.want||0;GLASS_IN.value+=Math.max(-dt*3.5,Math.min(dt*3.5,w-GLASS_IN.value))}}
 /* a little of the work each frame: 12 sides, then the fold-in, over FADE frames when there was a picture before */
 const PRB_FADE=24;
-function probeStep(){let J=PRB.job;const e=cam.position;
- if(!J){let best=null,bs=1e9;for(const q of PRB.list){const d=q.at.distanceTo(e)+(PHOTO.room&&q.room.f!==PHOTO.room.f?4:0);if(q.done&&(d>30||q.key===probeKey(q)))continue;const s=d+(q.done?1e3:0);if(s<bs){bs=s;best=q}}if(!best)return false;
-  best.key=probeKey(best);if(best.hr===undefined||Math.abs(best.hr-HOUR)>=.2){best.hr=HOUR;best.hb=Math.round(HOUR*TIER.hr);best.key=probeKey(best)}J=PRB.job={q:best,i:0}}
+function probeStep(far){let J=PRB.job;const e=cam.position;
+ if(!J){let best=null,bs=1e9;const still=k=>k&&k.replace(/\|[^|]*(\|[^|]*)$/,'$1');   /* the key without the hour */
+  /* nothing has changed most of the time: look again in a third of a second. A new hour only counts close by; a lamp or a door counts everywhere. (Every picture in the house used to be taken again each quarter hour of the game's clock, which never let the game rest) */
+  if(PRB.nap>0){PRB.nap--;return false}
+  for(const q of PRB.list){const d=q.at.distanceTo(e)+(PHOTO.room&&q.room.f!==PHOTO.room.f?4:0);let k;if(q.done&&(d>30||q.key===(k=probeKey(q))||still(q.key)===still(k)&&(d>7||far)))continue;const s=d+(q.done?1e3:0);if(s<bs){bs=s;best=q}}if(!best){PRB.nap=20;return false}
+  const was=best.key;best.key=probeKey(best);if(best.hr===undefined||Math.abs(best.hr-HOUR)>=.2){best.hr=HOUR;best.hb=Math.round(HOUR*TIER.hr);best.key=probeKey(best)}J=PRB.job={q:best,i:0,slow:best.done&&still(was)===still(best.key)}}
  const q=J.q,n=q.done?PRB_FADE:1;
  if(J.i<12)probeFace(q,J.i);else{const k=J.i-12;if(k===0)probeFold(q,1,1);if(n===1||k%2===0)probeFold(q,0,n===1?1:Math.min(1,2/(n-k)));}
  if(++J.i>=12+n){q.done=true;PRB.job=null}return true}
 /* every frame: carry on with the pictures, and pick the two spots the floor's mirror looks through */
 function roomShot(all){if(!probesInit())return;const e=cam.position,hb=HOUSE_BUILT.find(h=>h.box),far=hb.box.distanceToPoint(e);
  if(all){const L=PRB.list.slice().sort((a,b)=>a.at.distanceTo(e)-b.at.distanceTo(e)).slice(0,all===true?4:all);for(const q of L){const k=probeKey(q);if(q.done&&q.key===k)continue;q.done=false;q.key=k;q.hr=HOUR;q.hb=Math.round(HOUR*TIER.hr);PRB.job={q,i:0};while(PRB.job)probeStep();q.on=1;PRB.u.prP.value[q.k].w=1}}
- else if(far<60){const fresh=PRB.list.some(q=>!q.done);if(fresh||--PRB.wait<=0){PRB.wait=PRB.job&&PRB.job.i>=12?1:2*TIER.pace;if(probeStep())JOB('reflection picture')}}
+ else if(far<60){const fresh=PRB.list.some(q=>!q.done);if(fresh||--PRB.wait<=0){PRB.wait=PRB.job&&PRB.job.i>=12?1:2*TIER.pace*(PRB.job&&PRB.job.slow?2:1);if(probeStep(far>0))JOB('reflection picture')}}
  for(const q of PRB.list)if(q.done&&q.on<1){q.on=Math.min(1,q.on+.03);PRB.u.prP.value[q.k].w=q.on}
  if(far>9){PHOTO.near=false;return}PHOTO.near=true;
  if(!PHOTO.from||PHOTO.from.distanceTo(e)>.25||!PHOTO.now){PHOTO.from=(PHOTO.from||new THREE.Vector3()).copy(e);const f=LAMPS.floorAt(e.y);let best=null,bd=1e9;
@@ -1860,10 +1883,10 @@ function wireAxis(ids,P){const c=[0,0,0],C=[0,0,0,0,0,0,0,0,0];for(const i of id
  let w=0,lo=1e9,hi=-1e9;const off=i=>{const v=[0,1,2].map(k=>P[i*3+k]-c[k]),t=v[0]*d[0]+v[1]*d[1]+v[2]*d[2];lo=Math.min(lo,t);hi=Math.max(hi,t);return v.map((x,k)=>x-d[k]*t)};for(const i of ids)w=Math.max(w,Math.hypot(...off(i)));return {off,w,l:hi-lo}}
 function wires(m){const g=m.geometry,P=g.attributes.position.array,I=g.index?g.index.array:Uint32Array.from({length:P.length/3},(_,i)=>i),W=new Float32Array(P.length);
  for(const pc of pieces(P,I)){const ids=pc.ts.flatMap(t=>[I[t],I[t+1],I[t+2]]),q=wireAxis(ids,P);for(const i of ids)W.set(q.off(i),i*3)}
- g.setAttribute('wr',new THREE.BufferAttribute(W,3));const M=m.material;M.defines.WIRE=1;Object.assign(M.uniforms,{wireOn:WIRE.on,resY:SEAM_Y});m.renderOrder=6;m.userData.wire=true;if(!m.userData.sash)WIRE.out.push(m);
+ g.setAttribute('wr',new THREE.BufferAttribute(W,3));const M=m.material;M.defines.WIRE=1;M.defines.PAT=M.uniforms.pat.value.toFixed(3);Object.assign(M.uniforms,{wireOn:WIRE.on,resY:SEAM_Y});m.renderOrder=6;m.userData.wire=true;if(!m.userData.sash)WIRE.out.push(m);
  Object.assign(M,{transparent:true,depthFunc:THREE.LessDepth,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor})}
 /* centroid: with 4x smoothing a pixel on an edge could read position, facing and light from just outside the surface, which drew bright dashes along the siding boards */
-const houseM=(c,hbv,age=0,rm=NO_ROOMS,lm=0)=>new THREE.ShaderMaterial({defines:c[4]>19.5&&c[4]<20.5?{WALK:1}:{},uniforms:{...U,...HS.u,...WIN.u,camIn:GLASS_IN,shadowMixH:U.shadowMix,...WOOD_U,...(c[4]>19.5&&c[4]<20.5?PRB.uD:{}),sidT:{value:SIDING_T},lmT:{value:LM_T},lmOn:{value:lm},inT:{value:rm.tex},inBox:{value:rm.box},inOrg:{value:rm.org},inOn:{value:rm.on},col:{value:new THREE.Vector3(c[0],c[1],c[2])},...LU,vic:{value:0},rough:{value:c[3]},pat:{value:c[4]},hb:{value:hbv},age:{value:age}},side:THREE.DoubleSide,
+const houseM=(c,hbv,age=0,rm=NO_ROOMS,lm=0)=>new THREE.ShaderMaterial({defines:c[4]>19.5&&c[4]<20.5?{WALK:1,PAT:c[4].toFixed(3)}:{},uniforms:{...U,...HS.u,...WIN.u,camIn:GLASS_IN,shadowMixH:U.shadowMix,...WOOD_U,...(c[4]>19.5&&c[4]<20.5?PRB.uD:{}),sidT:{value:SIDING_T},lmT:{value:LM_T},lmOn:{value:lm},inT:{value:rm.tex},inBox:{value:rm.box},inOrg:{value:rm.org},inOn:{value:rm.on},col:{value:new THREE.Vector3(c[0],c[1],c[2])},...LU,vic:{value:0},rough:{value:c[3]},pat:{value:c[4]},hb:{value:hbv},age:{value:age}},side:THREE.DoubleSide,
  vertexShader:`uniform vec3 cam;attribute vec2 guv,lmuv;attribute vec4 cav;attribute vec3 gax;varying vec3 vGax;varying vec4 vCav;varying vec2 vG;centroid varying vec2 vLm;centroid varying vec3 vW,vN,vL,vNl;centroid varying float vF;
 #ifdef WIRE
 uniform float wireOn,resY;attribute vec3 wr;varying vec4 vWr;
@@ -1873,7 +1896,13 @@ void main(){vGax=gax;vCav=cav;vNl=normal;vG=guv;vLm=lmuv;vec4 w=modelMatrix*vec4
  float hw=max(length(wr)*.85,.004),k=mix(1.,max(1.,-(viewMatrix*w).z/(projectionMatrix[1][1]*resY)/hw),wireOn);w.xyz+=mat3(modelMatrix)*wr*(k-1.);vWr=vec4(mat3(modelMatrix)*wr,1./k);   /* half a pixel at this distance against half the bar */
 #endif
  gl_Position=projectionMatrix*viewMatrix*w;}`,
- fragmentShader:`uniform vec3 col,sun,fog,cam;uniform float rough,pat,age,night;uniform vec4 hb,inBox,inOrg;uniform float inOn;uniform float camIn;uniform sampler2D sidT,inT,roomT;uniform vec3 sunW;uniform vec4 roomBox,lampP[40];uniform float vic,lampAll;uniform int lampN;uniform float lmOn,mirOn,mirY;uniform vec2 mirRes;precision highp sampler2DArray;
+ fragmentShader:`uniform vec3 col,sun,fog,cam;uniform float rough,age,night;
+#ifdef PAT
+const float pat=PAT;   /* mirrors and thin bars: a shader for that one pattern leaves all the others out, and builds in a tenth of the time */
+#else
+uniform float pat;
+#endif
+uniform vec4 hb,inBox,inOrg;uniform float inOn;uniform float camIn;uniform sampler2D sidT,inT,roomT;uniform vec3 sunW;uniform vec4 roomBox,lampP[40];uniform float vic,lampAll;uniform int lampN;uniform float lmOn,mirOn,mirY;uniform vec2 mirRes;precision highp sampler2DArray;
 #ifndef WALK
 uniform sampler2D mirT;
 #endif
@@ -2108,6 +2137,7 @@ function slab(g,z0,z1){const names=Object.keys(g.attributes),A=g.attributes,I=g.
  const cut=(poly,z,s)=>{const r=[];poly.forEach((p,i)=>{const q=poly[(i+1)%poly.length],a=(p[zi][2]-z)*s,b=(q[zi][2]-z)*s;if(a>=0)r.push(p);if((a<0)!==(b<0)){const t=a/(a-b);r.push(p.map((v,n)=>v.map((x,k)=>x+(q[n][k]-x)*t)))}});return r};
  for(let t=0;t<I.length;t+=3){const P=cut(cut([vert(I[t]),vert(I[t+1]),vert(I[t+2])],z0,1),z1,-1);for(let i=2;i<P.length;i++)for(const v of [P[0],P[i-1],P[i]])v.forEach((a,n)=>out[n].push(...a))}
  const r=new THREE.BufferGeometry();names.forEach((n,i)=>r.setAttribute(n,new THREE.Float32BufferAttribute(out[i],A[n].itemSize)));return r}
+let SIGHT_N=0;
 function buildHouse(H){const {meta,bytes}=H;const lo=meta.lo,hi=meta.hi,grp=new THREE.Group(),HB=new THREE.Vector4(H.lo[0]-.4,H.hi[0]+.4,H.lo[1]-.4,H.hi[1]+.4);
  /* grade: the highest ground under the footprint, so the house never sinks into the hill */
  let base=-1e9,low=1e9;for(let lx=H.lo[0];lx<=H.hi[0];lx+=1)for(let lz=H.lo[1];lz<=H.hi[1];lz+=1){const c=Math.cos(-H.rot),sn=Math.sin(-H.rot);const x=H.x+c*lx-sn*lz,z=H.z+sn*lx+c*lz;const h=hgt(x,z);base=Math.max(base,h);low=Math.min(low,h)}
@@ -2170,7 +2200,7 @@ function buildHouse(H){const {meta,bytes}=H;const lo=meta.lo,hi=meta.hi,grp=new 
  const C=.5,R=.2,X0=H.lo[0]-.5,Z0=H.lo[1]-.5,NX=Math.ceil((H.hi[0]-H.lo[0]+1)/C),NZ=Math.ceil((H.hi[1]-H.lo[1]+1)/C),cells=new Array(NX*NZ);
  const cl=(v,n)=>Math.max(0,Math.min(n-1,Math.floor(v/C)));
  for(const [role,P,I] of tris){const k0=role.split('.')[0];if(k0==='light'||k0==='foliage'||role==='door.leaf')continue;
-  for(let t=0;t<I.length;t+=3){const T=new Float32Array(10);for(let v=0;v<3;v++)for(let k=0;k<3;k++)T[v*3+k]=P[I[t+v]*3+k];
+  for(let t=0;t<I.length;t+=3){const T=new Float64Array(11);for(let v=0;v<3;v++)for(let k=0;k<3;k++)T[v*3+k]=P[I[t+v]*3+k];
    const ux=T[3]-T[0],uy=T[4]-T[1],uz=T[5]-T[2],vx=T[6]-T[0],vy=T[7]-T[1],vz=T[8]-T[2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,l=Math.hypot(nx,ny,nz);if(l<1e-10)continue;T[9]=Math.abs(ny)/l;
    for(let i=cl(Math.min(T[0],T[3],T[6])-X0,NX);i<=cl(Math.max(T[0],T[3],T[6])-X0,NX);i++)for(let j=cl(Math.min(T[2],T[5],T[8])-Z0,NZ);j<=cl(Math.max(T[2],T[5],T[8])-Z0,NZ);j++)(cells[i*NZ+j]||(cells[i*NZ+j]=[])).push(T)}}
  /* squared distance from a point to a triangle (Ericson, Real-Time Collision Detection 5.1.5) */
@@ -2198,12 +2228,13 @@ function buildHouse(H){const {meta,bytes}=H;const lo=meta.lo,hi=meta.hi,grp=new 
     const y=a*T[1]+b*T[4]+c*T[7];if(y<=top&&(best===null||y>best))best=y}
    return best===null?null:base+best},
   /* how far a line of sight goes before it meets something solid (door leaves aside): metres, or `max` */
-  sight(o,v,max){const [ox,oz]=toLocal(H,o.x,o.z),c=Math.cos(H.rot),sn=Math.sin(H.rot),dx=c*v.x-sn*v.z,dz=sn*v.x+c*v.z,dy=v.y,oy=o.y-base,seen=new Set();let best=max;
-   for(let t=0;t<=max+.2;t+=.2){if(t>best+.75)break;const i=Math.floor((ox+dx*t-X0)/C),j=Math.floor((oz+dz*t-Z0)/C);
-    for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const u=i+a,w=j+b,k=u*NZ+w;if(u<0||w<0||u>=NX||w>=NZ||seen.has(k))continue;seen.add(k);
-     for(const T of cells[k]||[]){const e1x=T[3]-T[0],e1y=T[4]-T[1],e1z=T[5]-T[2],e2x=T[6]-T[0],e2y=T[7]-T[1],e2z=T[8]-T[2],px=dy*e2z-dz*e2y,py=dz*e2x-dx*e2z,pz=dx*e2y-dy*e2x,det=e1x*px+e1y*py+e1z*pz;if(Math.abs(det)<1e-10)continue;
-      const sx=ox-T[0],sy=oy-T[1],sz=oz-T[2],p=(sx*px+sy*py+sz*pz)/det;if(p<0||p>1)continue;const qx=sy*e1z-sz*e1y,qy=sz*e1x-sx*e1z,qz=sx*e1y-sy*e1x,q=(dx*qx+dy*qy+dz*qz)/det;if(q<0||p+q>1)continue;
-      const d=(e2x*qx+e2y*qy+e2z*qz)/det;if(d>.02&&d<best)best=d}}}
+  sight(o,v,max){const [ox,oz]=toLocal(H,o.x,o.z),c=Math.cos(H.rot),sn=Math.sin(H.rot),dx=c*v.x-sn*v.z,dz=sn*v.x+c*v.z,dy=v.y,oy=o.y-base,id=++SIGHT_N;let best=max;
+   /* walk the 50 cm squares the line crosses, in order (Amanatides and Woo); every triangle is listed in each square it touches, so its neighbours needn't be asked */
+   const gx=(ox-X0)/C,gz=(oz-Z0)/C;let i=Math.floor(gx),j=Math.floor(gz),at=0;const si=dx>0?1:-1,sj=dz>0?1:-1,di=Math.abs(dx)<1e-9?1e9:C/Math.abs(dx),dj=Math.abs(dz)<1e-9?1e9:C/Math.abs(dz);let ti=di>=1e9?1e9:(dx>0?i+1-gx:gx-i)*di,tj=dj>=1e9?1e9:(dz>0?j+1-gz:gz-j)*dj;
+   while(at<=best){if(i>=0&&j>=0&&i<NX&&j<NZ)for(const T of cells[i*NZ+j]||[]){if(T[10]===id)continue;T[10]=id;const e1x=T[3]-T[0],e1y=T[4]-T[1],e1z=T[5]-T[2],e2x=T[6]-T[0],e2y=T[7]-T[1],e2z=T[8]-T[2],px=dy*e2z-dz*e2y,py=dz*e2x-dx*e2z,pz=dx*e2y-dy*e2x,det=e1x*px+e1y*py+e1z*pz;if(Math.abs(det)<1e-10)continue;
+     const sx=ox-T[0],sy=oy-T[1],sz=oz-T[2],p=(sx*px+sy*py+sz*pz)/det;if(p<0||p>1)continue;const qx=sy*e1z-sz*e1y,qy=sz*e1x-sx*e1z,qz=sx*e1y-sy*e1x,q=(dx*qx+dy*qy+dz*qz)/det;if(q<0||p+q>1)continue;
+     const d=(e2x*qx+e2y*qy+e2z*qz)/det;if(d>.02&&d<best)best=d}
+    if(ti<tj){i+=si;at=ti;ti+=di}else{j+=sj;at=tj;tj+=dj}if(at>=1e8)break}
    return best},
   /* the body's own two questions (game/player/move.js). cast: how far a ray goes before the house (or a door leaf) stops it, and the face it met. touch: the wall nearest a ball */
   cast(o,v,max,hit){const [ox,oz]=toLocal(H,o.x,o.z),c=Math.cos(H.rot),sn=Math.sin(H.rot),dx=c*v.x-sn*v.z,dz=sn*v.x+c*v.z,dy=v.y,oy=o.y-base;let best=max,nx=0,ny=0,nz=0;const flat=Math.hypot(dx,dz),n=flat<1e-6?1:Math.ceil(max*flat/.12)+1;let was=-1,was2=-1;
@@ -3301,7 +3332,7 @@ R.setRenderTarget(WT);{const cs=new Set();let lot=[];const piece={isScene:true,f
 R.setRenderTarget(null);try{R.compile(blitScene,postCam)}catch(_){}
 MARK('shaders');await PRB.keptP;
 await new Promise(r=>setTimeout(r,120));   /* give the background compiles a moment to finish before the first frame uses them */
-function frame(now){frameN++;const _pt0=performance.now();const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;if(CLOCK.run){let h=HOUR+dt*TIME_K*timePace(HOUR);if(h>=24){h-=24;SKY_DAY=(SKY_DAY+1)%7;SKY_DAYN++}setHour(h)}   /* the clock runs: a game day takes DAY_MINUTES real minutes; at midnight the next weekday's skies */LIVE.ang+=dt*PANO_SPIN*LIVE.k*(LIVE.dir.x>=0?1:-1);if(LIVE.ok)WIND_DIR.lerp(LIVE.dir,Math.min(1,dt*.05)).normalize();const g=Math.min(1.6,gust(T)*LIVE.k);U.t.value=T;U.gust.value=g;U.gustL.value+=(g-U.gustL.value)*Math.min(1,dt*(1.6-1.3*U.hDrag.value));
+function frame(now){frameN++;skyFeed();const _pt0=performance.now();const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;if(CLOCK.run){let h=HOUR+dt*TIME_K*timePace(HOUR);if(h>=24){h-=24;SKY_DAY=(SKY_DAY+1)%7;SKY_DAYN++}setHour(h)}   /* the clock runs: a game day takes DAY_MINUTES real minutes; at midnight the next weekday's skies */LIVE.ang+=dt*PANO_SPIN*LIVE.k*(LIVE.dir.x>=0?1:-1);if(LIVE.ok)WIND_DIR.lerp(LIVE.dir,Math.min(1,dt*.05)).normalize();const g=Math.min(1.6,gust(T)*LIVE.k);U.t.value=T;U.gust.value=g;U.gustL.value+=(g-U.gustL.value)*Math.min(1,dt*(1.6-1.3*U.hDrag.value));
   if(started){BODY.tick(dt);const q=BODY.near();if(Math.abs(cam.near-q)>1e-4){cam.near=q;cam.updateProjectionMatrix();for(const u of [beamU,litU,airU,moshU])u.npc.value=q}}
   if(started&&!RIDING()){{const k=Math.exp(-dt*4);WH.f*=k;WH.s*=k;if(Math.abs(WH.f)<.02)WH.f=0;if(Math.abs(WH.s)<.02)WH.s=0}const RUN=keys.ShiftLeft||keys.ShiftRight||TM.run||Math.hypot(WH.f,WH.s)>1.25,f=Math.max(-1,Math.min(1,(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+TM.f+WH.f)),s=Math.max(-1,Math.min(1,(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+TM.s+WH.s));
     if(me.y===null)me.y=HOUSE_COLL.floor(me.x,me.z,hgt(me.x,me.z)+1.5)??hgt(me.x,me.z);
@@ -3320,9 +3351,9 @@ function frame(now){frameN++;const _pt0=performance.now();const dt=Math.min(.05,
   petalsStep(dt,T,g);leavesStep(dt,T,g);updateAudio(T,g);
   // baked sun shadows: re-bake only when the hour key or the player's 12 m cell changes
   {const c=cam.position, st=SKYST, up=st.m<.004?'a':st.m>.996?'b':'',sk=st.key+up+'@'+Math.floor(HOUR*(GLASS_IN.value>.5?TIER.sh/2:TIER.sh)), skF=st.key+up+'@'+Math.floor(HOUR*4), cell=Math.floor(c.x/12)+','+Math.floor(c.z/12);
-   if(bakeKey!==sk||bakeCell!==cell){bakeKey=sk;bakeCell=cell;bakeShadow(st,c.x,c.z)}
-   const cellF=Math.floor(c.x/200)+','+Math.floor(c.z/200);if(bakeFKey!==skF||bakeFCell!==cellF){bakeFKey=skF;bakeFCell=cellF;bakeShadowFar(st,c.x,c.z)}
-   houseShadow(st);U.shadowMix.value=st.m}
+   if(bakeKey!==sk||bakeCell!==cell){bakeKey=sk;bakeCell=cell;bakeShadow(st,c.x,c.z);HS.busy=true}
+   const cellF=Math.floor(c.x/200)+','+Math.floor(c.z/200);if(!HS.busy&&(bakeFKey!==skF||bakeFCell!==cellF)){bakeFKey=skF;bakeFCell=cellF;bakeShadowFar(st,c.x,c.z);HS.busy=true}   /* one shadow picture a frame: they all came due at the same moment */
+   houseShadow(st);HS.busy=false;U.shadowMix.value=st.m}
    indoorTick(dt);
    roomShot();shellPass(dt)
   const finalTex=composite(dt,T,g);
@@ -3347,7 +3378,7 @@ async function speedTest(){if(TEST.on)return;const box=document.createElement('d
  const eat=e=>{e.stopImmediatePropagation();if(e.code==='Escape'&&!TEST.on)shut()},shut=()=>{removeEventListener('keydown',eat,true);box.remove()};addEventListener('keydown',eat,true);if(document.pointerLockElement)document.exitPointerLock();
  let text;try{const m=await import('./speed.js'+FRESH);text=await m.default({THREE,R,scene,cam,WT,me,keys,BODY,CARS,U,GFX,TIER,ADAPT,PASS,HOUSES,hgt,floor:BODY_WORLD.floor,mover:MOVER,eyes:EYES,wood:WOOD_U,tiers:TIERS,frames:FRAMES,test:TEST,time:CLOCK,frame,setHour,
    last:()=>last,hour:()=>HOUR,draws:()=>PERF.last||0,resize:sizeRT,retarget:()=>{for(const f of GFX.on)f()},house:scene.children.filter(o=>{let y=false;o.isGroup&&o.traverse(m=>{if(m.userData.pre)y=true});return y}),fur:furGround,nearFur,ground,sky,far:FAR_TERRAIN.grp,sea:window.__sea,surf:SURF,poolB:POOL_B,poolP:POOL_P,farTrees:FAR,
-   jobs:{'sun shadow near you':()=>{bakeKey=-1},'sun shadow far away':()=>{bakeFKey=-1},'sun through the windows':()=>{HS.key=''},'trees around you':()=>{streamAt=null},'reflection picture (one side)':()=>{PRB.wait=0;if(!PRB.job&&PRB.list[0])PRB.list[0].key=''},'sky photo onto the card':()=>{U.panoT.value.needsUpdate=true}}})(t=>{line.textContent='Speed test: '+t})}catch(e){console.error(e);text='The speed test could not start: '+e.message;TEST.on=TEST.hold=false}
+   jobs:{'sun shadow near you':()=>{bakeKey=-1},'sun shadow far away':()=>{bakeFKey=-1},'sun through the windows':()=>{HS.key=''},'trees around you':()=>{streamAt=null},'reflection picture (one side)':()=>{PRB.wait=PRB.nap=0;if(!PRB.job&&PRB.list[0])PRB.list[0].key=''}}})(t=>{line.textContent='Speed test: '+t})}catch(e){console.error(e);text='The speed test could not start: '+e.message;TEST.on=TEST.hold=false}
  last=performance.now();window.__speed=text;console.log(text);
  const pre=document.createElement('textarea');pre.readOnly=true;pre.value=text;pre.style.cssText='width:min(860px,96vw);height:70vh;box-sizing:border-box;background:#000;color:#eee;border:0;padding:12px;font:12px/1.4 ui-monospace,Consolas,monospace;white-space:pre;resize:none';
  const row=document.createElement('div'),bt=(t,f)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.style.cssText='height:44px;padding:0 18px;margin:0 5px;border:0;background:#b8a7ff;color:#0b0b0b;font:18px Unitblock,monospace;cursor:pointer';b.onclick=()=>f(b);row.appendChild(b)};
