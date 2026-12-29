@@ -659,7 +659,7 @@ Talk only. **Nothing built, nothing decided except where a row says so.**
 * It needs a firm push (over 3/4, and more sideways than up or down) and some speed. LT + stick keeps its lighter push.
 * What the right stick does by how you stand: rolling = swing the board; crouched for a pop = wind up; in a manual = pivot.
 * After a spin, a pop or a pivot the stick has to come back to the middle once first (`S.turnArm`), or landing with it still out would throw a slide.
-* Pause > Settings > "Slides, reverts": right stick / LT + right stick. Saved as `skate.bodyStick`; the practice page reads it too. Code: `triggers()` in `controls.js`, `DPAD.body` in `board.js`.
+* Pause > Settings > "Slides": right stick / LT + stick. Saved as `skate.bodyStick`; the practice page reads it too. Code: `triggers()` in `controls.js`, `DPAD.body` in `board.js`.
 * In the house the camera never used the right stick while riding, so nothing is lost there. On the practice page it glances round, so there a push does both.
 
 **Checked** by numbers (`tools/test/turnstick.mjs`): flick, hold, slow push, LT + stick, manual + pivot all work; a half push, a diagonal, standing still, RT held and landing with the stick still out do nothing. **Not checked: feel, a real controller.**
