@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 28 December 2026, 19:20.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 28 December 2026, 19:15.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -20,8 +20,9 @@ Repo: `SYLENT99/sylent99.github.io`. The game runs on the home page, sylent99.gi
 
 | | What | Where it stands |
 |---|---|---|
-| **Now** | The skateboard and skater as a desk toy, step 1 (section 3) | **Built, on the site 28 December. She has not tried it yet.** Everything after this depends on how it feels |
-| **Next** | Tune the push and the ollie with her until they feel cat-like | Waits for her to try it. Sliders are on the skate page; the house reads the same saved values |
+| **Now** | A stable 60 to 120 frames a second with no stutter, a smaller world, and a new way of drawing the outside from inside the house (section 1.1) | Not started. Her words, 28 December 19:07 |
+| **Now** | About 20 seconds to load, every time, on her PC (section 1.1) | **Not solved.** Claude measured 9 s in another browser; what she gets is what counts |
+| **Next** | The skateboard and skater as a desk toy (section 3): make it feel good | On the site. She tried it 28 December 19:07: "it technically works, but there isn't anything about it that feels particularly good yet". Sliders are on the skate page; the house reads the same saved values |
 | Next | Grinding real edges in the house, step 2 (section 3) | Not started. Extend `tools/house-edges.py` to the whole house |
 | Next | The wood panels, fireplace room first (4.3) | Not started. She has not said whether this comes before or after grinding |
 | Later | Driving as the same body: the dodge, the swerve, the countersteer (2.4) | Idea, hers |
@@ -35,6 +36,30 @@ Repo: `SYLENT99/sylent99.github.io`. The game runs on the home page, sylent99.gi
 She has not yet reported back on the afternoon's fixes either (4.4): how the house runs on her PC, and whether the shimmer is better.
 
 ---
+
+### 1.1 Start here: speed (asked for 28 December, 19:07; nothing done yet)
+
+Her whole message:
+
+> "So I tried the skating and it's just about where I left it / it technically works, but there isn't anything about it that feels particularly good yet / should I take the handover and take it to a new chat? is this one about done? / Also it seems to take about 20 seconds every time I load it not just the first / Moreso I want the game locked at a stable 60-120 FPS with no stutters / We can probably reduce the world size and change how the world is drawn from the inside of the house / We could probably use HDRI for the windows or the world around the house, but I'm not sure yet"
+
+**What is hers:** 60 to 120 frames a second, locked and stable, no stutters. A smaller world. A different way of drawing the world from inside the house. A picture of the surroundings (HDRI) for the windows or for the world around the house: **"I'm not sure yet"**, so talk it over with her before building it.
+
+**Known:**
+* Her PC: RX 580 8 GB, i7-8700, 16 GB, and she wants the fans quiet. A quiet 120 needs far less work per frame than a quiet 60.
+* The game never runs above 60 now: `FPS_CAP=60` in `game/world/index.html` (F or the pause menu: 60, 30, off). A 120 setting has to be added, and only helps if her screen shows 120. Ask her what her screen runs at.
+* From inside, the game already skips what no window shows (`PORTAL`, `FENCE`), but what a window does show is drawn in full: grass, trees, terrain, sky, clouds.
+* **No frame rates have been measured on her PC in this work.** The test machine has no graphics card and cannot answer this. The built-in browser of the Claude app runs on her PC and shows her real card: read frame times there. Ask first, tell her what will run and for how long.
+
+**Order suggested by Claude, not decided by her:**
+1. Measure on her PC: time per frame (average and the worst ones) standing in the hall, at a window, on the porch, on the lawn, and driving the toy car; then with grass, trees, far land, mirror, shadows and clouds each turned off, to see what costs what. Stutters are single long frames, so record every frame over 17 ms with what happened in it (a shader made late, a shadow or reflection picture redrawn, trees loading, memory being cleaned up).
+2. Remove the stutters, then lower the steady cost by the biggest item first.
+3. Cut the world to what can be seen from the plot. Ask her how far she wants to be able to walk.
+4. The outside from indoors. A flat picture works for things far away, because they do not shift as you walk past a window. The porch, railings, grass and trees close to the house do shift, so a picture of those would look like a poster stuck on the glass. A middle way: keep the near things real and make everything beyond roughly 20 to 30 m one picture. The game can take that picture itself, so it matches her own land, hour and weather, which a downloaded HDRI cannot; it must be taken again as the hour changes, a piece at a time so it does not cause a stutter.
+
+**The 20 seconds:** Claude timed 8.7 and 9.0 s on her PC on 28 December (4.2.6), but in the Claude app's own browser, with the game page opened directly and not through New Game on the home page, in a small window. She gets about 20 s, every time. **Do not tell her it loads in 9.** Not known why they differ. Ask which browser she uses, and time it there the way she plays: home page, New Game, picture. To check first: whether her browser keeps the 40 MB between visits, whether it keeps the finished shaders, and what loading inside the home page adds. In the browser's console, choose the game's frame, then `performance.getEntriesByType('mark')` lists where the time went.
+
+**The skateboard after that:** she has said it does not feel good, not why. Ask one thing at a time (push, turn, pop, landing) and do not guess at numbers. Her words for the aim are in 2.2: cat-like, flow, feeling good when taking it easy.
 
 ## 2. What the game is
 
@@ -373,7 +398,7 @@ Asked for with: "Read docs/2026-12-28-handover.md in SYLENT99/sylent99.github.io
 * Bright pixels counted in three zoomed views: 412 to 313, 35 to 4, 17 to 2. Most of what is left in the first view is window trim and the balcony corner, not dashes.
 * Left alone: slivers of sun on the board ends beside the balcony, and on the edge of the post there. They look like real sunlight.
 
-#### 4.2.6 "Can we make it so the game loads near instantly like it used to?" (28 December, 18:23): faster, on the site
+#### 4.2.6 "Can we make it so the game loads near instantly like it used to?" (28 December, 18:23): faster, but NOT solved: she still gets about 20 s every time (1.1)
 * **The first answer was wrong and is taken out.** It made the home page load the game early, hidden behind the title. Her words, 18:34: "That is NOT what I asked for. / That's not changing load speed, that changes WHEN it loads, and I never wanted it to load when you open the site / Think about it / Anytime someone goes to the site it downloads a whole ass game". **Rule: opening the site never downloads the game. Only New Game does** (`tools/test/hub.mjs` checks it). Opening the site is 0.8 MB.
 * **Measured on her PC** (RX 580, built-in browser of the Claude app, the game page alone, files already in the browser's cache), page opened to first picture: see the table at the end of this section.
 * **Small files one after another:** pad, cars, move, eyes, skate and physics files each waited for the last, half a second each. All are asked for at once at the start (`EARLY`), about 4 s less. A new file needed while loading belongs in that list.
