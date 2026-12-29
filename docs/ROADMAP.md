@@ -339,7 +339,7 @@ She sent a drawing titled "Truck Pivot Angle" and a pasted text about pivot angl
 * Two tries at teaching each joint its own movement failed: it stood on one leg for half a second, then fell backward (`stride.py`, not kept). What works is choosing **where each foot goes and which way it points**; the joints follow (inverse kinematics), and the ice decides what comes of it. 26 numbers in place of 75.
 * On ice a foot cannot push forward or back, only sideways. So it keeps from tipping by sliding its feet to the side it tips toward.
 * Chosen, from her words and the video: the order of a stride, bent knees, a wide push with the toes out, a lift. Learnt: how far, how long, how much it leans, where it sets the foot down to catch itself.
-* From 1.5 m/s it reaches 3.4 to 4 m/s. **It falls after about 5 seconds on average**; 12 full seconds happened once in the first 17 tries. From standing still it falls within about 2.
+* From 1.5 m/s it reaches 3.4 to 4 m/s. 40 rides of up to 12 s from 1.5 m/s: **16 fell within 2.5 s, on the first stride**; most of the rest lasted 9 to 12 s, 5 of them all the way. From 3 m/s about 5 s on average. From standing still it falls within 1 to 3 s every time. So the start is the weak part, more than the skating.
 * Different from the video: the feet stay too far apart between pushes, and it stands too upright. It turns out its foot about 20 degrees, less than the person does.
 * Next: feet together, lean forward, fall less, start from standing.
 
