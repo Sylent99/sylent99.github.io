@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 05:46.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 06:00.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -592,6 +592,32 @@ Then, 05:31:
 * Versions up to commit `0a58e34` were MIT and stay MIT.
 * She owns the code, so she can still sell a separate license to someone who does not want to share. If other people's changes are ever taken in, that needs their permission too.
 * **Open:** (1) before selling anything with the driving in it, compare `cars.js` with Ironclad's car code for anything left of Nitro (the notes in `2026-12-26-cars.md` say nothing came over; not checked again). (2) The free skateboard cannot run without `controls.js`, which is reserved: it needs a plain push, steer and ollie of its own.
+
+### 1.27 Next: the game mode and the improved controls (29 December, 05:49 to 05:58)
+
+**Start here next time.** She stopped for the night after this. Nothing was built.
+
+| Her words | What came of it |
+|---|---|
+| "can you review my project I guess? if you drifted the internet and found its repo" | Reviewed as a stranger (repo, home page, GitHub page; the game itself was not played). To do, below. |
+| "tomorrow probably / there's still a lot to be done before I can make a public release :/" | The README intro waits for her own one-sentence description of the game. |
+| "oh um that martial art where you dodge each other / any ideas how it ties together yet" | Claude suggested two riders circling and dodging each other. **Turned down**, next row. |
+| "hmm... this doesn't seem to match project notes fully and riding in circles could get old / mine was more combo and trick based with body movement" | **Hers: combos and tricks, with body movement.** Read 2.2 before suggesting anything here. |
+| "yeah we just need the game mode and the improved controls" | Said to the idea below. She was asked "the body carrying one trick into the next, or the body movement IS the tricks?" and did not pick, so ask before building. |
+
+**The idea she said yeah to (Claude's wording):** in capoeira getting out of the way loads the body for the next move. So every trick leaves the weight somewhere, and that decides what comes easily next: low in a carve becomes a spin; a heavy landing on the tail drops into a manual; tipping out of the manual is thrown into a slide; the slide leaves you wound the other way. The save is the next trick.
+* No points: good or bad is whether you can keep going.
+* Not repetitive: the same trick again winds you further the same way until there is no room left.
+* Already there: spins wound up in the crouch, sketchy landings, manuals balanced between the feet. Missing: a trick handing its weight on to the next (Claude believes nothing does this yet; check in `controls.js` and `ride.js`).
+
+**Two things to make, in the order Claude suggests:** (1) controls: the weight carried from trick to trick, talked through with her first ("the controls probably need to be reworked"); (2) the game mode. Not designed. A second person answering your line may come later. No circling, no points, no level restarts.
+
+**From the review, not done:**
+* README: what the game is in two sentences, one picture, how to find the skates (C).
+* The loading screen says "C Car list"; the boards and skates are in there too.
+* The Victorian house model's source is still "to be confirmed", and it is the main place in the game.
+* README file paths are missing `assets/` at the front.
+* The old notes in `docs/ironclad` mention decompiled games. Look through them before a public release.
 
 ## 2. What the game is
 
