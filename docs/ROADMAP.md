@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 04:15.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 04:30.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -478,7 +478,7 @@ She sent a drawing titled "Truck Pivot Angle" and a pasted text about pivot angl
 
 | Her words | What was done |
 |---|---|
-| (a photo of a caster board's wheel, with her lines on it: the plate's slant, the bend in the fork, and a side view with both casters facing the same way) | The fork was the wrong shape: a long straight leg, about 8 cm. Hers is short and bent: down the swivel about 4 cm, then back to the axle 2 to 3.5 cm, the wheel tucked up under the deck. Rebuilt so (`down`, `back` in `tools/physics/model.py`). Sizes are read off a photo taken at an angle, so roughly. |
+| (a photo of a caster board's wheel, with her lines on it: the plate's slant, the bend in the fork, and a side view with both casters facing the same way) | The fork was the wrong shape: a long straight leg, about 8 cm. Hers is short and bent: down the swivel, then back to the axle, the wheel tucked up under the deck. Rebuilt so (`down`, `back` in `tools/physics/model.py`). The first sizes were a rough guess from her photo; they are gone, see 1.20. |
 | "you put them on backwards that's why" (04:13) | Checked before changing anything. A side view was started and stopped by her. |
 | "The slant should face back (opposite of the rake a bike headtube has) / The fork (like a bike) should face back (not like a bike)" | **The rule for the caster.** Measured while rolling, both casters: the bottom of the swivel points back, and the fork bends back to the wheel, 100% of the time. So the new one is as she says. What she had open was the old fork; the new one had not been put on the page yet. |
 
@@ -486,6 +486,20 @@ She sent a drawing titled "Truck Pivot Angle" and a pasted text about pivot angl
 * With the slant facing the other way the wheels spin round and the board rolls backward or stops.
 * The page has an "Up close" button for the wheels, with a dark blue arrow on the ground for the way it rolls.
 * The game's own caster boards (`glide.js`) are not changed. Their drawn fork is short already.
+
+### 1.20 One T-push with each foot, the front foot as a pivot, our own sizes (29 December, 04:26 to 04:30)
+
+| Her words | What was done |
+|---|---|
+| (a side photo of a caster board's nose and wheel) "the caster board looks right" | The caster's slant and fork are confirmed. |
+| "Don't do exact measurements, I don't have I license from Razor" (04:27) | Nothing was taken from that photo. The rough sizes guessed from the earlier one were replaced: ours were picked by trying sizes and keeping what rolled best (30 degree slant, her number from before; 6 cm down, 3.8 cm back). Added to the rules in section 5. |
+| "Okay so the t push should only be once per foot" | Left foot, right foot, then ordinary strides (`once=True` in `hand.py`). For its T-push each foot steps in behind the other heel, turned across, and lands at the speed of the ice. The hips open toward whichever foot pushes. |
+| "make the front foot wiggle less, it's more of a pivot onlike the back wiggle" | The front end moves under 5 cm to each side, the back almost 14 (before: 11 and 9). |
+
+* **T-pushes:** 0.8 m/s after the first, 1.1 after the second, then strides: 2.2 m/s after 5 s, 4.3 after 12 s. Skipping the T-pushes and striding from the start is a little quicker in this model (2.7 after 5 s).
+* **What makes the front a pivot.** Relaxed, it gets thrown about as much as the back, because shoving one end swings the whole board. The front foot has to hold: it leans against any sideways movement of its end, and goes along a little with the back. A stiffer leg was not needed.
+* The back doing the work: 12% of the leg work becomes speed (both ends: 18%), and the same speed, 3.3 m/s after 6 s, 4.4 after 12 s. The wheels still skid too much.
+* The page: T-push once each, caster with the back wiggling, and both ends to compare.
 
 ## 2. What the game is
 
@@ -892,7 +906,7 @@ Built and tested here, but nobody has seen it on her PC, phone or controller, or
 * Short, calm replies; long, detailed notes with her exact words.
 * She loves the "unreal" look: vivid reflections, light, shadows. Keep it.
 * All work stays inside the 1-acre plot until it is up to spec.
-* Nothing from Need for Speed: Nitro, THPS, THAW, Skate or other games, code or numbers. The private kitbashed car is never committed. Her hometown's name never goes in the repo.
+* Nothing from Need for Speed: Nitro, THPS, THAW, Skate or other games, code or numbers. **No sizes measured off a real maker's product** (Razor's boards or anyone's; Beatrice, 29 Dec): shapes in general are fine, the numbers are our own. The private kitbashed car is never committed. Her hometown's name never goes in the repo.
 * Her Ironclad folder is read only. No chat should push from a clone or backup made before the evening of 27 December: it carries the old history.
 * She was told on 28 December that jumping and ducking by touch are gone until she picks a gesture.
 

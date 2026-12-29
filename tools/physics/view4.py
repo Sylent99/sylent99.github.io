@@ -15,7 +15,7 @@ def pack(title,note,m,rec,sp,F,dt,turn,set_,hip):
         pu.append([int(round(float(v))) for v in f.flatten()]);sv.append(round(float(sp[i]),2))
     return dict(title=title,note=note,frames=fr,speed=sv,push=pu,set=set_,hip=hip)
 runs=[];sets=[geoms(H.m,H.BG,1)]
-rec=[];r=H.skate(True,v0=0.,T=12,rec=rec,t=True,vmax=1.9,near=.14,D=.5,share=.65,tr=.38,h=.72);runs.append(pack('T-push, then strides','starts from standing still',H.m,rec,r['sp'],r['force'],.016,False,0,H.PEL-1));print('T',r['up'],r['sp'][-1])
-for t,nt,geo,k in (('Caster board','30 degree plate, both ends swing',dict(back=.021),dict(hz=1.6,shove=100.,back_m=.12,front_m=-.07,front_shove=1.,tipk=1.3)),('Caster, back pushes','the front mostly steers',dict(back=.021),dict(hz=1.6,shove=200.,back_m=.16,front_m=.03,front_shove=.3)),('Caster, no slant','upright plate, flat decks: no ramp, so no push',dict(plate=1.,back=.021),dict(hz=1.6,shove=110.,back_m=.12,front_m=-.04,front_shove=1.,most_tip=.0001))):
+rec=[];r=H.skate(False,v0=0.,T=12,rec=rec,once=True,heel=.12,open=.6,tp=.42,tr=.22,D=.46,push=300.,share=.6);runs.append(pack('T-push once each, then strides','left foot, right foot, then ordinary strides',H.m,rec,r['sp'],r['force'],.016,False,0,H.PEL-1));print('T',r['up'],r['sp'][-1])
+for t,nt,geo,k in (('Caster, back wiggles','the front foot only pivots',dict(),dict(hz=1.6,shove=150.,back_m=.18,front_m=.04,front_shove=.8)),('Caster, both ends','to compare',dict(stiff=2.6),dict(hz=1.6,shove=100.,back_m=.12,front_m=-.07,front_shove=1.,tipk=1.3))):
     C.build(**geo);rec=[];r=C.ride(T=12,rec=rec,**k);sets.append(geoms(C.m,C.TY,2));runs.append(pack(t,nt,C.m,rec,r['v'],r['F'],.012,True,len(sets)-1,C.PEL-1));print(t,r['up'],r['v'][-1]);C.rep(t,r)
 open('skater.html','w').write(open('view.html').read().replace('/*DATA*/',json.dumps(dict(sets=sets,runs=runs,dt=.032),separators=(',',':'))))

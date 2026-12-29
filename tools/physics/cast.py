@@ -9,11 +9,13 @@ def cxml(plate=30.,trail=.05,stiff=2.6,swdamp=.03,down=.042,back=.021):
     def f(q):k=float(q[2])*stiff;return f'{q[1]}gainprm="{k:.0f}" biasprm="0 -{k:.0f} -{2.0*k**.5:.1f}"'
     s=re.sub(r'(<general name="(?:hip|knee|ank|waist)[^>]*?)gainprm="([\d.]+)" biasprm="[^"]*"',f,s)
     return s.replace('forcerange="-200 200"','forcerange="-280 280"').replace('forcerange="-180 180"','forcerange="-240 240"')
-def build(plate=30.,trail=.05,stiff=2.6,swdamp=.03,down=.042,back=.021):
+def build(plate=30.,trail=.05,stiff=4.,swdamp=.03,down=.06,back=.038,firm=1.):   # sizes picked by what rolls best, not taken from anybody's board. firm: how much firmer the front leg holds
     global m,LJ,AI,II,LQ,LD,JR,P,PV,PEL,CH,SO,GR,TY,WH,SWV,RL,KP,KD,MR,M,HOLD,R0,PL,dk,jp,jr,qt
     PL=np.radians(plate)
     m=mj.MjModel.from_xml_string(cxml(plate,trail,stiff,swdamp,down,back));LJ=['hipX','hipY','hipZ','knee','ankX','ankY'];AI={m.actuator(i).name:i for i in range(m.nu)};II=[np.array([AI[j+n] for j in LJ]) for n in 'FB'];LQ=[np.array([m.joint(j+n).qposadr[0] for j in LJ]) for n in 'FB'];LD=[np.array([m.joint(j+n).dofadr[0] for j in LJ]) for n in 'FB'];JR=[np.array([m.joint(j+n).range for j in LJ]) for n in 'FB']
     P=m.joint('pel').qposadr[0];PV=m.joint('pel').dofadr[0];PEL=m.body('pelvis').id;CH=m.body('chest').id;SO=[m.site('sole'+n).id for n in 'FB'];GR=[m.site('grip'+n).id for n in 'FB'];TY=[m.geom('tyre'+n).id for n in 'FB'];WH=[m.body('wheel'+n).id for n in 'FB'];SWV=[m.joint('swivel'+n) for n in 'FB'];RL=[m.joint('roll'+n) for n in 'FB']
+    for j_ in LJ:
+        a_=m.actuator(j_+'F').id;m.actuator_gainprm[a_,0]*=firm;m.actuator_biasprm[a_,1]*=firm;m.actuator_biasprm[a_,2]*=firm**.5
     KP=[m.actuator_gainprm[i,0].copy() for i in II];KD=[-m.actuator_biasprm[i,2].copy() for i in II];MR=float(m.body_subtreemass[PEL]);M=float(m.body_mass.sum());HOLD=(900.,110.,400.,250.);R0=.036
     dk=mj.MjData(m);jp=np.zeros((3,m.nv));jr=np.zeros((3,m.nv));qt=np.zeros(4)
 build()
