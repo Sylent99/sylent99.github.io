@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 17:00.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 17:08.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -761,6 +761,18 @@ Talk only. **Nothing built, nothing decided except where a row says so.**
 * The back end still has to go first or it won't roll, so the back foot does it from the left stick: it kicks with the stick and comes back in about a tenth of a second (`TB`), the front follows (`TF`) and stays.
 * Measured, full stick, after 6 s: .7 wiggles a second 3.4 m/s, 1.2 4.1, 1.7 5.6, 2.3 5.7, 3 1.3 (too quick to work). W held 7.6 after 8 s, unchanged.
 * Test: `tools/test/snake.mjs`. **Not checked: feel, a real controller.**
+
+### 1.34 In the simulation, a push is a lunge (29 December, 16:51)
+
+| Her words | What was done |
+|---|---|
+| "Hmm, the push for ice skate and skateboard should be more of a lunge / It's like climbing a ladder but the ground is the wrung" | Both pushes in the workshop are lunges now. She stands up between them, steps down onto the ground, the weight goes onto that foot, and she climbs past it until the leg is long behind her. |
+| "the push in the game actually looked pretty good in game, just not the mujoco" | **The game's push is approved: leave it.** Claude had begun to change it; that was undone before it was published. |
+
+* Skateboard: `lunge` in `boards.py`, balance found by `opt_push.py` (the shape is fixed by hand, only balance, force and small timings are searched). .8 to 3.1 m/s in 12 s, as before.
+* What was wrong first: she sat back and let go with the foot still under the board. Asking the hips to go right over the front foot was wrong too: she pitched over the front truck and stalled. In Beatrice's own side clip the hips stay behind the front foot; the length comes from the foot staying down until it is .6 m behind the middle of the board. With that, 91 of 160 random tries stayed up, against 2.
+* Skates: `hand.py`, reach .62 m (was .46), and `rise`: 18 cm taller between strides than in them. 0 to 4.3 m/s in 12 s (was 4.1).
+* The game's ice skates have the older, flatter stride. Not changed: she only spoke about the simulation.
 
 ## 2. What the game is
 

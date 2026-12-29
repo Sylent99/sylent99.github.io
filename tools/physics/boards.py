@@ -53,9 +53,9 @@ def ride(rig,brain,v0=1.,T=10,h=.74,lean=.22,rec=None,hold=(900.,110.),dt=.012,f
     """brain(t,state) says, in the board's own frame: hips across (m), each foot's turn and tip, how the shoulders wind. The joints follow; the ground decides what comes of it."""
     s=rig;m=s.m;d,q=s.place(h,lean,v0,ft,op);
     if op:q[1]=s.ik(1,Rz(op)@Rx(lean),np.array([-.30,-.21,-h-.03]),Rz(ft),np.array([-.4,0,0,.7,-.2,0]),60);d.qpos[s.LQ[1]]=q[1];d.eq_active[1]=0;mj.mj_forward(m,d)   # starts with one foot already off the board
-    n=int(T/dt);o={a:[] for a in('v','motor','hold','F','steer','yaw','hip','y')};g6=np.zeros(6);ql=[q[0].copy(),q[1].copy()]
+    n=int(T/dt);o={a:[] for a in('v','motor','hold','F','steer','yaw','hip','y','px')};g6=np.zeros(6);ql=[q[0].copy(),q[1].copy()]
     for k in range(n):
-        t=k*dt;B=d.xmat[s.BD].reshape(3,3);psi=np.arctan2(B[1,0],B[0,0]);H=Rz(psi);mj.mj_subtreeVel(m,d);V=H.T@d.subtree_linvel[s.PEL];bc0=.5*(d.site_xpos[s.GR[0]]+d.site_xpos[s.GR[1]]);off=(H.T@(d.subtree_com[s.PEL]-bc0))[1];c=brain(t,dict(v=V[0],psi=psi,d=d,H=H,off=off,hx=(H.T@(d.subtree_com[s.PEL]-bc0))[0],hv=V[0]-(H.T@d.cvel[s.BD][3:])[0],offv=V[1]-(H.T@d.cvel[s.BD][3:])[1],om=d.cvel[s.BD][2]));ctr=np.zeros(m.nu);Rp=H@Rz(c.get('open',0.))@Rx(c.get('lean',lean));bc=d.site_xpos[s.GR[0]]*.5+d.site_xpos[s.GR[1]]*.5;h_=c.get('h',h)
+        t=k*dt;B=d.xmat[s.BD].reshape(3,3);psi=np.arctan2(B[1,0],B[0,0]);H=Rz(psi);mj.mj_subtreeVel(m,d);V=H.T@d.subtree_linvel[s.PEL];bc0=.5*(d.site_xpos[s.GR[0]]+d.site_xpos[s.GR[1]]);off=(H.T@(d.subtree_com[s.PEL]-bc0))[1];c=brain(t,dict(v=V[0],psi=psi,d=d,H=H,off=off,px=(H.T@(d.xpos[s.PEL]-bc0))[0],hx=(H.T@(d.subtree_com[s.PEL]-bc0))[0],hv=V[0]-(H.T@d.cvel[s.BD][3:])[0],offv=V[1]-(H.T@d.cvel[s.BD][3:])[1],om=d.cvel[s.BD][2]));ctr=np.zeros(m.nu);Rp=H@Rz(c.get('open',0.))@Rx(c.get('lean',lean));bc=d.site_xpos[s.GR[0]]*.5+d.site_xpos[s.GR[1]]*.5;h_=c.get('h',h)
         w=c.get('w',(.5,.5));cr=H.T@(d.subtree_com[s.PEL]-d.xpos[s.PEL])
         for i in (0,1):
             p=c['foot'][i] if c.get('foot') and c['foot'][i] is not None else np.array([WID[s.kind][i],0,0]);pos=H@np.array([p[0]-c.get('ahead',0.),p[1]-c.get('hip',0.)+(s.cy if c.get('lean') is None else cr[1]),p[2]-h_])
@@ -74,7 +74,7 @@ def ride(rig,brain,v0=1.,T=10,h=.74,lean=.22,rec=None,hold=(900.,110.),dt=.012,f
                 if j is None:continue
                 mj.mj_contactForce(m,d,cc,g6);fr=C.frame.reshape(3,3);f3=(fr[0]*g6[0]+fr[1]*g6[1]+fr[2]*g6[2])*(1 if gg==C.geom2 else -1);F[j]+=-f3[:2]/6
         if rec is not None:rec.append((d.xpos.copy(),d.xquat.copy()))
-        o['v'].append(V[0]);o['motor'].append(mo);o['hold'].append(ho);o['F'].append(F);o['steer'].append([float(d.qpos[j.qposadr[0]]) for j in s.ST]);o['yaw'].append(psi);o['hip'].append((H.T@(d.subtree_com[s.PEL]-bc))[1]);o['y'].append(d.subtree_com[s.PEL][1])
+        o['v'].append(V[0]);o['motor'].append(mo);o['hold'].append(ho);o['F'].append(F);o['steer'].append([float(d.qpos[j.qposadr[0]]) for j in s.ST]);o['yaw'].append(psi);o['px'].append((H.T@(d.xpos[s.PEL]-bc0))[0]);o['hip'].append((H.T@(d.subtree_com[s.PEL]-bc))[1]);o['y'].append(d.subtree_com[s.PEL][1])
         if not np.isfinite(V[0]) or d.xpos[s.CH][2]<.7 or d.xmat[s.BD][8]<.5 or abs(V[0])>25:break
     r={a:np.array(b) for a,b in o.items()};r['up']=len(o['v'])/n;return r
 def rep(name,r,M,a=60,dt=.012):
@@ -109,6 +109,22 @@ def pusher(every=1.1,F=170.,reach=.26,back=-.20,share=.5,T=99,lean=.30,hh=.70,ah
             if x<=back or a>1.2:st.update(ph='air',t0=t)
         f=1. if st['ph']=='down' else .35;st['fold']+=(f-st['fold'])*.06;fo=st['fold'];tip=-float(np.clip(kp*(s['off']+.02)+kd*s['offv'],-.2,.2))
         return dict(turn=(ft,ft),tip=(0,0),deck=tip,foot=(None,np.array([x,-.21,z])),on=False,open=op,lean=lean,h=.80-(.80-hh)*fo,ahead=ah-float(np.clip(kx*(s['hx']-cx)+kv*s['hv'],-.22,.22)),side=(-.02,),w=w,shove=shove,heel=heel,back=.10+bend*fo,face=0.,arm=.5*fo,tuck=.35)
+    return br
+def lunge(every=1.1,F=260.,reach=.26,back=-.36,share=.7,lean=.28,tall=.80,hh=.58,ah=.10,cx=.08,dx=.16,kx=2.,kv=.3,bend=.5,knee=.24,op=1.15,ft=1.35,kp=2.,kd=.4):
+    """The push as a lunge (Beatrice, 29 Dec, 16:51: "It's like climbing a ladder but the ground is the wrung"): she stands up between pushes, the knee comes up, the foot steps down ahead onto the ground, the weight goes onto it,
+    and she climbs past it: she sinks over the front knee (hh, dx) and the foot stays down until the back leg is long, well behind the tail (back), and leaves off the toe.
+    In her own clip the hips stay behind the front foot; asked to go right over it, the skater pitches over the front truck"""
+    st=dict(x=-.3,ph='air',t0=0.,f=0.)
+    def br(t,s):
+        v=max(0,s['v']);a=t-st['t0'];TA=max(.42,every-(reach-back)/max(.6,v));shove=None;w=(1.,0.);heel=0.;goal=0.
+        if st['ph']=='air':
+            u=min(1,a/TA);x=back+(reach-back)*sm(u/.88)-v*.05*sm((u-.85)/.15);z=-TOP+.012+(.10*(1-sm(u/.4))+knee*np.sin(np.pi*sm(u))**1.2)*(1-sm((u-.8)/.2)*.9);st['x']=x;heel=.9*(1-sm(u/.45));goal=.30*sm((u-.6)/.4)   # sinks a little to meet the ground
+            if u>=1:st.update(ph='down',t0=t)
+        else:
+            st['x']-=v*.012;x=st['x'];z=-TOP;u=float(np.clip((reach-x)/(reach-back),0,1));w=(1-share*sm(u/.2)*(1-.6*sm((u-.6)/.4)),share*sm(u/.2)*(1-.6*sm((u-.6)/.4)));shove=np.array([-F*sm(u/.15)*(1-sm((u-.88)/.12)),0,0]);heel=.95*sm((u-.4)/.6);z+=.085*heel;goal=.30+.70*sm(u/.9)
+            if x<=back or a>1.2:st.update(ph='air',t0=t)
+        st['f']+=(goal-st['f'])*(.10 if goal>st['f'] else .055);f=st['f'];tip=-float(np.clip(kp*(s['off']+.02)+kd*s['offv'],-.2,.2));c=cx+dx*f
+        return dict(turn=(ft,ft),tip=(0,0),deck=tip,foot=(None,np.array([x,-.21,z])),on=False,open=op,lean=lean,h=tall-(tall-hh)*f,ahead=ah+dx*f-float(np.clip(kx*(s['hx']-c)+kv*s['hv'],-.3,.3)),side=(-.02,),w=w,shove=shove,heel=heel,back=.05+bend*f,face=0.,arm=.55*f,tuck=.35)
     return br
 if __name__=='__main__':
     for k in ('snake','skate'):

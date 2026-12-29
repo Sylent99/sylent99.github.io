@@ -11,8 +11,8 @@ def add(name,note,rig,r,rec,feet,F):
     sets.append(geoms(rig.m,feet,2));runs.append(pack(name,note,rig.m,rec,r['v'],F,.012,True,len(sets)-1,rig.PEL-1))
 def eff(r,M,dt,a=1):
     v=r['v'] if 'v' in r else r['sp'];w=r['motor'][a:].sum()+r['hold'][a:].sum();n=int(1/dt);return v[a:a+n//4].mean(),v[-n:].mean(),100*.5*M*(v[-n:].mean()**2-v[a:a+n//4].mean()**2)/w
-rec=[];r=H.skate(False,v0=0.,T=12,rec=rec,once=True,heel=.12,open=.6,tp=.42,tr=.22,D=.46,push=300.,share=.6);runs.append(pack('Ice skates','a T-push with each foot, then strides',H.m,rec,r['sp'],r['force'],.016,False,0,H.PEL-1));tab.append(('ice skates',*eff(r,H.MASS,.016),r['up']))
-k=json.load(open('push_k.json'));g=B.Rig('skate',shoe=True);rec=[];r=B.ride(g,B.pusher(**k),.7,12,h=.8,lean=.3,ft=1.35,op=1.15,rec=rec);F=np.stack([r['F'][:,0]+r['F'][:,1],r['F'][:,2]],1);add('Skateboard push','the shoe points ahead and shoves straight back, off the toe',g,r,rec,[g.TY[0],g.SH[0]],F);tab.append(('skateboard push',*eff(r,g.M,.012),r['up']))
+rec=[];r=H.skate(False,v0=0.,T=12,rec=rec,once=True,heel=.12,open=.6,tp=.54,tr=.28,D=.62,h=.64,rise=.18,lift=.16,lean=.38,back=.4,push=300.,share=.6);runs.append(pack('Ice skates','a T-push with each foot, then lunges: up between strides, down into each one',H.m,rec,r['sp'],r['force'],.016,False,0,H.PEL-1));tab.append(('ice skates',*eff(r,H.MASS,.016),r['up']))
+k=json.load(open('push_k.json'));g=B.Rig('skate',shoe=True);rec=[];r=B.ride(g,B.lunge(**k),.8,12,h=.8,lean=k['lean'],ft=1.35,op=1.15,rec=rec);F=np.stack([r['F'][:,0]+r['F'][:,1],r['F'][:,2]],1);add('Skateboard push','a lunge: step down onto the ground like a rung, and climb past it',g,r,rec,[g.TY[0],g.SH[0]],F);tab.append(('skateboard push',*eff(r,g.M,.012),r['up']))
 x=np.array([1.4,0,.121,-2.233,.83,-2.443]);g=B.Rig('skate')
 for nm,br in(('carving',B.carve(*x)),('rolling, body still',B.carve(A=0,hip=0,twist=0))):
     rec=[];r=B.ride(g,br,3.,12,rec=rec);tab.append(('skateboard '+nm,*eff(r,g.M,.012),r['up']))

@@ -15,6 +15,7 @@ STYLE=dict(h=.72,lean=.50,back=.18,  # hips over the ice; forward lean of the hi
  ride=.03,near=.14,                  # the riding foot, and where the pushing foot starts from, off the middle
  D=.50,most=1.15,push=300.,share=.8, # reach of a push (m), the most a foot turns (rad), how hard it pushes (N), how much weight the pushing foot takes
  tp=.50,tr=.36,tl=.10,lift=.09,felt=120.,plant=.0,
+ rise=0.,  # how much taller she stands between strides than in them (Beatrice, 29 Dec, 16:51: a lunge, "like climbing a ladder")
  t=False,open=.45,heel=.15,vmax=9.,Dt=.36,ts=.26,once=False) # once: one T-push with each foot, then the ordinary stride (Beatrice, 29 Dec, 04:26). ts: seconds to step into the T # t: the T-push. open: how far the hips open toward the pushing foot. heel: how far behind the riding foot it plants. vmax: rolling faster than this, don't push      # seconds: pushing, coming back in the air, settling next to the riding foot before it goes again
 def skate(one=False,v0=1.5,T=10,rec=None,**k):
     g=dict(STYLE,**k);d=mj.MjData(m);d.qpos[:]=Q0;d.qvel[PV+1]=-v0;d.ctrl[:]=C0;mj.mj_forward(m,d);q=[Q0[LQ[0]].copy(),Q0[LQ[1]].copy()];g6=np.zeros(6);n=int(T*62.5);dt=1/62.5
@@ -38,8 +39,9 @@ def skate(one=False,v0=1.5,T=10,rec=None,**k):
                 go=(i==0 and st[1]=='ride' and (T_ or a>=g['tl'])) if one else ((st[j]=='ride' and i==pushes%2 and a>=0) or (st[j]=='air' and t-s0[j]>=g['tr']-g['over'])) if 'over' in g else (st[j]=='ride' and i==pushes%2 and (not o['load'] or o['load'][-1][j]>g['felt']))   # the riding foot is planted and carrying before the other one pushes (Beatrice, 29 Dec, 03:55)
                 if go and g['once'] and pushes<2:st[i]='set';s0[i]=t;pushes+=1;turn[i]=np.pi/2;Tf[i]=True;at[i]=g['ride'];ext[i]=0.;continue
                 if go:st[i]='push';s0[i]=t;pushes+=1;turn[i]=float(np.arcsin(min(np.sin(g['most']),g['D']/(g['tp']*.82)/max(.2,v+.15)))) if not T_ else np.pi/2
+        sink=max([sm((t-s0[i])/g['tp']/.75) if st[i]=='push' else 1. if st[i]=='pushT' else 0. for i in (0,1)]);low=o['low'][-1] if o.setdefault('low',[]) else 1.;low+=(sink-low)*(.16 if sink>low else .09);o['low'].append(low)
         for i in (0,1):
-            s=SIDE[i];a=t-s0[i];j=1-i;yaw=0.;b=0.;z=-(.90+(g['h']-.90)*on);f=np.zeros(3);near=(g['near']*(1-tw)+.05*tw if g['t'] else g['near']) if (one and i==0) or t<.9 else g['ride']
+            s=SIDE[i];a=t-s0[i];j=1-i;yaw=0.;b=0.;z=-(.90+(g['h']+g['rise']*(1-low)-.90)*on);f=np.zeros(3);near=(g['near']*(1-tw)+.05*tw if g['t'] else g['near']) if (one and i==0) or t<.9 else g['ride']
             if one and i==1:near=g['near']+(g['ride']-g['near'])*sm((t-.5)/.5)
             at[i]+=(near-at[i])*.15;mine=.5
             if st[i]=='push':
