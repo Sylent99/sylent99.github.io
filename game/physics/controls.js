@@ -77,7 +77,7 @@ function riderPose0(dt){
  /* the feet: slowly rolling they do the steering. Pressing the toes or the heels tips the deck, so they slide toward that edge, the other end of the foot comes up, and the front foot turns into the curve */
  const press=S.air||S.grind?0:Math.max(-1,Math.min(1,S.lean*RIG.tv/.3))*(ez.z*toe),fm=RIDER.press=(RIDER.press||0)+(press-(RIDER.press||0))*Math.min(1,dt*16);
  const pull=Math.abs(Math.sin(RIG.body)),inT=Math.sin(RIG.body)*(ez.z*toe);   // inT: leaning in over the toes (+) or sitting back over the heels (-)
- let hipH=.84-.2*crouch-.16*airT-.1*Math.min(1,BODY_L.sink)-.05*pull;
+ let hipH=.87-.33*Math.max(-.05,BODY_L.leg)-.16*airT-(inT>0?.1:.03)*pull;
  const stK=S.stompLeg?1-clamp01(S.stompLeg.t/.25):0;hipH+=.12*stK;   // stomp: the legs kick straight, driving the board down
  const flipping=tr&&(tr.flip||tr.spin||tr.imp||tr.hosp)&&(tr.added||!['BB','XX'].includes(tr.key))&&S.air;
  let wF=0,wB=0;const offF=new THREE.Vector3(),offB=new THREE.Vector3();
@@ -121,7 +121,7 @@ function riderPose0(dt){
  if(toeS){centre.x=aF.x;centre.z=aF.z;centre.add(W(rf(.05,0,0)).sub(W(new THREE.Vector3())))}   // toe spin: you're over the wheel
  /* a carve pulls you outward, so you lean in over the inside edge, by how hard it pulls (RIG.body): the board tips a little, you tip a lot */
  const lead=Math.cos(RIDER.yawOff)*RIG.tv>=0?1:-1;   // which foot is toward the way you roll
- const tip=h=>W(new THREE.Vector3(0,(Math.cos(RIG.body*.8)-1)*h,Math.sin(RIG.body*.8)*h)).sub(W(new THREE.Vector3())).add(W(rf(BODY_L.pitch*lead*h*.7,0,toe*(inT<0?.16*inT:.05*inT))).sub(W(new THREE.Vector3())));   // over the heels the hips sit back further than over the toes
+ const tk=inT>0?.62:.8,tip=h=>W(new THREE.Vector3(0,(Math.cos(RIG.body*tk)-1)*h,Math.sin(RIG.body*tk)*h)).sub(W(new THREE.Vector3())).add(W(rf(BODY_L.pitch*lead*h*.7,0,toe*(inT<0?.16*inT:.05*inT))).sub(W(new THREE.Vector3())));   // over the heels the hips sit back further than over the toes
  const hips=centre.clone().add(W(rf(-.05,hipH,toe*.02)).sub(W(new THREE.Vector3()))).add(tip(hipH));
  /* no-comply: the skater stays down on the planted foot while the board pops up front; the body only rises to the board
     (a hop if it's up high) as the trick comes in to be caught */
@@ -196,6 +196,9 @@ function riderPose0(dt){
   const tgt=grab||idle;
   const [el,wr]=ik2(sh,tgt,.28,.27,new THREE.Vector3(0,-1,0).addScaledVector(cwex,sx).addScaledVector(cfacing,-.3).normalize());
   limb(M['uarm'+side],sh,el);limb(M['farm'+side],el,wr);M['hand'+side].position.copy(wr);J['sh'+side]=sh;J['el'+side]=el;J['wr'+side]=wr}
+ /* where to look: along the way you roll, turned ahead by what the turn will do in the next third of a second */
+ {const sp=Math.hypot(S.vel.x,S.vel.z),d=sp>.4?new THREE.Vector3(S.vel.x/sp,0,S.vel.z/sp):wex.clone(),w=sp>.4&&!S.air?Math.max(-.7,Math.min(.7,(S.yawV||0)*.35)):0;d.applyAxisAngle(_up,-w);
+  const a=Math.atan2(cfacing.z*d.x-cfacing.x*d.z,cfacing.x*d.x+cfacing.z*d.z),want=Math.abs(a)>2.6?0:Math.max(-1.3,Math.min(1.3,a*(sp>.4?.92:.55)));J.look=(J.look||0)+(want-(J.look||0))*Math.min(1,dt*7)}
  J.chest=chest;J.neck=neckTop;J.head=head;skinPose()}
 
 /* which way a trick turns. A flip is named by the key you pressed (A B is a kickflip, A X a heelflip) and a name has to

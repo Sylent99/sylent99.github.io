@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 28 December 2026, 21:50.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 28 December 2026, 22:30.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -164,6 +164,27 @@ She sent the test's result with no words of her own. **Before the fixes, Firefox
 
 * **Weight on the front truck is small on purpose** (`NOSE` .05). At .22 the back slid out at 6 m/s and above.
 * Checked by numbers and four pictures (`tools/test/turn.mjs`, `carve.mjs`): slow and fast, both ways; ollie and kickflip still work; the skate page runs. **Not checked: how it feels, the camera in motion, a controller.**
+
+### 1.6 Gradual lean, legs as the suspension, one constant grip (28 December, 22:11 to 22:30)
+
+| Her words | What was done, or what it settles |
+|---|---|
+| "I guess the way the body responds to quick turns / I think the car's body roll is more instant and a skater's lean is more gradual" | The lean has a slow spring of its own (`BODY_L.LEAN_HZ` .95, no overshoot; the car's is 1.9). The body goes first; the turn can only be as hard as the body is in to hold it, plus .55 g the feet do alone (`WHEEL.AHEAD`). At 8 m/s a full lean builds over about 0.6 s, and changing sides means coming up and over. Below about 3 m/s the feet's share is nearly everything, so slow steering stays quick. |
+| "and the left lean looks pretty intense" | Left is the toe side for goofy: straight legs tipped over like a plank. Hips go in less there, knees bend more, and the most that is shown is 28 degrees both ways (was 35). |
+| "and the controls probably need to be reworked" | **Not done. To talk about.** Suggestion from Claude: the stick becomes your weight in every direction (toes, heels, nose, tail) and pushing moves off it. She hated Session, which gives each stick a foot, so be careful with that idea. |
+| "think of skating like surfing on top and underneath is 2 sets of skates that turn independently from one another" | **The model to build on.** Each truck now has its own lean: the front starts the turn, the back follows (`S.lean`, `S.leanB`, `WHEEL.BACK`), shown on the board. They cannot be steered separately by the player yet: that belongs to the controls. |
+| "so we may be able to hone how skating feels by: / learning ice skating physics" | Looked up, not built. A skate glides almost freely along its length and holds sideways, so speed comes from pushing sideways against the edge while straightening the leg. For the board that means: straightening your legs out of a carve should give speed. |
+| "also considering adding caster boards" | Considering, not asked for yet. A caster board has two decks joined by a sprung bar, one tilted caster under each, and is driven by twisting them against each other. The two separate trucks are a step toward it. |
+| "and I think the skating feels sort of slow to accelerate / and feels a little slow top speed" | Push strength 8 to 13, top speed 14 to 19 m/s. 10 m/s after 0.8 s. |
+| "and it has too much deceleration / it just feels like there's resistance" | There was: rolling loss of 1.01 m/s every second plus air, about 1.5 a second near top speed. Now .12 plus half the air. 5 seconds of rolling from 19 m/s ends at 16.6. A carve gives back 80% of what the wheels scrub, was 50%. |
+| "the skater's head doesn't turn either" | The head looks along the way you roll and ahead into a turn, by up to 75 degrees; the neck does a third of it (`J.look`). |
+| "I think what will be special about my game's physics is consistency / Weight and friction and speed are constants" | **A rule for all physics here.** The grip that grew with speed (1.5) is gone: one grip, 2.6, at every speed. Fast turns come out at 5.3 m at 10 m/s and 11.7 m at 14. Don't add helpers that change grip, weight or friction by situation. Still breaking it, from before: landing crooked uses an easier grip, ramps and powerslides turn the old way, gravity softens at the top of a pop. |
+| "I'd say the skating right now is minimum acceptable skate game feel" | Where it stood before this round. |
+| "and we want the legs to be the suspension (extension and compression)" | One leg spring (`BODY_L.leg`, 2.3 a second): sinks under the pull of a turn, crouching and braking, takes a landing by how fast you came down, pushes straight for a pop. So far it is what you see; it does not change grip or give speed yet. |
+
+* Speed settings saved on the skate page (push speed, push strength, rolling loss, wobble) are reset once so the new ones apply (`feelV` 3). Other sliders are kept.
+* Checked by numbers and pictures (`feel.mjs`, `turn.mjs`, `carve.mjs`). **Not checked: how it feels.**
+* Sources for the skating: Delft and VU Amsterdam papers on the speed skating push-off (link.springer.com/article/10.1007/s12283-021-00362-1); Wikipedia, "Caster board".
 
 ## 2. What the game is
 

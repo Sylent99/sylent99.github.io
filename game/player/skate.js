@@ -24,7 +24,7 @@ function collide(){const p=S.pos,f=p.y-FEEL.hover;if(_was&&H.wall(p.x,p.z,f)){
 `;
 const TAIL=`
 SKIN.ghost=[];RIDER.bodyAlpha=1;
-return {S,SKIN,RIDER,RIG,FEEL,step,pose,riderPose,rigTrucks,readInput,DPAD,store,clear(){prev={};_was=null},get prev(){return prev},set prev(v){prev=v},board,pivot};
+return {calm(){Object.assign(BODY_L,{lean:0,leanV:0,roll:0,pitch:0,pitchV:0,leg:.1,legV:0,was:0,air:false})},BODY_L,S,SKIN,RIDER,RIG,FEEL,step,pose,riderPose,rigTrucks,readInput,DPAD,store,clear(){prev={};_was=null},get prev(){return prev},set prev(v){prev=v},board,pivot};
 `;
 export default async function makeSkate(X){const {THREE,scene,cam,me,PAD,BODY}=X;
 const src=await Promise.all(['board.js','controls.js','ride.js'].map(f=>fetch(DIR+f+V8).then(r=>{if(!r.ok)throw new Error(f+' '+r.status);return r.text()})));
@@ -68,7 +68,7 @@ function spot(){const v=new THREE.Vector3(0,0,-1).applyQuaternion(cam.quaternion
  for(const d of big?[1.3,1,1.7,.7]:[.45,.3,.7,1])for(const a of [0,.4,-.4,.8,-.8,1.4,-1.4,2.2,-2.2,3.1]){const x=me.x-Math.sin(me.yaw+a)*d,z=me.z-Math.cos(me.yaw+a)*d,y=X.floor(x,z,me.y+.05,.05);if(Math.abs(y-me.y)>.2||!free(x,y,z))continue;
   let ok=true;for(let u=.2;u<1&&ok;u+=.1)if(H.wall((me.x+(x-me.x)*u)/K,(me.z+(z-me.z)*u)/K,me.y/K))ok=false;if(ok)return [x,y,z]}
  return null}
-function put(x,y,z,yaw){Object.assign(S,{yaw,vy:0,air:false,trick:null,rot:null,grind:null,manual:null,slide:null,grab:null,revert:null,seq:[],buf:[],aHold:null,pending:null,tilt:0,crouch:0,stumble:0,gN:null,lean:0,leanV:0,yawV:0,lat:0});S.vel.set(0,0,0);S.pos.set(x/K,y/K+G.FEEL.hover,z/K);G.clear();G.RIG.lastYaw=yaw;home=[x,y,z,yaw];cy=null;C=null}
+function put(x,y,z,yaw){Object.assign(S,{yaw,vy:0,air:false,trick:null,rot:null,grind:null,manual:null,slide:null,grab:null,revert:null,seq:[],buf:[],aHold:null,pending:null,tilt:0,crouch:0,stumble:0,gN:null,lean:0,leanV:0,leanB:0,yawV:0,lat:0,wantG:0});G.calm();S.vel.set(0,0,0);S.pos.set(x/K,y/K+G.FEEL.hover,z/K);G.clear();G.RIG.lastYaw=yaw;home=[x,y,z,yaw];cy=null;C=null}
 SK.spawn=()=>{if(SK.on)SK.leave();K=size();const q=spot();if(!q){X.tip('No flat spot here. Look at a worktop or a clear bit of floor',3);return false}
  SK.out=true;SC.visible=true;put(q[0],q[1],q[2],me.yaw+Math.PI/2);SK.enter();return true};   /* facing the way you look: the board's nose is +x at yaw 0 */
 SK.near=()=>SK.out&&!SK.on&&Math.hypot(S.pos.x*K-me.x,S.pos.z*K-me.z)<3.2&&Math.abs(S.pos.y*K-me.y)<2.2;
@@ -105,7 +105,7 @@ SK.tick=dt=>{if(!SK.out)return;const p=SK.on?PAD.pick():null;
  if(SK.on)camera(dt)};
 /* the car's chase camera (game/vehicle/cars.js, ROPE), on the board: the camera hangs from the tip of a stick behind you on an elastic rope. Speeding up lets it trail, braking brings it in,
    a corner swings it to the outside, a landing presses it down, and it comes to rest without swinging about. It follows the way you roll, never the deck, so spins stay the skater's.
-   Sizes are a skater's instead of a car's, and full speed is 14 m/s instead of 45 */
+   Sizes are a skater's instead of a car's, and full speed is 19 m/s instead of 45 */
 const ROPE={HZ:[.95,.85,1.15],DAMP:[1,.95,.6],PER_G:[.3,.3,.06],MOST:[.8,.7,.35],POWER:.55,FEEL:1.6,G:1.8,HEAD:3.6,LAG:.06,LAG_MOST:.17,LAG_HZ:.6,LAG_DAMP:.65,AHEAD:1.3,DROP:.15,ROLL:.08,ROLL_MOST:.05},TWO=Math.PI*2;
 let C=null;
 function camera(dt){const h=Math.min(dt,.05);if(h<=0)return;const sp=Math.hypot(S.vel.x,S.vel.z),k=r=>1-Math.exp(-h*r),P=S.pos,fl=P.y-G.FEEL.hover,road=!S.air,vy=S.air?S.vy:0;
@@ -117,7 +117,7 @@ function camera(dt){const h=Math.min(dt,.05);if(h<=0)return;const sp=Math.hypot(
  const turn=wrap(go-C.go)/h;C.go=go;const want=road?cl(-turn*ROPE.LAG*cl(sp/4,0,1),-ROPE.LAG_MOST,ROPE.LAG_MOST):0,wl=TWO*ROPE.LAG_HZ;C.lagV+=(wl*wl*(want-C.lag)-2*ROPE.LAG_DAMP*wl*C.lagV)*h;C.lag+=C.lagV*h;
  for(let n=0;n<4;n++)for(let i=0;i<3;i++){const w=TWO*ROPE.HZ[i],hang=-ROPE.PER_G[i]*C.feed[i]*(i===0&&C.feed[0]>0?ROPE.POWER:1),edge=cl((Math.abs(C.o[i])/ROPE.MOST[i]-.7)/.3,0,1);
   C.v[i]+=(w*w*(hang-C.o[i])-(2*ROPE.DAMP[i]*w+12*edge)*C.v[i])*h/4;C.o[i]=cl(C.o[i]+C.v[i]*h/4,-ROPE.MOST[i],ROPE.MOST[i])}
- C.h+=(fl-C.h)*k(road?7:2.2);C.h=cl(C.h,fl-1.6,fl+1.2);C.d+=(cl(sp/14,0,1)-C.d)*k(2);   /* it climbs slowly in the air, so a pop goes up in the picture */
+ C.h+=(fl-C.h)*k(road?7:2.2);C.h=cl(C.h,fl-1.6,fl+1.2);C.d+=(cl(sp/19,0,1)-C.d)*k(2);   /* it climbs slowly in the air, so a pop goes up in the picture */
  const y=cy+C.lag+orb,fx=Math.cos(y),fz=-Math.sin(y),D=2.35+C.d*.7-C.o[0],up=1.7-orbP*3.2+C.o[2],off=C.o[1],ex=u=>[P.x-fx*D*u-fz*off*u,P.z-fz*D*u+fx*off*u];
  let q=1;for(let i=1;i<=8;i++){const u=i/8,[x,z]=ex(u);if(X.wall(x*K,z*K,(C.h+.55+(up-.55)*u)*K,{r:.05,step:.01,top:.1,hs:[.02]})){q=Math.max(.3,(i-1)/8);break}}pull=q<pull?pull+(q-pull)*Math.min(1,dt*16):pull+(q-pull)*Math.min(1,dt*2.5);
  const [x,z]=ex(pull),eye=new THREE.Vector3(x,C.h+.55+(up-.55)*pull+(1-pull)*.7,z),at=new THREE.Vector3(P.x+fx*ROPE.AHEAD,C.h+.6-ROPE.DROP*C.d,P.z+fz*ROPE.AHEAD),d=at.sub(eye).normalize();
