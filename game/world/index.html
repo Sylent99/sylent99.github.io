@@ -783,7 +783,7 @@ await _yield('build 2');
 const groundMat=new THREE.ShaderMaterial({uniforms:U,
  vertexShader:`uniform vec2 gorigin;${HGT}varying vec3 w,vTN;void main(){vec3 p=position;p.xz+=gorigin;p.y=hgtF(p.x,p.z)-.02;float e=3.;
   vTN=normalize(vec3(-(hgtF(p.x+e,p.z)-hgtF(p.x-e,p.z))/(2.*e),1.,-(hgtF(p.x,p.z+e)-hgtF(p.x,p.z-e))/(2.*e)));w=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
- fragmentShader:`uniform vec3 fog,cam,sun;uniform float t;uniform vec2 wind;uniform sampler2D cmap;${HGT}varying vec3 vTN;uniform sampler2D gTex,gTex2,dirtT,dirtN,litT,leafyT,leafyN,pathT,roughT,litN;uniform vec4 treesU[8];varying vec3 w;${NOISE}${SHADOW}
+ fragmentShader:`uniform vec3 fog,cam,sun;uniform float t;uniform vec2 wind;uniform sampler2D cmap;${HGT}varying vec3 vTN;uniform sampler2D gTex,gTex2,dirtT,dirtN,litT,leafyT,leafyN,pathT,roughT;uniform vec4 treesU[8];varying vec3 w;${NOISE}${SHADOW}
  void main(){float vN=fbm(w.xz*.03);float d=length(w-cam);
   vec3 mid=vec3(.19,.3,.13),fresh=vec3(.24,.37,.15),gold=vec3(.42,.44,.2),deep=vec3(.05,.09,.04);   /* the meadow photo's greens (was a yellow olive) */
   vec3 body=mix(mid,fresh,smoothstep(.3,.7,vN));body=mix(body,gold,smoothstep(.62,.9,vN)*.7);
@@ -810,7 +810,7 @@ const groundMat=new THREE.ShaderMaterial({uniforms:U,
   vec3 bare=bareAt(w.xz);float rockF=bare.x,sandF=bare.y,snowF=bare.z;sandF=smoothstep(.3,.7,sandF+(fbm(w.xz*.07)-.5)*.6);   /* wobble the beach's edge so the map's 9 m squares don't show */
   vec3 near=mix(th*vec3(.82,.92,.62),dr,dirt);vec3 rk=texture2D(roughT,w.xz/3.1).rgb*vec3(.55,.54,.52)+dr*.25;near=mix(near,rk,rockF);near=mix(near,vec3(.74,.66,.5)*(.85+.3*fbm(w.xz*.9)),sandF);near=mix(near,vec3(.9,.92,.95),snowF);near*=1.-.45*sandF*smoothstep(.9,.05,hgtF(w.x,w.z));   /* dark wet sand along the water */dirt=max(dirt,max(rockF,sandF));vec3 tn=mix(vec3(nTh.xy+nTh2.xy*.6,nTh.z),vec3(nDr.xy+nDr2.xy*.7,nDr.z),dirt);
   float lit=0.;for(int i=0;i<8;i++){vec4 tr=treesU[i];float dd=length(w.xz-tr.xy);lit=max(lit,smoothstep(tr.z*1.3,tr.z*.35,dd));}
-  vec3 lt=texture2D(litT,w.xz/1.5).rgb;vec3 nL=texture2D(litN,w.xz/1.5).rgb*2.-1.;near=mix(near,lt*vec3(.9,.85,.8),lit*.85);tn=mix(tn,nL,lit*.85);rough=mix(rough,.75,lit*.85);
+  vec3 lt=texture2D(litT,w.xz/1.5).rgb;vec3 nL=texture2D(leafyN,w.xz/1.5).rgb*2.-1.;   /* the litter borrows the leaves' relief: its own would be the 17th picture, and past 16 Windows draws no ground at all */near=mix(near,lt*vec3(.9,.85,.8),lit*.85);tn=mix(tn,nL,lit*.85);rough=mix(rough,.75,lit*.85);
   float wet=smoothstep(.55,.82,fbm(w.xz*.18+7.))*.55*dirt+pm.r*.35;                         // damp soil in hollows and rut bottoms
   near*=1.-wet*.35;rough*=1.-wet*.55;
   near=mix(near,near*1.6+.05,step(.988,h(floor(w.xz*38.)))*dirt*.7);                     // grit and tiny pebbles
