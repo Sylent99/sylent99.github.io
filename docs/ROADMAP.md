@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 03:57.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 04:06.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -437,6 +437,42 @@ She sent a drawing titled "Truck Pivot Angle" and a pasted text about pivot angl
 
 * Both feet in turn, now: 23% of the leg work becomes speed (was 27%), 4.3 m/s after 10 s (was 5.2). Pushing with the full weight on one leg grips more, so it was faster; hers is steadier. One-foot strides are unchanged. The push timing is no longer the video's.
 * **Caster board** (`tools/physics/cast.py`, the jointed skater standing on the board of 1.12, set by hand, held up like the skates). Her idea checks out in the first version: shoving each end outward while it moves outward speeds it up (1.51 to 1.73 m/s in 5 s), swinging with no shove slows it like plain rolling (1.48 to 1.41), shoving at the wrong half of the S brakes it (1.47 to 1.22). It was weak, about 5% of the work became speed: the legs lagged behind and the back barely swung. A change to push the way the board is really moving, with quicker legs, is in the file but **not tuned or judged**.
+
+### 1.18 The T-push, and why the caster board works (29 December, 04:01 to 04:06)
+
+| Her words | What was done |
+|---|---|
+| "try t-push / the feet go 90 degrees of each other" | Built: riding foot straight, pushing foot turned 90 degrees behind its heel, pushing straight back. It starts from standing still by itself. |
+| "the problem with the caster board is probably because the angle matters as well, / the tilt of the board is what allows that push much like the lower leg movement when ice skating / you can't really ice skate just by turning the skate" | Right. Tested by taking the angle away, table below. |
+| "And another thing is the caster / 30 degree plate, but it's also got (possibly the wrong amount of) rake so that may be subject to change" | Plate and rake can now be set (`plate`, `trail` in `model.py`), and were tried together. 30 degrees is right. How far the wheel sits behind its swivel was 4.5 cm; 4 cm did a little better. |
+
+**T-push** (`t=True` in `tools/physics/hand.py`)
+
+* A foot at 90 degrees cannot slide along with you, so it stands still on the ice and you ride away from it. That only works slowly: the faster you roll, the sooner the leg runs out.
+* The foot is swung back as it lands, at the speed of the ice. Without that every landing brakes, and it stuck at 1.8 m/s; with it, 2.5 m/s.
+* The first push alone gives 1.0 m/s. Starting with a diagonal push gives 0.6.
+* It is the same rule as the stride (1.16), at its slow end: slow means turned right across, fast means turned a little. **Best start: T-pushes up to 1.9 m/s, then one-foot strides:** 0 to 4.0 m/s in 10 s, 30% of the leg work becomes speed.
+
+**Caster board** (`tools/physics/cast.py`), jointed skater, set by hand, 7.5 s from 1.5 m/s
+
+| | Speed after | Leg work that became speed |
+|---|---|---|
+| Upright plate, decks held flat (no angle anywhere) | 0.1 m/s | none |
+| Upright plate, decks tipped | 1.4 m/s | none |
+| 15 degree plate, decks flat | 2.7 m/s | 12% |
+| 30 degree plate, decks flat | 3.2 m/s | 18% |
+| 30 degree plate, decks tipped | 3.4 m/s | 16% |
+| Same swing, no shove | 1.2 m/s | none |
+| Shoving at the wrong half of the S | 0.4 m/s | none |
+
+* So the ramp is the angle. On a slanted plate a wheel cannot swivel without lifting the deck; standing on it pushes back. Tipping the deck makes the same ramp by hand. Both together are fastest.
+* The rule for each foot: shove the deck the way that end is really moving, ease off at the edges of the S, tip the deck to match. The skater feels the board's movement; it does not follow a clock.
+* Best: the two ends swinging opposite ways, 1.6 to 1.9 times a second, about 10 cm to each side: 17 to 20%, 3.6 to 3.9 m/s. With the back doing the work and the front mostly steering, her description in 1.9: 12%, 3.2 m/s. Her way works, both ends is stronger here. Which one is right for the game is for her to say.
+* It was 5% in 1.17.
+* Still wrong: the wheels skid too much (a fifth of the work), and the swivels tremble about 40 times a second. The front swings further than the back with both ends working. Held up like the skates (about 25 to 50 N sideways).
+* The page: T-push then strides, caster board, caster with the back pushing, and the caster with no slant that goes nowhere.
+
+**Not in the game yet, any of it.** What would change there: the simulated caster board (`casterSim`, 1.10) chooses a rhythm found by trial; it could use this rule instead. Its rake is 30 degrees and its trail 5 cm already.
 
 ## 2. What the game is
 

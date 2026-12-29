@@ -4,15 +4,20 @@ The S is the ramp. While an end moves out, the foot shoves it out against a whee
 What the rider sets: where each foot goes from side to side, how hard it shoves, and the tip of each deck. The tip is what lets a free swivel hold a sideways shove: sin(tip) = sin(30) sin(wheel turn) + cos(30) shove / weight.
 x = ahead, y = left. The rider stands sideways. HOLD as on the skates: upright, over the line, never forward or up, and its work is counted."""
 import re,sys,numpy as np,mujoco as mj;from model import xml;from scipy.optimize import least_squares
-def cxml():
-    s=xml().replace('timestep=".0025"','timestep=".002"')
-    def f(q):k=float(q[2])*6;return f'{q[1]}gainprm="{k:.0f}" biasprm="0 -{k:.0f} -{2.0*k**.5:.1f}"'
+def cxml(plate=30.,trail=.05,stiff=2.6,swdamp=.002):
+    s=xml(plate=plate,trail=trail,swdamp=swdamp).replace('impratio="5"','impratio="30"').replace('timestep=".0025"','timestep=".002"')
+    def f(q):k=float(q[2])*stiff;return f'{q[1]}gainprm="{k:.0f}" biasprm="0 -{k:.0f} -{2.0*k**.5:.1f}"'
     s=re.sub(r'(<general name="(?:hip|knee|ank|waist)[^>]*?)gainprm="([\d.]+)" biasprm="[^"]*"',f,s)
     return s.replace('forcerange="-200 200"','forcerange="-280 280"').replace('forcerange="-180 180"','forcerange="-240 240"')
-m=mj.MjModel.from_xml_string(cxml());LJ=['hipX','hipY','hipZ','knee','ankX','ankY'];AI={m.actuator(i).name:i for i in range(m.nu)};II=[np.array([AI[j+n] for j in LJ]) for n in 'FB'];LQ=[np.array([m.joint(j+n).qposadr[0] for j in LJ]) for n in 'FB'];LD=[np.array([m.joint(j+n).dofadr[0] for j in LJ]) for n in 'FB'];JR=[np.array([m.joint(j+n).range for j in LJ]) for n in 'FB']
-P=m.joint('pel').qposadr[0];PV=m.joint('pel').dofadr[0];PEL=m.body('pelvis').id;CH=m.body('chest').id;SO=[m.site('sole'+n).id for n in 'FB'];GR=[m.site('grip'+n).id for n in 'FB'];TY=[m.geom('tyre'+n).id for n in 'FB'];WH=[m.body('wheel'+n).id for n in 'FB'];SWV=[m.joint('swivel'+n) for n in 'FB'];RL=[m.joint('roll'+n) for n in 'FB']
-KP=[m.actuator_gainprm[i,0].copy() for i in II];KD=[-m.actuator_biasprm[i,2].copy() for i in II];MR=float(m.body_subtreemass[PEL]);M=float(m.body_mass.sum());HOLD=(900.,110.,400.,250.);R0=.036
-dk=mj.MjData(m);jp=np.zeros((3,m.nv));jr=np.zeros((3,m.nv));qt=np.zeros(4);sm=lambda x:(lambda t:t*t*(3-2*t))(min(1,max(0,x)))
+def build(plate=30.,trail=.05,stiff=2.6,swdamp=.002):
+    global m,LJ,AI,II,LQ,LD,JR,P,PV,PEL,CH,SO,GR,TY,WH,SWV,RL,KP,KD,MR,M,HOLD,R0,PL,dk,jp,jr,qt
+    PL=np.radians(plate)
+    m=mj.MjModel.from_xml_string(cxml(plate,trail,stiff,swdamp));LJ=['hipX','hipY','hipZ','knee','ankX','ankY'];AI={m.actuator(i).name:i for i in range(m.nu)};II=[np.array([AI[j+n] for j in LJ]) for n in 'FB'];LQ=[np.array([m.joint(j+n).qposadr[0] for j in LJ]) for n in 'FB'];LD=[np.array([m.joint(j+n).dofadr[0] for j in LJ]) for n in 'FB'];JR=[np.array([m.joint(j+n).range for j in LJ]) for n in 'FB']
+    P=m.joint('pel').qposadr[0];PV=m.joint('pel').dofadr[0];PEL=m.body('pelvis').id;CH=m.body('chest').id;SO=[m.site('sole'+n).id for n in 'FB'];GR=[m.site('grip'+n).id for n in 'FB'];TY=[m.geom('tyre'+n).id for n in 'FB'];WH=[m.body('wheel'+n).id for n in 'FB'];SWV=[m.joint('swivel'+n) for n in 'FB'];RL=[m.joint('roll'+n) for n in 'FB']
+    KP=[m.actuator_gainprm[i,0].copy() for i in II];KD=[-m.actuator_biasprm[i,2].copy() for i in II];MR=float(m.body_subtreemass[PEL]);M=float(m.body_mass.sum());HOLD=(900.,110.,400.,250.);R0=.036
+    dk=mj.MjData(m);jp=np.zeros((3,m.nv));jr=np.zeros((3,m.nv));qt=np.zeros(4)
+build()
+sm=lambda x:(lambda t:t*t*(3-2*t))(min(1,max(0,x)))
 def Rz(a):c,s=np.cos(a),np.sin(a);return np.array([[c,-s,0],[s,c,0],[0,0,1]])
 def Rx(a):c,s=np.cos(a),np.sin(a);return np.array([[1,0,0],[0,c,-s],[0,s,c]])
 def ik(i,R,pos,F,q0,it=3):
@@ -21,7 +26,7 @@ def ik(i,R,pos,F,q0,it=3):
         mj.mj_kinematics(m,dk);mj.mj_comPos(m,dk);mj.mj_jacSite(m,dk,jp,jr,SO[i]);A=dk.site_xmat[SO[i]].reshape(3,3);e=np.concatenate([pos-dk.site_xpos[SO[i]],.5*sum(np.cross(A[:,c],F[:,c]) for c in range(3))]);J=np.vstack([jp[:,LD[i]],jr[:,LD[i]]])
         dk.qpos[LQ[i]]=np.clip(dk.qpos[LQ[i]]+np.clip(J.T@np.linalg.solve(J@J.T+2e-4*np.eye(6),e),-.35,.35),JR[i][:,0],JR[i][:,1])
     return dk.qpos[LQ[i]].copy()
-STYLE=dict(h=.74,lean=.22,back=.10,hz=1.5,back_m=.09,front_m=-.03,shove=110.,front_shove=.5,phase=0.,arms=.5)
+STYLE=dict(h=.74,lean=.22,back=.10,hz=1.5,back_m=.09,front_m=-.03,shove=110.,front_shove=.5,phase=0.,arms=0.,tipk=1.,most_tip=.6)
 def place(g):
     d=mj.MjData(m);d.qpos[:]=m.qpos0;q=[np.array([-.6,0,0,1.,-.4,0]) for _ in 'FB'];
     for i in (0,1):q[i]=ik(i,Rx(g['lean']),np.array([.24*(1 if i==0 else -1),.0,-g['h']]),np.eye(3),q[i],40);d.qpos[LQ[i]]=q[i]
@@ -43,8 +48,8 @@ def ride(v0=1.5,T=10,rec=None,free=False,**k):
             s=1 if i==0 else -1;out=on*np.clip(vy[i]/(w*max(.02,abs(A[i]))*.7),-1,1);   # shove the way this end is really moving, eased at the edges of the S
             S=g['shove']*(g['front_shove'] if i==0 else 1)*out   # shove: the foot on the ground, + = to the left
             sd=float(d.qpos[SWV[i].qposadr[0]]);ds[i]+=(sd-ds[i])*.5
-            N=.5*MR*9.81;sp=.5*np.sin(ds[i])-.866*S/N   # tip to the left that lets the swivel hold it (the ground answers with -S)
-            tip=float(np.arcsin(np.clip(sp,-.6,.6)))*(0 if free else 1);tips.append(tip);Fs.append(S)
+            N=.5*MR*9.81;sp=np.sin(PL)*np.sin(ds[i])-np.cos(PL)*S/N*g['tipk']   # tip to the left that lets the swivel hold it (the ground answers with -S)
+            tip=float(np.arcsin(np.clip(sp,-g['most_tip'],g['most_tip'])))*(0 if free else 1);tips.append(tip);Fs.append(S)
             yaw=psi*np.cos(0);pos=np.array([s*.24*np.cos(psi)+0*com[0],Y[i]-pel[1],0.]);pos[0]+=com[0]*0+(d.xpos[1][0]+d.xpos[m.body('back').id][0])/2-pel[0];pos[2]=-g['h'];pos[0]=s*.24*np.cos(psi)-.0
             q[i]=ik(i,Rx(g['lean']),pos,Rz(yaw)@Rx(-tip),q[i],3);f=np.array([0,S,-N]);ctr[II[i]]=q[i]+np.clip(KD[i]/KP[i]*(q[i]-ql[i])/dt,-.4,.4)+np.clip((jp[:,LD[i]].T@f)/KP[i],-.6,.6);ql[i]=q[i].copy()
         tw=on*np.cos(ph)*g['arms'];ctr[AI['waistX']]=g['back'];ctr[AI['waistZ']]=.35*tw+.35;ctr[AI['shXF']]=-.35;ctr[AI['shXB']]=-.35;ctr[AI['shYF']]=-.75-.3*tw;ctr[AI['shYB']]=.75-.3*tw;ctr[AI['elbF']]=ctr[AI['elbB']]=-.5

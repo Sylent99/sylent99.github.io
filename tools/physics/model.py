@@ -1,16 +1,16 @@
 """Caster board and a jointed skater, real sizes and weights (about 65 kg + 3 kg board). x = forward, y = left, z = up. The skater stands sideways, facing y-minus (right)."""
 import math
 R=.036; TRAIL=.045
-def xml(feet='weld'):
+def xml(feet='weld',plate=30.,trail=TRAIL,swdamp=.002):
     def end(n,s,x):
         # swivel axis: 30 degrees back from upright (its bottom end toward the tail); the wheel sits behind it, so it trails
-        a=math.radians(30); ax=(math.sin(a),0,math.cos(a)); zc=-.035     # swivel centre under the deck
+        a=math.radians(plate); ax=(math.sin(a),0,math.cos(a)); zc=-.035     # swivel centre under the deck
         # point on the axis at wheel height, then back by TRAIL
-        wz=-.085; wx=(wz-zc)*math.tan(a)-TRAIL
+        wz=-.085; wx=(wz-zc)*math.tan(a)-trail
         return f'''<geom name="deck{n}" type="ellipsoid" size=".155 .115 .012" mass=".75" rgba=".18 .44 .56 1" contype="0" conaffinity="0"/>
      <site name="grip{n}" pos="0 0 .012"/>
      <geom name="edge{n}L" type="sphere" size=".008" pos="0 .11 -.004" mass=".001" contype="2" conaffinity="1" friction=".4"/><geom name="edge{n}R" type="sphere" size=".008" pos="0 -.11 -.004" mass=".001" contype="2" conaffinity="1" friction=".4"/>
-     <body name="fork{n}" pos="0.02 0 {zc}"><joint name="swivel{n}" axis="{ax[0]:.4f} 0 {ax[2]:.4f}" damping=".002" frictionloss=".01"/>
+     <body name="fork{n}" pos="0.02 0 {zc}"><joint name="swivel{n}" axis="{ax[0]:.4f} 0 {ax[2]:.4f}" damping="{swdamp}" frictionloss=".01"/>
       <geom type="capsule" fromto="0 0 0 {wx:.4f} 0 {wz-zc:.4f}" size=".007" mass=".12" contype="0" conaffinity="0" rgba=".7 .7 .75 1"/>
       <body name="wheel{n}" pos="{wx:.4f} 0 {wz-zc:.4f}"><joint name="roll{n}" axis="0 1 0" damping=".0004"/>
        <geom name="tyre{n}" type="ellipsoid" size="{R} .016 {R}" mass=".12" friction="1.1 .002 .0002" condim="4" contype="2" conaffinity="1" rgba=".95 .92 .85 1"/></body></body>'''
