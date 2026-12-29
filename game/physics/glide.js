@@ -22,15 +22,16 @@ const WIGGLE={caster:{P:Math.tan(60*Math.PI/180),A:.29,back:.35,HZ:1.7,REACH:.08
    What the rider does: each foot tips its deck (F front, B back), the shoulders wind (TH), the hips go across (HIP), HZ times a second, each at its own moment (the q's). That is the only thing that is chosen, like
    knowing how to ride one. What comes of it: a tipped deck pushes sideways through its caster; the caster is free, 30 degrees raked (RAKE) with its wheel TRAIL metres behind the swivel, and swings to
    where it is dragged; the wheel rolls along and holds across up to MU, the same grip as the skateboard; the bar between the decks is a spring (BAR) against the feet (FOOT). Speed, swing and turning are whatever adds up. All per kilo of rider.
-   IB: how hard the board, feet and legs are to turn; IT: the upper body. KNOW: how much the feet correct a turn that comes out more or less than you asked for. The pushing rhythm was found by trying
+   IB: how hard the board, feet and legs are to turn; IT: the upper body. The back foot does the pushing (B) and the back end is the one that swings; the front foot (F) barely tips, and its wheel steers. KNOW: how much the feet correct a turn that comes out more or less than you asked for; LEARN: how quickly they tell their own rhythm from that, so they don't fight it (they did at first, and the front foot ended up doing the pushing). The pushing rhythm was found by trying
    thousands of them outside the game and keeping what rolled best; with the feet still it only rolls to a stop, and in the wrong order it slows you down */
-const SIM={A:.29,RAKE:Math.PI/6,TRAIL:.05,MU:WHEEL.GRIP,IB:.014,IT:.016,FOOT:20,BAR:7,KNOW:.08,HZ:2.04,F:.138,qF:5.52,B:.34,TH:.7,qTH:4.32,HIP:.09,qHIP:5.82,START:4.55,LEAN_TH:1,LEAN_HIP:.1,TIGHT:.9,PULL:.6};
-Object.assign(GL,{pf:0,pb:0,df:0,db:0,kk:0});
+const SIM={A:.29,RAKE:Math.PI/6,TRAIL:.05,MU:WHEEL.GRIP,IB:.014,IT:.016,FOOT:20,BAR:7,KNOW:0.28,LEARN:5,HZ:1.832,F:0.1,qF:5.89,B:0.55,TH:0.309,qTH:2.159,HIP:0.09,qHIP:5.754,START:5.94,LEAN_TH:1,LEAN_HIP:.1,TIGHT:.9,PULL:0.55};
+Object.assign(GL,{pf:0,pb:0,df:0,db:0,kk:0,wc:0,ws:0});
 function casterSim(dt,x,sp){const g=9.8,I=SIM,am=GL.amp;if(am<.02)GL.ph=I.START;else GL.ph+=dt*Math.PI*2*I.HZ;const p=GL.ph;
  let c=Math.cos(S.yaw),q=Math.sin(S.yaw),a=c*S.vel.x-q*S.vel.z,b=q*S.vel.x+c*S.vel.z,r=S.yawV||0;
  if(a<-.25&&sp<3){S.yaw+=Math.PI;a=-a;b=-b;[GL.df,GL.db]=[GL.db,GL.df].map(d=>Math.atan2(-Math.sin(d),-Math.cos(d)));[GL.pf,GL.pb]=[-GL.pb,-GL.pf]}   // rolled backwards the casters swing round, and that end is the front
  const v=Math.max(.3,Math.abs(a));GL.kk+=(x*Math.min(I.TIGHT,I.PULL*g/(v*v))-GL.kk)*Math.min(1,dt*7);const G=v*v*GL.kk/g;S.wantG=G;
- const as=u=>Math.asin(Math.max(-.6,Math.min(.6,u))),e=I.KNOW*(r-v*GL.kk),sk=Math.sin(I.RAKE),ck=Math.cos(I.RAKE),P=as(sk*GL.kk*I.A+ck*G)-e,Q=as(-sk*GL.kk*I.A+ck*G)+e,B=I.BAR/I.FOOT;
+ /* the feet correct a turn that isn't what you asked for, but not their own wiggle: own is the part of the turning that comes and goes with the rhythm, learnt as you ride */
+ const as=u=>Math.asin(Math.max(-.6,Math.min(.6,u))),own=(GL.wc*Math.cos(p)+GL.ws*Math.sin(p))*am,off=r-own-v*GL.kk,e=I.KNOW*off,sk=Math.sin(I.RAKE),ck=Math.cos(I.RAKE),P=as(sk*GL.kk*I.A+ck*G)-e,Q=as(-sk*GL.kk*I.A+ck*G)+e,B=I.BAR/I.FOOT;{const l=dt*I.LEARN*am,u=dt*3*(1-am);GL.wc+=off*Math.cos(p)*l-GL.wc*u;GL.ws+=off*Math.sin(p)*l-GL.ws*u}
  const wf=P+B*(P-Q)+am*I.F*Math.sin(p+I.qF),wb=Q+B*(Q-P)+am*I.B*Math.sin(p),[ta,ha]=pumpBody(dt,am*I.TH*Math.sin(p+I.qTH)+GL.kk*I.LEAN_TH,am*I.HIP*Math.sin(p+I.qHIP)+GL.kk*I.LEAN_HIP);
  const n=Math.max(1,Math.ceil(dt*960)),h=dt/n,N=g/2;let pull=0;
  for(let k=0;k<n;k++){GL.pf+=(I.FOOT*(wf-GL.pf)+I.BAR*(GL.pb-GL.pf))*h;GL.pb+=(I.FOOT*(wb-GL.pb)+I.BAR*(GL.pf-GL.pb))*h;let Fa=0,Fb=0,T=-I.IT*ta;
@@ -66,7 +67,7 @@ const BLADES=[0,1].map(()=>{const g=new THREE.Group(),steel=new THREE.MeshStanda
  const bl=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.004,bevelEnabled:false}),steel);bl.position.z=-.002;g.add(bl);for(const x of [-.085,.085]){const h=new THREE.Mesh(new THREE.CylinderGeometry(.018,.012,.05,10),white);h.position.set(x,.045,0);g.add(h)}
  const sole=new THREE.Mesh(new THREE.BoxGeometry(.27,.012,.075),white);sole.position.set(.005,.072,0);g.add(sole);g.visible=false;scene.add(g);return g});
 function setGlide(kind){const V=WIGGLE[kind];GL.kind=kind;board.visible=kind==='board';CAST.g.visible=kind==='caster'||kind==='caster2';SNAKE.g.visible=kind==='snake';for(const b of BLADES)b.visible=kind==='ice';RIDER.yawOff=0;
- Object.assign(GL,{f:0,b:0,ph:0,amp:0,stop:0,crouch:0,lp:0,work:0,wasX:0,swing:0,yawLP:S.yaw,P:V?V.P:0,A:V?V.A:0,back:V?V.back:1,one:kind==='caster'||kind==='caster2',st:[0,0],pf:0,pb:0,df:0,db:0,kk:0})}
+ Object.assign(GL,{f:0,b:0,ph:0,amp:0,stop:0,crouch:0,lp:0,work:0,wasX:0,swing:0,yawLP:S.yaw,P:V?V.P:0,A:V?V.A:0,back:V?V.back:1,one:kind==='caster'||kind==='caster2',st:[0,0],pf:0,pb:0,df:0,db:0,kk:0,wc:0,ws:0})}
 
 /* ---------------------------------------------------------------- how they move */
 function glideStep(dt,inp){const now=S.t+=dt;inp0=inp;const g=FEEL.grav,cy=Math.cos(S.yaw),sy=Math.sin(S.yaw),prevPos=S.pos.clone();let sp=Math.hypot(S.vel.x,S.vel.z);

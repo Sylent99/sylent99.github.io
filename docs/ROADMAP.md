@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 01:04.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 01:12.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -276,6 +276,18 @@ She sent a drawing titled "Truck Pivot Angle" and a pasted text about pivot angl
 * New checks: `tools/test/pump.mjs` (pumping, both boards) and `tools/test/spinout.mjs` (random hard riding).
 * **Nobody has ridden either yet.** Not checked: feel, a real controller, Firefox itself, slopes and stairs on the simulated board, sound (still the skateboard's wheels).
 * To turn by feel: pumping stronger or weaker is `PUMP.HIP` (metres the hips go) and `PUMP.TWIST` (radians the shoulders go). The caster board's push is `SIM.HIP`, `SIM.TH` and `SIM.B`.
+
+### 1.11 "You simulated it backwards somehow" (29 December, 01:07)
+
+| Her words | What was done |
+|---|---|
+| "You simulated it backwards somehow" | Taken as: the wrong end of the simulated caster board does the work (she did not say which part; this is what was found on checking). She was right. The front deck tipped 25 degrees each way and the back only 4, and both ends swung about the same (8 and 9 cm), when she had said the front pivots and the back pushes by moving side to side (1.9). Cause: the feet's steadying correction (`KNOW`) fought the wiggle itself and handed the work to the front foot. Fixed: the feet learn which part of the turning is their own rhythm (`LEARN`) and leave that alone, and the rhythm was searched for again with the rule that the back does the work. |
+| "Hmm I need these things to be truly simulated, like how do we run the data / is there a blender type app for running physics like that" | Answered: MuJoCo. Nothing built yet; waiting for her word. |
+
+* Now, holding W at 4 m/s in the game: back swings 10.2 cm each way, front 4.5; back deck tips 24 degrees, front 10. From a stop 3.0 m/s after 3 s, 5.1 after 8 s (was 3.5 and 6.0). 0 of 60 random rides spun out. **The numbers for this board in 1.10 are the old ones.**
+* It still drifts off a little when you hold W: about 15 degrees in 10 seconds.
+* The skateboard's pumping was not touched. Not ridden by anyone yet.
+* What is still not truly simulated on it: the rider is a set of numbers (tipping feet, a twisting and a sliding weight), not a body with joints; the rhythm is chosen; it cannot tip over.
 
 ## 2. What the game is
 
