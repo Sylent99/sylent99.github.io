@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 16:55.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 17:00.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -749,6 +749,18 @@ Talk only. **Nothing built, nothing decided except where a row says so.**
 **Not the same yet, game against workshop:** the wheels' grip (game 2.8 times your weight, workshop 1.1, about real), leg strength (far more in the game), and top speeds. The game's skateboard and skates are driven harder than a person can. The caster board in the game's menu under "Caster board" is the old formula; "(simulated)" is the real one.
 
 **Cautions:** the skater is held upright by a turning force on the hips (and on one foot a sideways one); its work is counted. The skates run on ice with its own friction. The carve's search was cut short, so a better carve may exist. **Not checked: how the snakeboard feels, a real controller.**
+
+### 1.33 Snakeboard: the left stick rides, the right stick is monster truck steering (29 December, 16:48)
+
+| Her words | What was done |
+|---|---|
+| "Um about the snakeboard / left stick I want to be the main riding like the ripstick" | **Left stick rides it.** Side to side wiggles it along; held to a side it turns that way. Forward still wiggles by itself, as on the caster board. |
+| "And the right stick can be the monstertruck steering" | **Right stick steers the back wheels on their own.** Right stick right turns you right. Same way as the left stick: the turn is about twice as tight. Opposite: goes along at a slant. |
+| "rather than left stick forward to wiggle with the side to side being flipped, that's too confusing" | One stick per foot (1.32) is gone. Nothing is flipped, with or without the motor. The keys do the same: A D ride, the arrows steer the back. |
+
+* The back end still has to go first or it won't roll, so the back foot does it from the left stick: it kicks with the stick and comes back in about a tenth of a second (`TB`), the front follows (`TF`) and stays.
+* Measured, full stick, after 6 s: .7 wiggles a second 3.4 m/s, 1.2 4.1, 1.7 5.6, 2.3 5.7, 3 1.3 (too quick to work). W held 7.6 after 8 s, unchanged.
+* Test: `tools/test/snake.mjs`. **Not checked: feel, a real controller.**
 
 ## 2. What the game is
 

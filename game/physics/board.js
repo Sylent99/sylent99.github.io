@@ -216,7 +216,7 @@ function readInput(){const K=c=>!!(KEYS[c]||LATCH[c]);
     back to brake; rolling fakie it swaps, so the stick drives the way the board is leading either way. The drive itself
     goes toward whichever end leads (see step), so a fakie push never throws you the wrong way. W / S always drive / brake. */
  const fakie=isFakie(),mot=Math.max(fakie?-fy:fy,ky),brk=Math.max(fakie?fy:-fy,-ky);
- return{two:g?[L[0],Rr[0]]:null,body:!!(sw&&DPAD.body),lx:L[0]||kx,ly:fy,rx:Rr[0]||rx,ry:Rr[1]||ry,sx:spin[0],sy:spin[1],
+ return{body:!!(sw&&DPAD.body),lx:L[0]||kx,ly:fy,rx:Rr[0]||rx,ry:Rr[1]||ry,sx:spin[0],sy:spin[1],
   motor:mot,brake:brk,
   stepBtn:!!((b(2)&&(sw||(typeof FOOT!=='undefined'&&FOOT.on)))||K('KeyF')),   // step off / back on the board (X in the d-pad layout, F on the keys)   // a flick of the motor is one kick; holding it keeps kicking
   A:!!((!sw&&b(0))||b(13)||K('KeyK')||K('Space')),B:!!((!sw&&b(1))||b(15)||K('KeyL')),X:!!((!sw&&b(2))||b(14)||K('KeyJ')),Y:!!((!sw&&b(3))||b(12)||K('KeyI')),
