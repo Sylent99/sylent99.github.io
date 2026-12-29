@@ -363,13 +363,12 @@ addEventListener('pointerup',e=>{if(e.pointerType!=='touch'||!tapAt||api.on||!X.
 /* ---------------------------------------------------------------- the frame */
 let acc=0,stk=0,hudT=0,tk=0;
 api.sim=(c,sec,f)=>{for(let i=0;i<sec*240;i++){if(i%4===0){f&&f(i/240);c.moves(1/60)}c.step(1/240)}};   /* run one car with nothing drawn (for tests) */
-api.tick=(dt,T)=>{light();const P=pad(dt),c=api.car;if(tipT>0)tipT-=dt;const fast=api.clock?api.clock(K):1;dt*=fast;   /* a toy car's time runs quicker, so that it has real gravity in the room (BODY.clock) */
-
+api.tick=(dt,T)=>{light();const P=pad(dt),c=api.car;if(tipT>0)tipT-=dt;
  if(api.on&&c){const K=k=>keys[k]?1:0,t=touch(),ks=K('KeyD')+K('ArrowRight')-K('KeyA')-K('ArrowLeft'),I=c.in;I.gas=Math.max(K('KeyW'),K('ArrowUp'),P?P.gas:0,t?t.gas:0);I.brake=Math.max(K('KeyS'),K('ArrowDown'),P?P.brake:0,t?t.brake:0);
   let s=cl(ks,-1,1);if(!s&&P)s=P.steer;if(!s&&t)s=t.steer;stk+=cl(s-stk,-dt*5,dt*5);I.steer=P&&P.steer?P.steer:stk;I.hand=!!(K('Space')||(P&&P.hand)||(t&&t.hand));if(P&&P.tap)I.tap=true;if(going)I.gas=0;c.asleep=0;
   if(c.wet>2){c.place(c.dry.x,c.dry.z,c.dry.yaw,c.dry.y+.5);CAM=null}else if(c.contacts===4&&hgt(c.p.x,c.p.z)>.5&&Math.hypot(c.p.x-c.dry.x,c.p.z-c.dry.z)>12)c.dry={x:c.p.x,z:c.p.z,yaw:c.yaw,y:c.p.y-c.h};
   if(c.up.y<.35&&c.v.length()<2)tip((PAD.used==='pad'?'D-pad down':'R')+': back on its wheels');else if(tipT<=0)tip('')}
- acc=Math.min(acc+dt,.1*fast);const h=1/240;while(acc>=h){acc-=h;if(tk++%4===0)for(const k of list)if(k.asleep<1&&k.ready)k.moves(1/60);for(const k of list)if(k.asleep<1&&k.ready)k.step(h);if(tk%4===0)for(const k of list)if(k.asleep<1&&k.ready)k.solid()}
+ acc=Math.min(acc+dt,.1);const h=1/240;while(acc>=h){acc-=h;if(tk++%4===0)for(const k of list)if(k.asleep<1&&k.ready)k.moves(1/60);for(const k of list)if(k.asleep<1&&k.ready)k.step(h);if(tk%4===0)for(const k of list)if(k.asleep<1&&k.ready)k.solid()}
  for(const k of list){if(!k.ready)continue;if(k!==c&&k.asleep<1){k.asleep=k.v.lengthSq()+k.w.lengthSq()<.01&&k.contacts>2?k.asleep+dt:0;if(k.asleep>=1){k.v.set(0,0,0);k.w.set(0,0,0)}}
   swing(k,dt);if(k.asleep<1||k===c||k.lights!==k._l){k._l=k.lights;pose(k)}k.hit*=Math.exp(-dt*6)}
  if(api.on&&c){me.x=c.p.x*K;me.z=c.p.z*K;me.y=(c.p.y-c.h)*K;camera(c,dt,P);engineSound(c);feel(c,dt);hudT-=dt;if(hudT<=0){hudT=.05;drawHud(c)}}
@@ -381,7 +380,7 @@ api.tick=(dt,T)=>{light();const P=pad(dt),c=api.car;if(tipT>0)tipT-=dt;const fas
 const ROPE={HZ:[.95,.85,1.15],DAMP:[1,.95,.6],PER_G:[.42,.55,.06],MOST:[1.3,1.3,.45],POWER:.55,FEEL:1.6,G:1.5,            /* along, sideways, up: how quick, how damped, metres a g holds it out, the furthest */
  HEAD:3.4,LAG:.085,LAG_MOST:.17,LAG_HZ:.6,LAG_DAMP:.65,AHEAD:3.6,DROP:.35,ROLL:.05,ROLL_MOST:.045,TURN:3.6,SHAKE:.0032};
 const rope=(c,y)=>({y,h:c.p.y,d:0,o:[0,0,0],v:[0,0,0],feed:[0,0,0],feel:0,lag:0,lagV:0,rev:0,revV:0,back:0,rpm:c.rpm||800,ph:[0,0,0],was:c.v.clone(),at:c.p.clone()});
-function camera(c,dt,P){const s=c.s,f=c.fwd,sp=c.v.length(),vf=c.v.dot(f),h=Math.min(dt,.1);if(h<=0)return;
+function camera(c,dt,P){const s=c.s,f=c.fwd,sp=c.v.length(),vf=c.v.dot(f),h=Math.min(dt,.05);if(h<=0)return;
  if(look0){let d=me.yaw-look0.y;if(Math.abs(d)<1&&(d||me.pitch!==look0.p)&&!X.TP.size){orbit+=d;orbP=cl(orbP+(me.pitch-look0.p),-.5,.6);orbT=1.2}}
  if(P&&(P.lx||P.ly<-.15)){orbit+=(-P.lx*2.4-orbit)*Math.min(1,dt*6);orbT=.25}orbT-=dt;if(orbT<0){orbit*=Math.exp(-dt*3);orbP*=Math.exp(-dt*3)}
  const head=Math.atan2(f.x,f.z),go=vf>3?Math.atan2(c.v.x,c.v.z):head,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),k=q=>1-Math.exp(-dt*q),behind=back||P&&P.back,road=c.contacts>1;
