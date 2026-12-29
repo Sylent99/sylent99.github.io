@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 28 December 2026, 22:30.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 28 December 2026, 23:15.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -185,6 +185,23 @@ She sent the test's result with no words of her own. **Before the fixes, Firefox
 * Speed settings saved on the skate page (push speed, push strength, rolling loss, wobble) are reset once so the new ones apply (`feelV` 3). Other sliders are kept.
 * Checked by numbers and pictures (`feel.mjs`, `turn.mjs`, `carve.mjs`). **Not checked: how it feels.**
 * Sources for the skating: Delft and VU Amsterdam papers on the speed skating push-off (link.springer.com/article/10.1007/s12283-021-00362-1); Wikipedia, "Caster board".
+
+### 1.7 Truck pivot angle, wheels that bite, and the cars' grip (28 December, 23:02)
+
+She sent a drawing titled "Truck Pivot Angle" and a pasted text about pivot angles. The table is not her writing and was not checked.
+
+| Her words | What was done |
+|---|---|
+| "Hmm the steering doesn't feel responsive enough and the trucks need to steer more idk" | Steer more: next row but two. Respond sooner: the deck follows the stick faster (24, was 15), the back truck follows sooner (14, was 9), and the feet may turn the board .9 g ahead of the body (was .55). At 8 m/s the turn pulls .5 g after an eighth of a second; it was .1. The body still leans gradually. |
+| "It might be a friction thing as the cars feel too slidey when trying to corner tooo unless it's a weight thing" | Friction. Cars: `FEEL.GRIP` 1.0 to 1.3, `STIFF` 9 to 14, and `LEVER` so that narrow cars don't roll over on the extra grip. Police cruiser at full steering: pull at 10, 15, 22 m/s was .83, .87, .84 g, now 1.06, 1.10, 1.15; circle at 15 m/s 26 to 21 m; tail out at 22 m/s 3.8 to 0.9 degrees. |
+| "So in principle, poly urethane wheels replace ice blades" | The wheels bite after less slip (`WHEEL.STIFF` 9 to 16): free along, holding across. Grip 2.6 to 2.8, still one number at every speed. |
+| "Maybe a small issue is the trucks need a um, angle to them? the kingpin is staight, but the pivot is like the angle of caster wheels on a caster board" | **She was right, and it was not small.** The pivot axis was 33 degrees from the deck, flatter than the flattest street truck in her table. Now 45, with a slider from 30 to 65 ("Truck pivot angle"). The drawn kingpin stands nearly straight, as she says. |
+| "the angle of the skateboard affects how much the trucks steer" | That is the rule in the game: tan(steer) = sin(lean) x tan(pivot angle). For the same lean, 45 steers 1.5 times as much as 33 did, 50 1.8 times, 60 2.7 times. The deck may lean 20 degrees (was 18). |
+
+* Circle at full stick, before and now: 1.5 m/s 1.23 to 0.75 m, 3 m/s 1.29 to 0.77, 6 m/s 1.91 to 1.69, 10 m/s 5.3 to 4.4, 14 m/s 11.7 to 8.8. Slowly rolling the trucks decide; fast, the grip does.
+* The turning brake that grew with speed is gone, to keep to the rule of constants (1.6).
+* These changes were found unfinished in the working folder, dated a few minutes earlier and quoting this request, most likely from a run that was cut off. They were read through, measured and then used.
+* Open: her answer about the controls (1.6). Surf trucks (55 and up) are a slider away, and go with the idea of getting speed out of carving.
 
 ## 2. What the game is
 

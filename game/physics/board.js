@@ -9,11 +9,11 @@
 const store={get(k,d){try{const v=localStorage.getItem('skate.'+k);return v===null?d:JSON.parse(v)}catch(_){return d}},set(k,v){try{localStorage.setItem('skate.'+k,JSON.stringify(v))}catch(_){}}};
 
 /* ---------------------------------------------------------------- tuning */
-const FEEL_DEF={push:19,accel:13,coast:.12,grip:8,loose:18,hard:1,turn:3,pop:1.5,grav:11.1,hang:1,hover:.0814,flipT:0.45,seq:0.1,hold:0.14,addWin:.3,nollieWin:.5,trigFull:1,setupWin:.35,spinMax:12.6,stompWin:.15,lipGrace:.15,magnet:1,kick:1.6,ticTac:.35,vertDeg:50,sketchyKeep:.6,buffer:.22,fit:1,bikePower:18,bikeTop:25,bikeHop:6,pump:1.3,wobbleAt:19,grindFric:.6,slideFric:1.5,airSpin:7,popSpin:1.3,primoDrag:2.2,toeSpin:18,pivotSpin:9.5,slideDecel:1.5,manTip:1.6,manPush:1.4,manLimit:.2,popWin:.6,upWin:.9,apexGrace:0.12,pace:1.1,rocket:0.65,rocketT:0.15,levelT:0.3};
+const FEEL_DEF={push:19,accel:13,coast:.12,grip:8,loose:20,pivot:45,hard:1,turn:3,pop:1.5,grav:11.1,hang:1,hover:.0814,flipT:0.45,seq:0.1,hold:0.14,addWin:.3,nollieWin:.5,trigFull:1,setupWin:.35,spinMax:12.6,stompWin:.15,lipGrace:.15,magnet:1,kick:1.6,ticTac:.35,vertDeg:50,sketchyKeep:.6,buffer:.22,fit:1,bikePower:18,bikeTop:25,bikeHop:6,pump:1.3,wobbleAt:19,grindFric:.6,slideFric:1.5,airSpin:7,popSpin:1.3,primoDrag:2.2,toeSpin:18,pivotSpin:9.5,slideDecel:1.5,manTip:1.6,manPush:1.4,manLimit:.2,popWin:.6,upWin:.9,apexGrace:0.12,pace:1.1,rocket:0.65,rocketT:0.15,levelT:0.3};
 const FEEL_UI=[['push','Push speed (m/s)',2,30,.5],['accel','Push strength',1,24,.1],['coast','Rolling loss',0,2.5,.01],['grip','Carve grip (low = slidey)',.4,16,.1],
- ['loose','Loose trucks: how far the deck leans (degrees)',6,30,1],['hard','Wheel hardness (soft grips, hard slides)',.5,2,.05],['turn','Kickturn, powerslide and air turn rate',.5,4,.1],['pop','Pop height',.6,10,.1],['grav','Gravity (low = airy)',2,24,.1],['hang','Float at the top',0,1.5,.05],
+ ['pivot','Truck pivot angle (35-42 street, 50 longboard, 55+ surfskate)',30,65,1],['loose','Loose trucks: how far the deck leans (degrees)',6,30,1],['hard','Wheel hardness (soft grips, hard slides)',.5,2,.05],['turn','Kickturn, powerslide and air turn rate',.5,4,.1],['pop','Pop height',.6,10,.1],['grav','Gravity (low = airy)',2,24,.1],['hang','Float at the top',0,1.5,.05],
  ['kick','Slow-speed kickturn boost',0,4,.1],['magnet','Grind magnet (assist)',0,3,.1],['ticTac','Tic-tac push (m/s per swing)',0,1,.05],['flipT','Flip time (s)',.2,.9,.01],['seq','Button chain window (s)',.08,.4,.01],['rocket','Rocket angle at the pop (rad)',.2,1.4,.05],['rocketT','Pop snap time (s)',.03,.2,.01],['levelT','Level-out time (s)',.08,1,.01],['slideDecel','Powerslide: how fast it scrubs speed',.2,12,.1],['bikePower','e-BMX: power at the top of the powerband',3,40,.5],['bikeTop','e-BMX: top speed (m/s)',6,45,.5],['bikeHop','e-BMX: bunny hop',1.5,10,.1],['pump','Pumping: speed gained standing up through a transition',0,2,.05],['wobbleAt','Speed wobble starts at (m/s)',4,14,.5],['grindFric','Grinds: how fast they slow you (m/s²)',0,3,.1],['slideFric','Slides: how fast they slow you (m/s²)',0,4,.1],['primoDrag','Primo slide: how fast it scrubs speed',0,8,.2],['toeSpin','Toe spin: start speed (rad/s)',3,36,.5],['pivotSpin','Pivot: how fast it turns (rad/s)',3,18,.5],['manTip','Manual: how tippy',.2,4,.1],['manPush','Manual: trigger strength',.3,4,.1],['manLimit','Manual: how far it can tip (rad)',.08,.4,.01],['sketchyKeep','Sketchy landings: how much speed you keep',0,1,.05],['vertDeg','Vert: faces steeper than this (°) launch you straight up and back in',30,89,1],['trigFull','Trigger pulled past this = pop prep (big / nollie) instead of a manual',.6,1,.01],['buffer','Rapid combos: presses this long before landing carry into the next trick (s)',0,.5,.01],['fit','Rapid combos: tricks always finish before you land (1 = on)',0,1,1],['apexGrace','Flick grace after the top of the jump (s)',0,.4,.01],['pace','How much your pace sets the trick speed',0,2.5,.05],['addWin','Add a flip after a no-comply / fastplant (s)',.1,.6,.01],['nollieWin','Nollie window after letting go of Y (s)',.2,1.2,.05],['hold','Hold for 360 (s)',.08,.4,.01]];
-let FEEL=Object.assign({},FEEL_DEF,(()=>{const o=store.get('feel',{});if(!store.get('feelV',0)){delete o.grav;delete o.hang;delete o.pop;delete o.flipT;store.set('feelV',2)}if(store.get('feelV',0)<3){for(const k of ['push','accel','coast','wobbleAt'])delete o[k];store.set('feelV',3)}return o})());   // v2: faster landing replaces old saved air settings
+let FEEL=Object.assign({},FEEL_DEF,(()=>{const o=store.get('feel',{});if(!store.get('feelV',0)){delete o.grav;delete o.hang;delete o.pop;delete o.flipT;store.set('feelV',2)}if(store.get('feelV',0)<3){for(const k of ['push','accel','coast','wobbleAt'])delete o[k];store.set('feelV',3)}if(store.get('feelV',0)<4){delete o.loose;store.set('feelV',4)}return o})());   // v2: faster landing replaces old saved air settings
 FEEL.hover=.0814;
 
 /* ---------------------------------------------------------------- the board (built here, no imported model) */
@@ -48,8 +48,8 @@ function makeBoard(){
  const hangers=[],wheels=[];
  for(const sx of [-1,1]){const x=sx*.235;
   const base=new THREE.Mesh(new THREE.BoxGeometry(.07,.01,.056),metal);base.position.set(x,-.007,0);
-  const king=new THREE.Mesh(new THREE.CylinderGeometry(.005,.005,.04,8),metal);king.position.set(x-sx*.012,-.026,0);king.rotation.z=sx*.55;
-  const b1=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.009,12),bush);b1.position.set(x-sx*.009,-.02,0);b1.rotation.z=sx*.55;
+  const king=new THREE.Mesh(new THREE.CylinderGeometry(.005,.005,.04,8),metal);king.position.set(x-sx*.012,-.026,0);king.rotation.z=sx*.3;
+  const b1=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.009,12),bush);b1.position.set(x-sx*.009,-.02,0);b1.rotation.z=sx*.3;
   const b2=b1.clone();b2.position.set(x-sx*.015,-.036,0);
   grp.add(base,king,b1,b2);
   const h=new THREE.Group();h.position.set(x+sx*.006,-.03,0);grp.add(h);   // the hanger: origin near the pivot
@@ -66,10 +66,10 @@ function makeBoard(){
  grp.userData={hangers,wheels};
  return grp}
 const board=makeBoard();
-/* working trucks: they do the steering (ride.js, truckSteer). You lean the deck (S.lean, + = right), each truck turns under it by tan(steer) = sin(lean)·tan(pivot),
+/* working trucks: they do the steering (ride.js, truckSteer). You lean the deck (S.lean, + = right), each truck turns under it by tan(steer) = sin(lean)·tan(pivot angle, measured from the deck),
    front one way, back the other, and the board follows the circle those two axles point around: radius = wheelbase / (2·tan(steer)). Here the same lean and steer
    are shown: the deck rolls, each hanger stays level on the ground and its axle turns. In the air the bushings push everything back to centre. */
-const TRUCK={WB:.47,PIVOT:33*Math.PI/180,MAX_LEAN:16*Math.PI/180,WHEEL_R:.027};
+const TRUCK={WB:.47,get PIVOT(){return FEEL.pivot*Math.PI/180},MAX_LEAN:16*Math.PI/180,WHEEL_R:.027};
 const RIG={body:0,tv:1,lean:0,steer:0,spin:0,spinV:0,lastYaw:0};
 function rigTrucks(dt){
  const yawRate=dt>0?Math.atan2(Math.sin(S.yaw-RIG.lastYaw),Math.cos(S.yaw-RIG.lastYaw))/dt:0;RIG.lastYaw=S.yaw;

@@ -25,8 +25,9 @@ const CARS=[
  {id:'vintage',wf:0.5,lift0:0.3,boost:1.06,name:'Thirties car',mass:1150,half:[.80,1.95],axle:[1.56,-1.48],track:.70,r:.435,top:1.96,torque:98,gears:[3.9,2.2,1.35,1],final:4.6,red:3600,vmax:88,head:[.40,1.0,1.75],tail:[.70,.87,-1.85],loop:'loop2',skins:['car7_brown','car7_red','car7_black','car7_green','car7_grey','car7']},
  {id:'rust',wf:0.55,lift0:1,name:'Rust bucket',lift:.2,mass:1150,half:[.84,2.15],axle:[1.366,-1.2075],track:.62,r:.317,top:1.32,torque:180,gears:[3.3,1.9,1.25,.9],final:3.8,red:5200,vmax:150,head:[.52,.55,2.14],tail:[.69,.60,-2.12],loop:'loop'}];
 const MINE={wf:.54,lift0:3.4,mass:1450,half:[.98,2.2],axle:[1.24,-1.35],track:.80,r:.34,top:1.15,hz:2.2,boost:1.3,torque:470,gears:[2.5,1.55,1.05],final:3.1,red:6000,vmax:235,head:[.73,.57,1.94],tail:[.45,.63,-2.28],loop:'loop'};
-/* the feel, for every car */
-const FEEL={GRIP:1.0,GRASS:.86,STIFF:9,SHAPE:1.5,HAND_GRIP:.42,SPIN_GRIP:.55,LOCK:34*D,LOCK_FAST:5.5*D,FAST:38,COUNTER:.55,STEER_IN:2.6,STEER_OUT:4.2,YAW_DAMP:.55,CATCH:3.4,CLIMB:6,BRAKE:1.05,ROLL:.014,ROLL_GRASS:.045,ANTI:.55};
+/* the feel, for every car. GRIP and STIFF went up on 28 Dec ("the cars feel too slidey when trying to corner"): it was friction, not weight. LEVER: a corner tips a car by this much less than
+   its height says, for all of them alike, or the narrow ones roll over before their tyres let go */
+const FEEL={GRIP:1.3,GRASS:.86,STIFF:14,LEVER:.32,SHAPE:1.5,HAND_GRIP:.42,SPIN_GRIP:.55,LOCK:34*D,LOCK_FAST:5.5*D,FAST:38,COUNTER:.55,STEER_IN:2.6,STEER_OUT:4.2,YAW_DAMP:.55,CATCH:3.4,CLIMB:6,BRAKE:1.05,ROLL:.014,ROLL_GRASS:.045,ANTI:.55};
 /* THE SUSPENSION (Beatrice's design, Ironclad): show the weight. Soft going in, so the body drops onto its springs fast and
    heavy; 2.2x harder coming out, so it rises slowly and can't fling the car; hit fast, the shock blows off instead of locking;
    and the last tenth of the travel soaks a landing up (heavy damping, no extra spring) rather than firing it back.
@@ -57,7 +58,7 @@ const X={...X0,inHouse:(x,z,m)=>X0.inHouse(x*K,z*K,m*K),TG:X0.TG,treeAt:(i,j)=>{
  wall:(x,z,feet)=>X0.wall(x*K,z*K,feet*K,bodyK()),eyeWall:(x,z,feet)=>X0.wall(x*K,z*K,feet*K,K>.6?undefined:{r:1.5*Math.max(.04,Math.min(.1,K)),step:.02,top:.3,hs:[.12]}),floor:(x,z,feet)=>{const f=X0.HOUSE_COLL.floor(x*K,z*K,feet*K,K>.6?.45:.3*K);return f===null?null:f/K}};
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Q=()=>new THREE.Quaternion(),cl=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*t;
 const LAYER=2;cam.layers.enable(LAYER);   /* the cars live on their own layer: the baked sun shadows and room mirrors never see them, so a moving car leaves no stale shadow behind */
-const list=[],api={on:false,car:null,list,LIST:CARS,mine:null,openMenu:null};window.__cars=api;
+const list=[],api={on:false,car:null,list,LIST:CARS,mine:null,openMenu:null};window.__cars=api;api.FEEL=FEEL;
 
 /* ---------------------------------------------------------------- light: the sun, and the sky photo to reflect */
 const sun=new THREE.DirectionalLight(0xffffff,1);sun.layers.set(LAYER);sun.target.layers.set(LAYER);scene.add(sun,sun.target);
@@ -224,7 +225,7 @@ class Car{constructor(s,x,z,yaw,feet){this.s=s;this.ready=false;this.h=s.r+.17; 
    if((this.burn||(loose&&this.hook.k==='loose'))&&!w.f){w.om=s.red*.105/(s.gears[0]*s.final)*.8;w.spinning=true;this.spinning=true}
    if(I.hand&&!w.f&&!this.drift&&!loose){Fx=-cl(a/.4,-1,1)*lim*.62;Fy*=FEEL.HAND_GRIP;w.om=0}
    const m=Math.hypot(Fx/bite,Fy);if(m>lim){Fx*=lim/m;Fy*=lim/m}if(!w.f&&drive*Fx>0)fxd+=Fx;w.slip=Math.abs(b)+(w.spinning?6:0)+(I.hand&&!w.f?Math.abs(a)*.6:0)+(this.burn&&!w.f?7:0);this.skid=Math.max(this.skid,w.slip);
-   const f3=w.n.clone().multiplyScalar(N).addScaledVector(f,Fx).addScaledVector(sd,Fy);F.add(f3);Tq.add(V().crossVectors(w.c,f3));w.spin+=w.om*dt});
+   const f3=w.n.clone().multiplyScalar(N).addScaledVector(f,Fx).addScaledVector(sd,Fy);F.add(f3);Tq.add(V().crossVectors(w.c,f3)).add(V().crossVectors(up,sd).multiplyScalar(Fy*this.h*FEEL.LEVER));w.spin+=w.om*dt});
   /* the launch: the drive pushes from low down, and lets go of the nose once it's up */
   if(s.lift0&&!s.front&&fxd>0&&gas>.5&&!this.hook&&!this.drift){const wb=s.axle[0]-s.axle[1],tip=Math.atan(((C[2]+C[3])-(C[0]+C[1]))/2/wb)/D;Tq.addScaledVector(this.left,-fxd*this.h*s.lift0*(1-ss((sp-WT.LOW[0])/(WT.LOW[1]-WT.LOW[0])))*(1-ss((tip-WT.TIP[0])/(WT.TIP[1]-WT.TIP[0]))))}
   this.contacts=contacts;this.air=contacts?0:this.air+dt;
