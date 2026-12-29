@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 17:08.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 17:32.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -773,6 +773,33 @@ Talk only. **Nothing built, nothing decided except where a row says so.**
 * What was wrong first: she sat back and let go with the foot still under the board. Asking the hips to go right over the front foot was wrong too: she pitched over the front truck and stalled. In Beatrice's own side clip the hips stay behind the front foot; the length comes from the foot staying down until it is .6 m behind the middle of the board. With that, 91 of 160 random tries stayed up, against 2.
 * Skates: `hand.py`, reach .62 m (was .46), and `rise`: 18 cm taller between strides than in them. 0 to 4.3 m/s in 12 s (was 4.1).
 * The game's ice skates have the older, flatter stride. Not changed: she only spoke about the simulation.
+
+### 1.35 The powerslide simulated, and more vehicles (29 December, 17:10)
+
+| Her words | What was done |
+|---|---|
+| "can you simulate skateboard powerslide?" | **Done**, in the workshop (`slide` in `boards.py`, `opt_slide.py`) and on the page. |
+| "there's two more vehicles we can add / Speedboard... a skateboard with 2 wheels and it steers the front via a linkage / and roller shoes" | Not started. Claude has not looked up the speedboard: ask her about the linkage before building. |
+| "lmk if you have any other ideas / we could add bikes and scooters" | Ideas given in the chat; nothing chosen. A bike already exists on the practice page (`BIKE`). |
+| "I just think for some reason they all are pieces to a puzzle and once they all connect they'll all feel really good because of consistent wheel and balance physics among other things" | **The aim for all of the rides.** Weigh every new one against it. |
+
+**The slide:** 4.9 to 2.7 m/s, 84 degrees across, rolls out straight. What it takes, found by failing first:
+1. The body alone can't turn the board across: it only turns the other way. Carve into it, then weight on the front foot, so the tail comes round.
+2. The hips have to come round with the board. When they didn't, the board tipped onto its edge.
+3. The feet go out ahead and the body leans back against the drag. The more the wheels drag, the further back.
+
+**The same move on different grip** (sideways grip, in times your weight):
+| Grip | Board gets across | Speed | |
+|---|---|---|---|
+| .45 | 95 deg | 4.9 to 2.2 | |
+| .7 | 83 | 2.8 | tuned here |
+| .85 | 76 | 2.9 | tips onto its edge and falls |
+| 1.1 | 78 | 3.1 | tips onto its edge and falls |
+| 2.8 (**the game's**) | 45 | 3.8 | won't slide, only turns hard |
+
+**What it means for the game:** its wheels hold 2.8 times your weight, so a real powerslide can't happen there; the game's one is acted out (`stepSlide`). A wheel wants two numbers: how hard it holds while rolling, and how much less once it lets go. That one pair could be shared by every ride, and by the cars' drift.
+
+**Cautions:** she is held upright, and gets up to 60 Nm of help turning her hips. The move was tuned at .7 and only tried on the others. The wheels leave the ground for a moment as the board comes back round.
 
 ## 2. What the game is
 

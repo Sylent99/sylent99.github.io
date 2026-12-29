@@ -26,5 +26,6 @@ All of them with the same skater (ROADMAP 1.32):
     python3 opt.py                     searches the snakeboard's timing (8 minutes), writes snake_x.npy
     python3 opt_push.py                balances the skateboard push, a lunge (4 minutes), writes push_k.json
     python3 opt_carve.py               searches the carve (slow)
+    python3 opt_slide.py               the powerslide on three grips (6 minutes), writes slide_k.json
     python3 view5.py                   rides everything, prints the table, writes the page
     python3 snake.py                   the small snakeboard model behind the game's (3 minutes)

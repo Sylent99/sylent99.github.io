@@ -17,6 +17,8 @@ x=np.array([1.4,0,.121,-2.233,.83,-2.443]);g=B.Rig('skate')
 for nm,br in(('carving',B.carve(*x)),('rolling, body still',B.carve(A=0,hip=0,twist=0))):
     rec=[];r=B.ride(g,br,3.,12,rec=rec);tab.append(('skateboard '+nm,*eff(r,g.M,.012),r['up']))
     if nm=='carving':add('Skateboard carving','shoulders and hips throw side to side; the trucks turn by themselves when the deck leans',g,r,rec,[g.TY[0],g.TY[2]],r['F'][:,:2])
+for mu,nm,nt in((.7,'Powerslide','carve in, throw the board across, lean back against the skid, come round'),):
+    g=B.Rig('skate');B.grip(g,mu);rec=[];r=B.ride(g,B.slide(**dict(json.load(open('slide_k.json'))[str(mu)],hold=.5)),5.,5.,rec=rec);add(nm,nt,g,r,rec,[g.TY[0],g.TY[2]],r['F'][:,:2]);v=r['vx'];tab.append(('powerslide (speed along the way)',v[60],v[-30:].mean(),0.,r['up']))
 x=np.load('snake_x.npy');g=B.Rig('snake')
 for nm,gap,show in(('Snakeboard',x[6],1),('Snakeboard, front foot first',-x[6],1),('Snakeboard, feet together',0.,0)):
     y=x.copy();y[6]=gap;rec=[];r=B.ride(g,snk(y),.7,12,rec=rec);tab.append((nm.lower(),*eff(r,g.M,.012),r['up']))

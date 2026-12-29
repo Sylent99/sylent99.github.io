@@ -29,6 +29,7 @@ def bxml(kind,shoe=False):
         s=s.replace('<geom type="box" pos="0 -.055 -.045" size=".045 .13 .025" mass=".9" class="body" rgba=".9 .88 .84 1"/><site name="soleB"','<geom type="box" pos="0 -.055 -.045" size=".045 .13 .025" mass=".9" class="body" rgba=".9 .88 .84 1"/>'+''.join(f'<geom name="shoe{i}" type="sphere" size=".012" pos="{x} {y} -.058" mass=".001" friction="1.1 .002 .0002" condim="4" contype="2" conaffinity="1"/>' for i,(x,y) in enumerate(((.03,-.16),(-.03,-.16),(.03,.05),(-.03,.05))))+'<site name="soleB"')
     return s
 LJ=['hipX','hipY','hipZ','knee','ankX','ankY']
+def Ry(a):c,s=np.cos(a),np.sin(a);return np.array([[c,0,s],[0,1,0],[-s,0,c]])
 class Rig:
     def __init__(s,kind,shoe=False,firm=1.):
         s.kind=kind;m=s.m=mj.MjModel.from_xml_string(bxml(kind,shoe));s.AI={m.actuator(i).name:i for i in range(m.nu)};s.II=[np.array([s.AI[j+n] for j in LJ]) for n in 'FB'];s.LQ=[np.array([m.joint(j+n).qposadr[0] for j in LJ]) for n in 'FB'];s.LD=[np.array([m.joint(j+n).dofadr[0] for j in LJ]) for n in 'FB'];s.JR=[np.array([m.joint(j+n).range for j in LJ]) for n in 'FB']
@@ -53,9 +54,10 @@ def ride(rig,brain,v0=1.,T=10,h=.74,lean=.22,rec=None,hold=(900.,110.),dt=.012,f
     """brain(t,state) says, in the board's own frame: hips across (m), each foot's turn and tip, how the shoulders wind. The joints follow; the ground decides what comes of it."""
     s=rig;m=s.m;d,q=s.place(h,lean,v0,ft,op);
     if op:q[1]=s.ik(1,Rz(op)@Rx(lean),np.array([-.30,-.21,-h-.03]),Rz(ft),np.array([-.4,0,0,.7,-.2,0]),60);d.qpos[s.LQ[1]]=q[1];d.eq_active[1]=0;mj.mj_forward(m,d)   # starts with one foot already off the board
-    n=int(T/dt);o={a:[] for a in('v','motor','hold','F','steer','yaw','hip','y','px')};g6=np.zeros(6);ql=[q[0].copy(),q[1].copy()]
+    n=int(T/dt);o={a:[] for a in('v','motor','hold','F','steer','yaw','hip','y','px','tq','vx','pz','edge')};g6=np.zeros(6);ql=[q[0].copy(),q[1].copy()]
     for k in range(n):
         t=k*dt;B=d.xmat[s.BD].reshape(3,3);psi=np.arctan2(B[1,0],B[0,0]);H=Rz(psi);mj.mj_subtreeVel(m,d);V=H.T@d.subtree_linvel[s.PEL];bc0=.5*(d.site_xpos[s.GR[0]]+d.site_xpos[s.GR[1]]);off=(H.T@(d.subtree_com[s.PEL]-bc0))[1];c=brain(t,dict(v=V[0],psi=psi,d=d,H=H,off=off,px=(H.T@(d.xpos[s.PEL]-bc0))[0],hx=(H.T@(d.subtree_com[s.PEL]-bc0))[0],hv=V[0]-(H.T@d.cvel[s.BD][3:])[0],offv=V[1]-(H.T@d.cvel[s.BD][3:])[1],om=d.cvel[s.BD][2]));ctr=np.zeros(m.nu);Rp=H@Rz(c.get('open',0.))@Rx(c.get('lean',lean));bc=d.site_xpos[s.GR[0]]*.5+d.site_xpos[s.GR[1]]*.5;h_=c.get('h',h)
+        if c.get('tilt') is not None:Rp=Ry(-c['tilt'])@Rp   # the whole body leaning back against the way it travels
         w=c.get('w',(.5,.5));cr=H.T@(d.subtree_com[s.PEL]-d.xpos[s.PEL])
         for i in (0,1):
             p=c['foot'][i] if c.get('foot') and c['foot'][i] is not None else np.array([WID[s.kind][i],0,0]);pos=H@np.array([p[0]-c.get('ahead',0.),p[1]-c.get('hip',0.)+(s.cy if c.get('lean') is None else cr[1]),p[2]-h_])
@@ -63,9 +65,9 @@ def ride(rig,brain,v0=1.,T=10,h=.74,lean=.22,rec=None,hold=(900.,110.),dt=.012,f
         tw=c.get('twist',0.);ctr[s.AI['waistX']]=c.get('back',.10);ctr[s.AI['waistZ']]=tw+c.get('face',.3);ctr[s.AI['shXF']]=-.35-c.get('arm',0);ctr[s.AI['shXB']]=-.35-c.get('arm',0);ctr[s.AI['shYF']]=-.75+c.get('tuck',0);ctr[s.AI['shYB']]=.75-c.get('tuck',0);ctr[s.AI['elbF']]=ctr[s.AI['elbB']]=-.5;ctr[s.AI['neck']]=-.15
         d.ctrl[:]=ctr
         if m.neq>1:d.eq_active[1]=1 if c.get('on',True) else 0
-        mo=ho=0.;F=np.zeros((3,2))
+        mo=ho=tm=0.;F=np.zeros((3,2))
         for _ in range(6):
-            R=d.xmat[s.PEL].reshape(3,3);E=Rp@R.T;ax=.5*np.array([E[2,1]-E[1,2],E[0,2]-E[2,0],E[1,0]-E[0,1]]);om=d.cvel[s.PEL][:3].copy();tq=hold[0]*ax-hold[1]*om;tq[2]*=c.get('yawhold',.0);d.xfrc_applied[s.PEL][3:]=tq;d.xfrc_applied[s.PEL][:3]=0
+            R=d.xmat[s.PEL].reshape(3,3);E=Rp@R.T;ax=.5*np.array([E[2,1]-E[1,2],E[0,2]-E[2,0],E[1,0]-E[0,1]]);om=d.cvel[s.PEL][:3].copy();tq=hold[0]*ax-hold[1]*om;tq[2]=np.clip(tq[2]*c.get('yawhold',.0),-60,60);d.xfrc_applied[s.PEL][3:]=tq;d.xfrc_applied[s.PEL][:3]=0;tm+=np.hypot(tq[0],tq[1])/6
             if c.get('side'):   # on one foot: sideways only
                 e=(H.T@(d.subtree_com[s.PEL]-bc))[1]-c['side'][0];lv=(H.T@d.subtree_linvel[s.PEL])[1];sf=float(np.clip(-3000*e-500*lv,-400,400));d.xfrc_applied[s.PEL][:3]=H@np.array([0,sf,0]);ho+=max(0,sf*lv)*.002
             mj.mj_step(m,d);mo+=np.maximum(0,d.actuator_force*d.actuator_velocity).sum()*.002;ho+=max(0,tq@om)*.002
@@ -74,7 +76,7 @@ def ride(rig,brain,v0=1.,T=10,h=.74,lean=.22,rec=None,hold=(900.,110.),dt=.012,f
                 if j is None:continue
                 mj.mj_contactForce(m,d,cc,g6);fr=C.frame.reshape(3,3);f3=(fr[0]*g6[0]+fr[1]*g6[1]+fr[2]*g6[2])*(1 if gg==C.geom2 else -1);F[j]+=-f3[:2]/6
         if rec is not None:rec.append((d.xpos.copy(),d.xquat.copy()))
-        o['v'].append(V[0]);o['motor'].append(mo);o['hold'].append(ho);o['F'].append(F);o['steer'].append([float(d.qpos[j.qposadr[0]]) for j in s.ST]);o['yaw'].append(psi);o['px'].append((H.T@(d.xpos[s.PEL]-bc0))[0]);o['hip'].append((H.T@(d.subtree_com[s.PEL]-bc))[1]);o['y'].append(d.subtree_com[s.PEL][1])
+        o['v'].append(V[0]);o['motor'].append(mo);o['hold'].append(ho);o['F'].append(F);o['steer'].append([float(d.qpos[j.qposadr[0]]) for j in s.ST]);o['yaw'].append(psi);o['tq'].append(tm);o['edge'].append(abs(float(np.arcsin(np.clip(d.xmat[s.BD][7],-1,1)))));o['vx'].append(float(d.subtree_linvel[s.PEL][0]));o['pz'].append(float(d.xpos[s.PEL][2]));o['px'].append((H.T@(d.xpos[s.PEL]-bc0))[0]);o['hip'].append((H.T@(d.subtree_com[s.PEL]-bc))[1]);o['y'].append(d.subtree_com[s.PEL][1])
         if not np.isfinite(V[0]) or d.xpos[s.CH][2]<.7 or d.xmat[s.BD][8]<.5 or abs(V[0])>25:break
     r={a:np.array(b) for a,b in o.items()};r['up']=len(o['v'])/n;return r
 def rep(name,r,M,a=60,dt=.012):
@@ -125,6 +127,24 @@ def lunge(every=1.1,F=260.,reach=.26,back=-.36,share=.7,lean=.28,tall=.80,hh=.58
             if x<=back or a>1.2:st.update(ph='air',t0=t)
         st['f']+=(goal-st['f'])*(.10 if goal>st['f'] else .055);f=st['f'];tip=-float(np.clip(kp*(s['off']+.02)+kd*s['offv'],-.2,.2));c=cx+dx*f
         return dict(turn=(ft,ft),tip=(0,0),deck=tip,foot=(None,np.array([x,-.21,z])),on=False,open=op,lean=lean,h=tall-(tall-hh)*f,ahead=ah+dx*f-float(np.clip(kx*(s['hx']-c)+kv*s['hv'],-.3,.3)),side=(-.02,),w=w,shove=shove,heel=heel,back=.05+bend*f,face=0.,arm=.55*f,tuck=.35)
+    return br
+def grip(rig,mu):
+    """how hard the wheels hold the ground (the same number sideways whether they roll or skid)"""
+    m=rig.m;m.geom_friction[m.geom('ground').id][0]=mu
+    for g in rig.TY:m.geom_friction[g][0]=mu
+def slide(t0=1.2,turn=.30,hold=.7,out=.35,yaw=1.45,lead=.12,off=.45,tilt=.4,dip=.10,pop=.05,wind=.5,k=1.6,kd=.12,shift=0.,side=1,carve=.10,front=.08,rear=.06):
+    """A powerslide. The shoulders wind one way (wind), the legs go light (dip, then pop) and the hips throw the board across; the feet go ahead of the body (off, in m) and the whole body leans back against the skid (tilt),
+    as far as the wheels drag: that is what keeps you from going over them. A board can't be turned across by the body alone, the body would just turn the other way; the ground has to help: carve into it (carve), then weight
+    on the front foot (front, m), so its wheels drag more than the back ones and the tail comes round; weight on the back foot (rear) brings it home.
+    The hips come round two thirds of the way. They get up to 60 Nm of help with that (yawhold): left to itself the skater jumped the board round and tipped it onto its edge. Then the board comes back round and rolls on. lead: how long before the board turns the feet start going ahead"""
+    st=dict(y=0.)
+    def br(t,s):
+        a=t-t0;on=sm(a/turn)*(1-sm((a-turn-hold)/out));lean_=sm((a+lead)/(turn+lead))*(1-sm((a-turn-hold+shift)/out));Y=side*yaw*on;psi=s['psi'];o_=off*lean_
+        u=(a+.18)/.18;light=dip*sm(u)*(1-sm(a/(turn*.7)))-pop*np.sin(np.pi*np.clip(a/(turn*.9),0,1))
+        e=(Y-psi+np.pi)%(2*np.pi)-np.pi;cmd=float(np.clip(k*e-kd*s['om'],-.9,.9));w=wind*side*(sm((a+.3)/.3)*(1-sm((a+.02)/.2)))-.55*side*on
+        fw=front*sm((a+.25)/.25)*(1-sm((a-turn)/.25))-rear*sm((a-turn-hold+.1)/.15)*(1-sm((a-turn-hold-out)/.3));tp=-side*carve*sm((a+.5)/.2)*(1-sm(a/.15))-float(np.clip(1.5*s['off']+.3*s['offv'],-.15,.15))*(1-lean_)*(1 if a<-.5 or a>turn+hold+out else 0)
+        hy=float(np.clip(.65*Y-psi,-1.1,1.1))*(1 if a>-.3 else 0)
+        return dict(open=hy,yawhold=.3 if a>-.3 else 0.,turn=(cmd,cmd),tip=(tp,tp),hip=o_*np.sin(psi),ahead=-o_*np.cos(psi)+fw,tilt=tilt*lean_,h=.74-light-.05*lean_,twist=w,arm=.2*lean_)
     return br
 if __name__=='__main__':
     for k in ('snake','skate'):
