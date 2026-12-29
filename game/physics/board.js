@@ -225,6 +225,6 @@ function readInput(){const K=c=>!!(KEYS[c]||LATCH[c]);
 
 /* ---------------------------------------------------------------- the board's state */
 const S={pos:new THREE.Vector3(0,FEEL.hover,0),vel:new THREE.Vector3(),yaw:0,vy:0,air:false,crouch:0,
- trick:null,rot:null,grind:null,buf:[],rm:false,tilt:0,tt:0,landT:-9,grab:null,revert:null,revertBuf:-9,t:0,apexT:-9,manual:null,slide:null,flipOut:null,slap:null,trigPend:null,ffPend:null,aHold:null,forceDouble:false,yDown:null,nollieUntil:-9,chainNollie:false,chainInWin:false,seq:[],seqT:0,firstDown:null,pending:null,lean:0,leanV:0,leanB:0,yawV:0,lat:0,wantG:0,
+ trick:null,rot:null,grind:null,buf:[],rm:false,tilt:0,tt:0,landT:-9,grab:null,revert:null,revertBuf:-9,t:0,apexT:-9,manual:null,slide:null,flipOut:null,slap:null,trigPend:null,ffPend:null,aHold:null,forceDouble:false,yDown:null,nollieUntil:-9,chainNollie:false,chainInWin:false,seq:[],seqT:0,firstDown:null,pending:null,lean:0,leanV:0,leanB:0,yawV:0,lat:0,wantG:0,th:0,thV:0,hip:0,hipV:0,
  roll:0,spin:0,pitch:0,bob:0};
 let prev={};

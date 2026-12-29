@@ -68,7 +68,7 @@ function spot(){const v=new THREE.Vector3(0,0,-1).applyQuaternion(cam.quaternion
  for(const d of big?[1.3,1,1.7,.7]:[.45,.3,.7,1])for(const a of [0,.4,-.4,.8,-.8,1.4,-1.4,2.2,-2.2,3.1]){const x=me.x-Math.sin(me.yaw+a)*d,z=me.z-Math.cos(me.yaw+a)*d,y=X.floor(x,z,me.y+.05,.05);if(Math.abs(y-me.y)>.2||!free(x,y,z))continue;
   let ok=true;for(let u=.2;u<1&&ok;u+=.1)if(H.wall((me.x+(x-me.x)*u)/K,(me.z+(z-me.z)*u)/K,me.y/K))ok=false;if(ok)return [x,y,z]}
  return null}
-function put(x,y,z,yaw){Object.assign(S,{yaw,vy:0,air:false,trick:null,rot:null,grind:null,manual:null,slide:null,grab:null,revert:null,seq:[],buf:[],aHold:null,pending:null,tilt:0,crouch:0,stumble:0,gN:null,lean:0,leanV:0,leanB:0,yawV:0,lat:0,wantG:0});G.calm();S.vel.set(0,0,0);S.pos.set(x/K,y/K+G.FEEL.hover,z/K);G.clear();G.RIG.lastYaw=yaw;home=[x,y,z,yaw];cy=null;C=null}
+function put(x,y,z,yaw){Object.assign(S,{yaw,vy:0,air:false,trick:null,rot:null,grind:null,manual:null,slide:null,grab:null,revert:null,seq:[],buf:[],aHold:null,pending:null,tilt:0,crouch:0,stumble:0,gN:null,lean:0,leanV:0,leanB:0,yawV:0,lat:0,wantG:0,th:0,thV:0,hip:0,hipV:0});G.calm();S.vel.set(0,0,0);S.pos.set(x/K,y/K+G.FEEL.hover,z/K);G.clear();G.RIG.lastYaw=yaw;home=[x,y,z,yaw];cy=null;C=null}
 SK.spawn=(kind='board')=>{if(SK.on)SK.leave();G.setGlide(kind);K=size();const q=spot();if(!q){SC.visible=SK.out=false;X.tip('No flat spot here. Look at a worktop or a clear bit of floor',3);return false}
  SK.out=true;SC.visible=true;put(q[0],q[1],q[2],me.yaw+Math.PI/2);SK.enter();return true};   /* facing the way you look: the board's nose is +x at yaw 0 */
 SK.near=()=>SK.out&&!SK.on&&Math.hypot(S.pos.x*K-me.x,S.pos.z*K-me.z)<3.2&&Math.abs(S.pos.y*K-me.y)<2.2;

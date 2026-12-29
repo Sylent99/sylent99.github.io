@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 00:50.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 01:04.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -242,6 +242,40 @@ She sent a drawing titled "Truck Pivot Angle" and a pasted text about pivot angl
 * Both are one piece of code with two sets of numbers: `WIGGLE` in `game/physics/glide.js`. How far the wheels turn is not set by hand: it is worked out from how far the back should swing (`REACH`).
 * Measured (`KINDS=caster,snake node glide.mjs`): caster 3 m/s after 1.2 s, 6 after 3.5, 8.0 m/s after 8 s; snake 0.9, 3.3 and 7.8. Neither drifts off to one side. The skateboard's and the skates' numbers are unchanged.
 * **Nobody has ridden either in this form.** Not checked: controller, sound (still the skateboard's wheels), going down stairs.
+
+### 1.10 A simulated caster board, and pumping on flat ground (29 December, 00:53)
+
+| Her words | What was done |
+|---|---|
+| "Are these actually simulated?" | Answered "Partly". Simulated: each wheel's direction, drag and grip and the path that comes of it, gravity, rolling loss, jumps, the lean and leg springs. Not simulated: on the first caster board and the snakeboard the swing is chosen and the wheel angle worked backwards from it; the push is a formula plus a small boost from a stop; the casters do not swivel by themselves; the flex is smoothing; the skater has no weight of their own; a carve gets 80% of its lost speed back (`WHEEL.KEEP`). The skates' turning and stride push are formulas too. She was offered a truly simulated caster board, with the current one kept to compare. |
+| "I'd like if it was" | **Caster board (simulated)**, its own line in the C menu, beside the first one. `SIM` and `casterSim` in `game/physics/glide.js`. |
+| "Flat ground pumping on a skateboard is understated in games as well" | Read as: she wants it in the game. The skateboard can now be pumped on flat ground: carve side to side (A D, or the stick) and it gains speed. `PUMP` and `pumpBody` in `game/physics/ride.js`. |
+
+**How the simulated caster board works.** Nothing pushes it forward and nothing turns its wheels for it.
+
+* What the rider does: each foot tips its deck, the shoulders wind, the hips go across, 2.04 times a second, each at its own moment. This rhythm **is chosen**: it was found by trying thousands of rhythms outside the game and keeping the one that rolled best. It stands for knowing how to ride one.
+* What comes of it: a tipped deck pushes sideways through its caster. The caster is free, raked 30 degrees, its wheel 5 cm behind the swivel, and it swings to wherever it is dragged. The wheel rolls along and holds across, with the skateboard's grip number. The bar between the decks is a spring working against the feet. Speed, swing and turning are what adds up. No speed is given back.
+* Holding still, it only rolls to a stop. In the wrong rhythm it slows down.
+* The stick asks for a turn; the feet tip both decks for it and correct it if it comes out different (`KNOW`). The shoulders and hips go with it, so side to side on the stick alone also drives it.
+* Still simple: the board stays flat on the ground (no tipping over), the weight is always half on each deck, and jumping and the foot brake are the same formulas as before.
+
+**How pumping works on the skateboard.** Shoulders and hips now have weight, on springs that follow the stick. Throwing them one way shoves the board the other, against wheels that are turned and hold sideways, and part of that shove points along the board. There is no rule that says "add speed when carving". Swung the other way round, the same code loses speed (tried). It is only on the skateboard: the first caster board and the snakeboard are as they were, for comparing.
+
+| 5 seconds, nothing pressed but the turns | from 4 m/s | from 7 m/s | from 11 m/s |
+|---|---|---|---|
+| Skateboard, rolling free | 3.3 | 6.1 | 9.8 |
+| Skateboard, wide slow carves (.7 a second) | 2.9 | 6.0 | 9.6 |
+| Skateboard, 1.4 a second | 4.6 | 6.8 | 10.1 |
+| Skateboard, 2 a second | 4.9 | 7.0 | 10.3 |
+| Simulated caster board, 1 a second | 4.1 | 6.3 | 9.8 |
+
+* So quick, small carves pump and wide lazy ones cost speed. Below 3.5 m/s the old tic-tac nudge (`FEEL.ticTac`, a fixed push per swing, from before) still adds on top of it, so the slow figures are not pure pumping (from 1.5 m/s: 4.4).
+* Simulated caster board, holding W from a stop: 3.5 m/s after 3 s, 6.0 after 8 s, swinging 16 to 18 degrees each way. The first one is quicker (8.0 after 8 s) because its push is a formula.
+* The first settings spun out in 9 of 60 random rides, mostly in hard turns near 2 m/s. The rider now asks for a little less turn there (`TIGHT` .9): 0 of 60 in the game, 0 of 300 outside it.
+* The skateboard's steady circles are the same as before (`turn.mjs`: 0.77 m at 3 m/s, 1.69 at 6, 4.39 at 10, 8.80 at 14).
+* New checks: `tools/test/pump.mjs` (pumping, both boards) and `tools/test/spinout.mjs` (random hard riding).
+* **Nobody has ridden either yet.** Not checked: feel, a real controller, Firefox itself, slopes and stairs on the simulated board, sound (still the skateboard's wheels).
+* To turn by feel: pumping stronger or weaker is `PUMP.HIP` (metres the hips go) and `PUMP.TWIST` (radians the shoulders go). The caster board's push is `SIM.HIP`, `SIM.TH` and `SIM.B`.
 
 ## 2. What the game is
 

@@ -1,0 +1,7 @@
+/* pumping: the skateboard and the simulated caster board. Rolling free against carving side to side with nothing else pressed; and the caster board wiggling */
+import {page,ready} from './srv.mjs';const {b,p}=await page(8331,'?embed&gfx=3',{width:480,height:270});await ready(p);await p.evaluate(()=>postMessage('manca-go','*'));await p.waitForTimeout(3000);
+for(const kind of ['board','caster2'])console.log(await p.evaluate(kind=>{const K=__dbg.SKATE;K.spawn(kind);const G=K.G,S=G.S,p0=S.pos.clone(),o=[kind],I={lx:0,ly:0,rx:0,ry:0,sx:0,sy:0,motor:0,brake:0,LT:0,RT:0,A:false,B:false,X:false,Y:false};
+ const go=(v,sec,f)=>{K.reset();p0.copy(S.pos);S.vel.set(Math.cos(S.yaw)*v,0,-Math.sin(S.yaw)*v);const Y=S.yaw;let lo=9,hi=-9;for(let k=0;k<sec*120;k++){S.pos.copy(p0);S.air=false;const i={...I,...f(k/120)};G.step(1/120,i);G.prev=i;if(k>sec*60){const d=Math.atan2(Math.sin(S.yaw-Y),Math.cos(S.yaw-Y));lo=Math.min(lo,d);hi=Math.max(hi,d)}}return Math.hypot(S.vel.x,S.vel.z).toFixed(2)+' (swing '+((hi-lo)*28.6).toFixed(0)+')'};
+ for(const v of [1.5,4,7,11])o.push(`from ${v}, 5 s: rolling ${go(v,5,()=>({}))} | carving `+[.7,1,1.4,2].map(f=>f+'/s '+go(v,5,t=>({lx:Math.sign(Math.sin(t*2*Math.PI*f))}))).join(', '));
+ if(kind==='caster2')for(const v of [0,3,6])o.push(`from ${v} holding W: 3 s ${go(v,3,()=>({motor:1}))}, 8 s ${go(v,8,()=>({motor:1}))}`);return o.join('\n')},kind));
+await b.close();process.exit()
