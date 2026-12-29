@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 28 December 2026, 20:00.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 28 December 2026, 21:00.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -20,8 +20,8 @@ Repo: `SYLENT99/sylent99.github.io`. The game runs on the home page, sylent99.gi
 
 | | What | Where it stands |
 |---|---|---|
-| **Now** | A stable 60 to 120 frames a second with no stutter, a smaller world, and a new way of drawing the outside from inside the house (section 1.1) | **A speed test is on the site (1.2); waiting for its result from her PC.** Nothing has been made faster yet. World: the houses share one plot (her decision, 1.2) |
-| **Now** | About 20 seconds to load, every time, on her PC (section 1.1) | **Not solved.** Claude measured 9 s in another browser; what she gets is what counts |
+| **Now** | A stable 60 to 120 frames a second with no stutter, a smaller world, and a new way of drawing the outside from inside the house (section 1.1) | **First round of fixes on the site (1.3), waiting for her second speed test in Firefox.** World: the houses share one plot (her decision, 1.2) |
+| **Now** | About 20 seconds to load, every time, on her PC (section 1.1) | **Cause found and cut down (1.3), her Firefox not timed again yet.** Her first test: 32.9 s, of which 21.8 s was building shaders |
 | **Next** | The skateboard and skater as a desk toy (section 3): make it feel good | On the site. She tried it 28 December 19:07: "it technically works, but there isn't anything about it that feels particularly good yet". Sliders are on the skate page; the house reads the same saved values |
 | Next | Grinding real edges in the house, step 2 (section 3) | Not started. Extend `tools/house-edges.py` to the whole house |
 | Next | The wood panels, fireplace room first (4.3) | Not started. She has not said whether this comes before or after grinding |
@@ -88,6 +88,45 @@ The numbers are page plus graphics card, worked out by making frames back to bac
 **Suspects to look at when her result is in, none confirmed:** Firefox may build every shader again on each load, where Chrome keeps them; sky photos are 4096 x 2048 and are unpacked and sent to the card in one go when a new one is due; reflection pictures are redrawn while you move about indoors.
 
 **Next:** her result, then the biggest stutter and the biggest cost, then skating (ask her one thing: push, turn, pop or landing), then driving.
+
+### 1.3 Her first speed test, and what was done with it (28 December, 20:08 to 21:00)
+
+She sent the test's result with no words of her own. **Before the fixes, Firefox 162, her PC, High, 1358 x 750:**
+
+| Measured | Result |
+|---|---|
+| New Game to first picture | 32.9 s: files 4.5, building the world 4.6, **shaders 21.8**, first picture 2.0 |
+| While she played (80 s) | 4,025 frames, 552 late, worst 1,702 ms. 481 of the late ones had a reflection picture in them |
+| One picture, ms | hall 14.4, front room 27.9, porch 36.0, lawn 34 to 37 (needs to be under 16.7) |
+| What it went to on the lawn (34.1) | grass 19.5, edge smoothing 8.5, trees 5.7, house 2.3, far land 0.5 |
+| Jobs now and then | sky photo 45 ms, sun through the windows 22, sun shadows 9 and 8 |
+
+**What was found and changed** (measured on her PC in the Claude app's browser, which builds shaders the same way as Firefox on Windows, by timing each shader with a fresh copy so nothing came from a cache):
+
+* **Shaders.** The house's shader was built three times (plain, mirrors, thin bars) at 5 to 7.5 s each: 19 of the 25 s. Causes: `fbm()` noise written out in full about 25 times; the live clouds' field, which has not been drawn since the photographed skies cover every hour; every shadow lookup written out two to four times.
+  Now: `fbm()` looks a picture up (`NOISE_T`, made once at the start); `cshade()` returns 0; each lookup is written once; mirrors and thin bars get their one pattern as a constant (`PAT`), which leaves the others out. In that browser, uncached: 25 s for all shaders before, 9.6 s in the game after.
+* **Grass.** The same noise was worked out from scratch some 18 times for every corner of every blade. That is why it cost so much. Layers of fur at High also went from 34 to 24, Medium 23 to 19 (pictures before and after look alike).
+* **Reflections never rested.** About 40 spots, each 12 sides and a fade, were all taken again every quarter hour of the game's clock (19 seconds), which takes longer than that to do. Now: a new hour counts only for spots within 7 m, twice an hour, at half the pace; lamps and doors still count everywhere, at once; in between it does nothing (`PRB.nap`).
+* **Which windows can you see** (`portalTick`): one window could take 45 lines of sight in one frame. `sight()` now asks only the squares the line crosses (4.5 times faster, 4,000 random lines give exactly the same answers), and the job can stop in the middle of a window.
+* **Sun through the windows, sun shadows, sky photos:** spread over several frames (`HS.todo`, `HS.busy`, `skyFeed`), one job a frame.
+
+| One picture, ms, her PC | Before (Firefox) | After (Claude app's browser) |
+|---|---|---|
+| Porch | 36.0 | 19.6 |
+| Lawn towards the house | 36.5 | 20.4 |
+| Lawn towards the woods, toy | 34.1 | 17.6 |
+| Lawn, full size | 37.2 | 16.7 |
+| Hall | 14.4 | 17.4 |
+
+**Careful with this table: two different browsers.** Before the fur layers were cut. The hall is not better in it. The app's browser ran in the background, so its play and stutter numbers mean nothing (one frame a second) and are left out.
+
+**Checked:** six views before and after look the same (`tools/test/shots.mjs`); every material has the noise picture; sunlight on the floor after small steps of the clock matches a direct jump; a run through nine hours of skies. **Not checked:** her Firefox, her phone, a door swinging in the sun.
+
+**Known, not done:**
+* Outdoors is still not safely under 16.7 ms. Next: edge smoothing or fewer blades, and the smaller world her shared plot allows. The far land itself costs almost nothing (0.5 ms); trees cost 3 to 6.
+* The hall: about 800 to 1,100 separate things drawn per picture. Joining them is the way down.
+* The plain house shader still takes about 3 s. Its shadows are the largest single part left.
+* 103 of 143 files were downloaded again (34 MB, about 3 s): probably every push to the site makes the browser fetch everything again. A store that goes by content would fix it.
 
 ## 2. What the game is
 

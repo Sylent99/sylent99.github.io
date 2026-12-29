@@ -409,7 +409,7 @@ addEventListener('keydown',e=>{if(e.code==='KeyZ'&&!e.repeat&&!e.ctrlKey&&!e.met
    Four levels. What costs most goes first and what you'd miss least: the resolution above the screen's own, layers in the lawn's fur, far grass, how often
    shadows and reflections are taken again. Light, shadows and reflections themselves stay on at every level. Auto starts from what the graphics card is,
    steps down if frames are late, remembers where it ended up, and is not in a hurry to climb back (each change is a small visible jump) */
-const TIERS=[{name:'High',ss:1.25,ms:4,fur:34,grass:1,mirror:1,pace:1,hr:2,sh:12},{name:'Medium',ss:1.08,ms:4,fur:23,grass:.7,mirror:.7,pace:2,hr:2,sh:8},
+const TIERS=[{name:'High',ss:1.25,ms:4,fur:24,grass:1,mirror:1,pace:1,hr:2,sh:12},{name:'Medium',ss:1.08,ms:4,fur:19,grass:.7,mirror:.7,pace:2,hr:2,sh:8},
  {name:'Low',ss:.88,ms:2,fur:15,grass:.45,mirror:.5,pace:3,hr:1,sh:6},{name:'Lowest',ss:.68,ms:2,fur:10,grass:.25,mirror:.4,pace:4,hr:1,sh:4}];
 const GFX={auto:true,level:0,on:[]},TIER={...TIERS[0]};
 {let g='';try{const c=document.createElement('canvas').getContext('webgl'),x=c&&c.getExtension('WEBGL_debug_renderer_info');g=x?String(c.getParameter(x.UNMASKED_RENDERER_WEBGL)):'';const l=c&&c.getExtension('WEBGL_lose_context');l&&l.loseContext()}catch(_){}

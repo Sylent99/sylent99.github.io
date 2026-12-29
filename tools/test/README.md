@@ -24,3 +24,4 @@ They expect to live in `/home/claude/work` with `playwright-core` installed ther
 | `shaders.mjs` | every shader made while loading, when, and how often it is drawn with: finds ones made for nothing or made late |
 | `probe-map.mjs` | works out the reflection map and saves it (needs `_srv.mjs`, written by `mv.mjs`) |
 | `srv.mjs`, `speed.mjs` | the speed test (Settings > Speed test) run through the real pause menu; about 5 minutes in the software renderer. `srv.mjs` is its server and expects the repo at `/home/claude/sylent99.github.io` (`ROOT` at the top) and three in `/home/claude/work/node_modules` |
+| `shots.mjs` | six views of the house and lawn at a fixed hour, `node shots.mjs new 8221`; run again with `ROOT=` an older copy (a git worktree) and a different port to compare |
