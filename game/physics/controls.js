@@ -142,6 +142,14 @@ function riderPose0(dt){
    aF=place(B(toBoardX(TRUCK.WB/2),.006,-sd*.105),n,1,SKIN.ankH);aB=place(B(toBoardX(-TRUCK.WB/2),.006,-sd*.105),n,-1,SKIN.ankH)}
   else if(darkS){const n=upB.clone().negate();aF=place(B(toBoardX(.2),-.06,0),n,1,SKIN.ankH);aB=place(B(toBoardX(-.2),-.06,0),n,-1,SKIN.ankH)}
   else{const lift=v=>v.addScaledVector(upB,-.032);aF=place(lift(aF),upB,1,SKIN.ankH);aB=place(lift(aB),upB,-1,SKIN.ankH)}}
+ /* pushing (ride.js, KICK): the foot you stand on turns along the board, the other works on the ground beside it. A foot is placed by the middle of its shoe, so it turns on the spot */
+ const kO=GL.kind==='board'?KK.open:0,kW=GL.kind==='board'?KK.w:0,kF=GL.kind==='board'?KK.fold:0,kick={F:null,B:null};
+ if(kO>.001||kW>.001||KK.mid>.001&&GL.kind==='board'){const W0=W(new THREE.Vector3()),go=W(ex).sub(W0).multiplyScalar(KK.lead),fc=W(ez).sub(W0).multiplyScalar(toe),ac=q=>fc.clone().addScaledVector(W(ex).sub(W0),q).normalize(),hl=SKIN.on&&SKIN.ready?SKIN.halfL:0;
+  const st=KK.lead>0?'F':'B',pu=st==='F'?'B':'F',dS=ac(st==='F'?.45:.15),nS=dS.clone().multiplyScalar(1-ease(kO)).addScaledVector(go,ease(kO)).normalize(),dP=ac(pu==='F'?.45:.15),nP=dP.clone().multiplyScalar(1-ease(KK.turn)).addScaledVector(go,ease(KK.turn)).normalize();
+  const swing=(a,d,n)=>a.addScaledVector(d,hl).addScaledVector(n,-hl);swing(st==='F'?aF:aB,dS,nS);const p=pu==='F'?aF:aB;swing(p,dP,nP);if(pu==='B')p.add(W(rf(.18*KK.mid*KK.lead,0,0)).sub(W0));
+  /* off the board: the sole at KK's x, z, y; the heel comes up about the toes */
+  const lift=KK.heel*.6,g=W(rf(KK.lead*KK.x,0,toe*KK.z));g.y=floorY+KK.y+Math.sin(lift)*hl*2.2;g.addScaledVector(nP,-hl*Math.cos(lift)+hl*KK.heel*.5);p.lerp(g,ease(kW));kick[st]=nS;kick[pu]=nP;nP.y-=Math.tan(lift)*kW;nP.normalize();
+  hips.add(W(rf(KK.lead*(.08*kO+.02*kF),-.2*kF,toe*.05*kO)).sub(W0))}
  let iceF=null;if(GL.ice){iceF=glideFeet(W,footUp);aF=iceF.F;aB=iceF.B;hips.add(iceF.hip);
   /* a leg is only so long: near its full reach the foot comes in along the ice, gently, so the knee never snaps straight */
   const side_=W(ex).sub(W(new THREE.Vector3()));for(const [ft,q] of [[aF,1],[aB,-1]]){const h=hips.clone().addScaledVector(side_,q*.09),dy=ft.y-h.y,most=Math.sqrt(Math.max(.01,.725-dy*dy)),dx=ft.x-h.x,dz=ft.z-h.z,d=Math.hypot(dx,dz),e0=most*.72;if(d>e0){const n=(e0+(most-e0)*(1-Math.exp(-(d-e0)/(most-e0))))/d;ft.x=h.x+dx*n;ft.z=h.z+dz*n}}}
@@ -154,6 +162,8 @@ function riderPose0(dt){
  const footEx=wex.clone(),footFacing=facing.clone();
  if(ncHold>0){const a=.7*ncHold,c=Math.cos(a),sn=Math.sin(a);   // no-comply: the body turns to open toward the nose
   const f2=facing.clone().multiplyScalar(c).addScaledVector(wex,sn),x2=wex.clone().multiplyScalar(c).addScaledVector(facing,-sn);facing=f2;wex=x2}
+ J.face0=facing.clone();
+ if(kO>.001){const a=1.2*ease(kO)*KK.lead,c=Math.cos(a),sn=Math.sin(a),f2=facing.clone().multiplyScalar(c).addScaledVector(wex,sn),x2=wex.clone().multiplyScalar(c).addScaledVector(facing,-sn);facing=f2;wex=x2}   // pushing: the hips and chest come round to face the way you go
  const pole=facing.clone().add(new THREE.Vector3(0,.15,0)).normalize();
  for(const [side,foot,sx] of [['F',footF,1],['B',footB,-1]]){
   const hip=hips.clone().addScaledVector(wex,sx*.09);
@@ -161,7 +171,7 @@ function riderPose0(dt){
   limb(M['thigh'+side],hip,knee);limb(M['shin'+side],knee,ank);M['knee'+side].position.copy(knee);J['hip'+side]=hip;J['knee'+side]=knee;J['ank'+side]=ank;
   const f=M['foot'+side];f.position.copy(ank);
   // shoes point toward the toes, the front one angled a little toward the nose
-  const on=S.air?0:1-(side==='F'?wF:wB),fwd=footFacing.clone().addScaledVector(footEx,(sx>0?.45:.15)+on*Math.abs(fm)*(sx>0?.4:-.12)).normalize();fwd.y-=on*fm*.42;fwd.normalize();if(iceF){fwd.copy(footFacing).applyAxisAngle(_up,-iceF['y'+side]);fwd.y=0;fwd.normalize()}else if(GL.feet&&!S.air){const [tilt,trn]=GL.feet[side];fwd.applyAxisAngle(_up,-trn);fwd.y-=Math.sin(tilt)*(ez.z*toe);fwd.normalize()}J['toe'+side]=fwd;   // on the wigglers a foot goes with its own deck or plate
+  const on=S.air?0:1-(side==='F'?wF:wB),fwd=footFacing.clone().addScaledVector(footEx,(sx>0?.45:.15)+on*Math.abs(fm)*(sx>0?.4:-.12)).normalize();fwd.y-=on*fm*.42;fwd.normalize();if(iceF){fwd.copy(footFacing).applyAxisAngle(_up,-iceF['y'+side]);fwd.y=0;fwd.normalize()}else if(GL.feet&&!S.air){const [tilt,trn]=GL.feet[side];fwd.applyAxisAngle(_up,-trn);fwd.y-=Math.sin(tilt)*(ez.z*toe);fwd.normalize()}else if(kick[side])fwd.lerp(kick[side],S.air?kW:1).normalize();J['toe'+side]=fwd;   // on the wigglers a foot goes with its own deck or plate
   f.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(),fwd,new THREE.Vector3(0,1,0)));
   if(!S.air||(side==='F'?wF:wB)<.5){f.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(wex,0))}}
  M.pelvis.position.copy(hips);J.hips=hips;J.facing=facing;J.wex=wex;J.nc=ncHold;
@@ -173,6 +183,7 @@ function riderPose0(dt){
  const fold=inT<0?-inT*.2:-inT*.03,spine=W(new THREE.Vector3(0,(Math.cos(RIG.body*.45)-1)*.5,Math.sin(RIG.body*.45)*.5)).sub(W(new THREE.Vector3())).addScaledVector(facing,fold).addScaledVector(wex,GL.ice?0:BODY_L.pitch*lead*.25);
  const chest=hips.clone().add(new THREE.Vector3(0,.5-.08*crouch,0)).addScaledVector(cfacing,.07+.1*crouch).addScaledVector(cwex,-.02).add(spine);
  if(iceF)chest.addScaledVector(facing,.17+(GL.kind==='ice'?SK8.low*1.3:0)).add(new THREE.Vector3(0,-.05,0));
+ if(kF>.001)chest.addScaledVector(facing,.38*kF).add(new THREE.Vector3(0,-.2*kF,0));   // folded over the front knee
  limb(M.torso,hips,chest);const neckTop=chest.clone().add(new THREE.Vector3(0,.09,0));limb(M.neck,chest,neckTop);
  const head0=chest0.clone().add(new THREE.Vector3(0,.18,0)).addScaledVector(facing,.02);
  const head=neckTop.clone().add(new THREE.Vector3(0,.09,0)).addScaledVector(cfacing,.02);M.head.position.copy(head);
@@ -197,7 +208,7 @@ function riderPose0(dt){
  // arms: out for balance, or to the grab
  for(const [side,sx,grab] of [['F',1,handF],['B',-1,handB]]){
   const sh=chest.clone().addScaledVector(cwex,sx*.17).add(new THREE.Vector3(0,-.03,0));
-  const idle=sh.clone().addScaledVector(cwex,sx*(.26+.08*airT)).add(new THREE.Vector3(0,-.3+.12*airT+.16*pull,0)).addScaledVector(cfacing,.06-.12*inT);
+  const idle=sh.clone().addScaledVector(cwex,sx*(.26+.08*airT-.2*kF)).add(new THREE.Vector3(0,-.3+.12*airT+.16*pull-.12*kF,0)).addScaledVector(cfacing,.06-.12*inT+.1*kF+(GL.kind==='board'?.16*KK.late:0));
   const sk=iceF&&!grab&&!S.air?skateArm(side,sh,cfacing,cwex,sx):null,tgt=grab||(sk?sk.hand:idle);
   const [el,wr]=ik2(sh,tgt,.28,.27,sk?sk.pole:new THREE.Vector3(0,-1,0).addScaledVector(cwex,sx).addScaledVector(cfacing,-.3).normalize());
   limb(M['uarm'+side],sh,el);limb(M['farm'+side],el,wr);M['hand'+side].position.copy(wr);J['sh'+side]=sh;J['el'+side]=el;J['wr'+side]=wr}
@@ -249,7 +260,7 @@ const isFakie=()=>S.vel.length()>.3&&S.vel.dot(fwdOf(S.yaw))<0;
 const windTurns=()=>{const w=S.wind?Math.abs(S.wind.w):0;return w<Math.PI/2?0:Math.floor((w+Math.PI/2)/Math.PI)};
 /* the spin stick: the right stick in the d-pad layout (the left one leans the board), the left stick otherwise */
 const SX=i=>i.sx??i.lx,SY=i=>i.sy??i.ly;
-function startRot(fk){const fak=fk!=null?fk:isFakie(),f=J.facing||new THREE.Vector3(0,0,-1);
+function startRot(fk){const fak=fk!=null?fk:isFakie(),f=J.face0||J.facing||new THREE.Vector3(0,0,-1);
  const nose=fwdOf(S.yaw);   // frontside / backside is the turning direction for your stance: the same riding fakie or nollie (goofy: clockwise = frontside)
  /* the spin comes only from the pop: the left stick as you pop picks it (pushed part way = 180, all the way = 360), and it
     leaves at one steady speed timed to the jump, carrying its own momentum. The stick does nothing to it in the air. */
@@ -369,7 +380,7 @@ function pressTok(b,inp,now,fromY){
   /* a tap of left / right on its own is a push: one kick straight away. It still sets up a trick for a moment
      (FEEL.setupWin): left then the pop = a shove-it, left left quickly = fastplant, left right quickly = coconut wheelie.
      Hold it and it waits as long as you like (the 360 / tre set-up). */
-  if(!S.air&&!S.manual&&!S.grind&&!S.aHold&&!BIKE.on)S.kickUntil=now+.35}
+  if(!S.air&&!S.manual&&!S.grind&&!S.aHold&&!BIKE.on){S.kickUntil=now+.35;S.kickTap=now}}
  S.seq.push(b);S.seqT=now;S.crouch=1;
  if(!S.air&&b==='A'){S.aHold={t:now,src:fromY?'Y':'A',q:[]};return}   // A crouches; the pop comes when you let go
  if(!prefixTokens(S.seq))resolveSeq()}

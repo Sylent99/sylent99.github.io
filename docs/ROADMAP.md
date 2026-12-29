@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 15:55.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 16:20.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -691,6 +691,26 @@ Talk only. **Nothing built, nothing decided except where a row says so.**
 **`4192`:** the view while riding a long curve. Useful for the camera.
 
 **What the game does now:** speed builds smoothly while you hold the stick, and the skater does not push at all. The rule in 1.4 stands ("Don't add one unless she asks"): she has been asked whether these clips are her asking.
+
+### 1.31 Pushing off with a foot (29 December, 15:52 to 16:20)
+
+| Her words | What was done |
+|---|---|
+| "1. Carving/Surfing almost, just turning side to side" | The nose swinging in 1.30 is **carving, almost surfing**, about 1.3 to 1.4 s from one side and back. Not used yet: a target for how the skateboard's carve should flow. |
+| "2. I think it'd be good to add. Even if the board can be motorized canonically, having a foot to push it can boost the launch speed." | **Built.** The board is motorised; that is canon. The foot is a boost on top, at the start. This replaces "Don't add one unless she asks" (1.4). |
+
+**How it plays:** holding the stick (or W) from a stop, she pushes once and the motor carries on. A tap of left / right on the d-pad, or a flick of the stick, is one push; tap again for another. Over 8 m/s the foot stays on the board. Brake, pop, slide or manual and the push is dropped at once.
+
+**How it is made** (`KICK`, `KK`, `stepKick` in `ride.js`; the pose in `controls.js`), from her clips:
+* The front foot turns along the board, the other comes down beside it, the body folds over the front knee, the back leg straightens behind and leaves off the toe.
+* The foot on the ground stays still on the ground. So how long a push lasts depends on speed, and that is why it only helps when slow. Nothing is faked for that.
+* Then she gets set in her order: back foot on near the middle, front foot across, back foot out to the tail.
+* **Quicker than her own** (hers: .6 s from lifting the foot to the ground, the game's: .15 s), so pressing it answers at once. One number, `LIFT`.
+* Rolling backwards, the other foot pushes. A soft knock and rumble as the foot lands.
+
+**Numbers** (`tools/test/kick.mjs`), before and after: held from standing, after .25 s 3.4 and 5.1 m/s, after .5 s 6.6 and 8.6, after 1 s 13.0 and 15.0, top speed the same 19. One tap from standing 5.2 and 6.9.
+
+**Checked:** numbers; stick figures against her side clip; four pictures of the real skater; tricks, slides, spins, manuals as before; the practice page runs. **Not checked: feel, a controller, how it looks in motion, pushing up a slope.** A tap still makes the body dip suddenly (it did before: the crouch is set at once); could be softened.
 
 ## 2. What the game is
 

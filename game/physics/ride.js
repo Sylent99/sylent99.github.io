@@ -64,6 +64,34 @@ function bodyRide(dt,inp){const w=Math.PI*2*BODY_L.HZ,g=9.8,sp=Math.hypot(S.vel.
  BODY_L.nose=Math.max(-.2,Math.min(.2,WHEEL.NOSE*fast*hard+BODY_L.pitch*.15))}
 /* landed crooked: until the board is within 20 degrees of where it's going (once the wheels have it, they keep it up to 37), the old easy grip swings it round and keeps your speed */
 const lined=v=>{if(v<.05)return true;const a=Math.cos(S.yaw)*S.vel.x-Math.sin(S.yaw)*S.vel.z;return Math.abs(a)>v*(S.yawV?.8:.94)};
+/* pushing off with a foot (Beatrice, 29 Dec: the board is motorised, a foot on the ground boosts the launch). Taken from clips of her own pushes: the weight goes onto the leading foot, which already
+   points along the board; the other foot reaches down beside it, lands moving with the ground, and shoves back while the body folds over the front knee; it leaves off the toe. Then she gets SET, always in
+   this order: the back foot comes on near the middle, the front foot turns across, the back foot slides out to the tail.
+   x is along the way you roll, z out to the toe side, y over the ground: the pushing foot's sole, seen from the board. While it is down it stays where it is on the ground, so how long a push
+   lasts is how fast you are going: at speed the ground has gone by before the leg can do much, which is why it only helps at the start.
+   UNDER: faster than this the foot stays on. AGAIN: holding the motor below this keeps her pushing (uphill, or dragged down). BOOST: the most one push adds, at ACC */
+const KICK={UNDER:8,AGAIN:4,BOOST:3,ACC:19,BACK:.34,SIDE:.21,LIFT:.15,NEXT:.34,EVERY:.7},KK={st:'on',t:0,T:1,x:-.3,z:0,y:.09,vx:0,vz:0,vy:0,a:null,b:null,w:0,open:0,turn:0,mid:0,fold:0,foldV:0,late:0,heel:0,lead:1,got:0,last:-9,ask:-9,wait:0,hits:0};
+function kickGo(st,T,x,z,y,vx,vy){KK.st=st;KK.t=0;KK.T=T;KK.a=[KK.x,KK.z,KK.y,KK.vx,KK.vz,KK.vy];KK.b=[x,z,y,vx||0,0,vy||0]}
+function stepKick(dt,inp,speed,now,edge){const K=KK,to=(k,t,r)=>{const d=t-K[k],m=r*dt;K[k]+=Math.abs(d)<m?d:Math.sign(d)*m};
+ const can=!S.air&&!S.manual&&!S.slide&&!S.revert&&!S.grind&&!S.aHold&&!S.yHeldNollie&&!S.rm&&!BIKE.on&&!(inp.brake>.3);
+ if(edge)K.ask=now;K.t+=dt;
+ const want=can&&speed<KICK.UNDER&&(now-K.ask<.3||inp.motor>.5&&speed<KICK.AGAIN&&now-K.last>KICK.EVERY),reach=v=>.08+Math.min(.24,.035*v);
+ if(!can){if(K.st!=='on'){K.st='on';K.t=9;K.mid=0}}
+ else if(want&&(K.st==='on'||K.st==='back')){if(K.st==='on'){K.lead=speed>.3?(S.vel.dot(fwdOf(S.yaw))*Math.cos(RIDER.yawOff)<0?-1:1):1;K.x=K.lead>0?-.3+.18*K.mid:-.17;K.z=0;K.y=.09;K.vx=K.vz=K.vy=0}K.ask=-9;K.last=now;K.got=0;kickGo('swing',K.st==='back'?.24:KICK.LIFT,reach(speed),KICK.SIDE,0,-speed)}
+ let add=0;
+ if(K.st==='swing'||K.st==='off'||K.st==='back'){const u=Math.min(1,K.t/K.T),T=K.T,h=[2*u*u*u-3*u*u+1,(u*u*u-2*u*u+u)*T,3*u*u-2*u*u*u,(u*u*u-u*u)*T],dh=[(6*u*u-6*u)/T,3*u*u-4*u+1,(6*u-6*u*u)/T,3*u*u-2*u],A=K.a,B=K.b;
+  ['x','z','y'].forEach((k,i)=>{K[k]=h[0]*A[i]+h[1]*A[i+3]+h[2]*B[i]+h[3]*B[i+3];K['v'+k]=dh[0]*A[i]+dh[1]*A[i+3]+dh[2]*B[i]+dh[3]*B[i+3]});
+  if(K.st!=='back')K.z=Math.max(K.z,K.st==='off'?.17:0);if(K.st==='swing'&&u<.5)K.y=Math.max(K.y,.09*(1-u));   // over the edge of the deck, not through it
+  if(u>=1){if(K.st==='swing'){K.st='down';K.t=0;K.y=0;K.hits++}
+   else if(K.st==='off'){if(want||can&&inp.motor>.5&&speed<KICK.AGAIN){K.ask=-9;K.last=now;K.got=0;kickGo('swing',KICK.NEXT,reach(speed),KICK.SIDE,0,-speed)}else kickGo('back',.26,K.lead>0?-.12:-.17,0,.09)}
+   else{K.st='on';K.t=0;K.mid=K.lead>0?1:0}}}
+ if(K.st==='down'){K.x-=speed*dt;K.vx=-speed;K.vy=K.vz=0;K.y=0;
+  if(K.got<KICK.BOOST){add=Math.min(KICK.BOOST-K.got,KICK.ACC*Math.min(1,K.t/.05)*dt);K.got+=add}
+  if(K.x<-KICK.BACK||K.t>.7)kickGo('off',.17,-KICK.BACK-.05,.18,.15,0,0),K.a[3]=Math.max(-2.2,-speed*.5),K.a[5]=1.2}
+ const on=K.st==='on',f=S.air?22:1;
+ to('w',on?0:1,on?14*f/(f>1?1:1.6):16);to('open',on&&(K.t>.2||!can)?0:on?K.open:1,(on?7:11)*(can?1:1.3));to('turn',on||K.st==='back'?0:1,can?8:16);if(on&&K.open<.25)to('mid',0,can?5:16);
+ const far=Math.max(0,Math.min(1,-K.x/KICK.BACK)),aim=!can?0:K.st==='swing'?.45:K.st==='down'?.55+.45*far:K.st==='off'?.8:K.st==='back'?.25:0,w=can?15:18;K.foldV+=(w*w*(aim-K.fold)-2*w*K.foldV)*dt;K.fold+=K.foldV*dt;
+ to('late',K.st==='down'?far:K.st==='off'?.7:0,6);to('heel',K.st==='down'?SM(-K.x,.12,KICK.BACK):K.st==='off'?1:0,9);return add}
 function step(dt,inp){
  if(GL.kind!=='board'){glideStep(dt,inp);return}
  if(FOOT.on){S.t+=dt;inp0=inp;footStep(dt,inp,S.t);return}   // on foot (foot.js)
@@ -102,7 +130,7 @@ function step(dt,inp){
   // push up to push speed, slow with the stick back, then coast
   /* pushing adds speed the way you're already rolling, along the board (nose or tail first, whichever leads);
      from a stop it goes toward the rider's front foot. So a 180 never makes a push throw you backwards. */
-  const slopeA=S.rm?rampAt(S.pos.x,S.pos.z).a:0;
+  const slopeA=S.rm?rampAt(S.pos.x,S.pos.z).a:0,shove=stepKick(dt,inp,speed,now,inp.motor>.5&&!(prev.motor>.5)||S.kickTap===now);
   /* the left stick is the motor: pull it back and the board drives off (a flick is one kick, holding it keeps kicking),
      push it up and you drag a foot to brake. The drive follows whichever end of the board leads, so pulling back goes
      forwards normal or fakie. A lone tap of left / right on the d-pad (X / B) is still one kick, too (pressTok). */
@@ -111,6 +139,7 @@ function step(dt,inp){
   if(Math.abs(slopeA)<.08&&pushAmt>.3&&speed<FEEL.push){let dir=fwd.clone();
    if(speed>.3){if(S.vel.dot(fwd)<0)dir.negate()}else if(Math.cos(RIDER.yawOff)<0)dir.negate();
    S.vel.addScaledVector(dir,FEEL.accel*pushAmt*dt)}
+  if(shove){const d=speed>.3?(S.vel.dot(fwd)<0?-1:1):Math.cos(RIDER.yawOff)<0?-1:1;S.vel.addScaledVector(fwd,d*shove)}
   if(brakeAmt>.3)S.vel.multiplyScalar(Math.max(0,1-2.2*brakeAmt*dt));
   speed=S.vel.length();
   if(speed>0){const loss=FEEL.coast*dt+.0012*speed*speed*dt;S.vel.multiplyScalar(Math.max(0,speed-loss)/speed)}
@@ -122,6 +151,7 @@ function step(dt,inp){
    const target=back?S.yaw+Math.PI:S.yaw;let e=target-a;e=Math.atan2(Math.sin(e),Math.cos(e));
    const na=a+e*Math.min(1,FEEL.grip*(1-(S.pivT||0))*dt);S.vel.set(Math.cos(na)*speed,0,-Math.sin(na)*speed)}
  }
+ if(S.air)stepKick(dt,inp,speed,now,false);
  // vertical: airy gravity, extra float near the top
  if(S.air){
   if(S.vy>0&&S.vy-FEEL.grav*dt<=0){S.apexT=now;S.landA=predictLand(S.vy).a}
