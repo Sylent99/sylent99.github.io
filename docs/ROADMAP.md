@@ -744,7 +744,7 @@ Talk only. **Nothing built, nothing decided except where a row says so.**
 1. Something is held by the ground, and you shove against it. Shoe: held every way. Wheel or blade: held across only, so it has to be turned first.
 2. The wigglers: back end first, front end follows. Reversed, they stall or go backwards.
 3. On the snakeboard the speed comes from hips and shoulders together: without the hips 2.8, without the shoulders 1.6, plates still -1.2 (from 1.0).
-4. A skateboard's trucks balance you: the skater stood on it 10 s with no balancing at all, because leaning steers the board back under you. With the trucks turned round it fell in 2 s.
+4. A skateboard's trucks balance you: the skater stood on it 8 s (the whole test) with no balancing at all, because leaning steers the board back under you. With the trucks turned round it fell within 3 s, unless they were very stiff.
 
 **Not the same yet, game against workshop:** the wheels' grip (game 2.8 times your weight, workshop 1.1, about real), leg strength (far more in the game), and top speeds. The game's skateboard and skates are driven harder than a person can. The caster board in the game's menu under "Caster board" is the old formula; "(simulated)" is the real one.
 
