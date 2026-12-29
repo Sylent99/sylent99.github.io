@@ -87,7 +87,8 @@ addEventListener('keyup',e=>{KEYS[e.code]=false},true);addEventListener('blur',(
 
 /* ---------------------------------------------------------------- the frame */
 let padWas=[];
-SK.tick=dt=>{if(!SK.out)return;const p=SK.on?PAD.pick():null;
+SK.tick=dt=>{if(!SK.out)return;const fast=G.GL.kind==='ice'&&BODY.clock?BODY.clock(K):1;dt*=fast;   /* the skates have real gravity in the room, like the toy cars (BODY.clock). The skateboard keeps its own time: its tricks are timed to your thumbs */
+ const p=SK.on?PAD.pick():null;
  if(SK.on&&p){const now=p.buttons.map(b=>b.pressed),hit=i=>now[i]&&!padWas[i];if(padWas.length&&(hit(3)&&G.DPAD.on||hit(2)&&G.DPAD.on))SK.leave();padWas=now}else padWas=[];
  if(K!==size()&&!SK.on){const w=[S.pos.x*K,(S.pos.y-G.FEEL.hover)*K,S.pos.z*K];K=size();put(...w,S.yaw)}
  const moving=S.air||S.vel.length()>.05||S.trick||S.revert||S.manual;still=SK.on||moving?0:still+dt;if(still>1.5)return;   /* put down and settled: it stands there and costs nothing */
@@ -95,7 +96,7 @@ SK.tick=dt=>{if(!SK.out)return;const p=SK.on?PAD.pick():null;
  SC.scale.setScalar(1);SC.updateMatrixWorld();
  let inp=G.readInput();if(!SK.on)inp={...inp,lx:0,ly:0,rx:0,ry:0,sx:0,sy:0,motor:0,brake:0,A:false,B:false,X:false,Y:false,LT:0,RT:0,LB:false,RB:false};inp.stepBtn=false;inp.V=false;
  const li=DOM.regular.checked?{...inp,X:inp.B,B:inp.X,LT:inp.RT,RT:inp.LT}:inp;if(SK.hold){SK.hold=false;G.prev={...li}}
- acc=Math.min(acc+dt,.1);let ran=false;while(acc>=1/120){const air=S.air,vy=S.vy;S.bump=0;G.step(1/120,li);G.prev={...li};acc-=1/120;ran=true;
+ acc=Math.min(acc+dt,.1*fast);let ran=false;while(acc>=1/120){const air=S.air,vy=S.vy;S.bump=0;G.step(1/120,li);G.prev={...li};acc-=1/120;ran=true;
   if(S.air&&!air&&S.vy>1){knock(210,.5,.07);PAD.rumble(.25,.5,60)}else if(!S.air&&air){const k=cl(-vy/9,.15,1);knock(95,.55*k+.12,.13);PAD.rumble(k*.7,k*.4,90+80*k)}if(S.bump>1.5){knock(140,.35,.09);PAD.rumble(.4,.3,90)}}
  if(ran)for(const k in LATCH)delete LATCH[k];
  if(S.pos.y*K<home[1]-40||!isFinite(S.pos.x+S.pos.y+S.pos.z))SK.reset();
@@ -108,7 +109,7 @@ SK.tick=dt=>{if(!SK.out)return;const p=SK.on?PAD.pick():null;
    Sizes are a skater's instead of a car's, and full speed is 19 m/s instead of 45 */
 const ROPE={HZ:[.95,.85,1.15],DAMP:[1,.95,.6],PER_G:[.3,.3,.06],MOST:[.8,.7,.35],POWER:.55,FEEL:1.6,G:1.8,HEAD:3.6,LAG:.06,LAG_MOST:.17,LAG_HZ:.6,LAG_DAMP:.65,AHEAD:1.3,DROP:.15,ROLL:.08,ROLL_MOST:.05},TWO=Math.PI*2;
 let C=null;
-function camera(dt){const h=Math.min(dt,.05);if(h<=0)return;const sp=Math.hypot(S.vel.x,S.vel.z),k=r=>1-Math.exp(-h*r),P=S.pos,fl=P.y-G.FEEL.hover,road=!S.air,vy=S.air?S.vy:0;
+function camera(dt){const h=Math.min(dt,.1);if(h<=0)return;const sp=Math.hypot(S.vel.x,S.vel.z),k=r=>1-Math.exp(-h*r),P=S.pos,fl=P.y-G.FEEL.hover,road=!S.air,vy=S.air?S.vy:0;
  if(look0){const d=wrap(me.yaw-look0.y),e=me.pitch-look0.p;if(Math.abs(d)<1&&(d||e)){orb+=d;orbP=cl(orbP+e,-.5,.5);orbT=1.4}}orbT-=dt;if(orbT<0){orb*=Math.exp(-dt*3);orbP*=Math.exp(-dt*3)}
  const go=sp>.7?Math.atan2(-S.vel.z,S.vel.x):cy===null?S.yaw:cy;if(cy===null||!C){cy=go;pull=1;C={h:fl,d:0,o:[0,0,0],v:[0,0,0],feed:[0,0,0],feel:0,lag:0,lagV:0,was:[S.vel.x,vy,S.vel.z],go}}
  cy+=wrap(go-cy)*k(sp>.7?ROPE.HEAD+sp*.2:0);
