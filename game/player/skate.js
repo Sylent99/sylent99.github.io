@@ -24,7 +24,7 @@ function collide(){const p=S.pos,f=p.y-FEEL.hover;if(_was&&H.wall(p.x,p.z,f)){
 `;
 const TAIL=`
 SKIN.ghost=[];RIDER.bodyAlpha=1;
-return {GL,SK8,setGlide,glideShoes,calm(){Object.assign(BODY_L,{lean:0,leanV:0,roll:0,pitch:0,pitchV:0,leg:.1,legV:0,was:0,air:false})},BODY_L,S,SKIN,RIDER,RIG,FEEL,step,pose,riderPose,rigTrucks,readInput,DPAD,store,clear(){prev={};_was=null},get prev(){return prev},set prev(v){prev=v},board,pivot};
+return {GL,SK8,J,setGlide,glideShoes,calm(){Object.assign(BODY_L,{lean:0,leanV:0,roll:0,pitch:0,pitchV:0,leg:.1,legV:0,was:0,air:false})},BODY_L,S,SKIN,RIDER,RIG,FEEL,step,pose,riderPose,rigTrucks,readInput,DPAD,store,clear(){prev={};_was=null},get prev(){return prev},set prev(v){prev=v},board,pivot};
 `;
 export default async function makeSkate(X){const {THREE,scene,cam,me,PAD,BODY}=X;
 const src=await Promise.all(['board.js','controls.js','ride.js','glide.js'].map(f=>fetch(DIR+f+V8).then(r=>{if(!r.ok)throw new Error(f+' '+r.status);return r.text()})));

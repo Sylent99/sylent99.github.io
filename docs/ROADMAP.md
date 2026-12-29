@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 04:53.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 05:07.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -546,6 +546,19 @@ She sent a drawing titled "Truck Pivot Angle" and a pasted text about pivot angl
 | Old wagon | 12.4 s | 7.6 s | 5.7 s |
 
 * Past about x1.6 the front wheel drive cars (Sedan, Hatchback) only spin their wheels.
+
+### 1.24 The skates: arms, joints and push (29 December, 04:54 to 05:07)
+
+| Her words | What was done |
+|---|---|
+| "the ice skate arms look really unnatrual" | They swung the wrong way round: the right arm went back when the right leg pushed. Now the arm on the pushing side swings forward and across, bent, and the other goes back and out, nearly straight, as in her video. The hand moves along an arc from the shoulder (`skateArm` in `glide.js`). Both pairs of skates use it. |
+| "(the joints pop too)" | Three causes. The elbow's bending direction lay almost along the arm, so it could flip over: it now bends the way an elbow does for where the arm points. The feet snapped up to 12 cm when one took over as the riding foot in a turn: they now follow smoothly (`strideFollow`). The pushing leg was asked to reach further than it is long, so the knee snapped straight: near full reach the foot now comes in gently (`controls.js`). |
+| "and the push speed isn't fast enough like the skateboarding" | A stride pushes with 6 g and a T-push 2.4 g (were 1.25). 10 m/s after 1.4 s (was 6.4; the skateboard 0.8), and the same top speed as the skateboard, 19 m/s. Far stronger than a person, as the skateboard's push already is. |
+
+* `tools/test/arms.mjs` measures popping: the biggest change of speed of each joint from one picture to the next. Elbows 2.5 to 0.6 m/s (skateboard 1.0), wrists 3.8 to 0.8, knees 13 to 2.5, feet 14 to 2.7.
+* The old skates still pop at the feet and knees; only their arms were changed.
+* Still one T-push with each foot from a standstill, and never a push without the riding foot down.
+* Not checked: feel, controller, Firefox. Waiting for her word: more engine for the cars (1.23).
 
 ## 2. What the game is
 

@@ -98,37 +98,43 @@ function glideStep(dt,inp){const now=S.t+=dt;inp0=inp;const g=FEEL.grav,cy=Math.
   sp=Math.hypot(S.vel.x,S.vel.z);if(sp>0){const loss=FEEL.coast*dt+.0012*sp*sp*dt;S.vel.multiplyScalar(Math.max(0,sp-loss)/sp)}
   const G=groundGrad(S.pos.x,S.pos.z);S.vel.x-=g*G.x*dt;S.vel.z-=g*G.z*dt;const gy=groundAt(S.pos.x,S.pos.z);
   if(S.pos.y>gy+.08){S.air=true;S.vy=0;S.tt=0;GL.spin=0}else S.pos.y+=(gy-S.pos.y)*Math.min(1,Math.abs(gy-S.pos.y)<.08?1:dt*10);S.pos.addScaledVector(S.vel,dt)}
- collide();S.crouch=S.air?0:Math.max(GL.crouch,S.crouch-dt*4);bodyRide(dt,inp)}
+ if(GL.kind==='ice')strideFollow(dt);collide();S.crouch=S.air?0:Math.max(GL.crouch,S.crouch-dt*4);bodyRide(dt,inp)}
 
 /* the stride (worked out with Beatrice, 29 Dec, on a skater made of real parts: tools/physics/hand.py, docs/ROADMAP.md 1.16 to 1.21).
    The riding foot stays straight, planted and under you. The other turns out on the ice and pushes sideways and back, straight across its own blade; it lifts, comes in next to the riding foot and plants,
    and only then does the riding foot turn out and push. A blade only slides along itself, so rolling at v the leg goes out at v x sin(turn): nearly across when slow, a little when fast, and you get
    the same work out of every push however fast you go. From a standstill the first push of each foot is a T-push: turned right across, behind the other heel, pushing straight back.
-   PUSH: how hard a leg pushes, in g. D, DT: how far, in metres. TP, TR, TS: seconds to push, to come back in, to step into the T */
-const STRIDE={PUSH:1.25,D:.52,DT:.36,TP:.42,TR:.22,TS:.2,MOST:1.15,HEEL:.16,NEAR:.075,LIFT:.09,OPEN:.45,LOW:.13};
+   PUSH: how hard a leg pushes, in g (PUSH_T: in a T-push): far more than a person can, to keep up with the skateboard. D, DT: how far, in metres. TP, TR, TS: seconds to push, to come back in, to step into the T */
+const STRIDE={PUSH:6,PUSH_T:2.4,D:.52,DT:.36,TP:.34,TR:.18,TS:.16,MOST:1.15,HEEL:.16,NEAR:.075,LIFT:.09,OPEN:.45,LOW:.13};
 const SK8={f:[],n:0,open:0,arm:0,sway:0,low:0,go:false};
-function iceRest(){SK8.f=[1,-1].map(sd=>({sd,st:'ride',t:0,e:0,turn:0,T:false,x:0,z:STRIDE.NEAR,y:0,yaw:0}));SK8.n=0;SK8.open=SK8.arm=0;SK8.go=false}
+function iceRest(){const old=SK8.f;SK8.f=[1,-1].map((sd,i)=>({sd,p:old[i]&&old[i].p,v:old[i]&&old[i].v,st:'ride',t:0,e:0,turn:0,T:false,x:0,z:STRIDE.NEAR,y:0,yaw:0}));SK8.n=0;SK8.go=false}
 function icePush(dt,inp,go){const K=STRIDE,c=Math.cos(S.yaw),q=Math.sin(S.yaw),v=Math.max(0,c*S.vel.x-q*S.vel.z),F=SK8.f;let push=0;
  if(go&&!SK8.go&&F.every(f=>f.st==='ride'))SK8.n=v<1?0:v>2.2?2:SK8.n<2?2:SK8.n&1?3:2;SK8.go=go;   // from a standstill it starts with the T-pushes
  F.forEach((f,i)=>{const o=F[1-i];f.t+=dt;
-  if(f.st==='ride'&&go&&o.st==='ride'&&o.t>=.02&&i===(SK8.n&1)){f.t=0;f.e=0;if(SK8.n<2&&v<4.5){f.st='step';f.T=true;f.turn=Math.PI/2}else{f.st='push';f.T=false;f.turn=Math.asin(Math.min(Math.sin(K.MOST),K.D/(K.TP*.82)/Math.max(.2,v+.2)))}SK8.n=SK8.n<5?SK8.n+1:SK8.n-1}
+  if(f.st==='ride'&&go&&o.st==='ride'&&o.t>=.02&&i===(SK8.n&1)){f.t=0;f.e=0;if(SK8.n<2){f.st='step';f.T=true;f.turn=Math.PI/2}else{f.st='push';f.T=false;f.turn=Math.asin(Math.min(Math.sin(K.MOST),K.D/(K.TP*.82)/Math.max(.2,v+.2)))}SK8.n=SK8.n<5?SK8.n+1:SK8.n-1}
   else if(f.st==='step'&&f.t>=K.TS){f.st='push';f.t=0;f.e=0}
   else if(f.st==='push'&&(f.T?f.e>=K.DT||f.t>.9:f.t>=K.TP)||f.st==='push'&&!go&&f.t>.12){f.st='air';f.t=0}
   else if(f.st==='air'&&f.t>=K.TR){f.st='ride';f.t=0;f.T=false;f.e=0}
   const s=Math.sin(f.turn),k=Math.cos(f.turn);let x=0,z=K.NEAR,y=0,yaw=0;
   if(f.st==='step'){const u=f.t/K.TS;yaw=f.turn*SM(u,0,.8);x=-K.HEEL*SM(u,0,1);y=.07*Math.sin(Math.PI*Math.min(1,u))}
   else if(f.st==='push'){f.e+=Math.max(.25,v)*s*dt;if(!f.T)f.e=Math.min(K.D*1.1,f.e);const u=f.T?.5:f.t/K.TP;yaw=f.turn*(f.T?1:SM(u,0,.22));x=-(f.T?K.HEEL+f.e:f.e*s);z=K.NEAR+(f.T?0:f.e*k);
-   if(go&&v<FEEL.push)push+=K.PUSH*9.8*s*(f.T?SM(f.t,0,.06):SM(u,.06,.24)*(1-SM(u,.88,1)))}
+   if(go&&v<FEEL.push)push+=(f.T?K.PUSH_T:K.PUSH)*9.8*s*(f.T?SM(f.t,0,.06):SM(u,.06,.24)*(1-SM(u,.88,1)))}
   else if(f.st==='air'){const u=1-SM(f.t/K.TR,0,.96);yaw=f.turn*u;x=-(f.T?K.HEEL+f.e:f.e*s)*u;z=K.NEAR+(f.T?0:f.e*k)*u;y=K.LIFT*Math.sqrt(Math.max(0,Math.sin(Math.PI*Math.min(1,f.t/K.TR))))}
   f.x=x;f.z=z;f.y=y;f.yaw=yaw});
  S.vel.x+=c*push*dt;S.vel.z-=q*push*dt;
  /* weight over the riding foot, the hips open toward a T-push, the arm on the other side swings out, and the whole of you sits low */
- const w=F.map(f=>f.st==='push'||f.st==='step'?1:0),kk=r=>Math.min(1,dt*r),T=F.map((f,i)=>f.T&&f.st!=='ride'?w[i]:0);SK8.arm+=((w[0]-w[1])-SK8.arm)*kk(8);SK8.open+=(K.OPEN*(T[0]-T[1])-SK8.open)*kk(9);SK8.sway+=((w[1]-w[0])*K.NEAR*.9-SK8.sway)*kk(9);SK8.low+=((go||F.some(f=>f.st!=='ride')?K.LOW:.03)-SK8.low)*kk(5)}
-function strideFeet(){const turn=Math.max(-1,Math.min(1,RIG.body/.45)),st=GL.stop,busy=SK8.f.some(f=>f.st!=='ride')?.35:1;
- const L=SK8.f.map(f=>{const in_=f.sd*turn>0?1:-1,t=Math.abs(turn)*busy,o={x:f.x+(in_>0?.17:-.14)*t,z:f.sd*(f.z+.05*t+.04*st),y:f.y,yaw:f.sd*f.yaw,sd:f.sd};
-  if(st>.02){o.yaw=o.yaw*(1-st)+1.15*st;o.x+=f.sd*-.13*st;o.z=o.z*(1-st)+f.sd*.06*st+.05*st}
-  if(S.air){o.x=f.sd*.05;o.z=f.sd*.09;o.y=.06+.05*(f.sd>0?1:0);o.yaw=0}return o});
- return {R:L[0],L:L[1],sway:SK8.sway,low:SK8.low}}
+ const w=F.map(f=>f.st==='push'||f.st==='step'?1:0),T=F.map((f,i)=>f.T&&f.st!=='ride'?w[i]:0);const to=(n,g,w)=>{const V=n+'V';SK8[V]=(SK8[V]||0)+(w*w*(g-SK8[n])-2*w*(SK8[V]||0))*dt;SK8[n]+=SK8[V]*dt};to('arm',(w[0]-w[1])*(go?1:.5),8);to('open',K.OPEN*(T[0]-T[1]),13);to('sway',(w[1]-w[0])*K.NEAR*.9,13);to('low',go||F.some(f=>f.st!=='ride')?K.LOW:.03,8)}
+/* an arm on skates. When a leg pushes, the arm on that side swings forward and across, bent, and the other goes back and out, nearly straight. The hand goes along an arc from the shoulder,
+   and the elbow always bends the way an elbow does for where the arm points (back when it hangs, down when it reaches forward, up when it is behind), so it can never flip over */
+function skateArm(side,sh,f,ex,sx){const right=(side==='F')!==$('regular').checked,m=GL.kind==='ice'?SK8.arm:Math.sin(GL.ph*Math.PI*2)*GL.amp*.8,a=Math.max(-1,Math.min(1,right?m:-m)),out=.17-.14*a-.01*a*a,down=.40-.05*a-.15*a*a,fwd=.12+.33*a-.13*a*a,d=new THREE.Vector3(0,-down,0).addScaledVector(ex,sx*out).addScaledVector(f,fwd),u=d.clone().normalize();
+ return {hand:sh.clone().add(d),pole:new THREE.Vector3(0,-u.dot(f),0).addScaledVector(f,u.y).addScaledVector(ex,sx*.4).normalize()}}
+/* where the feet are drawn: the stride, the scissor of a turn, the hockey stop or a jump, and from any of these to any other without a jump (each foot follows on a stiff, dead spring) */
+function strideFollow(dt){const turn=Math.max(-1,Math.min(1,RIG.body/.45)),st=GL.stop,w=52;
+ for(const f of SK8.f){const in_=f.sd*turn>0?1:-1,t=Math.abs(turn)*(f.st==='ride'?1:.35);let x=f.x+(in_>0?.17:-.14)*t,z=f.sd*(f.z+.05*t+.04*st),y=f.y,yaw=f.sd*f.yaw;
+  if(st>.02){yaw=yaw*(1-st)+1.15*st;x+=f.sd*-.13*st;z=z*(1-st)+f.sd*.06*st+.05*st}
+  if(S.air){x=f.sd*.05;z=f.sd*.09;y=.06+.05*(f.sd>0?1:0);yaw=0}
+  const g=[x,z,y,yaw];if(!f.p){f.p=g.slice();f.v=[0,0,0,0]}for(let i=0;i<4;i++){const k=i===2?w*1.3:f.st==='ride'?w*.55:w,n=2,h=dt/n;for(let m=0;m<n;m++){f.v[i]+=(k*k*(g[i]-f.p[i])-2*k*f.v[i])*h;f.p[i]+=f.v[i]*h}}}}
+function strideFeet(){const L=SK8.f.map(f=>({x:f.p?f.p[0]:0,z:f.p?f.p[1]:f.sd*STRIDE.NEAR,y:Math.max(0,f.p?f.p[2]:0),yaw:f.p?f.p[3]:0,sd:f.sd}));return {R:L[0],L:L[1],sway:SK8.sway,low:SK8.low}}
 /* two blades. An edge holds hard across and lets go along, so you go where your feet point; how tightly depends on how far you're in on the edge, and that takes your body with it.
    A stride pushes straight out from the blade while the leg straightens: right, left, right */
 function iceSteer(dt,inp,sp,go){const g=9.8,v=Math.max(sp,.01),mu=GLIDE.EDGE/FEEL.hard,x=inp.lx||0,rate=Math.min(GLIDE.TURN,v/GLIDE.ROCKER+2.2*(1-SM(v,.4,2)),mu*g*.92/v);
