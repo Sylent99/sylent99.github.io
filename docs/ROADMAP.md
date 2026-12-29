@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 06:10.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 13:25.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -643,6 +643,28 @@ Talk only. **Nothing built, nothing decided except where a row says so.**
 * The old controls stay in the menu to compare.
 
 **First thing to build when she says so:** the one spin (wind, throw, pop) on the skateboard.
+
+### 1.29 Reverts and powerslides on the right stick alone (29 December, 06:09 to 13:25)
+
+| Her words | What was done or settled |
+|---|---|
+| "yeah you kinda proposed the thing i said i didn't like" | Claude had put the manual on leaning the left stick back (1.28). **Turned down.** The Tony Hawk manual, near enough. |
+| "but it's actually pretty easy to hold a manual / i just have been struggling with making it something other than the left stick or right stick" | **The manual goes on neither stick, and holding it should not be a balancing job.** Claude offered: hold LB (tail) or RB (nose), free on the ground; quality from how you got into it. |
+| "hmm, so it's click to manual" | Not agreed to. **Open.** |
+| "Hmm, how do I design my own thing that isn't tony hawk or skate that feels good / All I had was the D-pad to trick idea" | Suggested: start from what the body does (as with the ice stride), build that alone, choose the control last. |
+| "Well, I'd say Skate 3 is an example of things the body does [...] Mine is less intuitive I feel [...] And the controls with RS combines with the triggers can be especially bad" | **Rule to try: no move needs the right stick and a trigger together.** |
+| "how to revert or powerslide if we do it that way?" / "Yeah" | **Built**, below. |
+
+**How it works now** (skateboard, d-pad layout, standing and rolling): flick the right stick to the side and let go = revert; keep it there = powerslide until you let go. It was LT + the right stick; that still works too.
+* It needs a firm push (over 3/4, and more sideways than up or down) and some speed. LT + stick keeps its lighter push.
+* What the right stick does by how you stand: rolling = swing the board; crouched for a pop = wind up; in a manual = pivot.
+* After a spin, a pop or a pivot the stick has to come back to the middle once first (`S.turnArm`), or landing with it still out would throw a slide.
+* Pause > Settings > "Slides, reverts": right stick / LT + right stick. Saved as `skate.bodyStick`; the practice page reads it too. Code: `triggers()` in `controls.js`, `DPAD.body` in `board.js`.
+* In the house the camera never used the right stick while riding, so nothing is lost there. On the practice page it glances round, so there a push does both.
+
+**Checked** by numbers (`tools/test/turnstick.mjs`): flick, hold, slow push, LT + stick, manual + pivot all work; a half push, a diagonal, standing still, RT held and landing with the stick still out do nothing. **Not checked: feel, a real controller.**
+
+**Still a trigger and the right stick together:** the pivot in a manual (both triggers held). It waits for the manual's own control.
 
 ## 2. What the game is
 

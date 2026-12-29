@@ -44,7 +44,7 @@ const KEYS={},LATCH={},H={KEYS,LATCH,pickPad:()=>PAD.pick(),
  floor:(x,z,feet)=>X.floor(x*K,z*K,feet*K+.002,.15*K)/K,
  wall:(x,z,feet)=>X.wall(x*K,z*K,feet*K,{r:.22*K,step:.18*K,top:1.6*K,hs:[.24*K,.8*K,1.4*K]})};
 const G=new Function('THREE','scene','$','H',src[0]+'\n'+HOST+'\n'+src[1]+'\n'+src[2]+'\n'+src[3]+'\n'+TAIL+'\n//# sourceURL=skate-in-the-house.js')(THREE,SC,id=>DOM[id],H);
-const S=G.S;G.DPAD.on=G.store.get('dpadLay',true);
+const S=G.S;G.DPAD.on=G.store.get('dpadLay',true);G.DPAD.body=G.store.get('bodyStick',true);
 /* the soft shadow under it: how high you are is read from it */
 const blob=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,4,32,32,31);r.addColorStop(0,'rgba(0,0,0,.85)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,64,64);
  const m=new THREE.Mesh(new THREE.PlaneGeometry(1.25,.75).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));SC.add(m);return m})();

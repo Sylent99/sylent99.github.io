@@ -198,7 +198,7 @@ function skinPose(){if(!SKIN.ready||!SKIN.on||!J.hips)return;const b=SKIN.b,R0=S
  },undefined,()=>{});   // no shoe.glb yet: fine
 })();
 
-const DPAD={on:false};
+const DPAD={on:false,body:true};   // body: reverts and powerslides on the right stick alone, no trigger (d-pad layout only: there the right stick is nothing but the body)
 /* what is being ridden: the skateboard, or one of those in glide.js (only in the house). P, A: how the wheels steer and how far they are from the middle, when it isn't the board's trucks */
 const GL={kind:'board',ice:false,P:0,A:0,back:1,one:false,st:[0,0]};   // back: the back end's share of the steering, one: a single wheel at each end, st: wheels turned by the feet on top of that
 function readInput(){const K=c=>!!(KEYS[c]||LATCH[c]);
@@ -216,7 +216,7 @@ function readInput(){const K=c=>!!(KEYS[c]||LATCH[c]);
     back to brake; rolling fakie it swaps, so the stick drives the way the board is leading either way. The drive itself
     goes toward whichever end leads (see step), so a fakie push never throws you the wrong way. W / S always drive / brake. */
  const fakie=isFakie(),mot=Math.max(fakie?-fy:fy,ky),brk=Math.max(fakie?fy:-fy,-ky);
- return{lx:L[0]||kx,ly:fy,rx:Rr[0]||rx,ry:Rr[1]||ry,sx:spin[0],sy:spin[1],
+ return{body:!!(sw&&DPAD.body),lx:L[0]||kx,ly:fy,rx:Rr[0]||rx,ry:Rr[1]||ry,sx:spin[0],sy:spin[1],
   motor:mot,brake:brk,
   stepBtn:!!((b(2)&&(sw||(typeof FOOT!=='undefined'&&FOOT.on)))||K('KeyF')),   // step off / back on the board (X in the d-pad layout, F on the keys)   // a flick of the motor is one kick; holding it keeps kicking
   A:!!((!sw&&b(0))||b(13)||K('KeyK')||K('Space')),B:!!((!sw&&b(1))||b(15)||K('KeyL')),X:!!((!sw&&b(2))||b(14)||K('KeyJ')),Y:!!((!sw&&b(3))||b(12)||K('KeyI')),

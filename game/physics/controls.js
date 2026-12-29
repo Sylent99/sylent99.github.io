@@ -581,6 +581,8 @@ function doubleIt(){const tr=S.trick;if(tr)tr.upUndo=null;if(!tr||!tr.flip||tr.d
    air: LT or RT = catch the board where it is (upright = clean, upside down = casper, on its side = primo) · both = stomp
    casper / primo: a flick (B / X) flips it back over, both triggers stomp it back */
 function triggers(inp,now){
+ if(S.air||S.grind||S.aHold||S.seq.length||S.manual)S.turnArm=false;   // the right stick was a spin, a grab or a pivot: back to the middle first, or landing with it still out would throw a slide
+ else if(Math.abs(SX(inp))<.3)S.turnArm=true;
  if(S.grind)return;
  const eL=inp.LT>.5&&!(prev.LT>.5),eR=inp.RT>.5&&!(prev.RT>.5),eL3=inp.LT>.3&&!(prev.LT>.3),eR3=inp.RT>.3&&!(prev.RT>.3);   // eL3/eR3: a foot going down at all (a light pull counts)
  if(S.air){
@@ -612,22 +614,24 @@ function triggers(inp,now){
  /* the tail swing (LT = back foot, and the stick pushed out to a side). It starts however you get there — stick first, LT
     first, both together, thrown fast or eased out slow — because all that matters is that both are happening: only the
     "both just became true" moment counts, not which one moved. Flick the stick back in quickly = a revert; keep it out
-    = a powerslide. RT pulled down is nollie prep and never swings; a trick starting cancels it. */
- {const sx=SX(inp),ax=Math.abs(sx);
-  const lt=inp.LT>.25&&!(inp.RT>.3)&&!S.slide&&!S.revert&&!S.aHold&&!S.seq.length&&!S.grind&&!(S.manual&&SIDE(S.manual.type));
-  const out=ax>.55,both=lt&&out;
-  if(both&&!S.bothWas&&!S.swing)S.swing={t:now,dir:Math.sign(sx),lost:0};S.bothWas=both;
+    = a powerslide. RT pulled down is nollie prep and never swings; a trick starting cancels it.
+    In the d-pad layout the right stick does it ALONE while you stand and roll (Beatrice, 29 Dec: no move should need the right stick and a
+    trigger together). It takes a firmer push, more to the side than up or down. LT + the stick still works. */
+ {const sx=SX(inp),ax=Math.abs(sx),solo=inp.body&&!S.manual&&S.turnArm&&!(inp.LT>.2)&&S.vel.length()>.8;
+  const lt=(solo||inp.LT>.25)&&!(inp.RT>.3)&&!S.slide&&!S.revert&&!S.aHold&&!S.seq.length&&!S.grind&&!(S.manual&&SIDE(S.manual.type));
+  const out=solo?ax>.75&&ax>Math.abs(SY(inp))*1.2:ax>.55,both=lt&&out;
+  if(both&&!S.bothWas&&!S.swing)S.swing={t:now,dir:Math.sign(sx),lost:0,solo};S.bothWas=both;
   if(S.swing&&(inp.A||inp.B||inp.X||inp.Y||S.aHold||S.seq.length))S.swing=null;   // a trick's coming (a spin wound up for a nollie): no swing
-  if(S.swing){const w=S.swing,still=inp.LT>.2&&ax>.35&&Math.sign(sx)===w.dir;
+  if(S.swing){const w=S.swing,still=(w.solo||inp.LT>.2)&&ax>.35&&Math.sign(sx)===w.dir;
    w.relT=still?0:(w.relT||now);w.lost=w.relT?now-w.relT:0;   // the stick can wobble around the middle without calling it off
    if(w.lost>.06){S.swing=null;S.ffPend=null;
-    if(now-w.t<SLIDE_HOLD&&!S.revert&&!S.slide){if(S.manual)S.manual=null;startRevert('LT · stick flick');S.revert.dir=-w.dir}}
+    if(now-w.t<SLIDE_HOLD&&!S.revert&&!S.slide){if(S.manual)S.manual=null;startRevert(w.solo?'right stick flick':'LT · stick flick');S.revert.dir=-w.dir}}
    else if(now-w.t>=SLIDE_HOLD){S.swing=null;S.ffPend=null;
-    if(S.vel.length()>.8&&!S.slide){if(S.manual)S.manual=null;startSlide(-w.dir)}}}}
- if(S.slide&&(inp.LT<.3||S.vel.length()<.5))endSlide()}
+    if(S.vel.length()>.8&&!S.slide){if(S.manual)S.manual=null;startSlide(-w.dir,w.solo)}}}}
+ if(S.slide&&((S.slide.solo?Math.abs(SX(inp))<.35:inp.LT<.3)||S.vel.length()<.5))endSlide()}
 /* powerslide: front foot (RT) then the stick: the board kicks sideways and scrubs speed; let go to come back straight */
 const SLIDE_HOLD=.22;   // how long the stick has to stay out before the swing is a powerslide (a quicker flick back is a revert)
-function startSlide(dir){S.slide={dir,t:0,off:0,on:true};showTrick('Powerslide',dir>0?'LT · stick right':'LT · stick left');addHist('Powerslide','LT')}
+function startSlide(dir,solo){S.slide={dir,t:0,off:0,on:true,solo};showTrick('Powerslide',solo?'right stick held':dir>0?'LT · stick right':'LT · stick left');addHist('Powerslide',solo?'RS':'LT')}
 function endSlide(){if(S.slide)S.slide.on=false}
 function stepSlide(dt){const sl=S.slide;if(!sl)return;sl.t+=dt;
  const target=sl.on?sl.dir*Math.PI/2*.92:0;sl.off+=(target-sl.off)*Math.min(1,dt*(sl.on?14:9));
