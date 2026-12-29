@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 02:30.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 02:52.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -342,6 +342,30 @@ She sent a drawing titled "Truck Pivot Angle" and a pasted text about pivot angl
 * From 1.5 m/s it reaches 3.4 to 4 m/s. 40 rides of up to 12 s from 1.5 m/s: **16 fell within 2.5 s, on the first stride**; most of the rest lasted 9 to 12 s, 5 of them all the way. From 3 m/s about 5 s on average. From standing still it falls within 1 to 3 s every time. So the start is the weak part, more than the skating.
 * Different from the video: the feet stay too far apart between pushes, and it stands too upright. It turns out its foot about 20 degrees, less than the person does.
 * Next: feet together, lean forward, fall less, start from standing.
+
+### 1.14 The feet's timing to each other (29 December, 02:42 to 02:52)
+
+| Her words | What was done |
+|---|---|
+| "Hmm, change the feet timing to each other / It looked decent around 3.8 ms" | "3.8 ms" read as the 3.8 m/s on the page's speed readout. Checked what the feet did there: both feet were on the ice for 0.19 and 0.18 s at the two changes, nearly the video's own timing. Elsewhere in the ride it was uneven, 0.13 to 0.27 s. So the video's timing was made the rule for the whole ride. |
+
+* Counted off the video, 30 pictures a second, from 16.75 s: a full beat (both feet) 1.03 s; each foot in the air 0.34 s; both feet down 0.17 to 0.18 s at every change; left and right the same.
+* In `tools/physics/feet.py`: `LIM` pins the beat and the share of it on the ice; `timing()` measures what the feet really did, and practice (`fit2`) scores it. The start (when it takes the first step, how quickly it gets into the full stride) is now learnt too. 29 numbers. About 7 minutes of practice.
+* `when.py` prints every step of a ride: when each foot lifts, for how long, how long both are down.
+
+| | Before (1.13) | Now |
+|---|---|---|
+| In the air | 0.18 to 0.37 s | 0.27 to 0.35 s |
+| Both feet down | 0.13 to 0.27 s | 0.14 to 0.22 s, until the last step |
+| Stays up 12 s from 1.5 m/s | 5 of 40 | 25 of 30 |
+| Falls on the first stride from 1.5 m/s | 16 of 40 | 2 of 30 |
+| Stays up 12 s from 3 m/s | 0 of 40 | 9 of 30 |
+| Speed after 12 s, from 1.5 m/s | up to 4 m/s | about 2.9 on average |
+
+* So the even timing is what kept it up. It is a bit slower for it.
+* Still wrong: **the feet do not come together.** The video's lifted foot lands almost touching the other; here they stay 35 to 55 cm apart. It was scored for this and did not manage it. The toes turn out about 20 degrees and it stands upright; the limits for a wide push, turned-out toes and leaning forward all sit at their lowest allowed value, so it avoids them where it can.
+* From standing still it still falls within 2 s, every time.
+* The page now has three rides: new timing, the one before, and the first wiggle.
 
 ## 2. What the game is
 
