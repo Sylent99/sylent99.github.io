@@ -1,5 +1,9 @@
 # Manca: physics workshop
-# Copyright (c) 2026 Sylent99. MIT License (see LICENSE).
+# Copyright (c) 2026 Sylent99
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 import sys;from feet import *
 def table(z,seed,v0=1.5,T=12):
     q=ride(z,v0,T,.1,seed);h=q['hf'];up=h>.006;print(timing(q));n=len(h);out=[]

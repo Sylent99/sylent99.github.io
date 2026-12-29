@@ -1,5 +1,9 @@
 # Manca: physics workshop
-# Copyright (c) 2026 Sylent99. MIT License (see LICENSE).
+# Copyright (c) 2026 Sylent99
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 import json;from iceenv import *
 runs=[];bodies=[m.body(i).name for i in range(m.nbody)]
 for title,note,nm,dl,v0,sd in (('One foot at a time','starts standing still','stride',np.pi,0,11),('Both feet, in and out','starts standing still','swizzle',0,0,11),('No practice','a small push, then nothing learned yet',None,0,1.5,0)):

@@ -1,5 +1,9 @@
 # Manca: physics workshop
-# Copyright (c) 2026 Sylent99. MIT License (see LICENSE).
+# Copyright (c) 2026 Sylent99
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 import sys;from iceenv import *;import iceenv
 def fit2(a):
     p,delta=a;t=0;cs=[(0.0,1,6),(1.2,2,8),(4,3,6)]

@@ -1,5 +1,9 @@
 # Manca: physics workshop
-# Copyright (c) 2026 Sylent99. MIT License (see LICENSE).
+# Copyright (c) 2026 Sylent99
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """Caster board and a jointed skater, real sizes and weights (about 65 kg + 3 kg board). x = forward, y = left, z = up. The skater stands sideways, facing y-minus (right)."""
 import math
 R=.036; TRAIL=.045

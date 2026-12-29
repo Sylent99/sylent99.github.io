@@ -1,6 +1,10 @@
 /*
  * Manca: the caster board, the snakeboard and the ice skates
- * Copyright (c) 2026 Sylent99. MIT License (see LICENSE).
+ * Copyright (c) 2026 Sylent99
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  *
  * Three more things to ride, sharing the skateboard's body (bodyRide: the gradual lean and the legs as suspension), its wheels (truckSteer) and the skater.
  * A plain script like the others, wrapped by game/player/skate.js. GL (board.js) says which one is on.

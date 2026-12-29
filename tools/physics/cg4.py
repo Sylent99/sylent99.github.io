@@ -1,5 +1,9 @@
 # Manca: physics workshop
-# Copyright (c) 2026 Sylent99. MIT License (see LICENSE).
+# Copyright (c) 2026 Sylent99
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 from cg import *;from cg3 import B
 T=[('plate %d, decks flat'%a,dict(plate=float(a),trail=.04),dict(most_tip=.0001)) for a in (1,8,15,30)]+[('plate %d, decks tipped'%a,dict(plate=float(a),trail=.04),{}) for a in (1,8,15,30)]
 BK=dict(hz=1.6,back_m=.16,front_m=.03,front_shove=.3)

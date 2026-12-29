@@ -1,6 +1,10 @@
 /*
  * Manca: cars you can spawn, get into and drive.
- * Copyright (c) 2026 Sylent99. MIT License (see LICENSE).
+ * Copyright (c) 2026 Sylent99
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  *
  * The design is Ironclad's (spawn, get in and out, four sprung wheels, a gearbox, doors and lamps that work, a chase
  * camera, the GPS box and the speed / revs / gear column). The code and every number here are written new for this

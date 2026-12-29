@@ -1,5 +1,9 @@
 # Manca: physics workshop
-# Copyright (c) 2026 Sylent99. MIT License (see LICENSE).
+# Copyright (c) 2026 Sylent99
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 from cg import *
 def pr(t,R,key,n=8):
     print(t);[print('  v %.2f eff %.0f%% front %.1f back %.1f tip %.0f skid %.0f'%(r[0],r[1]*100,r[2],r[3],r[4],r[5]),{a:b for a,b in r[7].items()},{a:b for a,b in r[8].items()}) for r in sorted([r for r in R if r[0]>1.5],key=key)[:n]]

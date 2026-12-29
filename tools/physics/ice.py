@@ -1,5 +1,9 @@
 # Manca: physics workshop
-# Copyright (c) 2026 Sylent99. MIT License (see LICENSE).
+# Copyright (c) 2026 Sylent99
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """The same skater on ice skates. Faces and travels along -y. Each blade is a thin rounded edge: slides along (.006), holds across (.8). Feet are free to lift."""
 import re,mujoco as mj,numpy as np
 from model import xml

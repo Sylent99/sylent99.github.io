@@ -4,7 +4,8 @@
 
 | Part | License |
 |---|---|
-| Code, including the boards, skates and physics | MIT: use it, keep the credit |
+| Skateboard, house, world and all other code | MIT: use it, keep the credit |
+| Driving (`game/vehicle/cars.js`), ice skates, snakeboard and caster board (`game/physics/glide.js`), physics workshop (`tools/physics/`) | MPL 2.0: use it, keep the credit, share your changes to these files |
 | Trick controls and skater poses (`game/physics/controls.js`) | All rights reserved |
 | Documentation | CC BY 4.0: use it, credit Sylent99 |
 | Names and logos | All rights reserved |

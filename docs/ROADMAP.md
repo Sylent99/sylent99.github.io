@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 05:35.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 05:46.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -576,6 +576,22 @@ Then, 05:31:
 | "can you unadd that it's so verbose / I just want simple categories" | `CREDITS.md` and the long README text (both described above) are removed. The README has one table of four categories. The copyright lines on the workshop files stay. |
 | "The skateboarding is CC0 right" | No: MIT, since its first version. Not changed. |
 | "I think some of these things may be better if they purchased the license idk / there's certain things I wanted people to have and other things I view as valuable" | Nothing relicensed. **Open: she says which parts are for everyone and which are valuable.** Versions already published under MIT stay MIT; only later versions can be sold or closed. |
+
+### 1.26 Share back: the driving and the new rides go under MPL 2.0 (29 December, 05:34 to 05:46)
+
+| Her words | What was done |
+|---|---|
+| "Yeah, like a free tier right? and they get the other cool stuff like the house, textures, etc / it's just there aren't really many ice skating games / no snake boarding games i know of / no caster board games / there's a million skate games though, I think people deserve a solid base / same with driving" | Skateboard, house and world stay MIT. |
+| "my vectorized lighting system, should that be paid" | Advised no: it is tied to this house and works as advertising. Stays MIT. Could become an add-on of its own one day. |
+| "the controls stay mine, I am generous enough" | `controls.js` stays all rights reserved. Not for sale. |
+| "I think my arcade driving physics are something of their own / it's sim like / but it could probably run on a PS2" | Driving moved from the free list to the valuable one. |
+| "also i wonder what might people do even if they don't directly resell it, they may still have patreon / I just want it to be mutually beneficial in some aspects" | Paid and noncommercial licenses dropped (Patreon is a grey area there). Offered "share back": MPL 2.0. |
+| "I think I like it / This makes it a community truly" | **Done.** `cars.js`, `glide.js` and `tools/physics/` are MPL 2.0 (full text in `LICENSE-MPL`, notice at the top of each file). README table updated. No code changed. |
+
+* **What MPL 2.0 means here:** anyone may use these files, also in something they sell or have a Patreon for. If they give out a changed version of these files, they must share those changed files under the same license. The rest of their game can stay closed.
+* Versions up to commit `0a58e34` were MIT and stay MIT.
+* She owns the code, so she can still sell a separate license to someone who does not want to share. If other people's changes are ever taken in, that needs their permission too.
+* **Open:** (1) before selling anything with the driving in it, compare `cars.js` with Ironclad's car code for anything left of Nitro (the notes in `2026-12-26-cars.md` say nothing came over; not checked again). (2) The free skateboard cannot run without `controls.js`, which is reserved: it needs a plain push, steer and ollie of its own.
 
 ## 2. What the game is
 

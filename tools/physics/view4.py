@@ -1,5 +1,9 @@
 # Manca: physics workshop
-# Copyright (c) 2026 Sylent99. MIT License (see LICENSE).
+# Copyright (c) 2026 Sylent99
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 import json,numpy as np,mujoco as mj,hand as H,cast as C
 z=np.sqrt(.5);qz=np.array([z,0,0,-z])   # the caster board rolls along x, the skates along -y: turned to match
 def geoms(m,feet,kind):

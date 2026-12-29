@@ -1,5 +1,9 @@
 # Manca: physics workshop
-# Copyright (c) 2026 Sylent99. MIT License (see LICENSE).
+# Copyright (c) 2026 Sylent99
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 import json,sys;import feet as Z;from iceenv import *
 def rec(p,v0,sd,T=12):
     r=[];q=Z.ride(p,v0,T,.1,sd,rec=r);return q,r[::2]
