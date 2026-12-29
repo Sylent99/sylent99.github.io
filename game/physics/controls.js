@@ -61,7 +61,7 @@ function riderPose0(dt){
  const spinNow=tr&&S.air?tr.spin*Math.PI/180*(()=>{const k=clamp01((tt-tr.st0)/(tr.sd||FEEL.flipT));return tr.flip||tr.sFrom?spinCurve(k,tr.sFrom||0):ease(k)})():0,sb=Math.cos(spinNow-(GL.ice?0:RIDER.yawOff))>=0?1:-1;
  const toBoardX=x=>x*sb,toBoardZ=z=>z*sb,fromBoardZ=z=>z*sb;
  // where each foot sits on the deck (rider x), with the pop's slide
- let fx=GL.one?.24:GL.kind==='snake'?.3:.17,bx=GL.one?-.24:-.3;   // on the wigglers: the middle of each deck
+ let fx=GL.one?.24:/^snake/.test(GL.kind)?.3:.17,bx=GL.one?-.24:-.3;   // on the wigglers: the middle of each deck
  if(tr&&S.air){const sl=ease(clamp01((tt-FEEL.rocketT*.5)/FEEL.levelT));if(tr.nollie){bx-=.1*sl;fx=.3}else{fx+=.12*sl}}
  const fz=(RIDER.press||0)*toe*.032,fs=S.air?0:Math.abs(RIDER.press||0)*.03;
  let aF=onDeck(toBoardX(fx+fs),toBoardZ(fz)),aB=onDeck(toBoardX(bx-fs*.5),toBoardZ(fz*.8));
@@ -175,7 +175,7 @@ function riderPose0(dt){
   f.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(),fwd,new THREE.Vector3(0,1,0)));
   if(!S.air||(side==='F'?wF:wB)<.5){f.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(wex,0))}}
  M.pelvis.position.copy(hips);J.hips=hips;J.facing=facing;J.wex=wex;J.nc=ncHold;
- const bt=(RIDER.bodyTurn||0)-(S.air?0:RIG.body*.45+RIDER.press*(ez.z*toe)*.12)+(GL.kind==='snake'?-Math.sin(GL.ph)*.5*GL.amp:GL.kind==='caster'?Math.sin(GL.ph)*.14*GL.amp:S.air?0:-S.th*(GL.kind==='board'?.55:.8));   // on the wigglers the shoulders wind against the feet   // the shoulders' share of the head's turn: the chest comes round, the hips and legs stay put
+ const bt=(RIDER.bodyTurn||0)-(S.air?0:RIG.body*.45+RIDER.press*(ez.z*toe)*.12)+(GL.kind==='snake1'?-Math.sin(GL.ph)*.5*GL.amp:GL.kind==='caster'?Math.sin(GL.ph)*.14*GL.amp:S.air?0:-S.th*(GL.kind==='board'?.55:.8));   // on the wigglers the shoulders wind against the feet   // the shoulders' share of the head's turn: the chest comes round, the hips and legs stay put
  const _q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),bt);
  const cfacing=bt?facing.clone().applyQuaternion(_q):facing,cwex=bt?wex.clone().applyQuaternion(_q):wex;
  const chest0=hips.clone().add(new THREE.Vector3(0,.5-.08*crouch,0)).addScaledVector(facing,.07+.1*crouch).addScaledVector(wex,-.02);

@@ -34,7 +34,7 @@ const WHEEL={GRIP:2.8,NOSE:.05,SHAPE:1.5,STIFF:16,TRACK:.088,TURN2:.06,DAMP:6,OV
    and part of that shove points along the board. Carve side to side and it adds up; swing against the turn and it takes speed off. Nothing here adds speed by itself: TWIST and HIP are only how far
    the stick sends your shoulders (radians) and hips (metres), HZ how quickly they get there, and I how hard your upper body is to turn (per kilo of you) */
 const PUMP={TWIST:1,HIP:.12,HZ:2.23,I:.016};
-function pumpBody(dt,tT,hT){const w=Math.PI*2*PUMP.HZ,ta=w*w*(tT-S.th)-2*w*S.thV,ha=w*w*(hT-S.hip)-2*w*S.hipV;S.thV+=ta*dt;S.th+=S.thV*dt;S.hipV+=ha*dt;S.hip+=S.hipV*dt;return [ta,ha]}
+function pumpBody(dt,tT,hT,hz=PUMP.HZ){const w=Math.PI*2*hz,ta=w*w*(tT-S.th)-2*w*S.thV,ha=w*w*(hT-S.hip)-2*w*S.hipV;S.thV+=ta*dt;S.th+=S.thV*dt;S.hipV+=ha*dt;S.hip+=S.hipV*dt;return [ta,ha]}
 function truckSteer(dt,x,speed){const g=9.8,P=GL.P||Math.tan(TRUCK.PIVOT),mu=WHEEL.GRIP/FEEL.hard,A0=GL.A||TRUCK.WB/2,A=A0*2/(1+GL.back),TW=GL.one?0:WHEEL.TRACK,cy=Math.cos(S.yaw),sy=Math.sin(S.yaw),v2=Math.max(speed*speed,.01);
  const tv=cy*S.vel.x-sy*S.vel.z<-.05?-1:1,most=Math.min(Math.sin(FEEL.loose*Math.PI/180),mu*g*WHEEL.OVER*A/(P*v2));   // you can't lean further than the wheels can hold you
  /* the body goes first and it takes its time; the turn can only be as hard as the body is in to hold it, plus what the feet do by themselves. Slowly rolling that is all of it, so the feet steer.

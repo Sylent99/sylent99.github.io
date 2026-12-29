@@ -21,7 +21,7 @@ const legShare=v=>GLIDE.LEG_V/Math.hypot(v,GLIDE.LEG_V);
    REACH: how far the back end is swung to each side, in metres. MOST: the furthest a wheel is turned. F: how hard the foot pushes sideways, in g. DELAY: how far the front follows behind the back, in seconds
    caster: the front wheel pivots and steers; the back foot does the pushing, off each flip, and the decks only twist a little (TWIST) because the bar between them flexes
    snake: both footplates turn the same way, the front half a second after the back, and the board goes along like a snake */
-const WIGGLE={caster:{P:Math.tan(60*Math.PI/180),A:.29,back:.35,HZ:1.7,REACH:.085,MOST:.4,F:2.2,DELAY:0,TWIST:.42},snake:{P:1.5,A:.33,back:1,HZ:.95,REACH:.2,MOST:.5,F:1.8,DELAY:.5,TWIST:0}};
+const WIGGLE={caster:{P:Math.tan(60*Math.PI/180),A:.29,back:.35,HZ:1.7,REACH:.085,MOST:.4,F:2.2,DELAY:0,TWIST:.42},snake1:{P:1.5,A:.33,back:1,HZ:.95,REACH:.2,MOST:.5,F:1.8,DELAY:.5,TWIST:0}};
 /* the simulated caster board (Beatrice, 29 Dec: "Are these actually simulated?" ... "I'd like if it was"). Nothing in casterSim pushes it forward and nothing turns its wheels for it.
    What the rider does: each foot tips its deck (F front, B back), the shoulders wind (TH), the hips go across (HIP), HZ times a second, each at its own moment (the q's). That is the only thing that is chosen, like
    knowing how to ride one. What comes of it: a tipped deck pushes sideways through its caster; the caster is free, 30 degrees raked (RAKE) with its wheel TRAIL metres behind the swivel, and swings to
@@ -43,6 +43,23 @@ function casterSim(dt,x,sp){const g=9.8,I=SIM,am=GL.amp;if(am<.02)GL.ph=I.START;
    const F=Math.max(-I.MU*N,Math.min(I.MU*N,N*(Math.sin(tip)-sk*sn)/ck));Fa-=F*sn;Fb+=F*cs;T+=s*I.A*F*cs;const nd=d+(side/I.TRAIL-r)*h;if(s>0)GL.df=nd;else GL.db=nd}
   const a1=a+(Fa+r*b)*h,b1=b+(Fb-r*a)*h;a=a1;b=b1;r+=T/I.IB*h;S.yaw-=r*h;pull+=Fb/n}
  S.yawV=r;S.lat=pull;c=Math.cos(S.yaw);q=Math.sin(S.yaw);S.vel.x=c*a+q*b;S.vel.z=-q*a+c*b;S.lean=S.leanB=0}
+/* the snakeboard (Beatrice, 29 Dec: "make the right stick control the front foot, so you can LS -> then RS ->"). The left stick turns the back plate, the right stick the front one, and the wheels go with the
+   plates. Nothing here pushes forward. The skater's shoulders and hips follow the feet by one fixed rule (C: how far the shoulders wind, C[0] and C[1], and the hips go across, C[2] and C[3], for how far the
+   front and the back plate are turned), found by trying thousands outside the game (tools/physics/snake.py). Thrown one way, the hips shove the board the other, against wheels that are turned and hold, and part of
+   that shove points along. So back foot, then front foot about a tenth of a second later, rolls; front foot first hardly moves; both feet still, it rolls to a stop.
+   PM: the most a plate turns; TIGHT, PULL: for steering with one stick while the motor key does the wiggling (HZ, LAG in turns). BODY: how quickly the shoulders and hips get there */
+const SNK={BODY:4.27,A:.33,PM:.6,FOOT:20,TM:1,HM:.13,HZ:1.4,LAG:.15,TIGHT:1.1,PULL:.7,C:[4.672,8.731,2.634,2.492]};
+const flick=p=>Math.max(-1,Math.min(1,3*Math.sin(p)));
+function snakeSim(dt,inp,sp){const g=9.8,I=SNK,mu=WHEEL.GRIP/FEEL.hard,x=inp.lx||0,go=inp.motor>.3;let c=Math.cos(S.yaw),q=Math.sin(S.yaw),a=c*S.vel.x-q*S.vel.z,b=q*S.vel.x+c*S.vel.z,r=S.yawV||0;
+ const v=Math.max(.3,Math.abs(a)),pm=Math.min(I.PM,Math.atan(1.15*mu*g*I.A/(v*v)));   // fast, a small turn of the foot is all the wheels can hold
+ if(GL.amp<.02)GL.ph=0;else GL.ph+=dt*Math.PI*2*I.HZ;const two=inp.two&&!go,want=two?0:x*Math.min(I.TIGHT,I.PULL*g/(v*v));GL.kk+=(want-GL.kk)*Math.min(1,dt*8);
+ const on=GL.amp,st=Math.atan(GL.kk*I.A),lim=u=>Math.max(-I.PM,Math.min(I.PM,u)),wf=lim((two?inp.two[1]*pm:inp.two?inp.two[1]*pm*.5:0)+st+on*pm*flick(GL.ph-Math.PI*2*I.LAG)),wb=lim((two?inp.two[0]*pm:0)-st+on*pm*flick(GL.ph));
+ const k=I.PM/pm,f0=(GL.pf-st)*k,b0=(GL.pb+st)*k,C=I.C,[ta,ha]=pumpBody(dt,I.TM*Math.tanh((C[0]*f0+C[1]*b0)/I.TM)+GL.kk*.5,I.HM*Math.tanh((C[2]*f0+C[3]*b0)/I.HM),I.BODY);
+ const n=Math.max(1,Math.ceil(dt*960)),h=dt/n,N=g/2;let pull=0;
+ for(let i=0;i<n;i++){GL.pf+=(wf-GL.pf)*I.FOOT*h;GL.pb+=(wb-GL.pb)*I.FOOT*h;let Fa=0,Fb=0,T=-SIM.IT*ta;
+  for(const s of [1,-1]){const d=s>0?GL.pf:GL.pb,cs=Math.cos(d),sn=Math.sin(d),vy=b-S.hipV+r*s*I.A,al=a*cs+vy*sn,ac=-a*sn+vy*cs,F=-mu*N*Math.sin(WHEEL.SHAPE*Math.atan(WHEEL.STIFF*Math.atan2(ac,Math.max(Math.abs(al),1.2))));Fa-=F*sn;Fb+=F*cs;T+=s*I.A*F*cs}
+  const a1=a+(Fa+r*b)*h,b1=b+(Fb-r*a)*h;a=a1;b=b1;r+=T/SIM.IB*h;S.yaw-=r*h;pull+=Fb/n}
+ S.wantG=Math.max(-2.2,Math.min(2.2,v*v*(Math.tan(GL.pf)-Math.tan(GL.pb))/(2*I.A)/g))*(two?.6:0)+(two?0:v*v*GL.kk/g);S.yawV=r;S.lat=pull;c=Math.cos(S.yaw);q=Math.sin(S.yaw);S.vel.x=c*a+q*b;S.vel.z=-q*a+c*b;S.lean=S.leanB=0;GL.st=[GL.pf,-GL.pb]}
 Object.assign(GL,{f:0,b:0,ph:0,amp:0,stop:0,crouch:0,spin:0,lp:0,work:0,wasX:0,yawLP:0,swing:0});
 
 /* ---------------------------------------------------------------- how they look */
@@ -70,7 +87,7 @@ const BLADES=[0,1].map(()=>{const g=new THREE.Group(),steel=new THREE.MeshStanda
  const s=new THREE.Shape();s.moveTo(-.15,.022);s.quadraticCurveTo(-.16,.003,-.13,.001);s.quadraticCurveTo(0,-.003,.13,.001);s.quadraticCurveTo(.175,.006,.17,.026);s.lineTo(-.15,.022);
  const bl=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.004,bevelEnabled:false}),steel);bl.position.z=-.002;g.add(bl);for(const x of [-.085,.085]){const h=new THREE.Mesh(new THREE.CylinderGeometry(.018,.012,.05,10),white);h.position.set(x,.045,0);g.add(h)}
  const sole=new THREE.Mesh(new THREE.BoxGeometry(.27,.012,.075),white);sole.position.set(.005,.072,0);g.add(sole);g.visible=false;scene.add(g);return g});
-function setGlide(kind){const V=WIGGLE[kind];GL.kind=kind;GL.ice=kind==='ice'||kind==='ice1';iceRest();board.visible=kind==='board';CAST.g.visible=kind==='caster'||kind==='caster2';SNAKE.g.visible=kind==='snake';for(const b of BLADES)b.visible=kind==='ice'||kind==='ice1';RIDER.yawOff=0;
+function setGlide(kind){const V=WIGGLE[kind];GL.kind=kind;GL.ice=kind==='ice'||kind==='ice1';iceRest();board.visible=kind==='board';CAST.g.visible=kind==='caster'||kind==='caster2';SNAKE.g.visible=/^snake/.test(kind);for(const b of BLADES)b.visible=kind==='ice'||kind==='ice1';RIDER.yawOff=0;
  Object.assign(GL,{f:0,b:0,ph:0,amp:0,stop:0,crouch:0,lp:0,work:0,wasX:0,swing:0,yawLP:S.yaw,P:V?V.P:0,A:V?V.A:0,back:V?V.back:1,one:kind==='caster'||kind==='caster2',st:[0,0],pf:0,pb:0,df:0,db:0,kk:0,wc:0,ws:0})}
 
 /* ---------------------------------------------------------------- how they move */
@@ -85,6 +102,7 @@ function glideStep(dt,inp){const now=S.t+=dt;inp0=inp;const g=FEEL.grav,cy=Math.
  else{
   let push=0;
   if(GL.kind==='caster2')casterSim(dt,inp.lx||0,sp);
+  else if(GL.kind==='snake')snakeSim(dt,inp,sp);
   else if(WIGGLE[GL.kind]){const V=WIGGLE[GL.kind],w=Math.PI*2*V.HZ;GL.ph=GL.amp>.02?GL.ph+dt*w:Math.PI*.27;   // it starts mid-swing, or the first flip would send you off to one side
    /* how far to turn the wheels so the back end swings REACH to each side: less the faster you roll, and never so much that it would throw you */
    const v=Math.max(sp,.8),rate=Math.min(V.REACH/V.A*w,.9*9.8/v),turn=Math.min(V.MOST,rate*V.A*(GL.one?2:1)/v)*GL.amp;
@@ -154,9 +172,9 @@ function iceSteer(dt,inp,sp,go){const g=9.8,v=Math.max(sp,.01),mu=GLIDE.EDGE/FEE
 
 /* ---------------------------------------------------------------- the pose. Called from pose() and from the skater's own pose (controls.js) */
 function glidePose(){pivot.position.copy(S.pos);S.gN=S.gN||new THREE.Vector3(0,1,0);{const G=S.air?{x:0,z:0}:groundGrad(S.pos.x,S.pos.z);S.gN.lerp(_gn.set(-G.x,1,-G.z).normalize(),.2).normalize()}
- pivot.quaternion.setFromUnitVectors(YAX,S.gN).multiply(_qy.setFromAxisAngle(YAX,S.yaw));const a=Math.cos(S.yaw)*S.vel.x-Math.sin(S.yaw)*S.vel.z;RIG.tv=a<-.05?-1:1;RIG.lean=0;RIG.body=BODY_L.roll*RIG.tv;
+ pivot.quaternion.setFromUnitVectors(YAX,S.gN).multiply(_qy.setFromAxisAngle(YAX,S.yaw));const a=Math.cos(S.yaw)*S.vel.x-Math.sin(S.yaw)*S.vel.z;RIG.tv=a<-.05&&GL.kind!=='snake'?-1:1;RIG.lean=0;RIG.body=BODY_L.roll*RIG.tv;
  trickRot.rotation.set(0,0,0);trickRot.position.set(0,0,0);
- const V=WIGGLE[GL.kind];GL.feet=null;let off=0;
+ const V=GL.kind==='snake'?WIGGLE.snake1:WIGGLE[GL.kind];GL.feet=null;let off=0;
  const face=()=>{GL.yawLP+=Math.atan2(Math.sin(S.yaw-GL.yawLP),Math.cos(S.yaw-GL.yawLP))*.07;return -Math.max(-.6,Math.min(.6,Math.atan2(Math.sin(S.yaw-GL.yawLP),Math.cos(S.yaw-GL.yawLP))))*.75};
  if(GL.kind==='caster2'){off=face();[[GL.pf,GL.df],[GL.pb,GL.db]].forEach(([t,d],i)=>{const e=CAST.ends[i];e.d.rotation.x=t;e.sw.rotation.y=-d;e.w.children[0].rotation.y-=a/.036*.016});CAST.g.position.y=.008;GL.feet={F:[GL.pf,0],B:[GL.pb,0]}}
  if(V){const tv=RIG.tv,e0=[S.lean,-S.leanB*V.back],turn=[0,1].map(i=>Math.atan(Math.sin(e0[i])*V.P)*tv+(i?-1:1)*GL.st[i]);   // where each end's wheels point, + = right
