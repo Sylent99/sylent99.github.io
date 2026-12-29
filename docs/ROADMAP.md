@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 06:00.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 06:10.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -618,6 +618,31 @@ Then, 05:31:
 * The Victorian house model's source is still "to be confirmed", and it is the main place in the game.
 * README file paths are missing `assets/` at the front.
 * The old notes in `docs/ironclad` mention decompiled games. Look through them before a public release.
+
+### 1.28 Controls redo: the talk so far (29 December, 06:00 to 06:08)
+
+Talk only. **Nothing built, nothing decided except where a row says so.**
+
+| Her words | What it settles |
+|---|---|
+| "hmm well what if we did a full redux of driving and skating controls" | Open to redoing all of it, skating and driving together. |
+| "yeah it's everything aside from left and right lean i just idk if they're the right way to do it" | **Left stick to lean is the one part she trusts.** Everything else may change. |
+| "what's for honor's controls?" | A reference for stances: the stick sets how you stand, few buttons do the rest. An idea only; copy nothing. |
+| "and what about pre winds / controls need to be simple yet satisfying" | Pre-winds are wanted. **Simple yet satisfying** is the test. |
+| "but the hold to do more rotation isn't feeling that great even on the d pad" | **No holding for more rotation**, spins or flips. |
+| "nah it used to be like the small push but then it was just constant 360s with no skill" | **Not "how far you push" either.** Tried before: free 360s. |
+| "is right stick to spin any good / esp if separated from left stick to lean (usually it's one stick for both jobs)" | Asked. Claude: yes, keep it apart; leaning one way while winding the other is what a pre-wind is. |
+| "this is why I considered redoing all of it / will people want a d pad skating game" | Asked. Claude: offer the same trick book on the d-pad and on the face buttons. |
+| "i haven't been like the manual controls either" | **Manuals on both triggers balanced against each other: she does not like it in use.** (It was her idea in December.) |
+
+**Claude's proposal as it stands, for her to accept or throw out:**
+* Left stick: lean, also forward and back. Leaning back onto the tail is a manual, forward a nose manual; the same lean balances it.
+* Right stick: wind one way, throw through the other. How far you spin comes from the timing of the pop in the throw, and from what you were doing before (straight: about a 180; carving: a 360 with good timing; out of another trick: more).
+* Triggers: your feet. Stab right to pop off the tail (ollie), left off the nose (nollie). So Y held for nollies would go.
+* D-pad or face buttons: which flip, one tap one flip, two taps a double. As you pop or just after.
+* The old controls stay in the menu to compare.
+
+**First thing to build when she says so:** the one spin (wind, throw, pop) on the skateboard.
 
 ## 2. What the game is
 
