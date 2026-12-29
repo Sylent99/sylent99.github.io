@@ -24,22 +24,23 @@ def ik(i,R,pos,yaw,q0,it=2):
     return dk.qpos[LQ[i]].copy()
 #        name    start  scale
 PAR=[('T',1.1,.12),('p0',.05,.05),('kv',.30,.12),('xp',.42,.08),('t0',.10,.08),('tp',.60,.15),('h',.86,.03),('lift',.07,.02),('lean',.30,.12),('c0',.0,.03),('c1',.40,.15),('c2',.13,.05),
- ('pst',.28,.06),('end',.60,.03),('roll',.05,.06),('wr',.5,.5),('wrv',.1,.1),('wp',.5,.5),('wpv',.1,.1),('arm',.5,.2),('ky',.4,.3),('kyw',.1,.1),('kx',.2,.3),('back',.05,.05),('wtw',.1,.1),('pw',.03,.03)]
+ ('pst',.28,.06),('end',.60,.03),('roll',.05,.06),('wr',.5,.5),('wrv',.1,.1),('wp',.5,.5),('wpv',.1,.1),('arm',.5,.2),('ky',.4,.3),('kyw',.1,.1),('kx',.2,.3),('back',.05,.05),('wtw',.1,.1),('pw',.03,.03),('go',.35,.15),('ramp',.8,.25),('ph0',0,.08)]
 X0=np.array([p[1] for p in PAR]);SC=np.array([p[2] for p in PAR]);NAME=[p[0] for p in PAR];N=len(PAR)
-LIM=[('T',.95,1.35),('h',.76,.88),('xp',.34,.55),('tp',.40,.85),('t0',0,.3),('lift',.055,.12),('end',.55,.70),('pst',.15,.40)]
+# the feet's timing to each other, counted off the video picture by picture: a full beat 1.03 s, each foot in the air .34, both down .17 at every change, the same left and right
+LIM=[('T',1.0,1.06),('lean',.12,.45),('p0',.02,.12),('go',.1,.8),('ramp',.3,1.4),('ph0',-.2,.2),('h',.76,.88),('xp',.34,.55),('tp',.40,.85),('t0',0,.3),('lift',.055,.12),('end',.655,.68),('pst',.15,.40)]
 sm=lambda x:(lambda t:t*t*(3-2*t))(min(1,max(0,x)))
-def ride(z,v0=2.,T=8,noise=0,seed=0,rec=None,hold=.35):
+def ride(z,v0=2.,T=8,noise=0,seed=0,rec=None,hold=None):
     g=dict(zip(NAME,X0+SC*np.asarray(z)));
     # what the video shows and it may not drop: knees bent, a wide push with the toes out, a real lift
     for a,lo,hi in LIM:g[a]=min(hi,max(lo,g[a]))
     h0=g['h'];d=mj.MjData(m);d.qpos[:]=Q0;r=np.random.RandomState(seed);d.qvel[:3]=[noise*r.randn(),-v0+noise*r.randn(),0];d.ctrl[:]=C0;mj.mj_forward(m,d)
-    n=int(T*62.5);ph=.0;yl=0;q=[Q0[LQ[0]].copy(),Q0[LQ[1]].copy()];o=dict(gap=[],hf=[],sp=[],yaw=[],x=[],one=[],out=[],st=[],eff=0,top=[]);alive=n;g6=np.zeros(6);xt=[.09,.09];xs=[.09,.09];cw=0;pc=None
+    n=int(T*62.5);ph=g['ph0'];yl=0;hold=g['go'] if hold is None else hold;q=[Q0[LQ[0]].copy(),Q0[LQ[1]].copy()];o=dict(gap=[],hf=[],sp=[],yaw=[],x=[],one=[],out=[],st=[],eff=0,top=[]);alive=n;g6=np.zeros(6);xt=[.09,.09];xs=[.09,.09];cw=0;pc=None
     uo=[0,0];wb=cl=0
     for k in range(n):
         t=k/62.5;R=d.xmat[PEL].reshape(3,3);psi=np.arctan2(-R[0,1],R[1,1]);psi=yl+(psi-yl+np.pi)%(2*np.pi)-np.pi;yr=(psi-yl)*62.5 if k else 0;yl=psi   # heading: 0 = along -y
         ex=np.array([np.cos(psi),np.sin(psi),0]);ey=np.array([-np.sin(psi),np.cos(psi),0]);ez=np.array([0,0,1.])   # ex: to its left; ey: behind it
         H=np.stack([ex,ey,ez],1);com=d.subtree_com[PEL].copy();pel=d.xpos[PEL].copy();cv=np.zeros(3) if pc is None else (com-pc)*62.5;pc=com
-        feet=[d.site_xpos[s].copy() for s in ST];on=min(1,max(0,(t-hold)/.8));cr=H.T@(com-pel)
+        feet=[d.site_xpos[s].copy() for s in ST];on=min(1,max(0,(t-hold)/g['ramp']));cr=H.T@(com-pel)
         if t>hold:ph=(ph+1/62.5/g['T'])%1
         us=[ph%1,(ph+.5)%1]
         # which foot carries it, and how the body moves against that foot
@@ -96,13 +97,34 @@ def glides(q):
             n=1 if x else 0
     if n>6:b.append(n)
     return np.mean(b)/62.5 if b else 0
+def timing(q):
+    # how the feet really came down, against the video: air .34 s, both down .17 s, and the lifted foot coming in close. 0 = the same
+    h=q['hf']>.006;n=len(h);k0=80
+    if n<k0+70:return .6,.4
+    both=(~h[:,0]&~h[:,1])[k0:];S=np.zeros(n-k0,int);S[h[k0:,0]]=1;S[h[k0:,1]]=2;runs=[];a=0
+    for i in range(1,len(S)+1):
+        if i==len(S) or S[i]!=S[a]:runs.append((S[a],(i-a)/62.5,a+k0));a=i
+    e=[];gp=[]
+    for w,t,a in runs[1:-1]:
+        if t<.04:e.append(.25);continue
+        e.append(min(.3,abs(t-(.17 if w==0 else .34))))
+        if w:gp.append(q['gap'][a:a+int(t*62.5)].min())
+    air=[sum(1 for w,_,_ in runs if w==i) for i in (1,2)];return (np.mean(e) if e else .3)+.05*abs(air[0]-air[1]),(np.mean(gp) if gp else .5)
+def fit2(a):
+    # the same skater from several starts: stay up, right timing, feet close, get faster
+    p,cs=a;t=0
+    for c in cs:
+        q=ride(p,c[0],c[2],.1,c[1]);k=q['alive'];t+=12*k
+        if len(q['sp'])>30:
+            e,gp=timing(q);L=lifting(q);t+=k*(14*(.3-e)+6*(.5-max(.16,gp))+1.5*min(4,q['sp'][-60:].mean()-.7*c[0])+3*min(.5,q['out'].mean())+1.5*L[0]+1.5*L[1])-1.2*np.abs(q['yaw']).mean()-.3*min(4,np.abs(q['x']).mean())-1.5*q['eff']/len(q['sp'])
+    return -t/len(cs)+.004*float(np.sum(np.asarray(p)**2))
 def lifting(q):
     # both feet: share of the time clear of the ice, and how high, the worse of the two
     h=q['hf'];return min(1,min((h[:,0]>.01).mean(),(h[:,1]>.01).mean())/.33),min(1,min(np.percentile(h[:,0],92),np.percentile(h[:,1],92))/.05)
 def fit(a):
     p,cs=a;t=0
     for c in cs:
-        v0,sd,T=c[:3];q=ride(p,v0,T,.1,sd,hold=c[3] if len(c)>3 else .35);k=q['alive'];t+=10*k
+        v0,sd,T=c[:3];q=ride(p,v0,T,.1,sd,hold=c[3] if len(c)>3 else None);k=q['alive'];t+=10*k
         if len(q['sp'])>30:t+=k*(2*min(5,q['sp'][-80:].mean()-.6*v0)+4*min(.4,glides(q))+3*min(.5,q['out'].mean())+(lambda L:2.5*L[0]+2.5*L[1])(lifting(q))-3*abs(q['st'].mean()-.5))-1.2*np.abs(q['yaw']).mean()-.2*min(4,np.abs(q['x']).mean())-1.5*q['eff']/len(q['sp'])
     return -t/len(cs)-0+.004*float(np.sum(np.asarray(p)**2))
 def show(p,V=(0,1.5,3),n=12):
@@ -111,13 +133,16 @@ def show(p,V=(0,1.5,3),n=12):
         print(f"from {v0}: {len(ok)}/{n} up 12 s (mean {np.mean([x['alive'] for x in q])*12:.1f}); speed {b['sp'][-60:].mean():.1f}, one leg {np.mean(b['one']>.85)*100:.0f}%, {glides(b):.2f} s a glide, free foot out up to {np.degrees(np.arcsin(np.percentile(b['out'],90))):.0f} deg, turned {b['yaw'][-1]*57:.0f}, {2/b['T']:.1f} strides/s",flush=True)
 if __name__=='__main__':
     import cma;from multiprocessing import Pool
-    x=np.load(sys.argv[2]) if len(sys.argv)>2 else np.zeros(N)
+    x=np.load(sys.argv[2]) if len(sys.argv)>2 else np.zeros(N);x=np.concatenate([x,np.zeros(N-len(x))])
+    for i,n in enumerate(NAME):
+        for a,lo,hi in LIM:
+            if a==n:x[i]=(np.clip(X0[i]+SC[i]*x[i],lo+.1*(hi-lo),hi-.1*(hi-lo))-X0[i])/SC[i]
     with Pool(2) as Q:
         for cs,secs,sg in eval(sys.argv[1]):
             es=cma.CMAEvolutionStrategy(x,sg,dict(popsize=20,verbose=-9,seed=4));t=time.time();g=0;best=1e9;h=[]
             while time.time()-t<secs:
-                X=es.ask();F=Q.map(fit,[(v,cs) for v in X],1);es.tell(X,F);g+=1
+                X=es.ask();F=Q.map(fit2,[(v,cs) for v in X],1);es.tell(X,F);g+=1
                 if min(F)<best:best=min(F);x=X[int(np.argmin(F))]
                 if g%15==0:h.append(f'{-best:.1f}/{-np.median(F):.1f}')
-            x=x if len(cs)<2 else es.mean if fit((es.mean,cs))<best+.5 else x;np.save('feet.npy',x);print(g,'rounds',' '.join(h),flush=True)
+            x=x if len(cs)<2 else es.mean if fit2((es.mean,cs))<best+.5 else x;np.save('feet.npy',x);print(g,'rounds',' '.join(h),flush=True)
     show(x)

@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 02:52.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 03:25.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -366,6 +366,32 @@ She sent a drawing titled "Truck Pivot Angle" and a pasted text about pivot angl
 * Still wrong: **the feet do not come together.** The video's lifted foot lands almost touching the other; here they stay 35 to 55 cm apart. It was scored for this and did not manage it. The toes turn out about 20 degrees and it stands upright; the limits for a wide push, turned-out toes and leaning forward all sit at their lowest allowed value, so it avoids them where it can.
 * From standing still it still falls within 2 s, every time.
 * The page now has three rides: new timing, the one before, and the first wiggle.
+
+### 1.15 Squat, lean, and the handover between feet (29 December, 02:58 to 03:25)
+
+| Her words | What was done |
+|---|---|
+| "lean more forward, really squat, still looks stiff" | The hips are held .66 to .72 m over the ice (they were at .76 to .88) and the body leans .62 to .85 rad forward (it was nearly upright). A neck was added so the head looks ahead. |
+| "and make the pushing foot more perpendicular" | The foot is allowed to turn out up to 66 degrees (hip joint widened to 72). What it reaches: 39 degrees at most on the best ride from standing, 26 on the best with a small push (it was about 20). See below for why not more. |
+| "Also, the riding foot turns perpendicular staying on the ground to push while to push foot plants on the ground to be come the new ride foot, and then the new push foot lifts off" | Built in that order: the riding foot turns out on the ice and pushes, the other foot plants meanwhile and becomes the riding foot, then the pushing foot lifts. Checked on 30 rides: in 117 of 127 lifts the other foot was already down. |
+
+* **How far the pushing foot can turn.** A blade slides along itself and holds across, so at speed a foot turned too far is a brake. It can turn further the slower you roll and the faster the leg goes out. That is why a low squat helps (a longer, quicker push), and why from standing still it can go nearly across. `turn` in `feet.py` works it out at every push; `tk` and `tp` are how much and the most.
+* It was brought down in four steps (`EASE` .3, .6, .85, 1; `EASY` is the old pose, `ASKED` the new one), then practised with new rides every round, about 25 minutes in all.
+* Rides veered off to one side in about a third of tries. The landing foot was aimed relative to the hips; it is now aimed straight ahead (`aim`).
+* Tried: easing off the push once rolling (`vt`, `ease`). Hardly any difference, left switched off (`vt` 9).
+
+**It falls more than the upright one.** 30 rides each, up to 12 s:
+
+| | Usual (median) | 7 s or more | Best |
+|---|---|---|---|
+| From standing still | 1.8 s | 3 of 30 | 11.5 s, to 4 m/s |
+| From 1.5 m/s | 2.4 s | 6 of 30 | 8.5 s |
+| The upright one before (1.14), from 1.5 m/s | 12 s | | 25 of 30 went all the way |
+
+* It does start by itself from standing now, which the upright one never did, but only sometimes. Most falls are in the first few strides.
+* The feet still pass about 50 cm apart; in the video they nearly touch. Not solved.
+* `feet.npy` is the squat, `feet_v2.py` and `feet_v2.npy` the upright one. The page shows the best squat from standing, the best after a small push, the upright one, and the first wiggle.
+* An idea if falling stays a problem: the practice searches 33 numbers by trial. A small neural network trained in the same simulation is the usual way robots learn this and copes better, but takes hours of computing, not minutes. To discuss with her first.
 
 ## 2. What the game is
 

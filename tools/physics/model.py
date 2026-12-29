@@ -19,11 +19,11 @@ def xml(feet='weld'):
     def leg(n,x):
         s=1 if x>0 else -1
         return f'''<body name="thigh{n}" pos="{s*.09} 0 -.02">
-       <joint name="hipX{n}" axis="1 0 0" range="-2.2 .5" class="hip"/><joint name="hipY{n}" axis="0 1 0" range="-.9 .9" class="hip"/><joint name="hipZ{n}" axis="0 0 1" range="-.8 .8" class="hipz"/>
+       <joint name="hipX{n}" axis="1 0 0" range="-2.2 .5" class="hip"/><joint name="hipY{n}" axis="0 1 0" range="-.9 .9" class="hip"/><joint name="hipZ{n}" axis="0 0 1" range="-1.25 1.25" class="hipz"/>
        <geom type="capsule" fromto="0 0 0 0 0 -.41" size=".065 " mass="7.2" class="body" rgba=".13 .25 .47 1"/>
        <body name="shin{n}" pos="0 0 -.41"><joint name="knee{n}" axis="1 0 0" range="-.05 2.4" class="knee"/>
         <geom type="capsule" fromto="0 0 0 0 0 -.40" size=".045" mass="3" class="body" rgba=".45 .55 .65 1"/>
-        <body name="foot{n}" pos="0 0 -.40"><joint name="ankX{n}" axis="1 0 0" range="-.8 .8" class="ankle"/><joint name="ankY{n}" axis="0 1 0" range="-.6 .6" class="ankle"/>
+        <body name="foot{n}" pos="0 0 -.40"><joint name="ankX{n}" axis="1 0 0" range="-1.0 .9" class="ankle"/><joint name="ankY{n}" axis="0 1 0" range="-.6 .6" class="ankle"/>
          <geom type="box" pos="0 -.055 -.045" size=".045 .13 .025" mass=".9" class="body" rgba=".9 .88 .84 1"/><site name="sole{n}" pos="0 -.045 -.07"/></body></body></body>'''
     def arm(n,s):
         return f'''<body name="upper{n}" pos="{s*.2} 0 .40"><joint name="shX{n}" axis="1 0 0" class="arm"/><joint name="shY{n}" axis="0 1 0" class="arm"/>
@@ -33,6 +33,7 @@ def xml(feet='weld'):
     A=''.join(f'<general name="{j}{n}" joint="{j}{n}" biastype="affine" gainprm="{k}" biasprm="0 -{k} -{k*.09:.1f}" forcerange="-{f} {f}"/>' for n in 'FB' for (j,k),f in zip(acts,[180,140,70,200,130,60]))
     A+=''.join(f'<general name="{j}{n}" joint="{j}{n}" biastype="affine" gainprm="{k}" biasprm="0 -{k} -{k*.1:.1f}" forcerange="-60 60"/>' for n in 'FB' for j,k in [('shX',40),('shY',40),('elb',25)])
     A+=''.join(f'<general name="{j}" joint="{j}" biastype="affine" gainprm="{k}" biasprm="0 -{k} -{k*.09:.1f}" forcerange="-150 150"/>' for j,k in [('waistX',300),('waistY',300),('waistZ',160)])
+    A+='<general name="neck" joint="neck" biastype="affine" gainprm="40" biasprm="0 -40 -4" forcerange="-30 30"/>'
     return f'''<mujoco model="casterboard"><compiler angle="radian" autolimits="true"/><option timestep=".0025" integrator="implicitfast" cone="elliptic" impratio="5"/>
  <default><default class="body"><geom contype="0" conaffinity="0"/></default><default class="hip"><joint damping="2" armature=".02"/></default><default class="hipz"><joint damping="2" armature=".02"/></default><default class="knee"><joint damping="2" armature=".02"/></default><default class="ankle"><joint damping="1" armature=".01"/></default><default class="arm"><joint damping="1" armature=".01"/></default></default>
  <worldbody><light pos="0 0 4"/><geom name="ground" type="plane" size="200 200 .1" contype="1" conaffinity="2" friction="1.1 .002 .0002"/>
@@ -43,6 +44,6 @@ def xml(feet='weld'):
    {leg('F',.24)}{leg('B',-.24)}
    <body name="chest" pos="0 0 .1"><joint name="waistX" axis="1 0 0" range="-1 1" class="hip"/><joint name="waistY" axis="0 1 0" range="-.6 .6" class="hip"/><joint name="waistZ" axis="0 0 1" range="-1 1" class="hip"/>
     <geom type="capsule" fromto="-.08 0 .2 .08 0 .2" size=".13" mass="19" class="body" rgba=".85 .85 .85 1"/><geom type="capsule" fromto="-.15 0 .39 .15 0 .39" size=".05" mass="3" class="body" rgba=".1 .1 .12 1"/>
-    <body name="head" pos="0 0 .47"><geom type="ellipsoid" pos="0 -.01 .13" size=".075 .09 .115" mass="4.5" class="body" rgba=".45 .28 .2 1"/></body>{arm('F',1)}{arm('B',-1)}</body></body></worldbody>
+    <body name="head" pos="0 0 .47"><joint name="neck" axis="1 0 0" range="-1.1 .5" class="arm"/><geom type="ellipsoid" pos="0 -.01 .13" size=".075 .09 .115" mass="4.5" class="body" rgba=".45 .28 .2 1"/></body>{arm('F',1)}{arm('B',-1)}</body></body></worldbody>
  <equality><weld name="footF" site1="soleF" site2="gripF" solref=".01 1"/><weld name="footB" site1="soleB" site2="gripB" solref=".01 1"/></equality>
  <actuator>{A}</actuator></mujoco>'''

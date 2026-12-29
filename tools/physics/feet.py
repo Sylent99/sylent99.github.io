@@ -5,7 +5,7 @@ def stronger(s):
     # same limits on strength, quicker to answer
     def f(q):
         k=float(q[2])*2.6;return f'{q[1]}gainprm="{k:.0f}" biasprm="0 -{k:.0f} -{2.0*k**.5*.9:.1f}"'
-    return re.sub(r'(<general name="(?:hip|knee|ank|waist)[^>]*?)gainprm="([\d.]+)" biasprm="[^"]*"',f,s).replace('forcerange="-200 200"','forcerange="-260 260"')
+    return re.sub(r'(<general name="(?:hip|knee|ank|waist)[^>]*?)gainprm="([\d.]+)" biasprm="[^"]*"',f,s).replace('forcerange="-200 200"','forcerange="-280 280"').replace('forcerange="-180 180"','forcerange="-240 240"')
 m=mj.MjModel.from_xml_string(stronger(ixml()));AI,JQ,IF,IB,SG,C0,Q0=E.AI,E.JQ,E.IF,E.IB,E.SG,E.C0,E.Q0;WX,WY,WZ=E.WX,E.WY,E.WZ
 PEL,CH,P=E.PEL,E.CH,E.P;BG=[m.geom('blade'+n).id for n in 'FB'];ST=[m.site('sole'+n).id for n in 'FB'];LQ=[JQ[IF],JQ[IB]];LD=[np.array([m.joint(j+n).dofadr[0] for j in E.LJ]) for n in 'FB'];PV=m.joint('pel').dofadr[0]
 JR=[np.array([m.joint(j+n).range for j in E.LJ]) for n in 'FB'];JR[0]=JR[0].copy()
@@ -24,23 +24,28 @@ def ik(i,R,pos,yaw,q0,it=2):
     return dk.qpos[LQ[i]].copy()
 #        name    start  scale
 PAR=[('T',1.1,.12),('p0',.05,.05),('kv',.30,.12),('xp',.42,.08),('t0',.10,.08),('tp',.60,.15),('h',.86,.03),('lift',.07,.02),('lean',.30,.12),('c0',.0,.03),('c1',.40,.15),('c2',.13,.05),
- ('pst',.28,.06),('end',.60,.03),('roll',.05,.06),('wr',.5,.5),('wrv',.1,.1),('wp',.5,.5),('wpv',.1,.1),('arm',.5,.2),('ky',.4,.3),('kyw',.1,.1),('kx',.2,.3),('back',.05,.05),('wtw',.1,.1),('pw',.03,.03),('go',.35,.15),('ramp',.8,.25),('ph0',0,.08)]
+ ('pst',.28,.06),('end',.60,.03),('roll',.05,.06),('wr',.5,.5),('wrv',.1,.1),('wp',.5,.5),('wpv',.1,.1),('arm',.5,.2),('ky',.4,.3),('kyw',.1,.1),('kx',.2,.3),('back',.05,.05),('wtw',.1,.1),('pw',.03,.03),('go',.35,.15),('ramp',.8,.25),('ph0',0,.08),('tk',1.3,.3),('aim',.9,.3),('vt',9.,1.),('ease',.5,.15)]
 X0=np.array([p[1] for p in PAR]);SC=np.array([p[2] for p in PAR]);NAME=[p[0] for p in PAR];N=len(PAR)
 # the feet's timing to each other, counted off the video picture by picture: a full beat 1.03 s, each foot in the air .34, both down .17 at every change, the same left and right
-LIM=[('T',1.0,1.06),('lean',.12,.45),('p0',.02,.12),('go',.1,.8),('ramp',.3,1.4),('ph0',-.2,.2),('h',.76,.88),('xp',.34,.55),('tp',.40,.85),('t0',0,.3),('lift',.055,.12),('end',.655,.68),('pst',.15,.40)]
-sm=lambda x:(lambda t:t*t*(3-2*t))(min(1,max(0,x)))
+# easy = the pose it already knows, asked = what Beatrice asked for (29 Dec, 02:55): lean forward, really squat, the pushing foot more across. EASE goes from 0 to 1 during practice
+EASY=dict(T=(1.0,1.06),lean=(.12,.45),p0=(.02,.12),h=(.76,.88),xp=(.34,.55),tp=(.40,.85),t0=(0,.3),lift=(.055,.12),end=(.655,.68),pst=(.15,.40),go=(.1,.8),ramp=(.3,1.4),ph0=(-.2,.2),tk=(.6,2.2),back=(0,.10))
+ASKED=dict(EASY,lean=(.62,.85),p0=(.0,.09),h=(.66,.72),xp=(.46,.64),tp=(.85,1.15),t0=(.05,.35),back=(.10,.38))
+EASE=[1.]
+def limits():
+    e=EASE[0];return [(k,EASY[k][0]+(ASKED[k][0]-EASY[k][0])*e,EASY[k][1]+(ASKED[k][1]-EASY[k][1])*e) for k in EASY]
+HS=.90;LS=.12;sm=lambda x:(lambda t:t*t*(3-2*t))(min(1,max(0,x)))
 def ride(z,v0=2.,T=8,noise=0,seed=0,rec=None,hold=None):
     g=dict(zip(NAME,X0+SC*np.asarray(z)));
     # what the video shows and it may not drop: knees bent, a wide push with the toes out, a real lift
-    for a,lo,hi in LIM:g[a]=min(hi,max(lo,g[a]))
+    for a,lo,hi in limits():g[a]=min(hi,max(lo,g[a]))
     h0=g['h'];d=mj.MjData(m);d.qpos[:]=Q0;r=np.random.RandomState(seed);d.qvel[:3]=[noise*r.randn(),-v0+noise*r.randn(),0];d.ctrl[:]=C0;mj.mj_forward(m,d)
     n=int(T*62.5);ph=g['ph0'];yl=0;hold=g['go'] if hold is None else hold;q=[Q0[LQ[0]].copy(),Q0[LQ[1]].copy()];o=dict(gap=[],hf=[],sp=[],yaw=[],x=[],one=[],out=[],st=[],eff=0,top=[]);alive=n;g6=np.zeros(6);xt=[.09,.09];xs=[.09,.09];cw=0;pc=None
-    uo=[0,0];wb=cl=0
+    uo=[0,0];wb=cl=0;turn=[.4,.4];reach=[g['xp'],g['xp']]
     for k in range(n):
         t=k/62.5;R=d.xmat[PEL].reshape(3,3);psi=np.arctan2(-R[0,1],R[1,1]);psi=yl+(psi-yl+np.pi)%(2*np.pi)-np.pi;yr=(psi-yl)*62.5 if k else 0;yl=psi   # heading: 0 = along -y
         ex=np.array([np.cos(psi),np.sin(psi),0]);ey=np.array([-np.sin(psi),np.cos(psi),0]);ez=np.array([0,0,1.])   # ex: to its left; ey: behind it
         H=np.stack([ex,ey,ez],1);com=d.subtree_com[PEL].copy();pel=d.xpos[PEL].copy();cv=np.zeros(3) if pc is None else (com-pc)*62.5;pc=com
-        feet=[d.site_xpos[s].copy() for s in ST];on=min(1,max(0,(t-hold)/g['ramp']));cr=H.T@(com-pel)
+        feet=[d.site_xpos[s].copy() for s in ST];on=min(1,max(0,(t-hold)/g['ramp']));sq=sm(t/.7);lean=LS+(g['lean']-LS)*sq;cr=H.T@(com-pel)
         if t>hold:ph=(ph+1/62.5/g['T'])%1
         us=[ph%1,(ph+.5)%1]
         # which foot carries it, and how the body moves against that foot
@@ -50,7 +55,15 @@ def ride(z,v0=2.,T=8,noise=0,seed=0,rec=None,hold=None):
         tau=np.zeros(m.nu);wl=H.T@d.cvel[PEL][:3]
         roll_now=np.arcsin(np.clip(-R[2,0],-1,1));lean_now=np.arcsin(np.clip(R[2,1],-1,1))
         # how the whole body tips and turns, not just the hips (moving a leg kicks the hips the other way)
-        mj.mj_subtreeVel(m,d);am=H.T@d.subtree_angmom[PEL]/11.;ch=d.xmat[CH].reshape(3,3);lb=.6*np.arcsin(np.clip(ch[2,1],-1,1))+.4*lean_now;wb=.5*wb+.5*am[0];cl=.7*cl+.3*np.clip(g['c0']+g['c1']*(lb-g['lean'])+g['c2']*wb,-.3,.3)
+        mj.mj_subtreeVel(m,d);am=H.T@d.subtree_angmom[PEL]/11.;ch=d.xmat[CH].reshape(3,3);lb=.6*np.arcsin(np.clip(ch[2,1],-1,1))+.4*lean_now;wb=.5*wb+.5*am[0];cl=.7*cl+.3*np.clip(g['c0']+g['c1']*(lb-lean)+g['c2']*wb,-.3,.3)
+        # the riding foot turns out while it is still on the ice, and pushes; the other foot plants meanwhile and becomes the riding foot; only then does this one lift (Beatrice, 29 Dec).
+        # How far round: a blade only slides along itself, so the faster you roll the less it can turn before it brakes, and the quicker the leg goes out and back the more. tp is the most
+        tpush=(g['end']-g['pst'])*g['T'];ahead=-(H.T@cv)[1]
+        # it eases off once it's rolling as fast as it wants to (vt): a shorter push, the same rhythm
+        easy=min(1,max(g['ease'],1-(ahead-g['vt'])*.8))
+        for i in (0,1):
+            if g['pst']<=us[i]<g['pst']+.06:reach[i]=xt[i]+(g['xp']-xt[i])*easy
+            if g['pst']<=us[i]<g['pst']+.06:turn[i]=min(g['tp'],max(.3,g['tk']*np.arctan2((reach[i]-xt[i])/tpush*1.5,max(.1,ahead-g['back']/tpush))))
         ctr=C0.copy()
         for i in (0,1):
             s=SIDE[i];u=us[i];pstart,end=g['pst'],g['end']
@@ -60,27 +73,27 @@ def ride(z,v0=2.,T=8,noise=0,seed=0,rec=None,hold=None):
             land=np.clip(g['p0']+g['kv']*max(-1,min(1,s*vl))+g['kx']*s*lat*.0,-.12,.40)
             if u<.04:xt[i]=land
             if u<pstart:x=xt[i]+.0*u;yaw=g['t0'];lift=0
-            elif u<end:a=sm((u-pstart)/(end-pstart));x=xt[i]+(g['xp']-xt[i])*a;yaw=g['t0']+(g['tp']-g['t0'])*sm((u-pstart)/(end-pstart)*1.6);lift=0
-            else:a=(u-end)/(1-end);x=g['xp']+(land-g['xp'])*sm(a*1.15);yaw=g['tp']+(g['t0']-g['tp'])*sm(a);lift=g['lift']*np.sin(np.pi*min(1,a))**.7
+            elif u<end:a=sm((u-pstart)/(end-pstart));x=xt[i]+(reach[i]-xt[i])*a;yaw=g['t0']+(turn[i]-g['t0'])*sm((u-pstart)/(end-pstart)*1.6);lift=0
+            else:a=(u-end)/(1-end);x=reach[i]+(land-reach[i])*sm(a*1.15);yaw=turn[i]+(g['t0']-turn[i])*sm(a);lift=g['lift']*np.sin(np.pi*min(1,a))**.7
             x=.10+(x-.10)*on;yaw*=on;lift*=on;swing=lift>.004
             # fore and aft the blade slides freely and can't push, so the only way to stop tipping is to slide the feet to the side it tips toward
-            yf=-cl+cr[1]+(g['back']*on if u>pstart else 0)
+            yf=-cl+cr[1]+(g['back']*on*(sm((u-pstart)/(end-pstart)) if u<end else 1-sm((u-end)/(1-end)*1.15)) if u>pstart else 0)
             # carrying: hold the body up level from this foot. in the air: go where it's wanted, whatever the body is doing
             Rd=rot(0,0,0)
             if swing:Rw=H.T@R;zf=(feet[1-i][2]-pel[2])+lift
-            else:Rw=rot(0,(-s*g['roll'] if u<.5 else 0)*on+0,min(lb,g['lean']+.5));zf=-h0+(.0 if u<pstart else -g['pw']*on*sm((u-pstart)/(end-pstart)))
+            else:Rw=rot(0,(-s*g['roll'] if u<.5 else 0)*on+0,min(lb,lean+.5));zf=-(HS+(h0-HS)*sq)+(.0 if u<pstart else -g['pw']*on*sm((u-pstart)/(end-pstart)))
             pos=np.array([s*x+cr[0]*1.,yf,zf]);
             Lm=.995
-            q[i]=ik(i,Rw,pos,s*yaw-(g['ky']*psi+g['kyw']*yr if not swing else 0)*0,q[i]);ctr[IF if i==0 else IB]=q[i];uo[i]=u
+            q[i]=ik(i,Rw,pos,s*yaw-(np.clip(g['aim']*psi+.1*yr,-.7,.7) if swing else 0),q[i]);ctr[IF if i==0 else IB]=q[i];uo[i]=u
             if u<.55:   # turning: the hip of the carrying leg brings the body back to straight ahead
                 j=(IF if i==0 else IB)[2];ctr[j]+=np.clip(g['ky']*psi+g['kyw']*yr,-.4,.4)
-        ctr[WX]=.05+np.clip(-g['wp']*(lb-g['lean'])-g['wpv']*wb,-.4,.4)
-        ctr[WY]=np.clip(g['wr']*(-roll_now)*1.-g['wrv']*wl[1],-.5,.5);sw=on*np.sin(2*np.pi*(ph-.42))
+        ctr[WX]=.05+np.clip(-g['wp']*(lb-lean)-g['wpv']*wb,-.4,.4)
+        ctr[AI['neck']]=-np.clip(.75*np.arcsin(np.clip(ch[2,1],-1,1)),-.4,1.0);ctr[WY]=np.clip(g['wr']*(-roll_now)*1.-g['wrv']*wl[1],-.5,.5);sw=on*np.sin(2*np.pi*(ph-.42))
         ctr[WZ]=g['wtw']*sw;ctr[AI['shXF']]=-.3+.5*g['arm']*sw;ctr[AI['shXB']]=-.3-.5*g['arm']*sw;ctr[AI['shYF']]=-.35-g['arm']*max(0,-sw);ctr[AI['shYB']]=.35+g['arm']*max(0,sw)
         d.ctrl[:]=ctr;mj.mj_step(m,d,4)
         if rec is not None:rec.append((d.xpos.copy(),d.xquat.copy()))
         hh=d.xpos[CH][2];up=d.xmat[CH][8]
-        if not np.isfinite(hh) or hh<.75 or up<.35 or abs(psi)>1.2:alive=k;break
+        if not np.isfinite(hh) or hh<.62 or up<.12 or abs(psi)>1.2:alive=k;break
         L=[0,0]
         for c in range(d.ncon):
             q2=max(d.contact[c].geom1,d.contact[c].geom2)
@@ -112,12 +125,13 @@ def timing(q):
     air=[sum(1 for w,_,_ in runs if w==i) for i in (1,2)];return (np.mean(e) if e else .3)+.05*abs(air[0]-air[1]),(np.mean(gp) if gp else .5)
 def fit2(a):
     # the same skater from several starts: stay up, right timing, feet close, get faster
-    p,cs=a;t=0
+    p,cs,EASE[0]=a;t=0
     for c in cs:
         q=ride(p,c[0],c[2],.1,c[1]);k=q['alive'];t+=12*k
         if len(q['sp'])>30:
-            e,gp=timing(q);L=lifting(q);t+=k*(14*(.3-e)+6*(.5-max(.16,gp))+1.5*min(4,q['sp'][-60:].mean()-.7*c[0])+3*min(.5,q['out'].mean())+1.5*L[0]+1.5*L[1])-1.2*np.abs(q['yaw']).mean()-.3*min(4,np.abs(q['x']).mean())-1.5*q['eff']/len(q['sp'])
-    return -t/len(cs)+.004*float(np.sum(np.asarray(p)**2))
+            e,gp=timing(q);L=lifting(q);t+=k*(14*(.3-e)+6*(.5-max(.16,gp))+1.5*min(4,q['sp'][-60:].mean()-.7*c[0])+6*min(.8,np.percentile(q['out'],85))+1.5*L[0]+1.5*L[1])-1.2*np.abs(q['yaw']).mean()-.3*min(4,np.abs(q['x']).mean())-1.5*q['eff']/len(q['sp'])
+    return -t/len(cs)+.001*float(np.sum(np.asarray(p)**2))
+FRESH=len(sys.argv)>3   # new rides every round, so that it can't learn a few by heart
 def lifting(q):
     # both feet: share of the time clear of the ice, and how high, the worse of the two
     h=q['hf'];return min(1,min((h[:,0]>.01).mean(),(h[:,1]>.01).mean())/.33),min(1,min(np.percentile(h[:,0],92),np.percentile(h[:,1],92))/.05)
@@ -134,15 +148,19 @@ def show(p,V=(0,1.5,3),n=12):
 if __name__=='__main__':
     import cma;from multiprocessing import Pool
     x=np.load(sys.argv[2]) if len(sys.argv)>2 else np.zeros(N);x=np.concatenate([x,np.zeros(N-len(x))])
-    for i,n in enumerate(NAME):
-        for a,lo,hi in LIM:
-            if a==n:x[i]=(np.clip(X0[i]+SC[i]*x[i],lo+.1*(hi-lo),hi-.1*(hi-lo))-X0[i])/SC[i]
+    def inside(x):
+        x=x.copy()
+        for i,n in enumerate(NAME):
+            for a,lo,hi in limits():
+                if a==n:x[i]=(np.clip(X0[i]+SC[i]*x[i],lo+.1*(hi-lo),hi-.1*(hi-lo))-X0[i])/SC[i]
+        return x
     with Pool(2) as Q:
-        for cs,secs,sg in eval(sys.argv[1]):
-            es=cma.CMAEvolutionStrategy(x,sg,dict(popsize=20,verbose=-9,seed=4));t=time.time();g=0;best=1e9;h=[]
+        for cs,secs,sg,ease in eval(sys.argv[1]):
+            EASE[0]=ease
+            x=inside(x);es=cma.CMAEvolutionStrategy(x,sg,dict(popsize=20,verbose=-9,seed=4));t=time.time();g=0;best=1e9;h=[]
             while time.time()-t<secs:
-                X=es.ask();F=Q.map(fit2,[(v,cs) for v in X],1);es.tell(X,F);g+=1
+                X=es.ask();cn=[(c[0],c[1]+100*g if FRESH else c[1],c[2]) for c in cs];F=Q.map(fit2,[(v,cn,ease) for v in X],1);es.tell(X,F);g+=1
                 if min(F)<best:best=min(F);x=X[int(np.argmin(F))]
                 if g%15==0:h.append(f'{-best:.1f}/{-np.median(F):.1f}')
-            x=x if len(cs)<2 else es.mean if fit2((es.mean,cs))<best+.5 else x;np.save('feet.npy',x);print(g,'rounds',' '.join(h),flush=True)
+            x=es.mean if FRESH else x if len(cs)<2 else es.mean if fit2((es.mean,cs,ease))<best+.5 else x;np.save('feet.npy',x);print(ease,g,'rounds',' '.join(h),flush=True)
     show(x)
