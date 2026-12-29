@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 28 December 2026, 23:15.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 28 December 2026, 23:55.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -200,8 +200,33 @@ She sent a drawing titled "Truck Pivot Angle" and a pasted text about pivot angl
 
 * Circle at full stick, before and now: 1.5 m/s 1.23 to 0.75 m, 3 m/s 1.29 to 0.77, 6 m/s 1.91 to 1.69, 10 m/s 5.3 to 4.4, 14 m/s 11.7 to 8.8. Slowly rolling the trucks decide; fast, the grip does.
 * The turning brake that grew with speed is gone, to keep to the rule of constants (1.6).
-* These changes were found unfinished in the working folder, dated a few minutes earlier and quoting this request, most likely from a run that was cut off. They were read through, measured and then used.
+* These changes were found unfinished in the working folder, dated a few minutes earlier and quoting this request, from a run she had stopped. She said why at 23:24: "Hmm, I had stopped a message thinking 45 degrees was a bad angle, but this makes it seem super fair". Claude didn't know that when using them.
 * Open: her answer about the controls (1.6). Surf trucks (55 and up) are a slider away, and go with the idea of getting speed out of carving.
+
+### 1.8 Loose and tight, a caster board and ice skates (28 December, 23:28)
+
+| Her words | What was done |
+|---|---|
+| "Hmm, sometimes it's not about the pivot angle but truck loose vs tight" | "Loose trucks" on the skate page now works as bushings do: loose leans further and comes back slowly, tight leans little and snaps back. Before it only set how far. The pivot stays at 45. |
+| "And caster boards have them both the same direction, skateboards the front on is backwards as we discussed" | The rule the caster board is built on. Skateboard: one lean steers the two ends opposite ways. Caster board: both casters trail the same way, so tilting both decks alike only slides it sideways, and twisting them against each other turns it. |
+| "Let's try making a caster board and some ice skates as vehicles" | Both are in the C menu under Skateboard. `game/physics/glide.js`; `GL.kind` says which is on. They share the skater, the gradual lean, the legs, the camera and the constants (gravity, rolling loss, air). |
+| "I think having that variety will make things feel more fluid and natura;" | The aim. |
+
+**How they work**
+* **Caster board:** left and right twist the decks and turn it. Forward makes the skater wiggle. Speed comes out of the twisting itself, so working the stick from side to side drives it too. Rolled backwards, the casters flip round and that end becomes the front.
+* **Ice skates:** forward strides, right, left, right, with the leg pushing straight out from the blade. You go where your feet point, and how tightly depends on how far you are in on the edge. Back is a hockey stop. Both glide on any floor: there is no ice yet.
+* Space or d-pad down: hold to sink, let go to jump; the stick turns you in the air. No tricks on either.
+* One rule sets the speed of both (`legShare`): a leg can only straighten so fast, so the faster you go, the less a push helps.
+
+| Measured (`tools/test/glide.mjs`) | Caster board | Ice skates |
+|---|---|---|
+| To 3 and 6 m/s from a stop | 1.4 and 3.5 s | 0.9 and 2.5 s |
+| After 8 s | 9.6 m/s | 11.5 m/s |
+| Circle at full stick, 2, 5 and 9 m/s | 0.5, 1.4, 3.4 m | 0.9, 1.5, 4.7 m |
+| Stopping from 7 m/s | 1 s | 1 s |
+
+* All the caster and skate numbers are first guesses by Claude. **Nobody has ridden either.** Not checked: controller, sound (both use the board's wheels), stairs, the skate practice page (they are only in the house).
+* Making speed by the legs, as here, is what 1.6 suggests for carving on the skateboard too. Not done there.
 
 ## 2. What the game is
 

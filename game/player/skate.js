@@ -24,10 +24,10 @@ function collide(){const p=S.pos,f=p.y-FEEL.hover;if(_was&&H.wall(p.x,p.z,f)){
 `;
 const TAIL=`
 SKIN.ghost=[];RIDER.bodyAlpha=1;
-return {calm(){Object.assign(BODY_L,{lean:0,leanV:0,roll:0,pitch:0,pitchV:0,leg:.1,legV:0,was:0,air:false})},BODY_L,S,SKIN,RIDER,RIG,FEEL,step,pose,riderPose,rigTrucks,readInput,DPAD,store,clear(){prev={};_was=null},get prev(){return prev},set prev(v){prev=v},board,pivot};
+return {GL,setGlide,glideShoes,calm(){Object.assign(BODY_L,{lean:0,leanV:0,roll:0,pitch:0,pitchV:0,leg:.1,legV:0,was:0,air:false})},BODY_L,S,SKIN,RIDER,RIG,FEEL,step,pose,riderPose,rigTrucks,readInput,DPAD,store,clear(){prev={};_was=null},get prev(){return prev},set prev(v){prev=v},board,pivot};
 `;
 export default async function makeSkate(X){const {THREE,scene,cam,me,PAD,BODY}=X;
-const src=await Promise.all(['board.js','controls.js','ride.js'].map(f=>fetch(DIR+f+V8).then(r=>{if(!r.ok)throw new Error(f+' '+r.status);return r.text()})));
+const src=await Promise.all(['board.js','controls.js','ride.js','glide.js'].map(f=>fetch(DIR+f+V8).then(r=>{if(!r.ok)throw new Error(f+' '+r.status);return r.text()})));
 const LAYER=2,SC=new THREE.Group();SC.userData.indoor=true;SC.visible=false;scene.add(SC);
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 /* a real fingerboard is about an eighth of a board, and the skater comes out 20 cm tall. When you are the toy, it is your own size */
@@ -43,7 +43,7 @@ const DOM={trick,hist,regular:box('regular'),mirrorAll:box('mirrorAll')};
 const KEYS={},LATCH={},H={KEYS,LATCH,pickPad:()=>PAD.pick(),
  floor:(x,z,feet)=>X.floor(x*K,z*K,feet*K+.002,.15*K)/K,
  wall:(x,z,feet)=>X.wall(x*K,z*K,feet*K,{r:.22*K,step:.18*K,top:1.6*K,hs:[.24*K,.8*K,1.4*K]})};
-const G=new Function('THREE','scene','$','H',src[0]+'\n'+HOST+'\n'+src[1]+'\n'+src[2]+'\n'+TAIL+'\n//# sourceURL=skate-in-the-house.js')(THREE,SC,id=>DOM[id],H);
+const G=new Function('THREE','scene','$','H',src[0]+'\n'+HOST+'\n'+src[1]+'\n'+src[2]+'\n'+src[3]+'\n'+TAIL+'\n//# sourceURL=skate-in-the-house.js')(THREE,SC,id=>DOM[id],H);
 const S=G.S;G.DPAD.on=G.store.get('dpadLay',true);
 /* the soft shadow under it: how high you are is read from it */
 const blob=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,4,32,32,31);r.addColorStop(0,'rgba(0,0,0,.85)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,64,64);
@@ -69,11 +69,11 @@ function spot(){const v=new THREE.Vector3(0,0,-1).applyQuaternion(cam.quaternion
   let ok=true;for(let u=.2;u<1&&ok;u+=.1)if(H.wall((me.x+(x-me.x)*u)/K,(me.z+(z-me.z)*u)/K,me.y/K))ok=false;if(ok)return [x,y,z]}
  return null}
 function put(x,y,z,yaw){Object.assign(S,{yaw,vy:0,air:false,trick:null,rot:null,grind:null,manual:null,slide:null,grab:null,revert:null,seq:[],buf:[],aHold:null,pending:null,tilt:0,crouch:0,stumble:0,gN:null,lean:0,leanV:0,leanB:0,yawV:0,lat:0,wantG:0});G.calm();S.vel.set(0,0,0);S.pos.set(x/K,y/K+G.FEEL.hover,z/K);G.clear();G.RIG.lastYaw=yaw;home=[x,y,z,yaw];cy=null;C=null}
-SK.spawn=()=>{if(SK.on)SK.leave();K=size();const q=spot();if(!q){X.tip('No flat spot here. Look at a worktop or a clear bit of floor',3);return false}
+SK.spawn=(kind='board')=>{if(SK.on)SK.leave();G.setGlide(kind);K=size();const q=spot();if(!q){SC.visible=SK.out=false;X.tip('No flat spot here. Look at a worktop or a clear bit of floor',3);return false}
  SK.out=true;SC.visible=true;put(q[0],q[1],q[2],me.yaw+Math.PI/2);SK.enter();return true};   /* facing the way you look: the board's nose is +x at yaw 0 */
 SK.near=()=>SK.out&&!SK.on&&Math.hypot(S.pos.x*K-me.x,S.pos.z*K-me.z)<3.2&&Math.abs(S.pos.y*K-me.y)<2.2;
 SK.enter=()=>{if(SK.on||!SK.out)return false;stood={x:me.x,y:me.y,z:me.z,yaw:me.yaw,pitch:me.pitch};SK.on=true;cy=null;C=null;orb=orbP=0;look0=null;for(const k in KEYS)delete KEYS[k];for(const k in LATCH)delete LATCH[k];SK.hold=true;
- X.tip(PAD.used==='pad'?'Stick rolls and leans · d-pad down pops · Y lets go':'W rolls · A D lean · Space pops · J L flip · Enter lets go',6);return true};
+ X.tip(G.GL.kind!=='board'?(G.GL.kind==='ice'?(PAD.used==='pad'?'Stick strides and leans · d-pad down jumps · Y lets go':'W strides · A D lean · S stops · Space jumps · Enter lets go'):(PAD.used==='pad'?'Stick wiggles and twists · d-pad down hops · Y lets go':'W wiggles · A D twist · S stops · Space hops · Enter lets go')):PAD.used==='pad'?'Stick rolls and leans · d-pad down pops · Y lets go':'W rolls · A D lean · Space pops · J L flip · Enter lets go',6);return true};
 SK.leave=()=>{if(!SK.on)return;SK.on=false;if(BODY.k>.6||stood&&Math.hypot(stood.x-S.pos.x*K,stood.z-S.pos.z*K)<.3)Object.assign(me,stood);else{me.x=S.pos.x*K;me.z=S.pos.z*K;me.y=(S.pos.y-G.FEEL.hover)*K;me.pitch=-.1}S.vel.multiplyScalar(.2);cam.fov=62;cam.updateProjectionMatrix();X.tip('')};
 SK.reset=()=>{if(home)put(...home)};
 SK.clear=()=>{SK.leave();SK.out=false;SC.visible=false};
@@ -99,7 +99,7 @@ SK.tick=dt=>{if(!SK.out)return;const p=SK.on?PAD.pick():null;
   if(S.air&&!air&&S.vy>1){knock(210,.5,.07);PAD.rumble(.25,.5,60)}else if(!S.air&&air){const k=cl(-vy/9,.15,1);knock(95,.55*k+.12,.13);PAD.rumble(k*.7,k*.4,90+80*k)}if(S.bump>1.5){knock(140,.35,.09);PAD.rumble(.4,.3,90)}}
  if(ran)for(const k in LATCH)delete LATCH[k];
  if(S.pos.y*K<home[1]-40||!isFinite(S.pos.x+S.pos.y+S.pos.z))SK.reset();
- G.rigTrucks(dt);G.pose();G.riderPose(dt);if(dressedAt<(G.SKIN.ready?2:1))dress();
+ if(G.GL.kind==='board')G.rigTrucks(dt);G.pose();G.riderPose(dt);G.glideShoes();if(dressedAt<(G.SKIN.ready?2:1))dress();
  {const g=H.floor(S.pos.x,S.pos.z,S.pos.y-G.FEEL.hover),h=Math.max(0,S.pos.y-G.FEEL.hover-g),q=1+h*.5;blob.position.set(S.pos.x,g+.012,S.pos.z);blob.rotation.y=S.yaw;blob.scale.set(q,1,q);blob.material.opacity=.75/(1+h*1.6)}
  SC.scale.setScalar(K);SC.updateMatrixWorld(true);roll(dt);
  if(SK.on)camera(dt)};

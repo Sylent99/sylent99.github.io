@@ -1,0 +1,14 @@
+/* the caster board and the ice skates: speed, turning, stopping, jumping, and pictures */
+import {page,ready} from './srv.mjs';const {b,p}=await page(8311,'?embed&gfx=2',{width:640,height:400});await ready(p);await p.evaluate(()=>postMessage('manca-go','*'));await p.waitForTimeout(3000);
+await p.evaluate(()=>{const G=__dbg,H=G.HOUSES.find(h=>h.id==='victorian'),me=G.me;G.setHour(13);G.BODY.set(2);G.BODY.k=1;G.BODY.c=1/24;me.x=H.x;me.z=H.z+2.6;me.y=G.BODY_WORLD.floor(me.x,me.z,(H.baseY||0)+.3,.35);me.yaw=0;me.pitch=-.6;G.MOVER.reset()});await p.waitForTimeout(2500);
+for(const kind of ['caster','ice']){console.log(kind,'set down',await p.evaluate(k=>__dbg.SKATE.spawn(k),kind));
+ console.log(await p.evaluate(()=>{const G=__dbg.SKATE.G,S=G.S,o=[],I={lx:0,ly:0,rx:0,ry:0,sx:0,sy:0,motor:0,brake:0,LT:0,RT:0,A:false,B:false,X:false,Y:false},p0=S.pos.clone(),v=()=>Math.hypot(S.vel.x,S.vel.z);
+  const go=(sec,i,each)=>{for(let k=0;k<sec*120;k++){S.pos.x=p0.x;S.pos.z=p0.z;G.step(1/120,{...I,...i});G.prev={...I,...i};each&&each(k/120)}};
+  const T={};go(8,{motor:1},t=>{for(const q of [3,6,10])if(!T[q]&&v()>q)T[q]=t.toFixed(1)});o.push('from a stop, seconds to 3/6/10 m/s: '+JSON.stringify(T)+' after 8 s '+v().toFixed(1));
+  for(const q of [2,5,9]){S.vel.set(Math.cos(S.yaw)*q,0,-Math.sin(S.yaw)*q);S.lean=S.leanB=S.yawV=0;G.calm();let w=0,n=0;go(2,{lx:1},t=>{S.vel.setLength(q);if(t>1.2){w+=S.yawV;n++}});o.push(`full stick at ${q}: circle ${(q/Math.abs(w/n)).toFixed(2)} m, ${w>0?'right':'left'}, pull ${(S.lat/9.8).toFixed(2)} g, body ${(G.BODY_L.roll*57).toFixed(0)}`)}
+  S.vel.setLength(8);go(3,{},null);o.push('rolling 3 s from 8: '+v().toFixed(2));let t0=0;go(3,{brake:1},t=>{if(v()>.05)t0=t});o.push('stops in '+t0.toFixed(2)+' s');
+  let top=0;const y=S.pos.y;go(.3,{A:true});go(1,{},()=>{top=Math.max(top,S.pos.y-y)});o.push('jump '+top.toFixed(2)+' m, landed '+!S.air);let left=0;S.vel.set(0,0,0);go(1.5,{lx:-1});o.push('finite '+isFinite(S.pos.x+S.yaw+S.vel.x));return o.join('\n')}));
+ const run=(sec,keys)=>p.evaluate(([sec,keys])=>{const K=__dbg.SKATE,t=K._t||K.tick;K._t=t;K.tick=()=>t(0);for(const c of keys)dispatchEvent(new KeyboardEvent('keydown',{code:c}));for(let i=0;i<sec*60;i++)t(1/60);for(const c of keys)dispatchEvent(new KeyboardEvent('keyup',{code:c}))},[sec,keys]);
+ const snap=async n=>{await p.waitForTimeout(5000);await p.screenshot({path:n+'.png',timeout:90000})};
+ await p.evaluate(()=>__dbg.SKATE.reset());await run(.55,['KeyW']);await snap(kind+'1');await run(.3,['KeyW']);await snap(kind+'2');await p.evaluate(()=>{const S=__dbg.SKATE.S;__dbg.SKATE.reset();S.vel.set(Math.cos(S.yaw)*6,0,-Math.sin(S.yaw)*6)});await run(.55,['KeyD']);await snap(kind+'3');await p.evaluate(()=>{const K=__dbg.SKATE;K.tick=K._t;K._t=null;K.clear()})}
+console.log('board again',await p.evaluate(()=>{const K=__dbg.SKATE,r=K.spawn();return r+' '+K.G.GL.kind+' '+K.G.board.visible}));await b.close();process.exit()

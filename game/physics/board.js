@@ -199,6 +199,8 @@ function skinPose(){if(!SKIN.ready||!SKIN.on||!J.hips)return;const b=SKIN.b,R0=S
 })();
 
 const DPAD={on:false};
+/* what is being ridden: the skateboard, or one of the two in glide.js (only in the house). P, A: how the wheels steer and how far they are from the middle, when it isn't the board's trucks */
+const GL={kind:'board',P:0,A:0,wig:[0,0]};
 function readInput(){const K=c=>!!(KEYS[c]||LATCH[c]);
  const g=pickPad();
  const dz=v=>Math.abs(v)<.15?0:v;
