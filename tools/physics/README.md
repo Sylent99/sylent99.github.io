@@ -8,4 +8,8 @@ A jointed skater simulated in MuJoCo, outside the game. Nothing here is loaded b
     python3 view.py                    records the rides and writes skater.html, to watch in a browser
     python3 env.py                     the caster board: can the skater stand on it (train.py is its practice, not finished)
 
-`ice2_stride.npy` and `ice2_swizzle.npy` are what it has learned so far.
+    python3 feet.py "[([(1.5,1,6),(2.5,2,6)],150,.3)]" feet.npy     the real stride, by placing the feet: more practice (seconds, 150)
+    python3 lift.py feet.npy           when each foot leaves the ice
+    python3 view2.py feet.npy          records the stride for the page
+
+`feet.npy` is the real stride. `ice2_stride.npy` and `ice2_swizzle.npy` are what it has learned so far.

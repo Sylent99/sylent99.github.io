@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 01:53.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 02:30.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -313,6 +313,35 @@ She sent a drawing titled "Truck Pivot Angle" and a pasted text about pivot angl
 * To watch: a page with the recorded rides (private artifact "Skater learning to skate"; made by `view.py` from `view.html`). It plays back recordings; the physics does not run in the page.
 * `train.py` is the practice for the caster board. It has not been run to the end.
 * Next, in order, none of it promised: more practice until it rarely falls; turning and stopping; then the caster board with the same skater; then into the game, either MuJoCo's own browser version (about 6 MB, tried in Node only, not in Firefox) or a simpler copy checked against it.
+
+### 1.13 A real stride, and toys at their proper speed (29 December, 02:02 to 02:30)
+
+| Her words | What was done |
+|---|---|
+| "Hmm it tought itself to wiggle but idk if it counts" | It doesn't. 1.12's skater swung both legs about without ever carrying its weight on one. |
+| "It's suposed to lean on one leg and push with the other back and forth / Like using each foot as a skateboard for a sec / And the pushing foot goes slightly perpendicular to push against the ice" | Built as its rule: stand and glide on one leg, turn the other foot out and push it to the side, change over. |
+| "And maybe you can make the scaled down cars have their proper speed, idk what makes them so slow" | Found and fixed, see below. |
+| "and the ice skating too" | Read as the ice skates in the game: same fix. |
+| (a video, "EASY Tricks To Impress Your Friends On Ice") "You can learn from this" | Watched. 16.6 to 18.4 s shows a person striding toward the camera: a push about every half second, feet together under the body before each push, the pushing leg nearly straight out to the side with the toes out, head over the bent standing leg, the opposite arm swinging out. It also showed a mistake: the pushing foot was set to turn in, not out. The video itself is not in the repo. |
+| "are the feet that push lifting off the ground" | At that moment, no: one foot rose about 2 cm, the other hardly at all. It stays on the ice while it pushes (a lifted blade has nothing to push on) and must lift after. Now made a rule; both feet lift once a stride, about 6 cm, clear of the ice about 30% of the time each. |
+
+**Why the toy cars were slow.** A car at a tenth of the size ran at real size in a world ten times as big, with the clock left alone. That shrinks gravity in the room to a tenth as well, so everything looked like slow motion. Real gravity at size k means time runs 1/sqrt(k) quicker. Walking at toy size already did this (`move.js`); the cars and skates did not.
+
+* `BODY.clock` in `game/world/index.html`; used in `api.tick` (`cars.js`) and `SK.tick` (`skate.js`, **ice skates only**).
+* Measured (`tools/test/toys.mjs`): a toy dropped 15 cm lands after 0.18 s (it should be 0.17; before: 0.53 at 1:10, 0.83 at desk size). After a second on the gas the toy car crosses the room at 4.2 m/s (was 0.4). Ice skates after 2 s: 3.4 m/s (was 0.6). The clock runs 3.2 times quicker at 1:10, 4.9 at desk size, 2.8 for the skates on a desk.
+* It costs up to 1.7 ms a picture here (was 0.1), all of it the extra steps.
+* **Settings, Toy speed: real, halfway, slow.** Real is the start. It is likely to be twitchy in a small room, as a real RC car is.
+* The skateboard, caster boards and snakeboard are left alone: the tricks are timed to the thumbs, and three times quicker they may not be doable. To ask her.
+* Not checked: driving it by hand, controller, Firefox.
+
+**The stride** (`tools/physics/feet.py`, still outside the game).
+
+* Two tries at teaching each joint its own movement failed: it stood on one leg for half a second, then fell backward (`stride.py`, not kept). What works is choosing **where each foot goes and which way it points**; the joints follow (inverse kinematics), and the ice decides what comes of it. 26 numbers in place of 75.
+* On ice a foot cannot push forward or back, only sideways. So it keeps from tipping by sliding its feet to the side it tips toward.
+* Chosen, from her words and the video: the order of a stride, bent knees, a wide push with the toes out, a lift. Learnt: how far, how long, how much it leans, where it sets the foot down to catch itself.
+* From 1.5 m/s it reaches 3.4 to 4 m/s. **It falls after about 5 seconds on average**; 12 full seconds happened once in the first 17 tries. From standing still it falls within about 2.
+* Different from the video: the feet stay too far apart between pushes, and it stands too upright. It turns out its foot about 20 degrees, less than the person does.
+* Next: feet together, lean forward, fall less, start from standing.
 
 ## 2. What the game is
 
