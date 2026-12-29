@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 03:44.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 03:57.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -424,6 +424,19 @@ She sent a drawing titled "Truck Pivot Angle" and a pasted text about pivot angl
 * The feet come together now, which 1.13 to 1.15 never managed.
 * Muscles that swing the leg back in and stop it count as work too, so 100% is not possible. What a real skater would score by this yardstick was not looked up.
 * The page: one-foot strides, both feet in turn, and the self-taught squat. Orange arrows show which way each foot pushes on the ice and how hard.
+
+### 1.17 The ride foot plants first; her rules for boards; the caster board started (29 December, 03:52 to 03:57)
+
+| Her words | What was done |
+|---|---|
+| "but this good, now you have the basic principles of metal blade skating" (03:52) | Her yes to 1.16. |
+| "The ride foot is lifted whilst the other is pushing, it simply doesn't plant soon enough, spends too much on the gait" (03:55) | Right: for 80% of the push in "Both feet in turn" the ride foot carried nothing. The push had been started .25 s before the other foot landed. Now the foot comes back in .22 s (was .34), plants, and the other one pushes only once it feels weight on it (`felt`, 120 N). Now about 1%. |
+| "ice skating push is different as it has to create a "ramp" / skate push is a more literal one" | Her principle, kept as a rule: a blade pushes on a slant it makes for itself; a foot off a skateboard pushes the ground straight back. |
+| "now pumping on flat works more like ice skating / It treats the front truck like the foot the pushes and then when finished you tictac the front of the board to straighten the path / it does cause you to turn though" | **Not built yet.** For the skateboard's pumping (1.10): the front truck is the pushing foot; at the end of the push a small tic-tac of the nose straightens the path; it should turn you a little. |
+| "We can test caster board / But rather than a blade, it's a rotating disc that grips the surface, the slip is in the bearing / The bearing is the blade in a way though the wheel is how it interacts / but try making that ramp be more of an "s" curve and I think that's how caster boarding works but idk" | Started, then stopped when she came back to the skates. See below. |
+
+* Both feet in turn, now: 23% of the leg work becomes speed (was 27%), 4.3 m/s after 10 s (was 5.2). Pushing with the full weight on one leg grips more, so it was faster; hers is steadier. One-foot strides are unchanged. The push timing is no longer the video's.
+* **Caster board** (`tools/physics/cast.py`, the jointed skater standing on the board of 1.12, set by hand, held up like the skates). Her idea checks out in the first version: shoving each end outward while it moves outward speeds it up (1.51 to 1.73 m/s in 5 s), swinging with no shove slows it like plain rolling (1.48 to 1.41), shoving at the wrong half of the S brakes it (1.47 to 1.22). It was weak, about 5% of the work became speed: the legs lagged behind and the back barely swung. A change to push the way the board is really moving, with quicker legs, is in the file but **not tuned or judged**.
 
 ## 2. What the game is
 

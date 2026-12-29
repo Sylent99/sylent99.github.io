@@ -8,7 +8,7 @@ MASS=float(m.body_subtreemass[0]);W=MASS*9.81;KP=[np.array([m.actuator_gainprm[a
 STYLE=dict(h=.72,lean=.50,back=.18,  # hips over the ice; forward lean of the hips, and of the back on top of it
  ride=.03,near=.14,                  # the riding foot, and where the pushing foot starts from, off the middle
  D=.50,most=1.15,push=300.,share=.8, # reach of a push (m), the most a foot turns (rad), how hard it pushes (N), how much weight the pushing foot takes
- tp=.50,tr=.36,tl=.10,lift=.09)      # seconds: pushing, coming back in the air, settling next to the riding foot before it goes again
+ tp=.50,tr=.36,tl=.10,lift=.09,felt=120.,plant=.0)      # seconds: pushing, coming back in the air, settling next to the riding foot before it goes again
 def skate(one=False,v0=1.5,T=10,rec=None,**k):
     g=dict(STYLE,**k);d=mj.MjData(m);d.qpos[:]=Q0;d.qvel[PV+1]=-v0;d.ctrl[:]=C0;mj.mj_forward(m,d);q=[Q0[LQ[0]].copy(),Q0[LQ[1]].copy()];g6=np.zeros(6);n=int(T*62.5);dt=1/62.5
     o={a:[] for a in('sp','load','force','skid','motor','brake','hold','sf','turn','yaw','across')}
@@ -23,7 +23,7 @@ def skate(one=False,v0=1.5,T=10,rec=None,**k):
             if st[i]=='push' and a>=g['tp']:st[i]='air';s0[i]=t
             elif st[i]=='air' and a>=g['tr']:st[i]='ride';s0[i]=t;ext[i]=0
             elif st[i]=='ride' and t>=.9:
-                go=(i==0 and st[1]=='ride' and a>=g['tl']) if one else ((st[j]=='ride' and i==pushes%2 and a>=0) or (st[j]=='air' and t-s0[j]>=g['tr']-g['over'])) if 'over' in g else (st[j]=='ride' and i==pushes%2)
+                go=(i==0 and st[1]=='ride' and a>=g['tl']) if one else ((st[j]=='ride' and i==pushes%2 and a>=0) or (st[j]=='air' and t-s0[j]>=g['tr']-g['over'])) if 'over' in g else (st[j]=='ride' and i==pushes%2 and (not o['load'] or o['load'][-1][j]>g['felt']))   # the riding foot is planted and carrying before the other one pushes (Beatrice, 29 Dec, 03:55)
                 if go:st[i]='push';s0[i]=t;pushes+=1;turn[i]=float(np.arcsin(min(np.sin(g['most']),g['D']/(g['tp']*.82)/max(.2,v+.15))))
         for i in (0,1):
             s=SIDE[i];a=t-s0[i];j=1-i;yaw=0.;b=0.;z=-(.90+(g['h']-.90)*on);f=np.zeros(3);near=g['near'] if (one and i==0) or t<.9 else g['ride']
@@ -35,6 +35,7 @@ def skate(one=False,v0=1.5,T=10,rec=None,**k):
                 nn=np.array([s*np.cos(turn[i]),np.sin(turn[i]),0]);f=f+g['push']*sm((u-.10)/.2)*(1-sm((u-.86)/.14))*nn;mine=g['share']+(1-g['share'])*(1-sm(u/.2))*(0 if one else 1)*0;mine*=1-sm((u-.9)/.1)
             elif st[i]=='air':
                 u=a/g['tr'];kk=1-sm(u*1.08);yaw=turn[i]*kk;z+=g['lift']*np.sin(np.pi*min(1,u))**.5;mine=0.;ext_=ext[i]*kk
+            if not one and st[i]=='ride' and st[j]=='push':z-=g['plant']   # stand on it
             if st[j]=='air':mine=1.
             if st[j]=='push':uj=(t-s0[j])/g['tp'];mine=1-g['share']*(1-sm((uj-.9)/.1))
             if one and st[0]=='ride' and t>.9:mine=.15 if i==0 else .85
