@@ -121,7 +121,7 @@ function riderPose0(dt){
  if(toeS){centre.x=aF.x;centre.z=aF.z;centre.add(W(rf(.05,0,0)).sub(W(new THREE.Vector3())))}   // toe spin: you're over the wheel
  /* a carve pulls you outward, so you lean in over the inside edge, by how hard it pulls (RIG.body): the board tips a little, you tip a lot */
  const lead=Math.cos(RIDER.yawOff)*RIG.tv>=0?1:-1;   // which foot is toward the way you roll
- const tk=inT>0?.62:.8,tip=h=>W(new THREE.Vector3(0,(Math.cos(RIG.body*tk)-1)*h,Math.sin(RIG.body*tk)*h)).sub(W(new THREE.Vector3())).add(W(rf(GL.kind==='ice'?0:BODY_L.pitch*lead*h*.7,0,toe*(inT<0?.16*inT:.05*inT))).sub(W(new THREE.Vector3())));   // over the heels the hips sit back further than over the toes
+ const tk=inT>0?.62:.8,tip=h=>W(new THREE.Vector3(0,(Math.cos(RIG.body*tk)-1)*h,Math.sin(RIG.body*tk)*h)).sub(W(new THREE.Vector3())).add(W(rf(GL.ice?0:BODY_L.pitch*lead*h*.7,0,toe*(inT<0?.16*inT:.05*inT))).sub(W(new THREE.Vector3())));   // over the heels the hips sit back further than over the toes
  const hips=centre.clone().add(W(rf(-.05,hipH,toe*.02)).sub(W(new THREE.Vector3()))).add(tip(hipH));
  if(!S.air&&S.hip)hips.add(W(new THREE.Vector3(0,0,S.hip*RIG.tv*.8)).sub(W(new THREE.Vector3())));   // the hips go where the pump sends them (ride.js, PUMP)
  /* no-comply: the skater stays down on the planted foot while the board pops up front; the body only rises to the board
@@ -142,7 +142,7 @@ function riderPose0(dt){
    aF=place(B(toBoardX(TRUCK.WB/2),.006,-sd*.105),n,1,SKIN.ankH);aB=place(B(toBoardX(-TRUCK.WB/2),.006,-sd*.105),n,-1,SKIN.ankH)}
   else if(darkS){const n=upB.clone().negate();aF=place(B(toBoardX(.2),-.06,0),n,1,SKIN.ankH);aB=place(B(toBoardX(-.2),-.06,0),n,-1,SKIN.ankH)}
   else{const lift=v=>v.addScaledVector(upB,-.032);aF=place(lift(aF),upB,1,SKIN.ankH);aB=place(lift(aB),upB,-1,SKIN.ankH)}}
- let iceF=null;if(GL.kind==='ice'){iceF=glideFeet(W,footUp);aF=iceF.F;aB=iceF.B;hips.add(iceF.hip)}
+ let iceF=null;if(GL.ice){iceF=glideFeet(W,footUp);aF=iceF.F;aB=iceF.B;hips.add(iceF.hip)}
  // feet: attached ↔ free
  const freeF=hips.clone().add(W(rf(.2,-.5,toe*.02)).sub(W(new THREE.Vector3()))).add(W(offF).sub(W(new THREE.Vector3())));
  const freeB=hips.clone().add(W(rf(-.22,-.5,toe*.02)).sub(W(new THREE.Vector3()))).add(W(offB).sub(W(new THREE.Vector3())));
@@ -168,9 +168,9 @@ function riderPose0(dt){
  const cfacing=bt?facing.clone().applyQuaternion(_q):facing,cwex=bt?wex.clone().applyQuaternion(_q):wex;
  const chest0=hips.clone().add(new THREE.Vector3(0,.5-.08*crouch,0)).addScaledVector(facing,.07+.1*crouch).addScaledVector(wex,-.02);
  /* the back follows the lean only part of the way: over the toes the chest stays up, over the heels it folds forward to balance the hips */
- const fold=inT<0?-inT*.2:-inT*.03,spine=W(new THREE.Vector3(0,(Math.cos(RIG.body*.45)-1)*.5,Math.sin(RIG.body*.45)*.5)).sub(W(new THREE.Vector3())).addScaledVector(facing,fold).addScaledVector(wex,GL.kind==='ice'?0:BODY_L.pitch*lead*.25);
+ const fold=inT<0?-inT*.2:-inT*.03,spine=W(new THREE.Vector3(0,(Math.cos(RIG.body*.45)-1)*.5,Math.sin(RIG.body*.45)*.5)).sub(W(new THREE.Vector3())).addScaledVector(facing,fold).addScaledVector(wex,GL.ice?0:BODY_L.pitch*lead*.25);
  const chest=hips.clone().add(new THREE.Vector3(0,.5-.08*crouch,0)).addScaledVector(cfacing,.07+.1*crouch).addScaledVector(cwex,-.02).add(spine);
- if(iceF)chest.addScaledVector(facing,.17).add(new THREE.Vector3(0,-.05,0));
+ if(iceF)chest.addScaledVector(facing,.17+(GL.kind==='ice'?SK8.low*1.3:0)).add(new THREE.Vector3(0,-.05,0));
  limb(M.torso,hips,chest);const neckTop=chest.clone().add(new THREE.Vector3(0,.09,0));limb(M.neck,chest,neckTop);
  const head0=chest0.clone().add(new THREE.Vector3(0,.18,0)).addScaledVector(facing,.02);
  const head=neckTop.clone().add(new THREE.Vector3(0,.09,0)).addScaledVector(cfacing,.02);M.head.position.copy(head);
@@ -195,7 +195,7 @@ function riderPose0(dt){
  // arms: out for balance, or to the grab
  for(const [side,sx,grab] of [['F',1,handF],['B',-1,handB]]){
   const sh=chest.clone().addScaledVector(cwex,sx*.17).add(new THREE.Vector3(0,-.03,0));
-  const idle=sh.clone().addScaledVector(cwex,sx*(.26+.08*airT)).add(new THREE.Vector3(0,-.3+.12*airT+.16*pull,0)).addScaledVector(cfacing,.06-.12*inT+(iceF?-Math.sin(GL.ph*Math.PI*2)*.2*GL.amp*(sx*(RIDER.yawOff<0?1:-1)):0));
+  const idle=sh.clone().addScaledVector(cwex,sx*(.26+.08*airT)).add(new THREE.Vector3(0,-.3+.12*airT+.16*pull,0)).addScaledVector(cfacing,.06-.12*inT+(iceF?-(GL.kind==='ice'?SK8.arm*.34:Math.sin(GL.ph*Math.PI*2)*.2*GL.amp)*(sx*(RIDER.yawOff<0?1:-1)):0));
   const tgt=grab||idle;
   const [el,wr]=ik2(sh,tgt,.28,.27,new THREE.Vector3(0,-1,0).addScaledVector(cwex,sx).addScaledVector(cfacing,-.3).normalize());
   limb(M['uarm'+side],sh,el);limb(M['farm'+side],el,wr);M['hand'+side].position.copy(wr);J['sh'+side]=sh;J['el'+side]=el;J['wr'+side]=wr}

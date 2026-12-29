@@ -66,14 +66,14 @@ const BLADES=[0,1].map(()=>{const g=new THREE.Group(),steel=new THREE.MeshStanda
  const s=new THREE.Shape();s.moveTo(-.15,.022);s.quadraticCurveTo(-.16,.003,-.13,.001);s.quadraticCurveTo(0,-.003,.13,.001);s.quadraticCurveTo(.175,.006,.17,.026);s.lineTo(-.15,.022);
  const bl=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.004,bevelEnabled:false}),steel);bl.position.z=-.002;g.add(bl);for(const x of [-.085,.085]){const h=new THREE.Mesh(new THREE.CylinderGeometry(.018,.012,.05,10),white);h.position.set(x,.045,0);g.add(h)}
  const sole=new THREE.Mesh(new THREE.BoxGeometry(.27,.012,.075),white);sole.position.set(.005,.072,0);g.add(sole);g.visible=false;scene.add(g);return g});
-function setGlide(kind){const V=WIGGLE[kind];GL.kind=kind;board.visible=kind==='board';CAST.g.visible=kind==='caster'||kind==='caster2';SNAKE.g.visible=kind==='snake';for(const b of BLADES)b.visible=kind==='ice';RIDER.yawOff=0;
+function setGlide(kind){const V=WIGGLE[kind];GL.kind=kind;GL.ice=kind==='ice'||kind==='ice1';iceRest();board.visible=kind==='board';CAST.g.visible=kind==='caster'||kind==='caster2';SNAKE.g.visible=kind==='snake';for(const b of BLADES)b.visible=kind==='ice'||kind==='ice1';RIDER.yawOff=0;
  Object.assign(GL,{f:0,b:0,ph:0,amp:0,stop:0,crouch:0,lp:0,work:0,wasX:0,swing:0,yawLP:S.yaw,P:V?V.P:0,A:V?V.A:0,back:V?V.back:1,one:kind==='caster'||kind==='caster2',st:[0,0],pf:0,pb:0,df:0,db:0,kk:0,wc:0,ws:0})}
 
 /* ---------------------------------------------------------------- how they move */
 function glideStep(dt,inp){const now=S.t+=dt;inp0=inp;const g=FEEL.grav,cy=Math.cos(S.yaw),sy=Math.sin(S.yaw),prevPos=S.pos.clone();let sp=Math.hypot(S.vel.x,S.vel.z);
  S.trick=S.manual=S.slide=S.grind=S.revert=null;S.rm=false;S.tt+=dt;
  /* a jump: hold to sink, let go to spring */
- if(!S.air){if(inp.A)GL.crouch=Math.min(1,GL.crouch+dt*5);else if(GL.crouch>0){if(prev.A){S.air=true;S.vy=GLIDE.POP*(.6+.4*GL.crouch);S.tt=0;GL.spin=(inp.sx??inp.lx)||0}GL.crouch=0}S.crouch=GL.crouch}
+ if(!S.air){if(inp.A)GL.crouch=Math.min(1,GL.crouch+dt*5);else if(GL.crouch>0){if(prev.A){S.air=true;S.vy=GLIDE.POP*(.6+.4*GL.crouch);S.tt=0;GL.spin=(inp.sx??inp.lx)||0}GL.crouch=0;if(GL.ice)iceRest()}S.crouch=GL.crouch}
  const go=!S.air&&inp.motor>.3&&!inp.A,stop=!S.air&&inp.brake>.3?Math.min(1,inp.brake):0;GL.amp+=((go?1:0)-GL.amp)*Math.min(1,dt*7);GL.stop+=((stop&&sp>.4?1:0)-GL.stop)*Math.min(1,dt*9);
  S.trucked=!S.air;
  if(S.air){S.yaw-=((inp.sx??inp.lx)||0)*5.5*dt;S.lean*=Math.exp(-dt*8);S.leanB=S.lean;S.lat=S.yawV=S.wantG=0;S.th*=Math.exp(-dt*8);S.hip*=Math.exp(-dt*8);S.thV=S.hipV=0;S.vy-=g*dt;S.pos.y+=S.vy*dt;S.pos.addScaledVector(S.vel,dt);
@@ -92,7 +92,7 @@ function glideStep(dt,inp){const now=S.t+=dt;inp0=inp;const g=FEEL.grav,cy=Math.
    S.vel.x+=cy*push*dt;S.vel.z-=sy*push*dt;sp=Math.hypot(S.vel.x,S.vel.z);
    if(GL.one&&Math.cos(S.yaw)*S.vel.x-Math.sin(S.yaw)*S.vel.z<-.2)S.yaw+=Math.PI;   // casters only trail one way: rolled backwards, they flip round and that end is the front
    truckSteer(dt,inp.lx,sp)}
-  else iceSteer(dt,inp,sp,go);
+  else{iceSteer(dt,inp,sp,GL.kind==='ice1'&&go);if(GL.kind==='ice')icePush(dt,inp,go)}
   sp=Math.hypot(S.vel.x,S.vel.z);
   if(stop&&sp>0)S.vel.multiplyScalar(Math.max(0,sp-GLIDE.STOP*9.8*stop*dt)/sp);
   sp=Math.hypot(S.vel.x,S.vel.z);if(sp>0){const loss=FEEL.coast*dt+.0012*sp*sp*dt;S.vel.multiplyScalar(Math.max(0,sp-loss)/sp)}
@@ -100,6 +100,35 @@ function glideStep(dt,inp){const now=S.t+=dt;inp0=inp;const g=FEEL.grav,cy=Math.
   if(S.pos.y>gy+.08){S.air=true;S.vy=0;S.tt=0;GL.spin=0}else S.pos.y+=(gy-S.pos.y)*Math.min(1,Math.abs(gy-S.pos.y)<.08?1:dt*10);S.pos.addScaledVector(S.vel,dt)}
  collide();S.crouch=S.air?0:Math.max(GL.crouch,S.crouch-dt*4);bodyRide(dt,inp)}
 
+/* the stride (worked out with Beatrice, 29 Dec, on a skater made of real parts: tools/physics/hand.py, docs/ROADMAP.md 1.16 to 1.21).
+   The riding foot stays straight, planted and under you. The other turns out on the ice and pushes sideways and back, straight across its own blade; it lifts, comes in next to the riding foot and plants,
+   and only then does the riding foot turn out and push. A blade only slides along itself, so rolling at v the leg goes out at v x sin(turn): nearly across when slow, a little when fast, and you get
+   the same work out of every push however fast you go. From a standstill the first push of each foot is a T-push: turned right across, behind the other heel, pushing straight back.
+   PUSH: how hard a leg pushes, in g. D, DT: how far, in metres. TP, TR, TS: seconds to push, to come back in, to step into the T */
+const STRIDE={PUSH:1.25,D:.52,DT:.36,TP:.42,TR:.22,TS:.2,MOST:1.15,HEEL:.16,NEAR:.075,LIFT:.09,OPEN:.45,LOW:.13};
+const SK8={f:[],n:0,open:0,arm:0,sway:0,low:0,go:false};
+function iceRest(){SK8.f=[1,-1].map(sd=>({sd,st:'ride',t:0,e:0,turn:0,T:false,x:0,z:STRIDE.NEAR,y:0,yaw:0}));SK8.n=0;SK8.open=SK8.arm=0;SK8.go=false}
+function icePush(dt,inp,go){const K=STRIDE,c=Math.cos(S.yaw),q=Math.sin(S.yaw),v=Math.max(0,c*S.vel.x-q*S.vel.z),F=SK8.f;let push=0;
+ if(go&&!SK8.go&&F.every(f=>f.st==='ride'))SK8.n=v<1?0:v>2.2?2:SK8.n<2?2:SK8.n&1?3:2;SK8.go=go;   // from a standstill it starts with the T-pushes
+ F.forEach((f,i)=>{const o=F[1-i];f.t+=dt;
+  if(f.st==='ride'&&go&&o.st==='ride'&&o.t>=.02&&i===(SK8.n&1)){f.t=0;f.e=0;if(SK8.n<2&&v<4.5){f.st='step';f.T=true;f.turn=Math.PI/2}else{f.st='push';f.T=false;f.turn=Math.asin(Math.min(Math.sin(K.MOST),K.D/(K.TP*.82)/Math.max(.2,v+.2)))}SK8.n=SK8.n<5?SK8.n+1:SK8.n-1}
+  else if(f.st==='step'&&f.t>=K.TS){f.st='push';f.t=0;f.e=0}
+  else if(f.st==='push'&&(f.T?f.e>=K.DT||f.t>.9:f.t>=K.TP)||f.st==='push'&&!go&&f.t>.12){f.st='air';f.t=0}
+  else if(f.st==='air'&&f.t>=K.TR){f.st='ride';f.t=0;f.T=false;f.e=0}
+  const s=Math.sin(f.turn),k=Math.cos(f.turn);let x=0,z=K.NEAR,y=0,yaw=0;
+  if(f.st==='step'){const u=f.t/K.TS;yaw=f.turn*SM(u,0,.8);x=-K.HEEL*SM(u,0,1);y=.07*Math.sin(Math.PI*Math.min(1,u))}
+  else if(f.st==='push'){f.e+=Math.max(.25,v)*s*dt;if(!f.T)f.e=Math.min(K.D*1.1,f.e);const u=f.T?.5:f.t/K.TP;yaw=f.turn*(f.T?1:SM(u,0,.22));x=-(f.T?K.HEEL+f.e:f.e*s);z=K.NEAR+(f.T?0:f.e*k);
+   if(go&&v<FEEL.push)push+=K.PUSH*9.8*s*(f.T?SM(f.t,0,.06):SM(u,.06,.24)*(1-SM(u,.88,1)))}
+  else if(f.st==='air'){const u=1-SM(f.t/K.TR,0,.96);yaw=f.turn*u;x=-(f.T?K.HEEL+f.e:f.e*s)*u;z=K.NEAR+(f.T?0:f.e*k)*u;y=K.LIFT*Math.sqrt(Math.max(0,Math.sin(Math.PI*Math.min(1,f.t/K.TR))))}
+  f.x=x;f.z=z;f.y=y;f.yaw=yaw});
+ S.vel.x+=c*push*dt;S.vel.z-=q*push*dt;
+ /* weight over the riding foot, the hips open toward a T-push, the arm on the other side swings out, and the whole of you sits low */
+ const w=F.map(f=>f.st==='push'||f.st==='step'?1:0),kk=r=>Math.min(1,dt*r),T=F.map((f,i)=>f.T&&f.st!=='ride'?w[i]:0);SK8.arm+=((w[0]-w[1])-SK8.arm)*kk(8);SK8.open+=(K.OPEN*(T[0]-T[1])-SK8.open)*kk(9);SK8.sway+=((w[1]-w[0])*K.NEAR*.9-SK8.sway)*kk(9);SK8.low+=((go||F.some(f=>f.st!=='ride')?K.LOW:.03)-SK8.low)*kk(5)}
+function strideFeet(){const turn=Math.max(-1,Math.min(1,RIG.body/.45)),st=GL.stop,busy=SK8.f.some(f=>f.st!=='ride')?.35:1;
+ const L=SK8.f.map(f=>{const in_=f.sd*turn>0?1:-1,t=Math.abs(turn)*busy,o={x:f.x+(in_>0?.17:-.14)*t,z:f.sd*(f.z+.05*t+.04*st),y:f.y,yaw:f.sd*f.yaw,sd:f.sd};
+  if(st>.02){o.yaw=o.yaw*(1-st)+1.15*st;o.x+=f.sd*-.13*st;o.z=o.z*(1-st)+f.sd*.06*st+.05*st}
+  if(S.air){o.x=f.sd*.05;o.z=f.sd*.09;o.y=.06+.05*(f.sd>0?1:0);o.yaw=0}return o});
+ return {R:L[0],L:L[1],sway:SK8.sway,low:SK8.low}}
 /* two blades. An edge holds hard across and lets go along, so you go where your feet point; how tightly depends on how far you're in on the edge, and that takes your body with it.
    A stride pushes straight out from the blade while the leg straightens: right, left, right */
 function iceSteer(dt,inp,sp,go){const g=9.8,v=Math.max(sp,.01),mu=GLIDE.EDGE/FEEL.hard,x=inp.lx||0,rate=Math.min(GLIDE.TURN,v/GLIDE.ROCKER+2.2*(1-SM(v,.4,2)),mu*g*.92/v);
@@ -125,17 +154,17 @@ function glidePose(){pivot.position.copy(S.pos);S.gN=S.gN||new THREE.Vector3(0,1
   off=face();
   if(GL.one){turn.forEach((t,i)=>{const e=CAST.ends[i],q=i?'b':'f';GL[q]+=(t*V.TWIST-GL[q])*.3;e.d.rotation.x=GL[q];e.sw.rotation.y=-t*1.1;e.w.children[0].rotation.y-=a/.036*.016});CAST.g.position.y=.008;GL.feet={F:[GL.f,0],B:[GL.b,0]}}
   else{turn.forEach((t,i)=>{const e=SNAKE.ends[i];e.d.rotation.y=-t;for(const w of e.ws)w.children[0].rotation.y-=a/.032*.016});SNAKE.g.position.y=.006;GL.feet={F:[0,turn[0]],B:[0,turn[1]]}}}
- RIDER.yawOff=GL.kind==='ice'?($('regular').checked?Math.PI/2:-Math.PI/2):off;RIDER.press=0}
+ RIDER.yawOff=GL.ice?($('regular').checked?Math.PI/2:-Math.PI/2)-(GL.kind==='ice'?SK8.open:0):off;RIDER.press=0}
 /* skates: where each foot is, in the board's own frame (x ahead, z right), its height over the ice, and how far it points out */
-function iceFeet(){const L=[],amp=GL.amp,turn=Math.max(-1,Math.min(1,RIG.body/.45)),st=GL.stop;
+function iceFeet(){if(GL.kind==='ice')return strideFeet();const L=[],amp=GL.amp,turn=Math.max(-1,Math.min(1,RIG.body/.45)),st=GL.stop;
  for(const sd of [1,-1]){const q=((GL.ph*2+(sd>0?0:1))%2),out=q<.6?ease(q/.6):q<1.1?1-ease((q-.6)/.5):0,up=q>=.6&&q<1.1?Math.sin(Math.PI*(q-.6)/.5):0,in_=sd*turn>0?1:-1,t=Math.abs(turn);
   const o={x:-.2*out*amp+(in_>0?.17:-.14)*t*(1-amp*.5),z:sd*(.1+.4*out*amp+.05*t+.04*st),y:.13*up*amp,yaw:sd*.5*out*amp+(q<1.1?0:0),sd};
   if(st>.02){o.yaw=o.yaw*(1-st)+1.15*st;o.x+=sd*-.13*st;o.z=o.z*(1-st)+sd*.06*st+.05*st}   // the hockey stop: both blades turned across
   if(S.air){o.x=sd*.05;o.z=sd*.09;o.y=.06+.05*(sd>0?1:0);o.yaw=0}L.push(o)}
  const sway=Math.sin(GL.ph*Math.PI*2)*-.13*amp;return {R:L[0],L:L[1],sway}}
-function glideFeet(W,sole){const I=iceFeet(),right=RIDER.yawOff<0?'F':'B',out={hip:null,F:null,B:null,yF:0,yB:0},base=S.air?-FEEL.hover:-FEEL.hover;
+function glideFeet(W,sole){const I=iceFeet(),right=$('regular').checked?'B':'F',out={hip:null,F:null,B:null,yF:0,yB:0},base=S.air?-FEEL.hover:-FEEL.hover;
  for(const [o,s] of [[I.R,right],[I.L,right==='F'?'B':'F']]){out[s]=W(new THREE.Vector3(o.x-SKIN.halfL*.5||0,base+GLIDE.BLADE+sole+o.y,o.z));out['y'+s]=o.yaw}
- out.hip=W(new THREE.Vector3(-.03-.05*GL.stop,0,I.sway)).sub(W(new THREE.Vector3()));return out}
+ out.hip=W(new THREE.Vector3(-.03-.05*GL.stop,-(I.low||0),I.sway)).sub(W(new THREE.Vector3()));return out}
 /* the blades hang under the boots */
-function glideShoes(){if(GL.kind!=='ice'||!J.footF)return;for(const [i,s] of [[0,'F'],[1,'B']]){const g=BLADES[i],t=J['toe'+s].clone();t.y=0;t.normalize();const up=new THREE.Vector3(0,1,0).applyAxisAngle(new THREE.Vector3(Math.cos(S.yaw),0,-Math.sin(S.yaw)),RIG.body*.55),r=new THREE.Vector3().crossVectors(t,up).normalize(),u=new THREE.Vector3().crossVectors(r,t);
+function glideShoes(){if(!GL.ice||!J.footF)return;for(const [i,s] of [[0,'F'],[1,'B']]){const g=BLADES[i],t=J['toe'+s].clone();t.y=0;t.normalize();const up=new THREE.Vector3(0,1,0).applyAxisAngle(new THREE.Vector3(Math.cos(S.yaw),0,-Math.sin(S.yaw)),RIG.body*.55),r=new THREE.Vector3().crossVectors(t,up).normalize(),u=new THREE.Vector3().crossVectors(r,t);
   g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(t,u,r));g.position.copy(J['foot'+s]).addScaledVector(u,-(SKIN.ready?SKIN.ankH:.032)-GLIDE.BLADE).addScaledVector(t,(SKIN.halfL||.1)*.6)}}

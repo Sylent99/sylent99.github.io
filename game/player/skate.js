@@ -24,7 +24,7 @@ function collide(){const p=S.pos,f=p.y-FEEL.hover;if(_was&&H.wall(p.x,p.z,f)){
 `;
 const TAIL=`
 SKIN.ghost=[];RIDER.bodyAlpha=1;
-return {GL,setGlide,glideShoes,calm(){Object.assign(BODY_L,{lean:0,leanV:0,roll:0,pitch:0,pitchV:0,leg:.1,legV:0,was:0,air:false})},BODY_L,S,SKIN,RIDER,RIG,FEEL,step,pose,riderPose,rigTrucks,readInput,DPAD,store,clear(){prev={};_was=null},get prev(){return prev},set prev(v){prev=v},board,pivot};
+return {GL,SK8,setGlide,glideShoes,calm(){Object.assign(BODY_L,{lean:0,leanV:0,roll:0,pitch:0,pitchV:0,leg:.1,legV:0,was:0,air:false})},BODY_L,S,SKIN,RIDER,RIG,FEEL,step,pose,riderPose,rigTrucks,readInput,DPAD,store,clear(){prev={};_was=null},get prev(){return prev},set prev(v){prev=v},board,pivot};
 `;
 export default async function makeSkate(X){const {THREE,scene,cam,me,PAD,BODY}=X;
 const src=await Promise.all(['board.js','controls.js','ride.js','glide.js'].map(f=>fetch(DIR+f+V8).then(r=>{if(!r.ok)throw new Error(f+' '+r.status);return r.text()})));
@@ -73,7 +73,7 @@ SK.spawn=(kind='board')=>{if(SK.on)SK.leave();G.setGlide(kind);K=size();const q=
  SK.out=true;SC.visible=true;put(q[0],q[1],q[2],me.yaw+Math.PI/2);SK.enter();return true};   /* facing the way you look: the board's nose is +x at yaw 0 */
 SK.near=()=>SK.out&&!SK.on&&Math.hypot(S.pos.x*K-me.x,S.pos.z*K-me.z)<3.2&&Math.abs(S.pos.y*K-me.y)<2.2;
 SK.enter=()=>{if(SK.on||!SK.out)return false;stood={x:me.x,y:me.y,z:me.z,yaw:me.yaw,pitch:me.pitch};SK.on=true;cy=null;C=null;orb=orbP=0;look0=null;for(const k in KEYS)delete KEYS[k];for(const k in LATCH)delete LATCH[k];SK.hold=true;
- X.tip(G.GL.kind!=='board'?(G.GL.kind==='ice'?(PAD.used==='pad'?'Stick strides and leans · d-pad down jumps · Y lets go':'W strides · A D lean · S stops · Space jumps · Enter lets go'):(PAD.used==='pad'?'Stick wiggles and turns · d-pad down hops · Y lets go':'W wiggles · A D turn · S stops · Space hops · Enter lets go')):PAD.used==='pad'?'Stick rolls and leans · d-pad down pops · Y lets go':'W rolls · A D lean · Space pops · J L flip · Enter lets go',6);return true};
+ X.tip(G.GL.kind!=='board'?(G.GL.ice?(PAD.used==='pad'?'Stick strides and leans · d-pad down jumps · Y lets go':'W strides · A D lean · S stops · Space jumps · Enter lets go'):(PAD.used==='pad'?'Stick wiggles and turns · d-pad down hops · Y lets go':'W wiggles · A D turn · S stops · Space hops · Enter lets go')):PAD.used==='pad'?'Stick rolls and leans · d-pad down pops · Y lets go':'W rolls · A D lean · Space pops · J L flip · Enter lets go',6);return true};
 SK.leave=()=>{if(!SK.on)return;SK.on=false;if(BODY.k>.6||stood&&Math.hypot(stood.x-S.pos.x*K,stood.z-S.pos.z*K)<.3)Object.assign(me,stood);else{me.x=S.pos.x*K;me.z=S.pos.z*K;me.y=(S.pos.y-G.FEEL.hover)*K;me.pitch=-.1}S.vel.multiplyScalar(.2);cam.fov=62;cam.updateProjectionMatrix();X.tip('')};
 SK.reset=()=>{if(home)put(...home)};
 SK.clear=()=>{SK.leave();SK.out=false;SC.visible=false};
@@ -87,7 +87,7 @@ addEventListener('keyup',e=>{KEYS[e.code]=false},true);addEventListener('blur',(
 
 /* ---------------------------------------------------------------- the frame */
 let padWas=[];
-SK.tick=dt=>{if(!SK.out)return;const fast=G.GL.kind==='ice'&&BODY.clock?BODY.clock(K):1;dt*=fast;   /* the skates have real gravity in the room, like the toy cars (BODY.clock). The skateboard keeps its own time: its tricks are timed to your thumbs */
+SK.tick=dt=>{if(!SK.out)return;const fast=G.GL.ice&&BODY.clock?BODY.clock(K):1;dt*=fast;   /* the skates have real gravity in the room, like the toy cars (BODY.clock). The skateboard keeps its own time: its tricks are timed to your thumbs */
  const p=SK.on?PAD.pick():null;
  if(SK.on&&p){const now=p.buttons.map(b=>b.pressed),hit=i=>now[i]&&!padWas[i];if(padWas.length&&(hit(3)&&G.DPAD.on||hit(2)&&G.DPAD.on))SK.leave();padWas=now}else padWas=[];
  if(K!==size()&&!SK.on){const w=[S.pos.x*K,(S.pos.y-G.FEEL.hover)*K,S.pos.z*K];K=size();put(...w,S.yaw)}

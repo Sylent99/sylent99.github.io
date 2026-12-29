@@ -200,7 +200,7 @@ function skinPose(){if(!SKIN.ready||!SKIN.on||!J.hips)return;const b=SKIN.b,R0=S
 
 const DPAD={on:false};
 /* what is being ridden: the skateboard, or one of those in glide.js (only in the house). P, A: how the wheels steer and how far they are from the middle, when it isn't the board's trucks */
-const GL={kind:'board',P:0,A:0,back:1,one:false,st:[0,0]};   // back: the back end's share of the steering, one: a single wheel at each end, st: wheels turned by the feet on top of that
+const GL={kind:'board',ice:false,P:0,A:0,back:1,one:false,st:[0,0]};   // back: the back end's share of the steering, one: a single wheel at each end, st: wheels turned by the feet on top of that
 function readInput(){const K=c=>!!(KEYS[c]||LATCH[c]);
  const g=pickPad();
  const dz=v=>Math.abs(v)<.15?0:v;

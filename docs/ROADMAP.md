@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 04:30.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 04:42.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -500,6 +500,25 @@ She sent a drawing titled "Truck Pivot Angle" and a pasted text about pivot angl
 * **What makes the front a pivot.** Relaxed, it gets thrown about as much as the back, because shoving one end swings the whole board. The front foot has to hold: it leans against any sideways movement of its end, and goes along a little with the back. A stiffer leg was not needed.
 * The back doing the work: 12% of the leg work becomes speed (both ends: 18%), and the same speed, 3.3 m/s after 6 s, 4.4 after 12 s. The wheels still skid too much.
 * The page: T-push once each, caster with the back wiggling, and both ends to compare.
+
+### 1.21 The stride goes into the game (29 December, 04:34 to 04:42)
+
+| Her words | What was done |
+|---|---|
+| "These are real physics?" | Answered: the pushing is (MuJoCo: weights, joints, grip, gravity; nothing pushes the skater forward), the balance is not (a hold keeps it upright), and the movements are set by hand. Grip, body weights and strength are estimates; it was never compared with a real skater. |
+| "I think we've done the limits of this software" | Agreed, for what the game needs. The workshop (`tools/physics`) stays as it is. |
+| "yes" (to: start with the ice skates in the game, keep the current ones in the menu) | **Ice skates** in the C menu now have the new stride. The ones she liked before are **Ice skates (old stride)**. |
+| "I'm glad we were able to help you understand the anatomy of skating more / Even though the skater looks like a beginner in the mujoco, beginning is good" | |
+
+* Where: `STRIDE`, `icePush` and `strideFeet` in `game/physics/glide.js`. `GL.ice` is true for both pairs, `GL.kind` is `ice` (new) or `ice1` (old).
+* The rules are 1.16 to 1.20: from a standstill one T-push with each foot, then strides; the riding foot straight and planted under you; the foot comes in, plants, and only then does the other turn out and push; sideways and back, straight across the blade; turned right across when slow, a little when fast (90, 90, 21, 16, 13 degrees over the first pushes). If you are rolling already it skips the T-pushes.
+* The speed comes from the turn of the foot: push x sin(turn). Every push does about the same work however fast you go.
+* The body: lower and further forward while striding, weight over the riding foot, the hips open toward a T-push, the arm goes with the push.
+* **Changed only the pushing.** Turning, leaning, edges, stopping and jumping are the old skates', which she liked.
+* The legs are stronger than the workshop's (1.25 g against about 0.45), or it would feel slow: the first T-push alone gives 3 m/s.
+* Measured (`KINDS=ice,ice1 node glide.mjs`): new 3, 6, 10 m/s after 0.5, 2.3, 6.4 s; old 0.9, 2.5, 6.0. Turning, stopping and jumping the same numbers. `tools/test/stride.mjs`: 60 random rides, no broken numbers, no foot jumping, never a push without the riding foot down.
+* **Not checked:** how it feels, a controller, Firefox, sound (still the skateboard's wheels), slopes.
+* Next, in the game: the caster board by the same rules (front foot a pivot, back pushing along the S, 1.18 to 1.20), and her idea for pumping the skateboard (1.17).
 
 ## 2. What the game is
 
