@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 01:12.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 01:53.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -288,6 +288,31 @@ She sent a drawing titled "Truck Pivot Angle" and a pasted text about pivot angl
 * It still drifts off a little when you hold W: about 15 degrees in 10 seconds.
 * The skateboard's pumping was not touched. Not ridden by anyone yet.
 * What is still not truly simulated on it: the rider is a set of numbers (tipping feet, a twisting and a sliding weight), not a body with joints; the rhythm is chosen; it cannot tip over.
+
+### 1.12 A skater made of real parts, in MuJoCo; ice skates first (29 December, 01:37 to 01:53)
+
+| Her words | What was done |
+|---|---|
+| "I haven't installed mujoco or deepmind but I think deepmind might be in-depth enough but idk bout it on firefox, but it is just typical browser stuff / but yeah, let's start building" | Started. Nothing for her to install: MuJoCo is the app, DeepMind makes it, and it runs in the workspace. A caster board and a jointed skater were built from parts (`tools/physics/model.py`). Standing on the board with no practice, the skater tips over after 1.2 s. |
+| "Hmm, try giving it ice skates first, good idea?" | Yes: two blades apart do not tip the moment you stop steering, and pushing off an edge is the skill the other boards need. The caster board practice was stopped at once (it had not produced anything) and the same skater was put on skates. |
+
+**What it is.** `tools/physics/`, Python, not part of the game and not loaded by the site.
+
+* The body: 66 kg on skates; pelvis, chest, head, arms, thighs, shins, feet; 21 motors at the joints with limited strength; gravity 9.8. Nothing holds it up or pushes it.
+* The blade: a thin edge that slides along (friction .006) and holds across (.8). Checked by itself. (A loose blade seemed to hold only a quarter as well: it was rolling like a pencil. On a boot it can't.)
+* What is chosen: that the legs move in a repeating rhythm, that the two legs mirror each other (at the same time, or half a beat apart), what it can sense (lean, turning, heading), and what counts as good (stay up, go straight, get faster, spend little effort; for one foot at a time, also lift the feet).
+* What is not chosen: which way the feet turn, when they push, how far the knees bend, how much it leans. 61 numbers, found by trying thousands of rides (`iceenv.py`, then `more.py`). About 10 minutes of practice in all.
+
+| | From standing still, speed at 12 s | Foot off the ice | Rhythm |
+|---|---|---|---|
+| One foot at a time | 5.1 m/s | 41% of the time | 2.4 a second |
+| Both feet, in and out | 6.9 m/s | hardly ever | 1.6 a second |
+
+* **It still falls a lot.** Out of 20 rides each with a little random shove, staying up for the full 12 s: one foot at a time 11 from standing, 15 from 1 m/s, 6 from 2, none from 4. Both feet: 10, 9, 3, none. The page shows one good ride of each, not a typical one.
+* It cannot turn on purpose, stop, or get up yet. One foot at a time is quick and choppy next to a real stride.
+* To watch: a page with the recorded rides (private artifact "Skater learning to skate"; made by `view.py` from `view.html`). It plays back recordings; the physics does not run in the page.
+* `train.py` is the practice for the caster board. It has not been run to the end.
+* Next, in order, none of it promised: more practice until it rarely falls; turning and stopping; then the caster board with the same skater; then into the game, either MuJoCo's own browser version (about 6 MB, tried in Node only, not in Firefox) or a simpler copy checked against it.
 
 ## 2. What the game is
 
