@@ -87,7 +87,7 @@ addEventListener('keyup',e=>{KEYS[e.code]=false},true);addEventListener('blur',(
 
 /* ---------------------------------------------------------------- the frame */
 let padWas=[];
-SK.tick=dt=>{if(!SK.out)return;const fast=G.GL.ice&&BODY.clock?BODY.clock(K):1;dt*=fast;   /* the skates have real gravity in the room, like the toy cars (BODY.clock). The skateboard keeps its own time: its tricks are timed to your thumbs */
+SK.tick=dt=>{if(!SK.out)return;/* the skater keeps ordinary time on everything, skates too: sped up like the toy cars (BODY.clock) the legs look like a film run too fast (Beatrice, 29 Dec, 04:48) */
  const p=SK.on?PAD.pick():null;
  if(SK.on&&p){const now=p.buttons.map(b=>b.pressed),hit=i=>now[i]&&!padWas[i];if(padWas.length&&(hit(3)&&G.DPAD.on||hit(2)&&G.DPAD.on))SK.leave();padWas=now}else padWas=[];
  if(K!==size()&&!SK.on){const w=[S.pos.x*K,(S.pos.y-G.FEEL.hover)*K,S.pos.z*K];K=size();put(...w,S.yaw)}
@@ -96,7 +96,7 @@ SK.tick=dt=>{if(!SK.out)return;const fast=G.GL.ice&&BODY.clock?BODY.clock(K):1;d
  SC.scale.setScalar(1);SC.updateMatrixWorld();
  let inp=G.readInput();if(!SK.on)inp={...inp,lx:0,ly:0,rx:0,ry:0,sx:0,sy:0,motor:0,brake:0,A:false,B:false,X:false,Y:false,LT:0,RT:0,LB:false,RB:false};inp.stepBtn=false;inp.V=false;
  const li=DOM.regular.checked?{...inp,X:inp.B,B:inp.X,LT:inp.RT,RT:inp.LT}:inp;if(SK.hold){SK.hold=false;G.prev={...li}}
- acc=Math.min(acc+dt,.1*fast);let ran=false;while(acc>=1/120){const air=S.air,vy=S.vy;S.bump=0;G.step(1/120,li);G.prev={...li};acc-=1/120;ran=true;
+ acc=Math.min(acc+dt,.1);let ran=false;while(acc>=1/120){const air=S.air,vy=S.vy;S.bump=0;G.step(1/120,li);G.prev={...li};acc-=1/120;ran=true;
   if(S.air&&!air&&S.vy>1){knock(210,.5,.07);PAD.rumble(.25,.5,60)}else if(!S.air&&air){const k=cl(-vy/9,.15,1);knock(95,.55*k+.12,.13);PAD.rumble(k*.7,k*.4,90+80*k)}if(S.bump>1.5){knock(140,.35,.09);PAD.rumble(.4,.3,90)}}
  if(ran)for(const k in LATCH)delete LATCH[k];
  if(S.pos.y*K<home[1]-40||!isFinite(S.pos.x+S.pos.y+S.pos.z))SK.reset();

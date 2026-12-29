@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 04:42.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 04:49.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -519,6 +519,15 @@ She sent a drawing titled "Truck Pivot Angle" and a pasted text about pivot angl
 * Measured (`KINDS=ice,ice1 node glide.mjs`): new 3, 6, 10 m/s after 0.5, 2.3, 6.4 s; old 0.9, 2.5, 6.0. Turning, stopping and jumping the same numbers. `tools/test/stride.mjs`: 60 random rides, no broken numbers, no foot jumping, never a push without the riding foot down.
 * **Not checked:** how it feels, a controller, Firefox, sound (still the skateboard's wheels), slopes.
 * Next, in the game: the caster board by the same rules (front foot a pivot, back pushing along the S, 1.18 to 1.20), and her idea for pumping the skateboard (1.17).
+
+### 1.22 The skates back to ordinary time (29 December, 04:48 to 04:49)
+
+| Her words | What was done |
+|---|---|
+| "both ice skates seem sped up for some reason / Like the game speed" | They were. In 1.13 "and the ice skating too" was read as wanting the skates on the toy cars' quicker clock, so everything about them ran 2.8 times too fast, legs included. Taken off: the skates keep the same time as the skateboard. Settings, Toy speed now only changes the cars. |
+
+* The skates cross the room 2.8 times slower than they did: 0.66 m/s after 2 s, against 2.4 for the skateboard, which is pushed much harder (`FEEL.accel` 13). If they now feel slow, make the legs stronger (`STRIDE.PUSH`), not the clock faster.
+* The toy cars are unchanged.
 
 ## 2. What the game is
 
