@@ -25,3 +25,6 @@ They expect to live in `/home/claude/work` with `playwright-core` installed ther
 | `probe-map.mjs` | works out the reflection map and saves it (needs `_srv.mjs`, written by `mv.mjs`) |
 | `srv.mjs`, `speed.mjs` | the speed test (Settings > Speed test) run through the real pause menu; about 5 minutes in the software renderer. `srv.mjs` is its server and expects the repo at `/home/claude/sylent99.github.io` (`ROOT` at the top) and three in `/home/claude/work/node_modules` |
 | `shots.mjs` | six views of the house and lawn at a fixed hour, `node shots.mjs new 8221`; run again with `ROOT=` an older copy (a git worktree) and a different port to compare |
+| `gripcheck.mjs` | the shared grip (ROADMAP 1.37): skates turning and stopping, the powerslide, the old-grip setting. `ROOT=` an older copy to compare |
+| `drift.mjs` | the held drift and the handbrake for four cars. `ROOT=` an older copy to compare |
+| `snkopt.mjs` | searches the snakeboard's body timing again (2 minutes): needed whenever the grip changes |

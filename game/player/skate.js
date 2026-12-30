@@ -6,6 +6,7 @@
  * They expect a page around them: a ground, walls, a ramp, a bike. HOST below is that page, made of the house. All of it runs at real size in a world 1/K
  * as big, the way the cars do, and only the picture is shrunk (SC).
  */
+await import('../physics/grip.js'+new URL(import.meta.url).search);   /* the grip every ride shares; the page's own ?v=, so never an old copy */
 const DIR=new URL('../physics/',import.meta.url).href,V8=new URL(import.meta.url).search;
 /* what the skating files ask of their page. A plain string, because it has to share one scope with them */
 const HOST=`
@@ -24,7 +25,7 @@ function collide(){const p=S.pos,f=p.y-FEEL.hover;if(_was&&H.wall(p.x,p.z,f)){
 `;
 const TAIL=`
 SKIN.ghost=[];RIDER.bodyAlpha=1;
-return {GL,SK8,KK,KICK,SNK,J,setGlide,glideShoes,calm(){Object.assign(BODY_L,{lean:0,leanV:0,roll:0,pitch:0,pitchV:0,leg:.1,legV:0,was:0,air:false})},BODY_L,S,SKIN,RIDER,RIG,FEEL,step,pose,riderPose,rigTrucks,readInput,DPAD,store,clear(){prev={};_was=null},get prev(){return prev},set prev(v){prev=v},board,pivot};
+return {GL,SK8,KK,KICK,SNK,WHEEL,J,setGlide,glideShoes,calm(){Object.assign(BODY_L,{lean:0,leanV:0,roll:0,pitch:0,pitchV:0,leg:.1,legV:0,was:0,air:false})},BODY_L,S,SKIN,RIDER,RIG,FEEL,step,pose,riderPose,rigTrucks,readInput,DPAD,store,clear(){prev={};_was=null},get prev(){return prev},set prev(v){prev=v},board,pivot};
 `;
 export default async function makeSkate(X){const {THREE,scene,cam,me,PAD,BODY}=X;
 const src=await Promise.all(['board.js','controls.js','ride.js','glide.js'].map(f=>fetch(DIR+f+V8).then(r=>{if(!r.ok)throw new Error(f+' '+r.status);return r.text()})));
@@ -45,6 +46,7 @@ const KEYS={},LATCH={},H={KEYS,LATCH,pickPad:()=>PAD.pick(),
  wall:(x,z,feet)=>X.wall(x*K,z*K,feet*K,{r:.22*K,step:.18*K,top:1.6*K,hs:[.24*K,.8*K,1.4*K]})};
 const G=new Function('THREE','scene','$','H',src[0]+'\n'+HOST+'\n'+src[1]+'\n'+src[2]+'\n'+src[3]+'\n'+TAIL+'\n//# sourceURL=skate-in-the-house.js')(THREE,SC,id=>DOM[id],H);
 const S=G.S;G.DPAD.on=G.store.get('dpadLay',true);G.DPAD.body=G.store.get('bodyStick',true);
+const grip=v=>{globalThis.GRIP.BOARDS=v?globalThis.GRIP.OLD:1};grip(G.store.get('oldGrip',false));
 /* the soft shadow under it: how high you are is read from it */
 const blob=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,4,32,32,31);r.addColorStop(0,'rgba(0,0,0,.85)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,64,64);
  const m=new THREE.Mesh(new THREE.PlaneGeometry(1.25,.75).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));SC.add(m);return m})();
@@ -59,7 +61,7 @@ function roll(dt){const A=X.audio();if(!A.AC||A.muted){if(W)W.g.gain.value=0;ret
 function knock(freq,vol,len){const A=X.audio();if(!A.AC||A.muted)return;const t=A.AC.currentTime,o=A.AC.createOscillator(),g=A.AC.createGain();o.type='triangle';o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(freq*.35,t+len);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(A.master);o.start();o.stop(t+len+.02)}
 
 /* ---------------------------------------------------------------- putting it down, taking it, letting it go */
-const SK={on:false,out:false,get S(){return S},G,indoors:()=>SK.out};
+const SK={on:false,out:false,get oldGrip(){return globalThis.GRIP.BOARDS!==1},set oldGrip(v){grip(v);G.store.set('oldGrip',!!v)},get S(){return S},G,indoors:()=>SK.out};
 let home=null,stood=null,acc=0,cy=null,orb=0,orbP=0,orbT=0,look0=null,pull=1,still=0;
 const free=(x,y,z)=>!H.wall(x/K,z/K,y/K)&&[[1,0],[-1,0],[0,1],[0,-1]].every(([a,b])=>Math.abs(X.floor(x+a*.35*K,z+b*.35*K,y+.01,.1*K)-y)<.02*K+.004);
 /* where you look, if that is flat; or else the floor ahead of you */

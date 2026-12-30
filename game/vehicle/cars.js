@@ -13,6 +13,8 @@
  * A car's frame: +z forward, +y up, +x to the car's left. y = 0 is the road under the wheels.
  * The models are GGBot's "PSX Style Cars" (CC0); the Cruiser is that pack's Car 05, reworked.
  */
+await import('../physics/grip.js'+new URL(import.meta.url).search);   /* HOLD and LET: the grip every ride shares */
+const GRIP=globalThis.GRIP;
 const BASE=new URL('../../assets/',import.meta.url).href;
 /* half = [half width, half length], axle = [front z, rear z], track = half track, r = wheel radius, lamps in the car's frame */
 const D=Math.PI/180,G=9.81;
@@ -31,7 +33,7 @@ const CARS=[
 const MINE={wf:.54,lift0:3.4,mass:1450,half:[.98,2.2],axle:[1.24,-1.35],track:.80,r:.34,top:1.15,hz:2.2,boost:1.3,torque:470,gears:[2.5,1.55,1.05],final:3.1,red:6000,vmax:235,head:[.73,.57,1.94],tail:[.45,.63,-2.28],loop:'loop'};
 /* the feel, for every car. GRIP and STIFF went up on 28 Dec ("the cars feel too slidey when trying to corner"): it was friction, not weight. LEVER: a corner tips a car by this much less than
    its height says, for all of them alike, or the narrow ones roll over before their tyres let go */
-const FEEL={GRIP:1.3,GRASS:.86,STIFF:14,LEVER:.32,SHAPE:1.5,HAND_GRIP:.42,SPIN_GRIP:.55,LOCK:34*D,LOCK_FAST:5.5*D,FAST:38,COUNTER:.55,STEER_IN:2.6,STEER_OUT:4.2,YAW_DAMP:.55,CATCH:3.4,CLIMB:6,BRAKE:1.05,ROLL:.014,ROLL_GRASS:.045,ANTI:.55};
+const FEEL={GRIP:GRIP.HOLD,GRASS:.86,STIFF:14,LEVER:.32,SHAPE:1.5,HAND_GRIP:GRIP.LET,SPIN_GRIP:GRIP.LET,LOCK:34*D,LOCK_FAST:5.5*D,FAST:38,COUNTER:.55,STEER_IN:2.6,STEER_OUT:4.2,YAW_DAMP:.55,CATCH:3.4,CLIMB:6,BRAKE:1.05,ROLL:.014,ROLL_GRASS:.045,ANTI:.55};
 /* THE SUSPENSION (Beatrice's design, Ironclad): show the weight. Soft going in, so the body drops onto its springs fast and
    heavy; 2.2x harder coming out, so it rises slowly and can't fling the car; hit fast, the shock blows off instead of locking;
    and the last tenth of the travel soaks a landing up (heavy damping, no extra spring) rather than firing it back.
@@ -42,7 +44,7 @@ const SUS={HZ:1.9,TRAVEL:.19,DAMP:.55,BUMP:.6,REBOUND:2.2,BLOW_FROM:1.5,BLOWOFF:
 const SWAY={PITCH:3.2,ROLL:4.4,PMAX:6,RMAX:9,HEAVE:4,HMAX:12,HZ:1.6,DOWN:1.1,UP:.6,DAMP:.59,BOTTOM:22,REAR_BOTTOM:18,FROM:.75,STOP:6,REAR_DIP:1.1};
 /* THE HELD DRIFT (Beatrice's design): the throttle picks how far the back is out, the left stick how tight the line is, and
    neither does the other's job. Entry speed and grips are ours */
-const DR={MIN:13,ENTRY:[.8,.45],HELD:[.75,.5],IN:9,OUT:6.5,ENTRY_T:.9,ANGLE:[15,50],GAS:[.25,.5],BRAKE:.25,FLICK:.8,FLICK_T:.5,SWING_HZ:.85,SWING_DAMP:.9,YAW:9,TURN:[15,60],GAIN:9,MAX:24,WHEEL:[6,16],ARM:.6};
+const DR={MIN:13,ENTRY:[.8,GRIP.LET],HELD:[.75,GRIP.LET],IN:9,OUT:6.5,ENTRY_T:.9,ANGLE:[15,50],GAS:[.25,.5],BRAKE:.25,FLICK:.8,FLICK_T:.5,SWING_HZ:.85,SWING_DAMP:.9,YAW:9,TURN:[15,60],GAIN:9,MAX:24,WHEEL:[6,16],ARM:.6};
 /* THE 180s (Beatrice's design). Hook: slam the brake, then throttle and stick, and the back slings round to 180 and stops there.
    Burnout 180: both pedals and the stick, rolling. Burnout: both pedals standing still; the stick walks the back out */
 const HK={LOW:4.5,BURN_TOP:17.9,TOP:32,PEDAL:.98,STICK:.5,SLAM:.95,WINDOW:2,GRIP:.35,PACE:[190,250,310],ACC:900,DEC:450,REAR:.6,SCRUB:5,LET:2.5,OUT:300,LOSS:.35,LEAN:2,SWING:8};

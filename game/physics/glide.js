@@ -14,7 +14,7 @@
  * the footplates turn, and the trucks turn with them. On skates each foot is its own blade.
  * The constants are the same for all: gravity, rolling loss, air, and how fast a leg can straighten.
  */
-const GLIDE={LEG_V:2.6,PUSH:1.15,STRIDE_HZ:1.25,EDGE:1.9,ROCKER:.85,TURN:3.6,STOP:.75,POP:3.1,BLADE:.075};
+const GLIDE={LEG_V:2.6,PUSH:1.15,STRIDE_HZ:1.25,get EDGE(){return GRIP.BOARDS===1?GRIP.HOLD:1.9},ROCKER:.85,TURN:3.6,get STOP(){return GRIP.BOARDS===1?GRIP.HOLD*GRIP.LET:.75},POP:3.1,BLADE:.075};
 /* a leg can only straighten so fast. Pushing sideways off something that rolls or glides, the faster you go the less of that push points forward: the same limit for a wiggle and for a stride */
 const legShare=v=>GLIDE.LEG_V/Math.hypot(v,GLIDE.LEG_V);
 /* the two that are driven by wiggling. P, A: how a lean steers the wheels, and half the distance between them. back: the back end's share of the steering. HZ: wiggles a second.
@@ -28,7 +28,7 @@ const WIGGLE={caster:{P:Math.tan(60*Math.PI/180),A:.29,back:.35,HZ:1.7,REACH:.08
    where it is dragged; the wheel rolls along and holds across up to MU, the same grip as the skateboard; the bar between the decks is a spring (BAR) against the feet (FOOT). Speed, swing and turning are whatever adds up. All per kilo of rider.
    IB: how hard the board, feet and legs are to turn; IT: the upper body. The back foot does the pushing (B) and the back end is the one that swings; the front foot (F) barely tips, and its wheel steers. KNOW: how much the feet correct a turn that comes out more or less than you asked for; LEARN: how quickly they tell their own rhythm from that, so they don't fight it (they did at first, and the front foot ended up doing the pushing). The pushing rhythm was found by trying
    thousands of them outside the game and keeping what rolled best; with the feet still it only rolls to a stop, and in the wrong order it slows you down */
-const SIM={A:.29,RAKE:Math.PI/6,TRAIL:.05,MU:WHEEL.GRIP,IB:.014,IT:.016,FOOT:20,BAR:7,KNOW:0.28,LEARN:5,HZ:1.832,F:0.1,qF:5.89,B:0.55,TH:0.309,qTH:2.159,HIP:0.09,qHIP:5.754,START:5.94,LEAN_TH:1,LEAN_HIP:.1,TIGHT:.9,PULL:0.55};
+const SIM={A:.29,RAKE:Math.PI/6,TRAIL:.05,get MU(){return WHEEL.GRIP},IB:.014,IT:.016,FOOT:20,BAR:7,KNOW:0.28,LEARN:5,HZ:1.832,F:0.1,qF:5.89,B:0.55,TH:0.309,qTH:2.159,HIP:0.09,qHIP:5.754,START:5.94,LEAN_TH:1,LEAN_HIP:.1,TIGHT:.9,PULL:0.55};
 Object.assign(GL,{pf:0,pb:0,df:0,db:0,kk:0,wc:0,ws:0,fx:0,bx:0});
 function casterSim(dt,x,sp){const g=9.8,I=SIM,am=GL.amp;if(am<.02)GL.ph=I.START;else GL.ph+=dt*Math.PI*2*I.HZ;const p=GL.ph;
  let c=Math.cos(S.yaw),q=Math.sin(S.yaw),a=c*S.vel.x-q*S.vel.z,b=q*S.vel.x+c*S.vel.z,r=S.yawV||0;
@@ -49,10 +49,12 @@ function casterSim(dt,x,sp){const g=9.8,I=SIM,am=GL.amp;if(am<.02)GL.ph=I.START;
    Nothing here pushes forward. The skater's shoulders and hips follow the feet by one fixed rule (C: how far the shoulders wind, C[0] and C[1], and the hips go across, C[2] and C[3], for how far the
    front and the back plate are turned), found by trying thousands outside the game (tools/physics/snake.py). Thrown one way, the hips shove the board the other, against wheels that are turned and hold, and part of
    that shove points along. PM: the most a plate turns; TIGHT, PULL: for steering while the motor does the wiggling (HZ, LAG in turns). BODY: how quickly the shoulders and hips get there */
-const SNK={TF:.04,TB:.08,KB:1,REAR:.8,BODY:4.27,A:.33,PM:.6,FOOT:20,TM:1,HM:.13,HZ:1.4,LAG:.15,TIGHT:1.1,PULL:.7,C:[4.672,8.731,2.634,2.492]};
+/* found again for the shared grip (tools/test/snkopt.mjs); SNK_OLD goes with the old board grip. MOST: how far past what the wheels hold a foot may turn its plate */
+const SNK={MOST:2.2,TF:.04,TB:.06,KB:1,REAR:.8,BODY:4.21,A:.33,PM:.6,FOOT:20,TM:1,HM:.13,HZ:1.6,LAG:.14,TIGHT:1.1,PULL:.7,C:[5.65,12,4.66,.14]};
+const SNK_OLD={MOST:1.15,TF:.04,TB:.08,KB:1,REAR:.8,BODY:4.27,A:.33,PM:.6,FOOT:20,TM:1,HM:.13,HZ:1.4,LAG:.15,TIGHT:1.1,PULL:.7,C:[4.672,8.731,2.634,2.492]};
 const flick=p=>Math.max(-1,Math.min(1,3*Math.sin(p)));
-function snakeSim(dt,inp,sp){const g=9.8,I=SNK,mu=WHEEL.GRIP/FEEL.hard,x=inp.lx||0,go=inp.motor>.3;let c=Math.cos(S.yaw),q=Math.sin(S.yaw),a=c*S.vel.x-q*S.vel.z,b=q*S.vel.x+c*S.vel.z,r=S.yawV||0;
- const v=Math.max(.3,Math.abs(a)),pm=Math.min(I.PM,Math.atan(1.15*mu*g*I.A/(v*v)));   // fast, a small turn of the foot is all the wheels can hold
+function snakeSim(dt,inp,sp){const g=9.8,I=GRIP.BOARDS===1?SNK:SNK_OLD,mu=WHEEL.GRIP/FEEL.hard,x=inp.lx||0,go=inp.motor>.3;let c=Math.cos(S.yaw),q=Math.sin(S.yaw),a=c*S.vel.x-q*S.vel.z,b=q*S.vel.x+c*S.vel.z,r=S.yawV||0;
+ const v=Math.max(.3,Math.abs(a)),pm=Math.min(I.PM,Math.atan(I.MOST*mu*g*I.A/(v*v)));   // fast, a small turn of the foot is all the wheels can hold
  if(GL.amp<.02)GL.ph=0;else GL.ph+=dt*Math.PI*2*I.HZ;const two=!go,rs=inp.rx||0,want=two?0:x*Math.min(I.TIGHT,I.PULL*g/(v*v));GL.kk+=(want-GL.kk)*Math.min(1,dt*8);
  GL.fx+=(x-GL.fx)*Math.min(1,dt/I.TF);GL.bx+=(x-GL.bx)*Math.min(1,dt/I.TB);const kick=Math.max(-1,Math.min(1,(x-GL.bx)*I.KB));   // the left stick: the back foot kicks that way at once and comes back, the front foot follows and stays
  const on=GL.amp,st=Math.atan(GL.kk*I.A),lim=u=>Math.max(-I.PM,Math.min(I.PM,u)),wf=lim((two?GL.fx*pm:0)+st+on*pm*flick(GL.ph-Math.PI*2*I.LAG)),wb=lim((two?kick*pm:0)-rs*pm*I.REAR-st+on*pm*flick(GL.ph));

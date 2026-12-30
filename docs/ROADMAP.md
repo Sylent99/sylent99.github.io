@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 19:20.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 19:52.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -823,6 +823,40 @@ All of this is the simulation (`tools/physics`), not the game.
 * It has a motor in the back wheel. Nobody has pushed it with a foot yet.
 
 **Not working yet, and labelled "(feet strapped)" on the page:** carving and the powerslide. Both were learned with the feet joined to the board. With loose feet the carve falls after about 2 s and the powerslide only gets 44 degrees across. So the pumping numbers in 1.32 and the powerslide in 1.35 lean on that help too, and have to be learned again (`opt_carve.py`, `opt_slide.py` now try it with loose feet). The snakeboard keeps its straps: a real one has them.
+
+### 1.37 One grip for every ride, in the game (29 December, 19:52)
+
+| Her words | What was done |
+|---|---|
+| "Sure, let's do it" (to Claude's proposal: one rolling-hold number and one lower let-go number, shared by every ride and the cars' drift) | **Done, live.** `game/physics/grip.js`. |
+| Behind it: "Weight and friction and speed are constants" (28 Dec); "they all are pieces to a puzzle and once they all connect they'll all feel really good because of consistent wheel and balance physics" | The aim it is judged by. **She has not ridden it yet.** |
+
+**The two numbers:** `HOLD` 1.3 (a wheel or edge holds sideways up to 1.3 times the weight on it) and `LET` .45 (how much of that is left once it skids). Both came from her cars, which she had already passed, so the boards moved to the cars and not the other way round.
+
+| | Before | Now |
+|---|---|---|
+| Cars, cornering | 1.3 | 1.3, the same |
+| Cars, back wheels in a drift: going in / held; handbrake; wheelspin | .45 / .5; .42; .55 | all `LET`. Measured drifts are within about 2 degrees of what they were |
+| Skateboard and snakeboard | 2.8 | 1.3 |
+| Simulated caster board | 2.8 | 1.3. Rides the same: it never used the rest |
+| Skates' edges / hockey stop | 1.9 / .75 | 1.3 / .585 |
+| Powerslide drag | made up, .15 g, at any angle | the wheels': `HOLD x LET`, .585 g when fully across, less when less across |
+
+**What she will notice:**
+* The skateboard turns wider at speed. Slowly it is close to before (at 3 m/s a .89 m circle, was .77); at 6 m/s 3.1 m (was 1.7); at 10 m/s 8.6 m (was 4.4). It now pulls 1.2 g at most, the same as the cars (1.17 to 1.2).
+* A powerslide really stops you: 6 to 2.3 m/s in a second (was 4.8), 14 to 10.1 (was 12.7). It also no longer steers round like a carve: the wheels have let go, so you keep sliding nearly straight and the harder the faster you go.
+* Skates turn wider when fast and take a little longer to stop.
+* The snakeboard holding W is slower (5.0 m/s after 8 s, was 7.6). With the stick it is about as quick as it was.
+* The approved foot push is unchanged.
+
+**To put it back:** Pause > Settings > **Board grip**: "same as the cars" or "old (twice the cars)". Saved. Old brings back the old numbers for the skateboard, snakeboard, caster board and skates; the cars are not touched. Remove it once she has chosen.
+
+**Found on the way:**
+* The skateboard had an artificial brake on turning (`WHEEL.DAMP` 6) that used up nearly half of the smaller grip, so slow turns got too wide. 1.5 now.
+* The snakeboard's shoulders and hips were timed for the old grip and lost nearly half their speed. Searched again (`tools/test/snkopt.mjs`). The first answer was fast but turned her left when she leaned right while wiggling, so turning the right way is now part of the search. W still wanders to the right a bit (about 60 degrees in 8 s).
+* The powerslide is still thrown across by a set motion (`stepSlide`); only its drag and its line are physical. Crooked landings also still use the older, kinder grip that swings the board straight and keeps your speed.
+
+**Next:** her verdict on the feel; then the scooter, then the speedboard and bike, all on this grip. In the workshop: carve and powerslide with loose feet (1.36).
 
 ## 2. What the game is
 

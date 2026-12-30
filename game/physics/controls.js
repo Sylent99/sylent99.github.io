@@ -646,7 +646,7 @@ function startSlide(dir,solo){S.slide={dir,t:0,off:0,on:true,solo};showTrick('Po
 function endSlide(){if(S.slide)S.slide.on=false}
 function stepSlide(dt){const sl=S.slide;if(!sl)return;sl.t+=dt;
  const target=sl.on?sl.dir*Math.PI/2*.92:0;sl.off+=(target-sl.off)*Math.min(1,dt*(sl.on?14:9));
- if(sl.on){const sp=S.vel.length();if(sp>0)S.vel.multiplyScalar(Math.max(0,sp-FEEL.slideDecel*dt)/sp)}
+ if(sl.on){const sp=S.vel.length();if(sp>0)S.vel.multiplyScalar(Math.max(0,sp-(GRIP.BOARDS===1?GRIP.skid(FEEL.hard)*Math.abs(Math.sin(sl.off)):FEEL.slideDecel)*dt)/sp)}   // the drag is the wheels', skidding (grip.js): the further across, the harder it stops you
  else if(Math.abs(sl.off)<.01)S.slide=null}
 /* catching: freeze the flip where it is, snapped to the nearest quarter turn, and the spin to the nearest half */
 function turningNow(tr){return !!tr&&!tr.caught&&((tr.flip&&S.tt<tr.ft0+tr.fd)||(tr.spin&&S.tt<tr.st0+tr.sd)||(tr.imp&&S.tt<tr.imp.t0+tr.imp.d)||(tr.under&&S.tt<tr.under.t0+tr.under.d)||(tr.hosp&&S.tt<tr.hosp.t0+tr.hosp.d)||(S.rot&&S.rot.target&&Math.abs(S.rot.a)<S.rot.target-.05))}

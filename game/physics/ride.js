@@ -27,9 +27,9 @@ function grindMagnet(dt,inp){if(!S.air)S.mag=null;if(!FEEL.magnet||!(inp.LT>.3||
    sideways by the car's tyre curve (game/vehicle/cars.js). Nothing else turns the board: standing still it can't turn, and past its grip it slides.
    FEEL.hard: 1 = middling street wheels; soft (under 1) holds and carves tighter, hard slides sooner */
 const SM=(x,a,b)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
-const WHEEL={GRIP:2.8,NOSE:.05,SHAPE:1.5,STIFF:16,TRACK:.088,TURN2:.06,DAMP:6,OVER:1.1,AHEAD:.9,BACK:14,KEEP:.8};   /* Urethane instead of ice blades: rolls freely along, holds hard across, so STIFF is high (full hold at 6 degrees of slip; the cars' tyres want more). GRIP is one number at every speed (Beatrice: "Weight and friction and speed are constants").
+const WHEEL={get GRIP(){return GRIP.boards},NOSE:.05,SHAPE:1.5,STIFF:16,TRACK:.088,TURN2:.06,get DAMP(){return GRIP.BOARDS===1?1.5:6},OVER:1.1,AHEAD:.9,BACK:14,KEEP:.8};   /* Urethane instead of ice blades: rolls freely along, holds hard across, so STIFF is high (full hold at 6 degrees of slip; the cars' tyres want more). GRIP is the one every ride shares (grip.js; it was 2.8 here), the same at every speed (Beatrice: "Weight and friction and speed are constants").
    TURN2: how hard you and the board are to turn (radius squared); OVER: a full lean asks for this much of what the wheels have; NOSE: how much weight a hard, fast carve puts on the front truck;
-   AHEAD: how far, in g, the feet may turn the board ahead of the body; BACK: how quickly the back truck follows the front one; KEEP: the share of speed a carve gives back */
+   AHEAD: how far, in g, the feet may turn the board ahead of the body; BACK: how quickly the back truck follows the front one; DAMP: turning dies away by itself at this rate (it was 6, which ate half of the shared grip); KEEP: the share of speed a carve gives back */
 /* pumping on flat ground (Beatrice, 29 Dec). Your shoulders and hips have weight. Throw them one way and the board is shoved the other, against four wheels that hold sideways and are turned,
    and part of that shove points along the board. Carve side to side and it adds up; swing against the turn and it takes speed off. Nothing here adds speed by itself: TWIST and HIP are only how far
    the stick sends your shoulders (radians) and hips (metres), HZ how quickly they get there, and I how hard your upper body is to turn (per kilo of you) */
@@ -149,7 +149,10 @@ function step(dt,inp){
   if(speed>.01&&!(S.trucked&&(S.pivT||0)<.05)){const a=Math.atan2(-S.vel.z,S.vel.x);let d=S.yaw-a;d=Math.atan2(Math.sin(d),Math.cos(d));
    const back=Math.abs(d)>Math.PI/2;   // rolling backwards stays backwards
    const target=back?S.yaw+Math.PI:S.yaw;let e=target-a;e=Math.atan2(Math.sin(e),Math.cos(e));
-   const na=a+e*Math.min(1,FEEL.grip*(1-(S.pivT||0))*dt);S.vel.set(Math.cos(na)*speed,0,-Math.sin(na)*speed)}
+   let de=e*Math.min(1,FEEL.grip*(1-(S.pivT||0))*dt);
+   /* in a powerslide the wheels have let go: what little they hold is spread between slowing you (stepSlide) and bending your line, so fast you slide on nearly straight */
+   if(S.slide&&GRIP.BOARDS===1){const m=GRIP.skid(FEEL.hard)*Math.max(.25,Math.abs(Math.cos(S.slide.off)))/speed*dt;de=Math.max(-m,Math.min(m,de))}
+   const na=a+de;S.vel.set(Math.cos(na)*speed,0,-Math.sin(na)*speed)}
  }
  if(S.air)stepKick(dt,inp,speed,now,false);
  // vertical: airy gravity, extra float near the top

@@ -114,6 +114,7 @@ floor.rotation.x=-Math.PI/2;scene.add(floor);
 const shadowCatch=new THREE.Mesh(new THREE.PlaneGeometry(600,600),new THREE.ShadowMaterial({opacity:.45}));shadowCatch.rotation.x=-Math.PI/2;shadowCatch.position.y=.002;shadowCatch.receiveShadow=true;scene.add(shadowCatch);
 
 </script>
+<script>document.write('<script src="../physics/grip.js?v='+Date.now()+'"><\/script>')</script>
 <script>document.write('<script src="../physics/board.js?v='+Date.now()+'"><\/script>')</script>
 <script>
 /* ---------------------------------------------------------------- input: gamepad + keyboard */
