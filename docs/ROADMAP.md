@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 15:45.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 16:10.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1054,6 +1054,32 @@ Beatrice on the result, choosing it from pictures: **"we'll do mauve and call it
 | Her words | What was done |
 |---|---|
 | "about the kitchen... should the countertops be a more like satin finish? since there's so much gloss" | **Built.** The black marble is honed (pattern 41: roughness .46, shine .42, the scan a touch lighter). The veins show in place of the ceiling, and the ragged reflections on the counters are gone. The cabinets, the tile and the floor keep their shine. |
+
+### 1.49 The house catalogue (30 December, 16:10). Nothing here is built yet: this is the list to work from
+
+She asked for it: "help me catalog". Her words, room by room, and what each becomes. **Decided** = she said it plainly. **Try** = she was thinking out loud ("idk", "I think", "or"): picture it, let her choose.
+
+| # | Where | Her words | What to do | State |
+|---|---|---|---|---|
+| 1 | Bathrooms (master bath 14, second bath 18) | "I think the full size bathrooms should have tile floor" | Tile floors in place of the herringbone | Decided |
+| 2 | Master bath 14 | "Master bath looks pretty nice, though I think the black panels should be pink to match" | Panelling in the blush of the tile; the pinstripe then needs another colour, or goes | Decided |
+| 3 | Master bath 14 | "and that tile shape has to go" | Replace the broken-up brick pattern of the wall tile. Shape not chosen: Claude suggests a tall stacked rectangle | Decided to remove; Try for the new shape |
+| 4 | Second bath 18 | "Second bathroom is nice" | Keep. Only the floor changes (1) | Keep |
+| 5 | Downstairs toilet 17 | "I'd say of the rooms, the navy blue one and the super dark green bathroom don't fit" and "the downstairs toilet looks gaudy" | Start over: lighter and calmer, no gold on dark green. Colour not chosen | Decided to change; Try |
+| 6 | Music room 7 | "Music room should get some cool wallpaper design or gold marbling on the wall idk" (and the navy does not fit, see 5) | Two pictures: a wallpaper of our own, and gold veining on a pale or dark ground | Try |
+| 7 | Den 2 | "I think in the den, that the trim should be white instead for example / idk" | White trim and window frames against the terracotta | Try |
+| 8 | Games room 5 | "Game room looks okay, but idk / Try making the doors and trim orange with powder blue in there" | Powder blue walls, orange doors and trim | Try (she asked to see it) |
+| 9 | Master bedroom 16 | "The master bedroom I think should have some blonde wood paneling on the walls but idk" | Flat blonde panelling (mid-century, not carved), most likely on the wall that is mauve now | Try |
+| 10 | Bedrooms 2 and 3 (12, 11) | "Bedrooms 2 and 3 look cozy" | Keep the colours | Keep |
+| 11 | "a couple rooms" | "and I think a couple rooms could have carpet" | Claude suggests bedrooms 2 and 3, perhaps the master | Try |
+| 12 | Whole house | "And we'll have to add some recessed ceiling lights" | Recessed lights. They change the stored light, so plan them together with the full re-bake (long: discuss first) | Decided |
+| 13 | Dining bay, front of the open downstairs (windows at x -2.7, -1.8, -0.9, z 3.9; the angled pair at x -3.4 and -0.2) | "There's a dining room area that has like 5 windows but the 3 in middle should be line one wide wone" | The three middle windows become one wide one; the angled two stay | Decided |
+| 14 | Fireplace room | "Also the windows in the fireplace room feel out of place, especially the double hungs too high to reach" | The two upper ones (x -4.3 and -0.6, y 4.1 to 5.2) become fixed glass or go; the lower pair to match | Decided to change; Try for how |
+| 15 | All windows | "the grid bars do bother me too as I think mid century modern and new modern have different approaches like wide skinny rectangles" | Take the grid bars out; wide low panes where a room is the modernist's or the designer's | Decided |
+
+**Her question:** "Do modern homes really only have one wall with color in most rooms?" Answer given: no, that was the habit of the 2000s and 2010s. Designers now mostly colour the whole room, trim included, or use strong contrast. It can stay where the story puts the 2010 designer, but not in every room.
+
+**Order suggested by Claude:** A. colour and finish (1 to 11), a few rooms at a time with pictures. B. windows (13, 14, 15): the model itself changes, and so do the sunbeam and glass tables made from it (`victorian_windows.json`, `tools/house-windows.py`). C. recessed lights with the full re-bake (12), last, because everything above changes the light.
 
 ## 2. What the game is
 
