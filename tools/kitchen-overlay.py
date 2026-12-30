@@ -85,7 +85,7 @@ for k,v in sorted(by.items()):
         q=T[w].reshape(-1,3);nn=n[w[0]];u=-q[:,0]*nn[2]+q[:,2]*nn[0]
         ar=sum(np.linalg.norm(np.cross(T[i][1]-T[i][0],T[i][2]-T[i][0]))/2 for i in w);full=np.ptp(u)*np.ptp(q[:,1])
         if .047<np.ptp(u)<.052 and np.ptp(q[:,1])>.35 and ar/full>.99:
-            m=((q.min(0)+q.max(0))/2)[[0,2]];o=nn[[0,2]];fr=[(T[i]@nn).mean() for i in range(len(BI)) if abs(n[i]@nn)>.99 and np.abs(T[i].mean(0)[[0,2]]-m).max()<.05 and abs((T[i]@nn).mean()-(q@nn).mean())<.02]
-            if not any(abs(f_-(q@nn).mean()-.0115)<.002 for f_ in fr):o=-o   # some are modelled inside out: the post's frame stands in front of its panel
+            m=((q.min(0)+q.max(0))/2)[[0,2]];o=nn[[0,2]];near=[(T[i]@nn).mean()-(q@nn).mean() for i in range(len(BI)) if abs(n[i]@nn)>.99 and np.abs(T[i].mean(0)[[0,2]]-m).max()<.05]
+            if sum(abs(f_+.0115)<.002 for f_ in near)>sum(abs(f_-.0115)<.002 for f_ in near):o=-o   # some are modelled inside out: the post's frame stands 11.5 mm in front of its panel
             PO.append([round(float(x),4) for x in m]+[round(float(x),3)+0 for x in o])
 print('const POSTS='+json.dumps(PO,separators=(',',':'))+';')
