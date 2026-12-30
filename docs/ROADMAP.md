@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 16:10.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 18:10.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1080,6 +1080,32 @@ She asked for it: "help me catalog". Her words, room by room, and what each beco
 **Her question:** "Do modern homes really only have one wall with color in most rooms?" Answer given: no, that was the habit of the 2000s and 2010s. Designers now mostly colour the whole room, trim included, or use strong contrast. It can stay where the story puts the 2010 designer, but not in every room.
 
 **Order suggested by Claude:** A. colour and finish (1 to 11), a few rooms at a time with pictures. B. windows (13, 14, 15): the model itself changes, and so do the sunbeam and glass tables made from it (`victorian_windows.json`, `tools/house-windows.py`). C. recessed lights with the full re-bake (12), last, because everything above changes the light.
+
+### 1.50 The full pass: every room painted and finished (30 December, 18:10)
+
+| Her words | What was done |
+|---|---|
+| "hmm, I think you have what it takes to give the house the full pass so we can get to furnishing the place" | The "Try" items of 1.49 were decided by Claude and built. All of 1 to 11 in the catalogue is done. |
+| "and we'll save the recessed lights and windows under their own thing since they're considered optional detail things but the place would still do its job" | 12 to 15 of the catalogue wait: their own piece of work, optional. |
+| "I think i want to add the actual challenges, work on movement and physics more, etc" | **Next, after furniture and the outside.** |
+| "and we'll get the outside rendering as it should (it loads but there's stutters and flashes of white)" | **Next: a bug.** Not looked at yet. |
+| "In principle: fully styles, painted, and textured house with furniture, a zone outside, and adding the dioramas/ city or whatever idk" | The goal for the house. |
+
+| Room | Now |
+|---|---|
+| Den (2) | terracotta (a little lighter), white doors, frames and skirting |
+| Downstairs toilet (17) | white walls, carved panels in the kitchen cabinets' ocean, honed black marble top, no gold |
+| Games room (5) | powder blue walls, orange doors, frames and skirting, white cornice |
+| Master bedroom (16) | white, one wall of flat blonde veneer in 61 cm sheets, dusty mauve grey carpet |
+| Master bath (14) | pink panels with a thin black line, blush wall tile in tall 6 x 24 cm stacks, white 10 cm hexagon floor, black marble tops |
+| Second bath (18) | sage and black as before ("Second bathroom is nice"), black and ivory 22 cm squares on the floor |
+| Bedrooms 2 and 3 (12, 11) | colours as before, oat carpets |
+| Music room (7) | wallpaper of our own: fine gold lines on cream, curving like a record's grooves (quarter circles in 52 cm squares, turned at random) |
+
+* **Where:** `ROOM_WALL` again. 72 + room: painted doors, frames and skirting; 96 + room: painted panelling. Unset means dark walnut, and piano black. `RM` in the house shader is the room a surface faces. Floors by room: the block after the herringbone. Wall tile: pattern 6. Lines, tiles and wallpaper are drawn by exact coverage and fade to their average before they get finer than a pixel.
+* **Old bug fixed:** one slanted slice of the den's bay had no light in the bake and was always black. It borrows its neighbours' level.
+* `bench` (the bathrooms' glossy blue tops) is the honed black marble now.
+* **Checked:** pictures of all ten rooms at 13:00, shaders within 16 textures. **Not checked:** her frame rate (the house shader has grown a lot today), night, the phone.
 
 ## 2. What the game is
 
