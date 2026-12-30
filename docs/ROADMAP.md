@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 14:25.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 15:40.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1015,6 +1015,39 @@ Beatrice on the result, choosing it from pictures: **"we'll do mauve and call it
 * **Light:** the cleaner lamp colour the kitchen got in 1.43 (`kL`) now covers the whole house at three quarters.
 * **Not done:** the stored light is still from the old orange wood; the stairs are rather dark; a floor reflection by the fireplace room still reads orange close to.
 * **1.45 follow-up:** SMAA (three.js's copy) was tried for "yeah shouldn't all edges be using slug" and changed half a percent of the pixels, so it is not in. What still breaks up is the thin ivory lines between the doors: draw them by exact coverage in the door's shader, which is Slug's principle.
+
+### 1.47 Three owners: piano black, one print, a pinstripe, and a colour for every room (30 December, 15:40)
+
+**The rule for the whole house, hers:** the house has lived three stages. Victorian first, then renovated by a mid-century modernist, then revisited by a designer around 2010. "It's not about adding a pattern to an already complex item, it's either simplifying it, making it more modest in color (black, white, dark brown) and then drawing attention away from it".
+
+| Her words | What was done |
+|---|---|
+| "Feels like a hotel lobby" (of 1.46) | Agreed: polished stone hall, matching wood everywhere, no colour where you come in. |
+| "Now give me a good look at what you think that hotel lobby should really look like" | Tried: olive panelling, chalky walls, a kilim. |
+| "missing the modern, revitalized feel" | Tried: flat blue panelling with ivory lines, an abstract rug. Not shown as finished: it added pattern to the carving. |
+| "I have an idea / If it's an artsy house, and it lived 3 stages / Then the likelihood is that it was victorian, reno'd by a midcentury modernist, then revisited by a designer in 2010 / This means that ther's probably more contemporary patterns and stuff / we can see parts where it used to be victorian / Other parts where it's that 60s space age wood grain / And then what about all the blank on the walls? The tall room could have a nice modern print" and "the main chance that they'd tear up all of that trim is low I think / but if it was in piano black, it strikes the contrast" | **Built.** The carved panelling stays, in piano black. The side of the stairs is flat glossy walnut veneer (1960s). White walls, a plain wool rug, and one large print over the fireplace. The print is our own design, drawn in the plaster's shader. |
+| "Now this is a step in the right direction / it's so framed and proper looking / it's still a little neutral I guess? What else in the house typically matches the aesthetic of the cabinetry in the kitchen?" | Answer: the other built-ins. Suggested low ocean blue cabinets on both sides of the fireplace. **Not built:** she went on to colour first. |
+| "hmm good point, I guess let's finish coloring the rest of the house" | Every room below. |
+| "also we'll need to do some stuff to the windows" | **Open: ask her what.** |
+| "Also what could be cool is a single colored pinstripe splitting the white and the black trim" | **Built:** 24 mm, in one colour per room, drawn by exact coverage so it never breaks up. |
+
+| Room | Number | Walls | Pinstripe |
+|---|---|---|---|
+| Hall, stairs, fireplace room | 1 | white, black panelling | ocean |
+| Den | 2 | terracotta all round (Victorian) | none, it has no panelling |
+| Downstairs toilet | 17 | forest green, black panelling (Victorian) | gold |
+| Games room | 5 | white, one oxblood wall | none |
+| Master bedroom / bath | 16 / 14 | white, one mauve wall / ivory, blush tile, black panelling | mauve pink |
+| Bedroom 2 | 12 | white, one ocean wall | none |
+| Bedroom 3 | 11 | white, one honey wall | none |
+| Second bathroom | 18 | sage, black panelling | gold |
+| Spare room, for music | 7 | navy all round | none |
+
+* **Correction to 1.46:** room 18 is a bathroom (claw-foot bath and shower), not bedroom 4; the model's door names mislead. Room 9 is small and was not looked at.
+* **Where:** `ROOM_WALL` holds everything by number: the room's wall, 24 + room its tiles, 48 + room its pinstripe, 20 the piano black, 21 the ground floor's cornices. The one coloured wall in rooms 5, 11, 12 and 16 is the one whose face looks to +z.
+* **Floors:** herringbone in a matte mid walnut on both floors; the terrazzo is back to the kitchen only (she found the stone hall a lobby).
+* **Checked:** pictures of every room at 13:00, shaders within 16 textures. Not checked: night, the phone, her frame rate.
+* **Open:** ragged edges in what the black and the cabinet doors mirror; the stairs are dark (wall lamps); the windows.
 
 ## 2. What the game is
 

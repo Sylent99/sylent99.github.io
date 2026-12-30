@@ -1494,8 +1494,11 @@ deck:[.44,.26,.14,.5,33],steps:[.4,.24,.12,.55,-1],fence:[.42,.28,.16,.85,-3],fe
  floor:[.8,.63,.39,.08,3],wall:[.82,.72,.58,.6,11],ceiling:[.9,.88,.82,.9,5],tile:[.7,.76,.74,.25,6],cupboard:[.62,.68,.6,.45,10],
  reeded:[.82,.84,.76,.1,42],bench:[.12,.16,.22,.15,0],glaze:[.713,.544,.669,.07,40],walnut:[1,1,1,.3,10.1],ivory:[.9,.85,.73,.1,10.18],cabDoor:[.13,.34,.46,.1,10.18],cabBox:[.9,.85,.73,.1,10.18],cabIsle:[.9,.85,.73,.1,10.18],isleEdge:[.13,.34,.46,.1,10.18],cabEdge:[.9,.85,.73,.1,10.18],doorEbony:[.05,.04,.035,.4,7.46],ebony:[.035,.034,.036,.1,10.18],stone:[.82,.81,.785,.12,41],steel:[.56,.57,.58,.28,21],porcelain:[.9,.9,.87,.1,0],chrome:[.62,.64,.66,.12,21],brass:[.62,.48,.2,.15,21],black:[.06,.06,.06,.4,0],red:[.6,.08,.06,.3,0],blue:[.08,.2,.55,.3,0]};
 /* each room's plaster, by the room numbers LAMPS.roomAt gives (map in docs/ROADMAP.md 1.46). Anything not named is the house's warm ivory */
-const IVORY=[.87,.82,.71],ROOM_WALL={};
-const ROOM_C={value:Array.from({length:24},(_,i)=>new THREE.Vector3(...(ROOM_WALL[i]||IVORY)))};
+const IVORY=[.87,.82,.71],ROOM_WALL={1:[.95,.92,.85],8:[.95,.92,.85],10:[.95,.92,.85],20:[.026,.024,.025],21:[.95,.92,.85],
+  2:[.50,.24,.155],17:[.17,.31,.21],5:[.40,.16,.12],16:[.60,.44,.51],12:[.22,.45,.56],11:[.78,.58,.35],18:[.56,.61,.46],7:[.12,.19,.33],
+  /* 24 + room: its tiles */ 38:[.77,.533,.537],33:[.427,.662,.579],37:[.74,.57,.36],43:[.74,.57,.36],41:[.13,.27,.17],
+  /* 48 + room: its pinstripe, between the white and the black */ 49:[.14,.48,.66],65:[.80,.56,.24],62:[.77,.45,.55],66:[.80,.56,.24]};   /* 20: the painted panelling of the hall and the fireplace room, 21: their cornice */
+const ROOM_C={value:Array.from({length:72},(_,i)=>new THREE.Vector3(...(ROOM_WALL[i]||(i>23&&i<48?[.8,.8,.75]:IVORY))))};
 function vicPaint(e){const n=e.part||'',m=e.mat||'',has=r=>r.test(n),mat=r=>r.test(m);
  /* the kitchen (Beatrice, 30 Dec: modern, "burnt orange wall tile (nice and shiny) and mid century modern"): glazed tile, pale oak slab fronts, white stone tops, a steel stove */
  if(has(/Kitchen.?Tiles/i))return VIC.glaze;if(has(/Kitchen.?Cupboards/i)){if(mat(/White/i))return VIC.walnut;if(mat(/Grey|Chrome/i))return VIC.ebony}if(has(/Range.?hood/i))return VIC.ebony;
@@ -1739,7 +1742,7 @@ const SEAM_Y={value:900};
 async function seams(grp){try{const f=await fetch('../../assets/models/victorian_seams.bin.gz?v=2');if(!f.ok)return;let u=new Uint8Array(await f.arrayBuffer());
  if(u[0]===31&&u[1]===139)u=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
  const hl=new DataView(u.buffer).getUint32(0,true),head=JSON.parse(new TextDecoder().decode(u.slice(4,4+hl))),n=head[0],b=new Float32Array(u.buffer.slice(4+hl,28+hl)),q=new Uint16Array(u.buffer.slice(28+hl)),by=new Map();
- const gone=(x,y,z)=>SLABS.some(([cx,cz,d0,d1,u0,u1,y0,y1,,,o])=>{const d=x*cx+z*cz,u=z*cx-x*cz;return d>d0-.012&&d<d1+.012&&u>u0-.002&&u<u1+.002&&y>y0-.002&&y<y1+.002&&!(o&&u>o[0]+.01&&u<o[1]-.01&&y>o[2]+.01&&y<o[3]-.01)});   /* corners that a flattened, grown door did away with or now covers. o: a glass door, whose panes keep theirs */
+ const gone=(x,y,z)=>x>-2.85&&x<-.42&&z>-5.6&&z<-1.2&&y>-.33&&y<2.6||SLABS.some(([cx,cz,d0,d1,u0,u1,y0,y1,,,o])=>{const d=x*cx+z*cz,u=z*cx-x*cz;return d>d0-.012&&d<d1+.012&&u>u0-.002&&u<u1+.002&&y>y0-.002&&y<y1+.002&&!(o&&u>o[0]+.01&&u<o[1]-.01&&y>o[2]+.01&&y<o[3]-.01)});   /* corners that a flattened, grown door did away with or now covers. o: a glass door, whose panes keep theirs */
  for(let i=0;i<n;i++){const x=b[0]+q[i*12]/65535*b[3],y=b[1]+q[i*12+1]/65535*b[4],z=b[2]+q[i*12+2]/65535*b[5],k=Math.floor(x/4)+','+Math.floor(z/4)+','+(y>2.85);if(gone(x,y,z)||gone(...[3,4,5].map(c=>b[c-3]+q[i*12+c]/65535*b[c])))continue;(by.get(k)||by.set(k,[]).get(k)).push(i)}
  {let at=n;for(const [name,c] of head.slice(1)){by.set(name,Array.from({length:c},(_,k)=>at+k));at+=c}}   /* doors carry their own lines, so they swing with the leaf */
  const mat=new THREE.ShaderMaterial({side:THREE.DoubleSide,transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.ZeroFactor,blendDst:THREE.SrcColorFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2,uniforms:{cam:U.cam,resY:SEAM_Y},
@@ -1960,7 +1963,7 @@ void main(){vGax=gax;vCav=cav;vNl=normal;vG=guv;vLm=lmuv;vec4 w=modelMatrix*vec4
  float hw=max(length(wr)*.85,.004),k=mix(1.,max(1.,-(viewMatrix*w).z/(projectionMatrix[1][1]*resY)/hw),wireOn);w.xyz+=mat3(modelMatrix)*wr*(k-1.);vWr=vec4(mat3(modelMatrix)*wr,1./k);   /* half a pixel at this distance against half the bar */
 #endif
  gl_Position=projectionMatrix*viewMatrix*w;}`,
- fragmentShader:`uniform vec3 col,sun,fog,cam;uniform vec3 roomC[24];uniform float rough,age,night;
+ fragmentShader:`uniform vec3 col,sun,fog,cam;uniform vec3 roomC[72];uniform float rough,age,night;
 #ifdef PAT
 const float pat=PAT;   /* mirrors and thin bars: a shader for that one pattern leaves all the others out, and builds in a tenth of the time */
 #else
@@ -2093,7 +2096,7 @@ varying vec4 vWr;
    +vec3(.3,.33,.22)*sunT*max(sun.y,0.)*.55*(.5-.5*Np.y)*(1.-night);amb*=aoD;                  /* sunlit ground bouncing light back up onto walls and eaves */
   amb=mix(amb,amb*.42+vec3(.07,.055,.035),inside);  /* rooms are dimmer, warm */
   vec3 lmS=vec3(0.),lmL=vec3(0.),lmB=vec3(0.);
-  if(lmOn>.5){lmS=texture(lmT,vec3(vLm,0.)).rgb;lmL=texture(lmT,vec3(vLm,1.)).rgb;lmB=texture(lmT,vec3(vLm,2.)).rgb;lmS*=lmS;lmL*=lmL*2.5;lmB*=lmB*.5;if(camIn>.01&&pat>.5&&pat<1.5&&dot(vN,cam-vW)<0.){lmS*=mix(1.,.002,camIn);lmL*=mix(1.,.002,camIn);lmB*=.002;lit=0.;dif=0.;}   /* path traced: sky, lamps, the sun's bounces. The siding's back, seen through a crack from indoors, is dark */
+  if(lmOn>.5){lmS=texture(lmT,vec3(vLm,0.)).rgb;lmL=texture(lmT,vec3(vLm,1.)).rgb;lmB=texture(lmT,vec3(vLm,2.)).rgb;if(pat>9.9&&pat<10.05&&vL.y<2.66&&vL.x<-.42&&vL.x>-2.8&&vL.z<-1.2&&vL.z>-5.6){vec2 lt=2.2/vec2(textureSize(lmT,0).xy);for(int i=0;i<8;i++){float a_=float(i)*.785398;vec2 o_=vec2(cos(a_),sin(a_))*lt*(i%2==0?1.:.6);lmS=max(lmS,texture(lmT,vec3(vLm+o_,0.)).rgb);lmL=max(lmL,texture(lmT,vec3(vLm+o_,1.)).rgb);lmB=max(lmB,texture(lmT,vec3(vLm+o_,2.)).rgb);}}lmS*=lmS;lmL*=lmL*2.5;lmB*=lmB*.5;if(camIn>.01&&pat>.5&&pat<1.5&&dot(vN,cam-vW)<0.){lmS*=mix(1.,.002,camIn);lmL*=mix(1.,.002,camIn);lmB*=.002;lit=0.;dif=0.;}   /* path traced: sky, lamps, the sun's bounces. The siding's back, seen through a crack from indoors, is dark */
    vec3 out_=sqrt(lmS*ambT*ambT*.62+dot(lmB,sunW)*vec3(1.,.95,.84)*2.2*(1.-night)+lmL*vec3(1.3,.8,.42)*mix(.05,1.7,night))*mix(.75,1.,skyVis(vW));   /* outdoors: the same sum. Porches get the sun bouncing off the lawn, and their lanterns at night */
    amb=mix(out_,vec3(0.),inside);aoD=1.;}
   vec3 lamp=vec3(0.);float gloss=0.,rg=rough,shine=0.,pool=0.;
@@ -2107,19 +2110,25 @@ varying vec4 vWr;
      vec2 w=vec2(dot(vL,t)/1.6,dot(vL,cross(n,t))/.8)+cut_;vec3 k=texture(planks,vec3(w,3.)).rgb;
      c=(pale?vec3(.76,.57,.35):vec3(.36,.18,.09))*mix(vec3(1.),texture(planks,vec3(w,2.)).rgb/vec3(.56,.441,.326),pale?.2:.45);   /* the grain whispers */c=pow(max(c,0.),vec3(1.08,1.2,1.38))*1.07;if(own>0.)c*=.94+.12*fract(own*.6180);
      if(!lacq){c=texture(planks,vec3(w*vec2(1.6,.8),8.)).rgb*(pale?1.:.5);if(own>0.)c*=.94+.12*fract(own*.6180);}   /* all the house's wood is the kitchen island's black walnut: panels as they are, doors, frames, rails and treads darker, towards the kitchen's ebony */
+     vec3 hw=vW+faceforward(N,vW-cam,N)*.14-inOrg.xyz;bool pnt=pale&&pat<10.05&&!kit;
      if(oak){c=texture(planks,vec3(w*vec2(1.6,.8),8.)).rgb;if(own>0.)c*=.93+.14*fract(own*.6180);}
      if(pat>7.35&&pat<7.5)c*=.84;Np=bump(Np,w,(k.rg-.5)*.18);rg=clamp(.2+(k.b-.76)*.5,.14,.3);shine=.88;float bend=smoothstep(.06,.5,length(fwidth(normalize(vNl))));rg=mix(rg,.8,bend);shine*=1.-.85*bend;
      if(kit){c=texture(planks,vec3(w*vec2(1.6,.8),8.)).rgb*.2;Np=N;rg=max(.36,bend);shine*=.6;}
      if(oak){Np=N;rg=max(.44,bend);shine*=.42;}   /* an oiled, even matte. The house's satin has patches of shine from its scan, which looked dated on big flat doors */
+     if(pnt){bool stair=vL.x>-2.8&&vL.x<-.4&&vL.z>-5.6&&vL.z<-1.2&&vL.y<2.66,top=(vL.y>2.1&&vL.y<2.9||vL.y>5.2)&&!stair;   /* three eras: the Victorian carving stays, in piano black; the side of the stairs is a flat glossy 1960s veneer; the cornice goes quiet with the ceiling */
+      if(stair){float qa=floor(atan(n.z,n.x)/.785398+.5)*.785398;vec3 fn=vec3(cos(qa),0.,sin(qa)),ft=vec3(-fn.z,0.,fn.x);if(abs(n.y)<.9)Np=N=normalize(faceforward(fn,vW-cam,fn));vec2 sw=vec2(vL.y*.42,dot(vL,ft)*.5);sw.y=abs(fract(sw.y*.8)-.5);c=pow(texture(planks,vec3(sw,8.)).rgb,vec3(.92))*vec3(1.02,.90,.80);rg=.09;shine=.85;bend=0.;}
+      else{c=roomC[top?21:20];Np=normalize(mix(N,Np,.15));rg=top?.6:max(.07,bend*.7);shine=top?.1:.89*(1.-.6*bend);}}
      if(lacq){c=col;Np=N;rg=max(.1,bend);shine=.89*(1.-.85*bend);}   /* lacquer: one flat colour under a clear polished coat. All of its look is in what it mirrors */}   /* an edge rounder than a pixel can't hold a glint: it would only sparkle in dashes */   /* one satin for all upright wood */
    else if(pat>2.5&&pat<3.5&&an.y>.6){vec2 w=vL.xz/2.;vec3 k=texture(planks,vec3(w,1.)).rgb;
-c=(pat>3.2?vec3(.2,.125,.08):vec3(.40,.262,.165))*mix(vec3(1.),texture(planks,vec3(w,0.)).rgb/vec3(.594,.468,.378),1.1);c=pow(max(c,0.),vec3(1.06,1.16,1.32))*1.06;Np=bump(Np,w,(k.rg-.5)*.7);rg=clamp(k.b*.38,.06,.28);shine=1.;}
+c=vec3(.44,.31,.21)*mix(vec3(1.),texture(planks,vec3(w,0.)).rgb/vec3(.594,.468,.378),1.1);c=pow(max(c,0.),vec3(1.06,1.16,1.32))*1.06;Np=bump(Np,w,(k.rg-.5)*.7);rg=clamp(k.b*.5+.2,.36,.6);shine=.6;c*=.86+.26*fbm(vL.xz*.9+4.);}   /* worn: an oiled matte, paler and darker where feet have been */
    if(pat>2.5&&pat<3.2&&an.y>.6&&vL.y<.1){   /* the kitchen and its breakfast bay are terrazzo, up to the middle of the doorways: x -0.50 (glass doors; along the tile wall beside them right up to it), z -0.47 (the way to the hall), and behind the bay's slanted wall. A brass strip covers the joint */
      float e=min(min(vL.x+(vL.z>-5.3?.62:.5),-.47-vL.z),min(vL.z+8.75,(vL.z+8.12+.99*vL.x)*.71)),px=max(fwidth(vL.x),fwidth(vL.z)),in_=clamp(e/px+.5,0.,1.),st=clamp((.012-abs(e))/px+.5,0.,1.);
-     {vec3 hq=vW+N*.14-inOrg.xyz;float rid=floor(texture2D(roomT,(hq.xz-roomBox.xy)*roomBox.zw).r*255.+.5),hz=vL.z+7.7;   /* and the front hall, up to the beam before the fireplace room, where a second brass strip ends it */
-      if(vL.x<-.45&&abs(rid-1.)<.5){in_=max(in_,clamp(hz/px+.5,0.,1.));st=max(st,clamp((.012-abs(hz))/px+.5,0.,1.));}}
      vec3 tz=mix(texture(planks,vec3(vL.xz/.9,12.)).rgb,vec3(.88,.85,.79),.22)*.86;   /* chips a little softer than the scan's, so the floor stays behind the tile wall */
-     c=mix(c,tz,in_);Np=normalize(mix(Np,N,in_));rg=mix(rg,.09,in_);c=mix(c,vec3(.66,.5,.24),st);Np=normalize(mix(Np,N,st));}
+     c=mix(c,tz,in_);Np=normalize(mix(Np,N,in_));rg=mix(rg,.09,in_);if(in_>.5)shine=1.;c=mix(c,vec3(.66,.5,.24),st);Np=normalize(mix(Np,N,st));
+     /* the rug before the fire: a flat-woven kilim, 3.4 x 2.3 m. Brick red, ochre, ink blue and ivory, all taken from things already in view */
+     vec2 rq=(vL.xz-vec2(-2.45,-10.25)),rh=vec2(1.7,1.15);float ex=max(abs(rq.x)-rh.x,abs(rq.y)-rh.y);
+     if(ex<.05){float e2=max(fwidth(ex),1e-4);vec3 r=vec3(.80,.76,.68);r=mix(r,vec3(.05,.047,.046),1.-smoothstep(-e2,e2,abs(ex+.14)-.012));   /* plain wool with one black line: it leaves the talking to the print */
+      r*=(.88+.2*fbm(rq*vec2(70.,70.)));float on=1.-smoothstep(-e2,e2,ex);c=mix(c*(1.-.45*exp(-max(ex,0.)*90.)),r,on);Np=normalize(mix(Np,N,on));rg=mix(rg,.95,on);if(on>.5)shine=0.;}}
    if(glaze){   /* the kitchen wall: cut stone tile under a clear glaze. A picture's repeat is 1.2 m, standing on the counter top; the grout stays dull */
      vec3 n=normalize(vNl);float an_=floor(atan(n.z,n.x)/.785398+.5)*.785398;vec3 t=vec3(-sin(an_),0.,cos(an_));if(t.x+t.z*.01<0.)t=-t;
      vec2 w=vec2(dot(vL,t),vL.y-.667)/1.2;vec3 k=texture(planks,vec3(w,10.)).rgb;c=texture(planks,vec3(w,9.)).rgb;
@@ -2130,11 +2139,22 @@ c=(pat>3.2?vec3(.2,.125,.08):vec3(.40,.262,.165))*mix(vec3(1.),texture(planks,ve
    else if(pat>41.5&&pat<42.5){vec3 n=normalize(vNl),t=normalize(cross(vec3(0.,1.,0.),n));float u=dot(vL,t)/.014,f=fract(u)-.5,k=1.-smoothstep(.25,.8,fwidth(u));   /* reeded glass: upright ribs 14 mm wide; past the point where they are finer than a pixel only their average is left */
      float sh=fbm(vec2(dot(vL,t)*2.2,vL.y*5.));c=col*(.8+.3*sh)*(1.+(cos(f*6.2832)*.09-.02)*k);Np=normalize(N+t*f*.6*k);rg=.1;shine=.8;}
    else if(pat>40.5&&pat<41.5){vec2 q=an.y>.6?vL.xz:uv;c=texture(planks,vec3(q/1.4,11.)).rgb;rg=.12;shine=.85;}   /* the counters: a black marble scan, 1.4 m a repeat, polished (under .9: it is not the floor) */
-   float PR=0.;if(pat>10.5&&pat<12.){vec3 hq=vW+faceforward(N,vW-cam,N)*.14-inOrg.xyz;vec4 r0=texture2D(roomT,(hq.xz-roomBox.xy)*roomBox.zw);PR=floor((hq.y<2.8?r0.r:r0.g)*255.+.5);}
+   float PR=0.;if(pat>10.5&&pat<12.||pat>5.5&&pat<6.5){vec3 hq=vW+faceforward(N,vW-cam,N)*.14-inOrg.xyz;vec4 r0=texture2D(roomT,(hq.xz-roomBox.xy)*roomBox.zw);PR=floor((hq.y<2.8?r0.r:r0.g)*255.+.5);}
+   if(pat>5.5&&pat<6.5)c*=roomC[24+int(clamp(PR,0.,23.))]/max(col,vec3(.05));   /* tiles in the room's own colour */
    if(pat>10.5&&pat<12.){float nr=1.-smoothstep(3.,10.,vF);   /* sand-finish plaster */
      vec3 p=vW*170.;float g=fbm(p.xy+p.z*.73),g2=fbm(p.yz+p.x*.61+19.),g3=fbm(p.zx+p.y*.57+41.);
      Np=normalize(Np+(vec3(g,g2,g3)-.5)*.13*nr);   /* smooth trowelled plaster: a slow, faint unevenness and hardly any sand */
-     c=roomC[int(clamp(PR,0.,23.))]*(.95+.1*fbm(p.xy*.012+p.z*.009+3.))*(1.+(g-.5)*.05*nr);rg=.85;}
+     int pr_=int(clamp(PR,0.,23.));if((pr_==5||pr_==11||pr_==12||pr_==16)&&N.z<.9)pr_=8;   /* the designer's rooms: white, and one wall in colour (the one that faces the front of the house) */
+     c=roomC[pr_]*(.96+.07*fbm(p.xy*.0075+p.z*.006+3.))*(1.+(g-.5)*.05*nr);rg=.9;float sy=abs(PR-1.)<.5&&!(vL.x>-.5&&vL.z<-.47&&vL.z>-9.)?.714:abs(PR-17.)<.5?.826:abs(PR-14.)<.5||abs(PR-18.)<.5?4.147:-99.;if(sy>-9.){float w_=max(fwidth(vL.y),1e-5);c=mix(c,roomC[48+int(clamp(PR,0.,23.))],clamp((.012-abs(vL.y-sy))/w_+.5,0.,1.)*min(1.,.024/w_+.3));}   /* the pinstripe */
+     
+     if(vL.z<-12.1&&abs(vL.x+2.45)<1.2&&vL.y>1.2&&vL.y<4.4&&cam.z>vW.z&&abs(normalize(vNl).z)>.9){vec2 a=vec2(vL.x+2.45,vL.y-2.78);vec2 h_=vec2(.86,1.24);float e=max(fwidth(a.y),1e-4),bx=max(abs(a.x)-h_.x,abs(a.y)-h_.y);   /* a large print over the fireplace, drawn here: paper shapes in the house's own colours. Our own design */
+      #define AS(d,q) k_=mix(k_,q,clamp(.5-(d)/e,0.,1.))
+      vec3 iv=vec3(.90,.86,.77),oc=vec3(.10,.30,.41),br=vec3(.60,.20,.11),mv=vec3(.66,.47,.60),hn=vec3(.80,.55,.24),bk=vec3(.03,.028,.028),k_=iv;
+      AS(max(length(vec2(a.x+.22,max(a.y-.20,0.)))-.50,-(a.y+1.02)),oc);AS(max(length(vec2(a.x+.22,max(a.y-.20,0.)))-.24,-(a.y+1.02)),iv);
+      AS(length(a-vec2(.30,.62))-.36,br);AS(max(length(a-vec2(.72,-1.02))-.92,max(a.x-.72,-1.02-a.y)),mv);AS(max(length(a-vec2(.72,-1.02))-.92,length(vec2(a.x+.22,max(a.y-.20,0.)))-.50),mix(oc,mv,.35)*.62);
+      AS(max(length(a-vec2(-.34,.90))-.17,-(a.y-.90)),hn);AS(abs(length(a-vec2(.30,-.10))-.30)-.011,bk);
+      AS(-(max(abs(a.x)-h_.x+.07,abs(a.y)-h_.y+.07)),iv);AS(-(max(abs(a.x)-h_.x+.028,abs(a.y)-h_.y+.028)),bk);
+      float on=clamp(.5-bx/e,0.,1.);c*=1.-.35*exp(-max(max(abs(a.x)-h_.x,abs(a.y+.03)-h_.y),0.)*28.)*(1.-on);c=mix(c,k_,on);Np=normalize(mix(Np,N,on));}}   /* limewash: cloudy, brushed on by hand */
    vec3 G=normalize(cross(dFdx(vW),dFdy(vW)));if(dot(G,cam-vW)<0.)G=-G;
    vec3 q=vW+G*.14+normalize(cam-vW)*.08-inOrg.xyz;vec4 rm=texture2D(roomT,(q.xz-roomBox.xy)*roomBox.zw);float id=floor((q.y<2.8?rm.r:rm.g)*255.+.5);
    float id2=rm.b>.5?floor((q.y<2.8?rm.g:rm.r)*255.+.5):-99.;
@@ -2157,11 +2177,11 @@ c=(pat>3.2?vec3(.2,.125,.08):vec3(.40,.262,.165))*mix(vec3(1.),texture(planks,ve
   vec3 o=c*(sunT*vec3(.95,.93,.89)*dif*mix(1.12,mix(1.9,.16,night),inside*vic)+amb+lamp*mix(1.25,2.3,night))+vec3(1.,.8,.55)*gloss*(1.-rg)*(.3+.75*shine)*(1.-.7*pool);
   vec3 V=normalize(cam-vW);o+=vec3(1.,.95,.85)*pow(max(dot(Np,normalize(sun+V)),0.),mix(80.,8.,rg))*(1.-rg)*.6*lit*(1.-selfSh);
   {float fr=.04+.96*pow(1.-max(dot(Np,V),0.),5.),up=smoothstep(-.15,.7,reflect(-V,Np).y);   /* satin: the room's own light, seen at a slant */
-   float f4=pow(1.-max(dot(Np,V),0.),4.);bool floor_=shine>.9,glz=pat>39.5&&pat<40.5,lq=pat>10.15&&pat<10.2||pat>40.5&&pat<42.5;
+   float f4=pow(1.-max(dot(Np,V),0.),4.);bool floor_=shine>.9,glz=pat>39.5&&pat<40.5,lq=pat>10.15&&pat<10.2||pat>40.5&&pat<42.5||pat>9.9&&pat<10.05&&rg<.095&&shine>.5;   /* and the hall's piano black and its 1960s veneer */
    float ms=floor_&&abs(vW.y-mirY)<.06?mirOn:0.;   /* polished floors: the mirrored room; it comes and goes gradually, and what it leaves is the probes' picture of the same room */
    vec3 Gf=normalize(cross(dFdx(vW),dFdy(vW)));if(dot(Gf,cam-vW)<0.)Gf=-Gf;vec3 at=vW+Gf*.14+normalize(cam-vW)*.08;
    if(shine>0.&&ms<.999){vec3 d=reflect(-V,normalize(Np+(Np-N)*(glz?.6:floor_?.5:2.2)));   /* the grain bends what the wood reflects; the floor's thick finish hardly */
-    float k=glz?(.16+.62*f4)*shine:lq?(.1+.62*f4)*shine:floor_?.12+.6*f4:(.1+.9*f4)*(1.-rg)*.5,px=log2(max(length(fwidth(vW))*650./max(vF,.1),1.));if(k>.015)env_=probes(at,vW+N*.01,d,max(rg*6.+(floor_?0.:lq?(pat>40.?1.7:.4):1.4),px));env_.a*=1.-ms;envNear=env_.a;
+    float k=glz?(.16+.62*f4)*shine:lq?((pat<10.05?.17:.1)+.62*f4)*shine:floor_?.12+.6*f4:(.1+.9*f4)*(1.-rg)*.5,px=log2(max(length(fwidth(vW))*650./max(vF,.1),1.));if(k>.015)env_=probes(at,vW+N*.01,d,max(rg*6.+(floor_?0.:lq?(pat>40.?1.7:.4):1.4),px));env_.a*=1.-ms;envNear=env_.a;
     if(env_.a>0.)o=mix(o,env_.rgb*(floor_?1.:1.2),clamp(k,0.,floor_||lq?.72:.3)*(1.-.7*pool)*env_.a);}
    o+=(amb*1.4+lamp*.45)*mix(.25,1.,up)*fr*(1.-rg)*shine*(1.-.7*pool)*(1.-max(envNear,ms));   /* outdoors, and before the first pictures */
 #ifndef WALK
