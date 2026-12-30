@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 13:25.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 13:50.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -971,6 +971,18 @@ Beatrice on the result, choosing it from pictures: **"we'll do mauve and call it
 * **Fixed:** the terrazzo stopped 7 cm short of the tile wall and showed the old orange boards there.
 * **Checked:** pictures from four sides at 13:00; the tile measured against the picture she chose; shaders within 16 textures. Not checked: her own graphics card, the phone, night.
 * **Still open:** the light stored in the walls is from the old orange kitchen (a full re-bake is long: ask first).
+
+### 1.45 A sharper picture, and today's list (30 December, 13:50)
+
+| Her words | What was done |
+|---|---|
+| "hmm the game looks blurry and aliased / Should we roll back before we did anything to the kitchen then apply changes?" | Not rolled back. Her P read-out: "Low (auto) 60 fps, world 956x528, screen 1337x738". Auto had stepped down to Low and remembers its level. |
+| "When will the new kitchen show?" / "There was never a deployment made for the new kitchen..." | She was right, and Claude had told her it was live. 1.44 was pushed at 13:25 but GitHub's Pages job stayed "queued" without ever getting a machine; the site still had 1.43. **Rule: after a push, check that the "pages build and deployment" run for that commit has finished before saying something is live.** |
+| (P read-out on High: 60 fps, world 1358x750, screen 1337x738, 8 ms, 649 draws) "this still ain't right" | Her screenshot showed red and blue fringes on every edge. The lens pass (`panU.fringe`) split the colours in every look; it is now only in the three old-camera looks, not in Analog, the default. The last step to the screen (`warm`) sharpens with AMD's CAS (MIT), at half strength. |
+| "I guess today goes toward furnishing the house / Maximizing performance / And fixing all graphical issues" | The day's plan. Order suggested by Claude: picture, speed, furniture. |
+
+* **Seen while comparing, not fixed yet:** a fine grid in the glass cupboard doors' reflections; ragged dark lines in what the lacquered doors mirror; stair-steps on slanted edges where bright meets dark (four samples are averaged before the tone curve, which undoes much of the smoothing); on a full 1080-line screen even High draws only 750 lines and stretches them (`600/innerHeight` in `sizeRT`).
+* **Not measured:** how much room her graphics card has left on High; the frame rate is capped at 60.
 
 ## 2. What the game is
 

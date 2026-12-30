@@ -3204,13 +3204,17 @@ void main(){
 const panScene=new THREE.Scene();panScene.add(pan);pan.frustumCulled=false;
 /* Analog (the definitive look): the Clean picture with film warmth, a gentle contrast curve,
    and only a breath of animated grain - analog, not digital, and no heavy overlay */
-const warmU={tex:{value:null},t:{value:0},res:{value:new THREE.Vector2(16,16)}};
+const warmU={tex:{value:null},src:{value:new THREE.Vector2(16,16)},sharp:{value:.6},t:{value:0},res:{value:new THREE.Vector2(16,16)}};
 const warm=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:warmU,depthTest:false,depthWrite:false,
  vertexShader:VERT_PASS,
- fragmentShader:`uniform sampler2D tex;uniform float t;uniform vec2 res;varying vec2 v;
+ fragmentShader:`uniform sampler2D tex;uniform float t,sharp;uniform vec2 res,src;varying vec2 v;
 float h2g(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 void main(){
- vec3 c=texture2D(tex,v).rgb;
+ /* contrast adaptive sharpening (AMD FidelityFX CAS, MIT): gives back what the lens pass, the edge smoothing and the stretch to the screen soften.
+    Strong where the picture is soft, weak at edges that are hard already, never past the brightest and darkest neighbour by much */
+ vec2 p=1./src;vec3 c=texture2D(tex,v).rgb,n=texture2D(tex,v+vec2(0.,p.y)).rgb,s=texture2D(tex,v-vec2(0.,p.y)).rgb,e=texture2D(tex,v+vec2(p.x,0.)).rgb,w=texture2D(tex,v-vec2(p.x,0.)).rgb;
+ vec3 mn=min(c,min(min(n,s),min(e,w))),mx=max(c,max(max(n,s),max(e,w))),a=sqrt(clamp(min(mn,1.-mx)/max(mx,1e-4),0.,1.))*-(1./mix(8.,5.,sharp));
+ c=mix(c,clamp((c+(n+s+e+w)*a)/(1.+4.*a),0.,1.),.5);   /* half: at full strength the steps along slanted edges show */
  c*=vec3(1.045,1.0,.945);                       /* film warmth in the white balance */
  float l=dot(c,vec3(.299,.587,.114));
  c=mix(vec3(l),c,1.06);                          /* a touch of analog saturation */
@@ -3328,7 +3332,7 @@ function composite(dt,T,g){
     const wide=2*Math.atan(tanX)*180/Math.PI;
     const d=.6*Math.max(0,Math.min(1,(wide-80)/35));
     panU.tex.value=src;panU.tanY.value=tanY;panU.tanX.value=tanX;panU.dHalf.value=d;
-    panU.halfW.value=halfWidth(tanX,tanY,d);panU.lens.value=1;
+    panU.halfW.value=halfWidth(tanX,tanY,d);panU.lens.value=1;panU.fringe.value=look<3?.004:0;   /* the colour fringes belong to the three old-camera looks. In Analog they only read as blur (Beatrice, 30 Dec: "the game looks blurry and aliased") */
     R.setRenderTarget(PB);R.render(panScene,postCam);src=PB.texture}
   PASSES.prevVP.copy(PASSES.vp);PASSES.frame++;
   fxaaU.tex.value=src;fxaaU.res.value.set(src.image.width,src.image.height);
@@ -3445,7 +3449,7 @@ function frame(now){frameN++;skyFeed();const _pt0=performance.now();const dt=Mat
     R.setRenderTarget(null);R.render(postScene,postCam)}
   else if(look===2){blitU.tex.value=finalTex;R.setRenderTarget(RT);R.render(blitScene,postCam);
     postU.tex.value=RT.texture;postU.t.value=T;R.setRenderTarget(null);R.render(postScene,postCam)}
-  else{warmU.tex.value=finalTex;warmU.t.value=T;warmU.res.value.set(R.domElement.width,R.domElement.height);R.setRenderTarget(null);R.render(warmScene,postCam)}
+  else{warmU.tex.value=finalTex;warmU.src.value.set(finalTex.image.width,finalTex.image.height);warmU.t.value=T;warmU.res.value.set(R.domElement.width,R.domElement.height);R.setRenderTarget(null);R.render(warmScene,postCam)}
   if(EMBED&&!drawnSent&&frameN%2===0)checkDrawn();
   perfTick(now,FRAMES.own=performance.now()-_pt0)}
 /* a frame is late when the screen went more than one and a half of its turns without a new picture. The jobs of the two frames before it are written down with it: the graphics card runs a little behind the page */
