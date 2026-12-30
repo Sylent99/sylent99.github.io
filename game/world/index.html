@@ -1492,7 +1492,7 @@ const VIC={ground:[.27,.26,.16,1,5],drive:[.54,.52,.48,.88,-5],foundation:[.36,.
 deck:[.44,.26,.14,.5,33],steps:[.4,.24,.12,.55,-1],fence:[.42,.28,.16,.85,-3],fenceBack:[.13,.08,.045,.95,-3],braceUp:[.5,.35,.21,.85,-3],braceFlat:[.5,.35,.21,.85,7],tread:[.46,.26,.12,.3,10.3],kicker:[.84,.78,.66,.5,0],floorDark:[.36,.18,.09,.1,3.3],edge:[.36,.18,.09,.35,10.3],mirror:[.8,.84,.85,.02,20],enamel:[.86,.79,.6,.12,0],iron:[.2,.2,.21,.4,0],shade:[.95,.91,.82,.35,0],doorBevel:[.45,.25,.13,.3,7.4],gate:[.34,.2,.1,.6,7],siding:[.45,.54,.43,.7,1],trim:[.9,.85,.72,.55,10],
  frontDoor:[.34,.06,.07,.35,7.3],door:[.72,.55,.32,.3,7.3],doorPanel:[.66,.45,.22,.35,7.3],woodTrim:[.9,.85,.72,.4,10],blondeTrim:[.9,.85,.72,.4,10.3],garage:[.4,.23,.11,.35,7],garageBevel:[.52,.32,.16,.35,7],garagePanel:[.27,.14,.07,.4,7],roof:[.2,.23,.28,.85,4],
  floor:[.8,.63,.39,.08,3],wall:[.82,.72,.58,.6,11],ceiling:[.9,.88,.82,.9,5],tile:[.7,.76,.74,.25,6],cupboard:[.62,.68,.6,.45,10],
- bench:[.12,.16,.22,.15,0],glaze:[.2,.4,.22,.07,40],walnut:[1,1,1,.3,10.1],ivory:[.9,.85,.73,.1,10.18],ebony:[.035,.034,.036,.1,10.18],stone:[.82,.81,.785,.12,41],steel:[.56,.57,.58,.28,21],porcelain:[.9,.9,.87,.1,0],chrome:[.62,.64,.66,.12,21],brass:[.62,.48,.2,.15,21],black:[.06,.06,.06,.4,0],red:[.6,.08,.06,.3,0],blue:[.08,.2,.55,.3,0]};
+ bench:[.12,.16,.22,.15,0],glaze:[.2,.4,.22,.07,40],walnut:[1,1,1,.3,10.1],ivory:[.9,.85,.73,.1,10.18],cabDoor:[.9,.85,.73,.1,10.18],cabBox:[.9,.85,.73,.1,10.18],doorEbony:[.05,.04,.035,.4,7.46],ebony:[.035,.034,.036,.1,10.18],stone:[.82,.81,.785,.12,41],steel:[.56,.57,.58,.28,21],porcelain:[.9,.9,.87,.1,0],chrome:[.62,.64,.66,.12,21],brass:[.62,.48,.2,.15,21],black:[.06,.06,.06,.4,0],red:[.6,.08,.06,.3,0],blue:[.08,.2,.55,.3,0]};
 function vicPaint(e){const n=e.part||'',m=e.mat||'',has=r=>r.test(n),mat=r=>r.test(m);
  /* the kitchen (Beatrice, 30 Dec: modern, "burnt orange wall tile (nice and shiny) and mid century modern"): glazed tile, pale oak slab fronts, white stone tops, a steel stove */
  if(has(/Kitchen.?Tiles/i))return VIC.glaze;if(has(/Kitchen.?Cupboards/i)){if(mat(/White/i))return VIC.walnut;if(mat(/Grey|Chrome/i))return VIC.ebony}if(has(/Range.?hood/i))return VIC.ebony;
@@ -1671,12 +1671,13 @@ function barPulls(e,high,wide,lift){const P=[],N=[],I=[],U=[];
  return {...e,P:new Float32Array(P),N:new Float32Array(N),I:new Uint32Array(I),U2:u2(U,e)}}
 const u2=(U,e)=>e.U2?new e.U2.constructor(U):e.U2;
 /* the island is its own piece of furniture, in its own colour (Beatrice, 30 Dec: "make the island the different color") */
-const island=e=>splitPaint(e,(t,m)=>m[0]>1.3&&m[0]<2.35&&m[2]>-4.5&&m[2]<-2.5?'ivory':'walnut');
-function layered(e){const n=e.part||'';if(/^Glass/i.test(e.mat||''))return [e];
+const island=(e,to)=>splitPaint(e,(t,m)=>m[0]>1.3&&m[0]<2.35&&m[2]>-4.5&&m[2]<-2.5?'walnut':to);
+function layered(e){
+ if(/^Door_Kitchen/i.test(e.part||'')&&!/^Glass|Handle/i.test(e.mat||''))return [{...e,paint:'doorEbony'}];   /* the glass doors into the kitchen go with its frames */const n=e.part||'';if(/^Glass/i.test(e.mat||''))return [e];
  if(/^Subsurfed_Knobs$/.test(n))return splitPaint(e,(t,m)=>m[0]>-.6&&m[2]<-.5&&m[2]>-5.4?'ebony':'chrome').map(q=>q.paint==='ebony'?barPulls(q,.14,0,.05):q);   /* one mesh holds the knobs of the whole ground floor; the kitchen's become upright bars */
  if(/Subsurfed_Kitchen.?Cupboards/i.test(n)&&/Chrome/.test(e.mat||''))return [barPulls(e,0,.17,0)];   /* the drawers' cups */
- if(/Subsurfed_Kitchen.?Cupboards/i.test(n)&&/White/.test(e.mat||''))return island(slabDoors(e));
- if(/^Kitchen.?Cupboards$/i.test(n)&&/White/.test(e.mat||''))return island(e);
+ if(/Subsurfed_Kitchen.?Cupboards/i.test(n)&&/White/.test(e.mat||''))return island(slabDoors(e),'cabDoor');
+ if(/^Kitchen.?Cupboards$/i.test(n)&&/White/.test(e.mat||''))return island(e,'cabBox');   /* cabDoor and cabBox: the cabinets' doors and the boxes behind them, so they can differ */
  if(WIRE.parts.test(e.name||''))return wireSplit(e);
  if(/Garage.?Door/i.test(e.name||''))return garageLayers(e);
  if(e.leaf&&/White/.test(e.mat||''))return doorLayers(e);
@@ -2071,14 +2072,15 @@ varying vec4 vWr;
   if(vic>.5&&inside>.5){
    bool joinery=pat>9.5&&pat<10.5||pat>7.2&&pat<7.5,tread=pat<-3.5&&pat>-4.5;
    bool glaze=pat>39.5&&pat<40.5,oak=pat>10.05&&pat<10.15,lacq=pat>10.15&&pat<10.2;
-   bool kit=vL.x>(vL.z>-5.3?-.62:-.5)&&vL.z<-.47&&vL.z>-8.78&&vL.y<2.85&&vL.z+8.12+.99*vL.x>0.&&pat>9.9&&pat<10.05;   /* skirting and cornices, on the kitchen's side of its walls */
-   if(joinery||tread){bool pale=joinery&&pat>7.5&&pat<10.2&&!kit;   /* blonde panelling; chestnut doors, frames, rails and treads */
+   bool kit=vL.x>(vL.z>-5.3?-.62:-.52)&&vL.z<-.45&&vL.z>-8.95&&vL.y<2.85&&vL.z+8.35+.99*vL.x>0.&&(pat>9.9&&pat<10.05||pat>10.25&&pat<10.35)||pat>7.44&&pat<7.48||pat>7.2&&pat<7.5&&all(greaterThan(vW-inOrg.xyz,vec3(-.35,-.5,-9.2)))&&all(lessThan(vW-inOrg.xyz,vec3(4.45,2.6,-5.8)));   /* ebony: skirting, cornices, window and door frames on the kitchen's side of its walls, and the glass doors into it */
+   if(joinery||tread){bool pale=joinery&&pat>7.5&&pat<10.2;   /* blonde panelling; chestnut doors, frames, rails and treads */
      float own=floor(vCav.x+.5);vec2 cut_=fract(own*vec2(.3819,.7237));   /* every board is cut from its own part of the scan, and a touch lighter or darker */
      vec3 n=normalize(vNl),t=dot(vGax,vGax)>.5?vGax:(tread?vec3(1.,0.,0.):vec3(0.,1.,0.));t-=n*dot(t,n);if(dot(t,t)<.04){t=vec3(1.,0.,0.)-n*n.x;}t=normalize(t);
      vec2 w=vec2(dot(vL,t)/1.6,dot(vL,cross(n,t))/.8)+cut_;vec3 k=texture(planks,vec3(w,3.)).rgb;
      c=(pale?vec3(.76,.57,.35):vec3(.36,.18,.09))*mix(vec3(1.),texture(planks,vec3(w,2.)).rgb/vec3(.56,.441,.326),pale?.2:.45);   /* the grain whispers */c=pow(max(c,0.),vec3(1.08,1.2,1.38))*1.07;if(own>0.)c*=.94+.12*fract(own*.6180);
      if(oak){c=texture(planks,vec3(w*vec2(1.6,.8),8.)).rgb;if(own>0.)c*=.93+.14*fract(own*.6180);}
      if(pat>7.35&&pat<7.5)c*=.84;Np=bump(Np,w,(k.rg-.5)*.18);rg=clamp(.2+(k.b-.76)*.5,.14,.3);shine=.88;float bend=smoothstep(.06,.5,length(fwidth(normalize(vNl))));rg=mix(rg,.8,bend);shine*=1.-.85*bend;
+     if(kit){c=texture(planks,vec3(w*vec2(1.6,.8),8.)).rgb*.2;Np=N;rg=max(.36,bend);shine*=.6;}
      if(oak){Np=N;rg=max(.44,bend);shine*=.42;}   /* an oiled, even matte. The house's satin has patches of shine from its scan, which looked dated on big flat doors */
      if(lacq){c=col;Np=N;rg=max(.1,bend);shine=.89*(1.-.85*bend);}   /* lacquer: one flat colour under a clear polished coat. All of its look is in what it mirrors */}   /* an edge rounder than a pixel can't hold a glint: it would only sparkle in dashes */   /* one satin for all upright wood */
    else if(pat>2.5&&pat<3.5&&an.y>.6){vec2 w=vL.xz/2.;vec3 k=texture(planks,vec3(w,1.)).rgb;
@@ -2101,6 +2103,9 @@ c=(pat>3.2?vec3(.36,.18,.09):vec3(.76,.57,.35))*mix(vec3(1.),texture(planks,vec3
    vec3 q=vW+G*.14+normalize(cam-vW)*.08-inOrg.xyz;vec4 rm=texture2D(roomT,(q.xz-roomBox.xy)*roomBox.zw);float id=floor((q.y<2.8?rm.r:rm.g)*255.+.5);
    float id2=rm.b>.5?floor((q.y<2.8?rm.g:rm.r)*255.+.5):-99.;
    /* the lamps' light and shadows are in the sheet, all lamps on. Here: how much of it is lit right now, which way it comes from (for the grain), and the glints */
+   /* the kitchen's lamps are a cleaner warm white than the rest of the house's, and the bounce baked from its old orange wood is taken half out. Fades over the doorways */
+   vec3 hP=vW-inOrg.xyz;float kL=vic*smoothstep(-.75,-.25,hP.x)*(1.-smoothstep(-.6,-.1,hP.z))*step(hP.y,2.85)*smoothstep(-9.1,-8.7,hP.z);
+   lmL=mix(lmL,mix(lmL,vec3(dot(lmL,vec3(.35,.5,.15))),.6),kL);lmS=mix(lmS,mix(lmS,vec3(dot(lmS,vec3(.35,.5,.15))),.5),kL);
    {vec3 qs=vW+G*.02-inOrg.xyz,dir=N*.15;float lit_=0.,all_=1e-4;for(int i=0;i<lampN;i++){float w=lampP[i].w;if(w<-900.)continue;bool own=abs(abs(w)-id)<.5||abs(abs(w)-id2)<.5;if(!own&&lampAll>.5)continue;   /* with every lamp on, only the room's own matter here: the rest is in the sheet */
     vec3 d=lampP[i].xyz-qs;float d2=dot(d,d);if(!own&&d2>64.)continue;
     float dl=sqrt(d2+1e-4),at=1./(1.25+.45*d2);vec3 L=d/dl;float a=at*(own?1.:.12)*(.15+max(dot(G,L),0.));all_+=a;if(w<=0.)continue;lit_+=a;dir+=L*a;
@@ -2109,7 +2114,7 @@ c=(pat>3.2?vec3(.36,.18,.09):vec3(.76,.57,.35))*mix(vec3(1.),texture(planks,vec3
     gloss*=smoothstep(.02,.3,dot(lamp,vec3(.33)));   /* no glint where the lamp's light doesn't reach */
     float relief=clamp(1.+.7*(dot(Np,dir)-dot(N,dir)),.8,1.2);
     /* light adds up as light, and only the sum is turned into a picture: that keeps corners dark and bright spots soft */
-    vec3 E=lmS*ambT*ambT*mix(15.,.35,night)+dot(lmB,sunW)*vec3(1.,.9,.74)*mix(16.,0.,night)+lamp*mix(vec3(1.05,.78,.52)*.6,vec3(1.55,.86,.41),night)+vec3(.014,.0125,.011);
+    vec3 E=lmS*ambT*ambT*mix(15.,.35,night)+dot(lmB,sunW)*vec3(1.,.9,.74)*mix(16.,0.,night)+lamp*mix(mix(vec3(1.05,.78,.52)*.6,vec3(1.55,.86,.41),night),mix(vec3(.62,.555,.46),vec3(1.42,1.0,.64),night),kL)+vec3(.014,.0125,.011);
     amb=mix(amb,sqrt(E)*relief,inside);lamp=vec3(0.);}}
 
   vec3 o=c*(sunT*vec3(.95,.93,.89)*dif*mix(1.12,mix(1.9,.16,night),inside*vic)+amb+lamp*mix(1.25,2.3,night))+vec3(1.,.8,.55)*gloss*(1.-rg)*(.3+.75*shine)*(1.-.7*pool);
@@ -2127,7 +2132,7 @@ c=(pat>3.2?vec3(.36,.18,.09):vec3(.76,.57,.35))*mix(vec3(1.),texture(planks,vec3
      vec3 r=.25*(texture2D(mirT,m+px).rgb+texture2D(mirT,m-px).rgb+texture2D(mirT,m+vec2(px.x,-px.y)).rgb+texture2D(mirT,m-vec2(px.x,-px.y)).rgb);
      o=mix(o,r,(.12+.6*f4)*(1.-pool)*ms);}
 #endif
-   if(pat>19.5&&pat<25.){vec3 d=reflect(-V,Np),e=mix(ambT*.55,ambT*1.1,smoothstep(-.3,.6,d.y))+lamp*.35;   /* mirrors and metal: the room's picture, or just its light where there is none */
+   if(pat>19.5&&pat<25.){vec3 d=reflect(-V,Np),e=mix(ambT*.55,ambT*1.1,smoothstep(-.3,.6,d.y))+lamp*.35;e=mix(e,amb*mix(.8,1.25,smoothstep(-.3,.6,d.y)),inside*vic);   /* indoors that is the room's light, not the sky's: a steel stove went blue at night */   /* mirrors and metal: the room's picture, or just its light where there is none */
 #ifdef WALK
     vec4 pc=prCell(at);if(pc.a>.5){prK=int(pc.r*255.+.5);float w=prP[prK].w;if(w>0.)e=mix(e,photo(vW+N*.01,d,0.)*1.1,w);}
 #else

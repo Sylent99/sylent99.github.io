@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 04:55.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 12:25.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -929,6 +929,22 @@ Beatrice sent two pictures: a modern kitchen (pale flat oak cabinets, thick whit
 
 * `barPulls` in `game/world/index.html` builds the bars where the old knobs and cups sat; the model file is unchanged. Bars are 14 cm on doors and 17 cm on drawers, 1 cm square.
 * The island is ivory lacquer, the counters black marble, the tile forest green, the floor terrazzo, the hood black, the stove steel.
+
+### 1.43 Ivory, walnut, ebony (30 December, 12:25)
+
+| Her words | What was done |
+|---|---|
+| "6/10 / sorry" (of 1.42), then "yes but also the trim and the windows again / how can the house feel like an italian villa but still have this mid century revitalized feel to it" | Claude's answer: the house is the villa (pale plaster, quiet trim, terrazzo), what stands in it is mid-century (flat walnut, black marble, globe lamps); the shiny red mahogany belongs to neither. |
+| "well, I think the trim should just be made ebony in the kitchen or something, or matched to the cabinetry idk / but what are you suggesting?" | Pictured: matched, ebony, and plaster trim. |
+| "hmm, can we try these with different cabinet colors, it looks a little drabb" | Six colours pictured, each with plaster and with ebony trim. |
+| "Ivory, walnut, ebony stole my heart / It lets the backdrop be nice and framed while the white reflects natural light / And the walnut centerpiece gives it warmth and complexity" | **Built and live:** ivory lacquer cabinets, walnut island, ebony skirting, cornices, window frames, door frames and glass doors. |
+| "But terracotta ivory ebony, the cabinets pop and look brigher due to contrast / These two have the formula right" | Kept as the rule: light or bright cabinets inside a dark frame. |
+| "6 dusty blue ivoty ebony is striking too though / I want to see that one with 2-tone cabinets though (box vs door) or with ivory trim" | Pictured for her right after this. Not built. |
+
+* **The drabness was mostly the light.** The kitchen's lamps are now a cleaner warm white than the rest of the house's, and part of the orange that was baked from its old orange wood is taken back out (`kL` in the house shader; it fades over the doorways). The rest of the house is unchanged.
+* `VIC.cabDoor` and `VIC.cabBox` are the cabinets' doors and the boxes behind them; the island is `walnut` (`island` in `layered`).
+* Ebony is the `kit` line in the shader: by place for trim and frames, by name for the two glass doors to the living side (`doorEbony`), and only on the indoor side for the garden doors. Their outside stays red.
+* **Fixed:** the steel stove and sink went blue at night. Where metal has no picture of its room to reflect it used the sky; indoors it now uses the room's own light.
 
 ## 2. What the game is
 
