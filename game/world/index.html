@@ -84,7 +84,7 @@ const _yield=n=>{if(n)MARK(n);return performance.now()-_bt<30?Promise.resolve():
 const FRESH='?v='+(/[?&]v=(\d+)/.exec(location.search)||[0,Date.now()])[1];   /* these files always match this page: never an old copy from the browser's cache beside a new game */
 /* everything needed later is asked for now, all at once, so building the world never stops to wait for a small file (they used to be asked for one after another, half a second each) */
 const EARLY=Object.fromEntries(['input/pad','vehicle/cars','player/move','player/eyes','player/skate'].map(f=>{const P=import('../'+f+'.js'+FRESH);P.catch(()=>{});return [f,P]}));
-for(const f of [...['board','controls','ride','glide'].map(f=>'../physics/'+f+'.js'+FRESH),...['victorian_seams.bin.gz?v=2','victorian_edges.bin.gz','victorian_probes.bin.gz?v=1','victorian_windows.json','fixtures.glb.gz?v=1','cars/cruiser.glb','cars/rust.glb','shoe.glb','rider.glb'].map(f=>'../../assets/models/'+f),...['brick','brick_nh','stone','stone_nh','floor','floor_nr','wood','wood_nr','oak','tile','tile_nh','marble','terrazzo'].map(f=>'../../assets/textures/'+f+'.jpg'),'../../assets/textures/field/siding005_nhl.png','map/cloud_wdas.png'])fetch(f).then(r=>r.arrayBuffer()).catch(()=>{});
+for(const f of [...['board','controls','ride','glide'].map(f=>'../physics/'+f+'.js'+FRESH),...['victorian_seams.bin.gz?v=2','victorian_edges.bin.gz','victorian_probes.bin.gz?v=1','victorian_windows.json','fixtures.glb.gz?v=1','cars/cruiser.glb','cars/rust.glb','shoe.glb','rider.glb'].map(f=>'../../assets/models/'+f),...['brick','brick_nh','stone','stone_nh','floor','floor_nr','wood','wood_nr','oak','tile','tile_nh','marble_black','terrazzo'].map(f=>'../../assets/textures/'+f+'.jpg'),'../../assets/textures/field/siding005_nhl.png','map/cloud_wdas.png'])fetch(f).then(r=>r.arrayBuffer()).catch(()=>{});
 /* ===== the clouds (Nubis / Horizon Zero Dawn recipe): noise baked in a worker while the page loads ===== */
 function cloudBakeAll(N){
  const ih=(x,y,z,s)=>{let h=(x*374761393+y*668265263+z*1274126177+s*2246822519)|0;h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return (h>>>0)/4294967296};
@@ -1492,10 +1492,11 @@ const VIC={ground:[.27,.26,.16,1,5],drive:[.54,.52,.48,.88,-5],foundation:[.36,.
 deck:[.44,.26,.14,.5,33],steps:[.4,.24,.12,.55,-1],fence:[.42,.28,.16,.85,-3],fenceBack:[.13,.08,.045,.95,-3],braceUp:[.5,.35,.21,.85,-3],braceFlat:[.5,.35,.21,.85,7],tread:[.46,.26,.12,.3,10.3],kicker:[.84,.78,.66,.5,0],floorDark:[.36,.18,.09,.1,3.3],edge:[.36,.18,.09,.35,10.3],mirror:[.8,.84,.85,.02,20],enamel:[.86,.79,.6,.12,0],iron:[.2,.2,.21,.4,0],shade:[.95,.91,.82,.35,0],doorBevel:[.45,.25,.13,.3,7.4],gate:[.34,.2,.1,.6,7],siding:[.45,.54,.43,.7,1],trim:[.9,.85,.72,.55,10],
  frontDoor:[.34,.06,.07,.35,7.3],door:[.72,.55,.32,.3,7.3],doorPanel:[.66,.45,.22,.35,7.3],woodTrim:[.9,.85,.72,.4,10],blondeTrim:[.9,.85,.72,.4,10.3],garage:[.4,.23,.11,.35,7],garageBevel:[.52,.32,.16,.35,7],garagePanel:[.27,.14,.07,.4,7],roof:[.2,.23,.28,.85,4],
  floor:[.8,.63,.39,.08,3],wall:[.82,.72,.58,.6,11],ceiling:[.9,.88,.82,.9,5],tile:[.7,.76,.74,.25,6],cupboard:[.62,.68,.6,.45,10],
- bench:[.12,.16,.22,.15,0],glaze:[.7,.28,.14,.07,40],oak:[.84,.68,.48,.3,10.1],stone:[.82,.81,.785,.12,41],steel:[.56,.57,.58,.28,21],porcelain:[.9,.9,.87,.1,0],chrome:[.62,.64,.66,.12,21],brass:[.62,.48,.2,.15,21],black:[.06,.06,.06,.4,0],red:[.6,.08,.06,.3,0],blue:[.08,.2,.55,.3,0]};
+ bench:[.12,.16,.22,.15,0],glaze:[.7,.28,.14,.07,40],oak:[.84,.68,.48,.3,10.1],ivory:[.9,.85,.73,.1,10.18],ebony:[.035,.034,.036,.1,10.18],stone:[.82,.81,.785,.12,41],steel:[.56,.57,.58,.28,21],porcelain:[.9,.9,.87,.1,0],chrome:[.62,.64,.66,.12,21],brass:[.62,.48,.2,.15,21],black:[.06,.06,.06,.4,0],red:[.6,.08,.06,.3,0],blue:[.08,.2,.55,.3,0]};
 function vicPaint(e){const n=e.part||'',m=e.mat||'',has=r=>r.test(n),mat=r=>r.test(m);
  /* the kitchen (Beatrice, 30 Dec: modern, "burnt orange wall tile (nice and shiny) and mid century modern"): glazed tile, pale oak slab fronts, white stone tops, a steel stove */
- if(has(/Kitchen.?Tiles/i))return VIC.glaze;if(has(/Kitchen.?Cupboards/i)&&mat(/White/i))return VIC.oak;if(has(/Benchtops/i)&&mat(/Blue/i))return VIC.stone;if(has(/Stove/i)&&mat(/Yellow/i))return VIC.steel;
+ if(has(/Kitchen.?Tiles/i))return VIC.glaze;if(has(/Kitchen.?Cupboards/i)){if(mat(/White/i))return VIC.ivory;if(mat(/Grey|Chrome/i))return VIC.ebony}if(has(/Range.?hood/i))return VIC.ebony;   /* oak is the pale wood they were first */
+ if(has(/Benchtops/i)&&mat(/Blue/i))return VIC.stone;if(has(/Stove/i)&&mat(/Yellow/i))return VIC.steel;
  if(mat(/Chrome|Stainless/i))return VIC.chrome;if(mat(/Brass/i))return VIC.brass;if(mat(/Black/i))return VIC.black;if(mat(/^Red/))return VIC.red;if(mat(/^Blue$|^Blue[._]?\d/))return VIC.blue;
  if(mat(/Mirror/i))return VIC.mirror;if(has(/Handle|Knob/i))return VIC.chrome;
  if(has(/Garage.?Door/i))return VIC.garage;
@@ -1658,6 +1659,7 @@ function slabDoors(e){const P=e.P.slice(),N=e.N.slice();for(const pc of pieces(P
   SLABS.push([cx,cz,d0,d1,u0,u1,y0,y1]);for(const i of inn){const k=F-D(i);if(Math.abs(k)>.016)continue;P[i*3]+=k*cx;P[i*3+2]+=k*cz;N[i*3]=g*cx;N[i*3+1]=0;N[i*3+2]=g*cz}}
  return {...e,P,N}}
 function layered(e){const n=e.part||'';if(/^Glass/i.test(e.mat||''))return [e];
+ if(/^Subsurfed_Knobs$/.test(n))return splitPaint(e,(t,m)=>m[0]>-.6&&m[2]<-.5&&m[2]>-5.4?'ebony':'chrome');   /* one mesh holds the knobs of the whole ground floor: the kitchen's are black */
  if(/Subsurfed_Kitchen.?Cupboards/i.test(n)&&/White/.test(e.mat||''))return [slabDoors(e)];
  if(WIRE.parts.test(e.name||''))return wireSplit(e);
  if(/Garage.?Door/i.test(e.name||''))return garageLayers(e);
@@ -1757,12 +1759,12 @@ function creases(src){const g=src.index?src.toNonIndexed():src,P=g.attributes.po
  g.setAttribute('gax',new THREE.BufferAttribute(gax,3));g.setAttribute('cav',new THREE.BufferAttribute(cav,4));return g}
 /* scanned wood (ambientCG WoodFloor015 and Wood099): colour, then normal x, normal y and roughness packed in one */
 /* stone and brick (tools/house-masonry.py): colour, then normal x, normal y and height packed in one */
-/* oak: Poly Haven's Oak Veneer 03 (CC0), a metre square, for the kitchen. tile: ambientCG's Tiles047 (CC0), which Beatrice picked, its reds turned a little toward burnt orange; tile_nh: normal x, normal y and height. marble: ambientCG's Marble012 (CC0), brightened. terrazzo: ambientCG's Terrazzo011 (CC0), the kitchen floor. All packed by tools/kitchen-textures.py */
+/* oak: Poly Haven's Oak Veneer 03 (CC0), a metre square, for the kitchen. tile: ambientCG's Tiles047 (CC0), which Beatrice picked, its reds turned a little toward burnt orange; tile_nh: normal x, normal y and height. marble_black: ambientCG's Marble016 (CC0), its green taken out (marble.jpg, the white one, is Marble012 and not loaded). terrazzo: ambientCG's Terrazzo011 (CC0), the kitchen floor. All packed by tools/kitchen-textures.py */
 /* the thirteen pictures share one layered texture: graphics cards allow 16 textures per material, and the house (with shadows,
    room photograph and floor mirror) would need 17 with them apart, which makes the whole house vanish */
 const WOOD_T=(()=>{const N=1024,px=new Uint8Array(N*N*52),t=new THREE.DataTexture2DArray(px,N,N,13);t.format=THREE.RGBAFormat;t.type=THREE.UnsignedByteType;t.wrapS=t.wrapT=THREE.RepeatWrapping;
  t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=8;let left=13;
- ['floor','floor_nr','wood','wood_nr','stone','stone_nh','brick','brick_nh','oak','tile','tile_nh','marble','terrazzo'].forEach((n,k)=>{const im=new Image(),done=()=>{if(!--left)t.needsUpdate=true};im.onerror=done;
+ ['floor','floor_nr','wood','wood_nr','stone','stone_nh','brick','brick_nh','oak','tile','tile_nh','marble_black','terrazzo'].forEach((n,k)=>{const im=new Image(),done=()=>{if(!--left)t.needsUpdate=true};im.onerror=done;
   im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');x.translate(0,N);x.scale(1,-1);x.drawImage(im,0,0,N,N);px.set(x.getImageData(0,0,N,N).data,k*N*N*4);done()};
   im.src='../../assets/textures/'+n+'.jpg'});return{value:t}})();
 /* reflection probes. Two dozen spots around the house (about 2.5 m apart, at least one a room) each have a picture all the way round plus how far away
@@ -2052,14 +2054,15 @@ varying vec4 vWr;
   vec3 lamp=vec3(0.);float gloss=0.,rg=rough,shine=0.,pool=0.;
   if(vic>.5&&inside>.5){
    bool joinery=pat>9.5&&pat<10.5||pat>7.2&&pat<7.5,tread=pat<-3.5&&pat>-4.5;
-   bool glaze=pat>39.5&&pat<40.5,oak=pat>10.05&&pat<10.2;
+   bool glaze=pat>39.5&&pat<40.5,oak=pat>10.05&&pat<10.15,lacq=pat>10.15&&pat<10.2;
    if(joinery||tread){bool pale=joinery&&pat>7.5&&pat<10.2;   /* blonde panelling; chestnut doors, frames, rails and treads */
      float own=floor(vCav.x+.5);vec2 cut_=fract(own*vec2(.3819,.7237));   /* every board is cut from its own part of the scan, and a touch lighter or darker */
      vec3 n=normalize(vNl),t=dot(vGax,vGax)>.5?vGax:(tread?vec3(1.,0.,0.):vec3(0.,1.,0.));t-=n*dot(t,n);if(dot(t,t)<.04){t=vec3(1.,0.,0.)-n*n.x;}t=normalize(t);
      vec2 w=vec2(dot(vL,t)/1.6,dot(vL,cross(n,t))/.8)+cut_;vec3 k=texture(planks,vec3(w,3.)).rgb;
      c=(pale?vec3(.76,.57,.35):vec3(.36,.18,.09))*mix(vec3(1.),texture(planks,vec3(w,2.)).rgb/vec3(.56,.441,.326),pale?.2:.45);   /* the grain whispers */c=pow(max(c,0.),vec3(1.08,1.2,1.38))*1.07;if(own>0.)c*=.94+.12*fract(own*.6180);
      if(oak){c=col*texture(planks,vec3(w*vec2(1.6,.8),8.)).rgb/vec3(0.886,0.797,0.705);if(own>0.)c*=.96+.08*fract(own*.6180);}
-     if(pat>7.35&&pat<7.5)c*=.84;Np=bump(Np,w,(k.rg-.5)*.18);rg=clamp(.2+(k.b-.76)*.5,.14,.3);shine=.88;float bend=smoothstep(.06,.5,length(fwidth(normalize(vNl))));rg=mix(rg,.8,bend);shine*=1.-.85*bend;}   /* an edge rounder than a pixel can't hold a glint: it would only sparkle in dashes */   /* one satin for all upright wood */
+     if(pat>7.35&&pat<7.5)c*=.84;Np=bump(Np,w,(k.rg-.5)*.18);rg=clamp(.2+(k.b-.76)*.5,.14,.3);shine=.88;float bend=smoothstep(.06,.5,length(fwidth(normalize(vNl))));rg=mix(rg,.8,bend);shine*=1.-.85*bend;
+     if(lacq){c=col;Np=N;rg=max(.1,bend);shine=.89*(1.-.85*bend);}   /* lacquer: one flat colour under a clear polished coat. All of its look is in what it mirrors */}   /* an edge rounder than a pixel can't hold a glint: it would only sparkle in dashes */   /* one satin for all upright wood */
    else if(pat>2.5&&pat<3.5&&an.y>.6){vec2 w=vL.xz/2.;vec3 k=texture(planks,vec3(w,1.)).rgb;
 c=(pat>3.2?vec3(.36,.18,.09):vec3(.76,.57,.35))*mix(vec3(1.),texture(planks,vec3(w,0.)).rgb/vec3(.594,.468,.378),1.1);c=pow(max(c,0.),vec3(1.06,1.16,1.32))*1.06;Np=bump(Np,w,(k.rg-.5)*.7);rg=clamp(k.b*.38,.06,.28);shine=1.;}
    if(pat>2.5&&pat<3.2&&an.y>.6&&vL.y<.1){   /* the kitchen and its breakfast bay are terrazzo, up to the middle of the doorways: x -0.50 (glass doors), z -0.47 (the way to the hall), and behind the bay's slanted wall. A brass strip covers the joint */
@@ -2072,7 +2075,7 @@ c=(pat>3.2?vec3(.36,.18,.09):vec3(.76,.57,.35))*mix(vec3(1.),texture(planks,vec3
      float mx=max(c.r,max(c.g,c.b)),gr=1.-smoothstep(.22,.42,(mx-min(c.r,min(c.g,c.b)))/max(mx,.01));   /* the grout is the grey part */
      c=mix(pow(c,vec3(1.12,1.2,1.25))*(.82+.3*k.b),c*.55,gr);   /* wet: deeper, and dark where it is low */
      Np=bump(Np,w,(k.rg-.5)*.75);rg=mix(.08,.8,gr);shine=1.-gr;}
-   else if(pat>40.5&&pat<41.5){vec2 q=an.y>.6?vL.xz:uv;c=texture(planks,vec3(q/1.4,11.)).rgb;rg=.3;shine=.6;}   /* the counters: a marble scan, 1.4 m a repeat. Honed, not polished: under .9 it isn't treated as a floor, whose mirror would show the room's pictures too plainly */
+   else if(pat>40.5&&pat<41.5){vec2 q=an.y>.6?vL.xz:uv;c=texture(planks,vec3(q/1.4,11.)).rgb;rg=.12;shine=.85;}   /* the counters: a black marble scan, 1.4 m a repeat, polished (under .9: it is not the floor) */
    if(pat>10.5&&pat<12.){float nr=1.-smoothstep(3.,10.,vF);   /* sand-finish plaster */
      vec3 p=vW*170.;float g=fbm(p.xy+p.z*.73),g2=fbm(p.yz+p.x*.61+19.),g3=fbm(p.zx+p.y*.57+41.);
      Np=normalize(Np+(vec3(g,g2,g3)-.5)*.75*nr);c*=1.+(g-.5)*.3*nr;rg=.85;}
@@ -2094,12 +2097,12 @@ c=(pat>3.2?vec3(.36,.18,.09):vec3(.76,.57,.35))*mix(vec3(1.),texture(planks,vec3
   vec3 o=c*(sunT*vec3(.95,.93,.89)*dif*mix(1.12,mix(1.9,.16,night),inside*vic)+amb+lamp*mix(1.25,2.3,night))+vec3(1.,.8,.55)*gloss*(1.-rg)*(.3+.75*shine)*(1.-.7*pool);
   vec3 V=normalize(cam-vW);o+=vec3(1.,.95,.85)*pow(max(dot(Np,normalize(sun+V)),0.),mix(80.,8.,rg))*(1.-rg)*.6*lit*(1.-selfSh);
   {float fr=.04+.96*pow(1.-max(dot(Np,V),0.),5.),up=smoothstep(-.15,.7,reflect(-V,Np).y);   /* satin: the room's own light, seen at a slant */
-   float f4=pow(1.-max(dot(Np,V),0.),4.);bool floor_=shine>.9,glz=pat>39.5&&pat<40.5;
+   float f4=pow(1.-max(dot(Np,V),0.),4.);bool floor_=shine>.9,glz=pat>39.5&&pat<40.5,lq=pat>10.15&&pat<10.2||pat>40.5&&pat<41.5;
    float ms=floor_&&abs(vW.y-mirY)<.06?mirOn:0.;   /* polished floors: the mirrored room; it comes and goes gradually, and what it leaves is the probes' picture of the same room */
    vec3 Gf=normalize(cross(dFdx(vW),dFdy(vW)));if(dot(Gf,cam-vW)<0.)Gf=-Gf;vec3 at=vW+Gf*.14+normalize(cam-vW)*.08;
    if(shine>0.&&ms<.999){vec3 d=reflect(-V,normalize(Np+(Np-N)*(glz?.6:floor_?.5:2.2)));   /* the grain bends what the wood reflects; the floor's thick finish hardly */
-    float k=glz?(.16+.62*f4)*shine:floor_?.12+.6*f4:(.1+.9*f4)*(1.-rg)*.5,px=log2(max(length(fwidth(vW))*650./max(vF,.1),1.));if(k>.015)env_=probes(at,vW+N*.01,d,max(rg*6.+(floor_?0.:1.4),px));env_.a*=1.-ms;envNear=env_.a;
-    if(env_.a>0.)o=mix(o,env_.rgb*(floor_?1.:1.2),clamp(k,0.,floor_?.72:.3)*(1.-.7*pool)*env_.a);}
+    float k=glz?(.16+.62*f4)*shine:lq?(.1+.62*f4)*shine:floor_?.12+.6*f4:(.1+.9*f4)*(1.-rg)*.5,px=log2(max(length(fwidth(vW))*650./max(vF,.1),1.));if(k>.015)env_=probes(at,vW+N*.01,d,max(rg*6.+(floor_?0.:lq?(pat>40.?1.7:.4):1.4),px));env_.a*=1.-ms;envNear=env_.a;
+    if(env_.a>0.)o=mix(o,env_.rgb*(floor_?1.:1.2),clamp(k,0.,floor_||lq?.72:.3)*(1.-.7*pool)*env_.a);}
    o+=(amb*1.4+lamp*.45)*mix(.25,1.,up)*fr*(1.-rg)*shine*(1.-.7*pool)*(1.-max(envNear,ms));   /* outdoors, and before the first pictures */
 #ifndef WALK
    if(ms>.001){vec2 m=gl_FragCoord.xy/mirRes+(Np.xz-N.xz)*.045,px=vec2(.6,.5+rg*5.)/mirRes;   /* the reflected room, soft along the view like real varnish */
@@ -2177,7 +2180,7 @@ function buildHouse(H){const {meta,bytes}=H;const lo=meta.lo,hi=meta.hi,grp=new 
  for(const e of (H.direct||[]).flatMap(layered)){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(e.P,3));g.setAttribute('normal',new THREE.BufferAttribute(e.N,3));g.setIndex(new THREE.BufferAttribute(e.I,1));if(e.U2)g.setAttribute('lmuv',new THREE.BufferAttribute(e.U2,2));if(e.guv)g.setAttribute('guv',new THREE.BufferAttribute(e.guv,2));if(e.gax)g.setAttribute('gax',new THREE.BufferAttribute(e.gax,3));if(e.brd)g.setAttribute('brd',new THREE.BufferAttribute(e.brd,4));
   const garage=/Garage_?Door/.test(e.name||''),twin=(e.leaf||garage)&&HOUSE_DOORS.find(d=>d.H===H&&d.name===e.name);
   const pane=/^Glass/i.test(e.mat||'')||(e.role==='glass'&&!e.mat),pt=e.paint?VIC[e.paint]:H.id==='victorian'?vicPaint(e):HOUSE_COL[e.role]||[.7,.7,.7,.6,0];   /* the other plan-built house (the Magnolia) keeps its own finishes */
-  const m=new THREE.Mesh(!pane&&!garage&&H.id==='victorian'&&(pt[4]===10||pt[4]===10.1||pt[4]===10.3)?creases(g):g,pane?glassM:houseM(pt,HB,H.age,rm,e.U2?1:0));m.frustumCulled=false;if(/Subsurfed_(Lights(?!.?Switch)|Lanterns)/.test(e.name||''))m.userData.lamp=true;if(/windows.?frames/i.test(e.name||''))m.userData.sash=true;if(pane)m.renderOrder=5;else if(H.id==='victorian')m.material.uniforms.vic.value=1;if(e.wire)wires(m);
+  const m=new THREE.Mesh(!pane&&!garage&&H.id==='victorian'&&(pt[4]===10||pt[4]===10.1||pt[4]===10.18||pt[4]===10.3)?creases(g):g,pane?glassM:houseM(pt,HB,H.age,rm,e.U2?1:0));m.frustumCulled=false;if(/Subsurfed_(Lights(?!.?Switch)|Lanterns)/.test(e.name||''))m.userData.lamp=true;if(/windows.?frames/i.test(e.name||''))m.userData.sash=true;if(pane)m.renderOrder=5;else if(H.id==='victorian')m.material.uniforms.vic.value=1;if(e.wire)wires(m);
   if(garage){   /* bi-fold: four leaves, two folding to each side, out over the driveway */
    let d=twin;if(!d){g.computeBoundingBox();const b=g.boundingBox,x=(b.min.x+b.max.x)/2,w=(b.max.z-b.min.z)/4,z0=b.min.z;
     const leaf=(par,px,pz)=>{const G=new THREE.Group();G.position.set(px,0,pz);par.add(G);return G};

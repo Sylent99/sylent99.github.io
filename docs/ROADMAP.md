@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 04:00.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 04:15.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -893,6 +893,19 @@ Beatrice sent two pictures: a modern kitchen (pale flat oak cabinets, thick whit
 * The floor mesh is not cut: the shader decides by place (`terrazzo` in the floor branch of the house material, `game/world/index.html`). If the walls ever move, those numbers must move too.
 * A repeat is 0.9 m. Polished like the wood, so it mirrors the room. One more layer in the wood texture (13 now, about 5 MB of graphics memory, 170 KB to download).
 * The light bouncing off the floor is still baked from the orange wood.
+
+### 1.40 Ivory lacquer and black counters (30 December, 04:15)
+
+| Her words | What was done |
+|---|---|
+| "I think there's a different color cabinet that would really tie it all together" | Six quick tints were pictured for her (walnut, olive, deep teal, sage, cream, navy). |
+| "or should the countertop be black?" | **Yes: polished black marble**, ambientCG Marble016. |
+| "also those colors too opaque or too satin? looks like someone used wall paint" | She was right: they were flat colours with almost no reflection. There is a real lacquer now (pattern 10.18): one colour under a clear polished coat that mirrors the room. Use it for any painted cabinet from now on. |
+| "I could see the some gloss ivory with black accents being really classy" | **Done:** ivory lacquer cabinets; black counters, knobs, drawer pulls and hood. The stove stays steel. |
+| "considering different color backdrop or cabinetry but black countertop is nice" | **The black counter is settled.** The tile's and the cabinets' colours are still open: she was sent pictures to choose from. |
+
+* `VIC.ivory`, `VIC.ebony`, `VIC.stone` in `game/world/index.html`. To change the cabinets' colour, change the first three numbers of `ivory`. `VIC.oak` is the pale wood from before.
+* The knobs of the whole ground floor are one mesh; `layered` paints the kitchen's black by where they are.
 
 ## 2. What the game is
 
