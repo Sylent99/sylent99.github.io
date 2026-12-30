@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 04:15.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 04:55.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -906,6 +906,29 @@ Beatrice sent two pictures: a modern kitchen (pale flat oak cabinets, thick whit
 
 * `VIC.ivory`, `VIC.ebony`, `VIC.stone` in `game/world/index.html`. To change the cabinets' colour, change the first three numbers of `ivory`. `VIC.oak` is the pale wood from before.
 * The knobs of the whole ground floor are one mesh; `layered` paints the kitchen's black by where they are.
+
+### 1.41 Walnut, ivory island, forest green (30 December, 04:40)
+
+| Her words | What was done |
+|---|---|
+| "forest green backdrop with what color cabinets / (possibly stained wood color, like an ebony)" | Six finishes pictured on green tile. Claude's advice: walnut; ebony swallows the black counter. |
+| "hmm closer / Just a matter of contrast" | Lighter greens and brass knobs tried. |
+| "Also, for some reason I think if there should be any 2-tone cabinetry, make the island the different color" | **Done.** The island is its own colour (`island` in `game/world/index.html`, by its place). Six pairs pictured. |
+| "I really like number 4 / it took a second but it just grows on you" (4 = walnut cabinets, ivory island, green tile, black counter, brass knobs) | **Built**, then changed the same night, see 1.42. Its walnut was Poly Haven Walnut Veneer 02. The tile is her Tiles047 recoloured forest green. |
+| "But it's hard to imagine these due to the trim color" | The kitchen's skirting and cornices, which were orange blonde wood, are now the dark wood of the window and door frames. Only on the kitchen's side of its walls (`kit` in the shader); the rest of the house keeps its trim. Ivory trim was pictured too, as the other choice. She chose dark, see 1.42. |
+
+* Back to an earlier look: `VIC` has `ivory`, `ebony`, `walnut`, `brass`; `vicPaint`'s kitchen line picks them. The picture list in `WOOD_T` (and in the preload list near the top) says which tile is loaded: `tile` is the orange one.
+* In the night test pictures the stove and sink look blue. Not looked into: it may only be the test, which does not retake the room's reflections after dark.
+
+### 1.42 Dark trim, and the cabinets out of the 70s (30 December, 04:55)
+
+| Her words | What was done |
+|---|---|
+| "Instant answer: dark wood trim / It perfectly ties together with the rest of the house/the door frames" | **Settled and live** (1.41). |
+| "Something looks 70s about the cabinetry though / idk if it's the grain, the weird satin finish, or the color, but it sticks out, especially with the brass knobs it's just giving ugh" | All of them changed. **Grain:** Poly Haven Black Walnut Veneer 03, straight and quiet, in place of the big loops. **Colour:** a deep neutral brown, much less red. **Finish:** an even oiled matte; the house's satin takes patches of shine from its own scan. **Knobs:** no brass; slim black bar handles, upright on doors and level on drawers. **She has not answered yet.** |
+
+* `barPulls` in `game/world/index.html` builds the bars where the old knobs and cups sat; the model file is unchanged. Bars are 14 cm on doors and 17 cm on drawers, 1 cm square.
+* The island is ivory lacquer, the counters black marble, the tile forest green, the floor terrazzo, the hood black, the stove steel.
 
 ## 2. What the game is
 
