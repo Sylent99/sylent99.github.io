@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 19:52.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 03:35.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -857,6 +857,30 @@ All of this is the simulation (`tools/physics`), not the game.
 * The powerslide is still thrown across by a set motion (`stepSlide`); only its drag and its line are physical. Crooked landings also still use the older, kinder grip that swings the board straight and keeps your speed.
 
 **Next:** her verdict on the feel; then the scooter, then the speedboard and bike, all on this grip. In the workshop: carve and powerslide with loose feet (1.36).
+
+### 1.38 The kitchen, mid-century (30 December, 03:35)
+
+Beatrice sent two pictures: a modern kitchen (pale flat oak cabinets, thick white counters, steel appliances) and a wall of glossy burnt orange relief tile behind a white counter.
+
+| Her words | What was done |
+|---|---|
+| "can we update the style of the kitchen's textures, i want more modern like this" | **Done.** The Victorian's kitchen only; bathrooms, utility room and everything else are as they were. |
+| "blender is open since new textures needed" | Her Blender was used to fetch the oak (Poly Haven add-on) and the marble (ambientCG). Copies of the oak are in `Pictures\Manca kitchen textures` on her PC and can be deleted. Her open scene was not changed, apart from an unused `oak_veneer_03` material. |
+| "make it accented with burnt orange wall tile (nice and shiny) and mid century modern (ooh what a twist)" | The tile wall is glazed: it reflects the room, its grout stays dull. |
+| "origin of the tile texture?" | The first tile was a formula Claude had written, nested squares in the manner of her second picture. She answered by sending her own: |
+| "[Tiles047_2K-JPG.zip] then continue" | **ambientCG Tiles047 replaced the formula tile.** Its reds were turned part of the way toward burnt orange. A repeat is 1.2 m, standing on the counter top. |
+| "hey does this mean other textures were generated" | Answered with a list: which surfaces are scans and which are drawn by code. No AI-made pictures were found. The sources of the bark, dirt, grass and leaf pictures were not traced. |
+| "sounds good! continue / I just want to make sure that we're using PolyHaven or AmbientCG textures for the kitchen" | The counters had been a formula; they are now ambientCG Marble012. **Where that leaves the kitchen:** tile, counters, cabinets, floor and wood trim are scans from those two. The wall plaster and ceiling are still a formula, shared by the whole house, so they were left and she was told. Steel, chrome and glass are plain colour and shine. |
+| "also considering making this the playable character but idk" (Poly Haven's Street Rat, `street_rat_2k.blend`) / "I'd be a decent explanation to being small, and it's not a robot, but in all honesty I feels there's a limit amount of assets I can find" | **Not decided; nothing added.** What the file holds: a real-size rat (15 cm with its tail), 14,000 triangles, 2k pictures, fur as Blender hair (does not come along to the game). **No skeleton and no animations.** |
+
+**How it works** (`game/world/index.html`):
+* New finishes in `VIC`: `glaze` (pattern 40), `oak` (10.1), `stone` (41), `steel`. Chosen at the top of `vicPaint`.
+* The layered wood texture grew from 8 to 12 pictures (about 21 MB more graphics memory, 1 MB more to download).
+* **Flat doors:** `slabDoors` pushes each door's raised panel level with its face as the house is built; the model file is unchanged. The six glass doors keep their frames. Traps met: the corner drawers stand at 42.7 degrees, not 45; some island drawers are modelled inside out, so the face is found from where the panel sits and not from the normals.
+* **Their light:** the baked sheet still had the old panels' shading. `tools/bake-light.py slabs sky lamps suns` (1 minute) gives every door one soft gradient of its own light. **Run it last after any new bake.** The bounced light in the room is still from the old orange cabinets; a full bake would correct that and takes long, so ask first.
+* **Corner shadows:** the pre-drawn seam lines that fall on a flattened door are left out (`gone` in `seams`).
+
+**Checked** in still pictures from the software renderer, day and night, and the hall for comparison; all shaders within 16 pictures. **Not checked:** her graphics card, the phone, frame rate.
 
 ## 2. What the game is
 

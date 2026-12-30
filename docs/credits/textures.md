@@ -1,0 +1,9 @@
+# Kitchen texture credits
+
+All CC0 (public domain); credit is not required, given anyway. Packed by `tools/kitchen-textures.py`.
+
+| File in `assets/textures/` | Source | Changed |
+|---|---|---|
+| `tile.jpg`, `tile_nh.jpg` | ambientCG, Tiles047 (https://ambientcg.com/view?id=Tiles047), sent by Beatrice | 1024 px, reds turned part of the way to burnt orange |
+| `marble.jpg` | ambientCG, Marble012 (https://ambientcg.com/view?id=Marble012) | blue taken out, brightened to white, softer veins |
+| `oak.jpg` | Poly Haven, Oak Veneer 03 by Jenelle van Heerden (https://polyhaven.com/a/oak_veneer_03) | saved smaller |

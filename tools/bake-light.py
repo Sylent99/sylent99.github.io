@@ -65,9 +65,35 @@ if sys.argv[1] == 'prep':
     h = json.dumps(head).encode(); h += b' '*(-(len(h)+4) % 4); open(OUT+'uv.bin.gz', 'wb').write(gzip.compress(struct.pack('<I', len(h))+h+np.concatenate(body).tobytes(), 9)); print('uv written', os.path.getsize(OUT+'uv.bin.gz')//1024, 'KB'); sys.exit()
 PATCH = sys.argv[1] == 'patch'                         # patch LAYER [samples]: bakes only the pieces turned in the second look (furniture and tiles) and lays them over a finished layer
 if PATCH: sys.argv.pop(1)
-layer = sys.argv[1]; TRIM = sys.argv[2:]; SAMPLES = int(sys.argv[2]) if len(sys.argv) > 2 and layer not in ('trim', 'riser', 'rails', 'kicks') else 48; SIZE = int(os.environ.get('SIZE', SIZE))
+layer = sys.argv[1]; TRIM = sys.argv[2:]; SAMPLES = int(sys.argv[2]) if len(sys.argv) > 2 and layer not in ('trim', 'riser', 'rails', 'kicks', 'slabs') else 48; SIZE = int(os.environ.get('SIZE', SIZE))
 raw = gzip.open(OUT+'uv.bin.gz').read(); n = struct.unpack('<I', raw[:4])[0]; off = 4+n
 for (key, k), p in zip(json.loads(raw[4:4+n]), lit): assert key == p['key'] and k == p['I'].size, 'uv.bin.gz is older than the model: run prep'; p['uv'] = np.frombuffer(raw, np.uint16, k*2, off).reshape(-1, 2)/65535.; off += k*4
+if layer == 'slabs':                                    # python3.13 tools/bake-light.py slabs sky lamps suns: the kitchen's doors became plain slabs (slabDoors in game/world/index.html), but the sheet still shows the shade of their old raised panels. Each takes one soft gradient of its own light. Last of all; run again after any new bake
+    from PIL import Image
+    p = [p for p in lit if p['name'] == 'Subsurfed_Kitchen Cupboards' and 'White' in p['mat']][0]; P, I, UV = p['P'], p['I'], p['uv'].reshape(-1, 3, 2)*SIZE; key_ = [tuple(k) for k in np.round(P*1000).astype(int)]; up = {k: k for k in key_}
+    def root(k):
+        while up[k] != k: up[k] = up[up[k]]; k = up[k]
+        return k
+    for t in I: a_ = root(key_[t[0]]); up[root(key_[t[1]])] = a_; up[root(key_[t[2]])] = a_
+    own = {}; [own.setdefault(root(key_[t[0]]), []).append(i) for i, t in enumerate(I)]
+    W3 = np.array([[a_, b2, 1-a_-b2] for a_ in np.linspace(0, 1, 90) for b2 in np.linspace(0, 1, 90) if a_+b2 <= 1.0001]); E = {f: np.asarray(Image.open(OUT+f+'.webp').convert('RGB')).astype(np.float32)/255 for f in TRIM}; new = {f: E[f].copy() for f in TRIM}; done = 0
+    for ts in own.values():
+        T = P[I[ts]]; V = T.reshape(-1, 3); X_ = V[:, [0, 2]]-V[:, [0, 2]].mean(0); e_ = np.linalg.eigh(X_.T@X_)[1][:, 0]; ax = np.array([e_[0], 0, e_[1]])
+        if np.ptp(V@ax) > .03: continue
+        across = np.array([-ax[2], 0, ax[0]]); q_ = np.stack([V@across, V[:, 1]], 1); lo, hi = q_.min(0), q_.max(0); q_ = q_.reshape(-1, 3, 2); mid = (lo+hi)/2
+        x_ = lambda a_, b2: (b2[:, 0]-a_[:, 0])*(mid[1]-a_[:, 1])-(b2[:, 1]-a_[:, 1])*(mid[0]-a_[:, 0]); s_ = np.stack([x_(q_[:, k], q_[:, (k+1) % 3]) for k in range(3)], 1)
+        if not ((s_ >= 0).all(1) | (s_ <= 0).all(1)).any(): continue                                                  # glass in the middle: it kept its frame
+        inner = ((q_ > lo+.004) & (q_ < hi-.004)).all(2).any(1); f_ = np.cross(T[:, 1]-T[:, 0], T[:, 2]-T[:, 0]); f_ /= np.linalg.norm(f_, axis=1)[:, None]+1e-12; flat = np.abs(f_@ax) > .98
+        def dots(m): U = np.array(UV[ts])[m]; return np.einsum('kc,tcd->tkd', W3, U).reshape(-1, 2), (np.einsum('kc,tcd->tkd', W3, q_[m]).reshape(-1, 2)-mid)/(hi-lo)*2
+        B_ = lambda z: np.stack([np.ones(len(z)), z[:, 0], z[:, 1], z[:, 0]**2, z[:, 1]**2, z[:, 0]*z[:, 1]], 1); Q, z = dots(inner & flat); i_ = np.clip(Q.astype(int), 0, SIZE-1); Qa, za = dots(inner)
+        for f in TRIM:
+            v = E[f][i_[:, 1], i_[:, 0]]**2; l_ = v.mean(1); w = np.ones(len(v))
+            for _ in range(4): c_ = np.linalg.lstsq(B_(z)*w[:, None], v*w[:, None], rcond=None)[0]; r_ = l_-(B_(z)@c_).mean(1); sd = np.median(np.abs(r_))*1.5+1e-5; w = 1./(1+(r_/sd)**2)*np.where(r_ < -sd, .3, 1)
+            g_ = np.sqrt(np.clip(B_(za)@c_, np.quantile(v, .1, axis=0), np.quantile(v, .985, axis=0)))
+            for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1)): j_ = np.clip(np.floor(Qa-.5).astype(int)+[dx, dy], 0, SIZE-1); new[f][j_[:, 1], j_[:, 0]] = g_
+        done += 1
+    for f in TRIM: Image.fromarray((new[f]*255+.5).astype(np.uint8)).save(OUT+f+'.webp', quality=92, method=4)
+    print(done, 'slabs smoothed', round(time.time()-t0), 's'); sys.exit()
 # every triangle must face the side it is seen from
 from embreex import rtcore_scene; from embreex.mesh_construction import TriangleMesh
 sc = rtcore_scene.EmbreeScene(); TriangleMesh(sc, np.concatenate([p['P'][p['I']] for p in lit]).astype(np.float32))
