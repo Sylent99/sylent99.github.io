@@ -84,7 +84,7 @@ const _yield=n=>{if(n)MARK(n);return performance.now()-_bt<30?Promise.resolve():
 const FRESH='?v='+(/[?&]v=(\d+)/.exec(location.search)||[0,Date.now()])[1];   /* these files always match this page: never an old copy from the browser's cache beside a new game */
 /* everything needed later is asked for now, all at once, so building the world never stops to wait for a small file (they used to be asked for one after another, half a second each) */
 const EARLY=Object.fromEntries(['input/pad','vehicle/cars','player/move','player/eyes','player/skate'].map(f=>{const P=import('../'+f+'.js'+FRESH);P.catch(()=>{});return [f,P]}));
-for(const f of [...['board','controls','ride','glide'].map(f=>'../physics/'+f+'.js'+FRESH),...['victorian_seams.bin.gz?v=2','victorian_edges.bin.gz','victorian_probes.bin.gz?v=1','victorian_windows.json','fixtures.glb.gz?v=1','cars/cruiser.glb','cars/rust.glb','shoe.glb','rider.glb'].map(f=>'../../assets/models/'+f),...['brick','brick_nh','stone','stone_nh','floor','floor_nr','wood','wood_nr','oak','tile','tile_nh','marble'].map(f=>'../../assets/textures/'+f+'.jpg'),'../../assets/textures/field/siding005_nhl.png','map/cloud_wdas.png'])fetch(f).then(r=>r.arrayBuffer()).catch(()=>{});
+for(const f of [...['board','controls','ride','glide'].map(f=>'../physics/'+f+'.js'+FRESH),...['victorian_seams.bin.gz?v=2','victorian_edges.bin.gz','victorian_probes.bin.gz?v=1','victorian_windows.json','fixtures.glb.gz?v=1','cars/cruiser.glb','cars/rust.glb','shoe.glb','rider.glb'].map(f=>'../../assets/models/'+f),...['brick','brick_nh','stone','stone_nh','floor','floor_nr','wood','wood_nr','oak','tile','tile_nh','marble','terrazzo'].map(f=>'../../assets/textures/'+f+'.jpg'),'../../assets/textures/field/siding005_nhl.png','map/cloud_wdas.png'])fetch(f).then(r=>r.arrayBuffer()).catch(()=>{});
 /* ===== the clouds (Nubis / Horizon Zero Dawn recipe): noise baked in a worker while the page loads ===== */
 function cloudBakeAll(N){
  const ih=(x,y,z,s)=>{let h=(x*374761393+y*668265263+z*1274126177+s*2246822519)|0;h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return (h>>>0)/4294967296};
@@ -1757,12 +1757,12 @@ function creases(src){const g=src.index?src.toNonIndexed():src,P=g.attributes.po
  g.setAttribute('gax',new THREE.BufferAttribute(gax,3));g.setAttribute('cav',new THREE.BufferAttribute(cav,4));return g}
 /* scanned wood (ambientCG WoodFloor015 and Wood099): colour, then normal x, normal y and roughness packed in one */
 /* stone and brick (tools/house-masonry.py): colour, then normal x, normal y and height packed in one */
-/* oak: Poly Haven's Oak Veneer 03 (CC0), a metre square, for the kitchen. tile: ambientCG's Tiles047 (CC0), which Beatrice picked, its reds turned a little toward burnt orange; tile_nh: normal x, normal y and height. marble: ambientCG's Marble012 (CC0), brightened. All packed by tools/kitchen-textures.py */
-/* the twelve pictures share one layered texture: graphics cards allow 16 textures per material, and the house (with shadows,
+/* oak: Poly Haven's Oak Veneer 03 (CC0), a metre square, for the kitchen. tile: ambientCG's Tiles047 (CC0), which Beatrice picked, its reds turned a little toward burnt orange; tile_nh: normal x, normal y and height. marble: ambientCG's Marble012 (CC0), brightened. terrazzo: ambientCG's Terrazzo011 (CC0), the kitchen floor. All packed by tools/kitchen-textures.py */
+/* the thirteen pictures share one layered texture: graphics cards allow 16 textures per material, and the house (with shadows,
    room photograph and floor mirror) would need 17 with them apart, which makes the whole house vanish */
-const WOOD_T=(()=>{const N=1024,px=new Uint8Array(N*N*48),t=new THREE.DataTexture2DArray(px,N,N,12);t.format=THREE.RGBAFormat;t.type=THREE.UnsignedByteType;t.wrapS=t.wrapT=THREE.RepeatWrapping;
- t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=8;let left=12;
- ['floor','floor_nr','wood','wood_nr','stone','stone_nh','brick','brick_nh','oak','tile','tile_nh','marble'].forEach((n,k)=>{const im=new Image(),done=()=>{if(!--left)t.needsUpdate=true};im.onerror=done;
+const WOOD_T=(()=>{const N=1024,px=new Uint8Array(N*N*52),t=new THREE.DataTexture2DArray(px,N,N,13);t.format=THREE.RGBAFormat;t.type=THREE.UnsignedByteType;t.wrapS=t.wrapT=THREE.RepeatWrapping;
+ t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=8;let left=13;
+ ['floor','floor_nr','wood','wood_nr','stone','stone_nh','brick','brick_nh','oak','tile','tile_nh','marble','terrazzo'].forEach((n,k)=>{const im=new Image(),done=()=>{if(!--left)t.needsUpdate=true};im.onerror=done;
   im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');x.translate(0,N);x.scale(1,-1);x.drawImage(im,0,0,N,N);px.set(x.getImageData(0,0,N,N).data,k*N*N*4);done()};
   im.src='../../assets/textures/'+n+'.jpg'});return{value:t}})();
 /* reflection probes. Two dozen spots around the house (about 2.5 m apart, at least one a room) each have a picture all the way round plus how far away
@@ -2062,6 +2062,10 @@ varying vec4 vWr;
      if(pat>7.35&&pat<7.5)c*=.84;Np=bump(Np,w,(k.rg-.5)*.18);rg=clamp(.2+(k.b-.76)*.5,.14,.3);shine=.88;float bend=smoothstep(.06,.5,length(fwidth(normalize(vNl))));rg=mix(rg,.8,bend);shine*=1.-.85*bend;}   /* an edge rounder than a pixel can't hold a glint: it would only sparkle in dashes */   /* one satin for all upright wood */
    else if(pat>2.5&&pat<3.5&&an.y>.6){vec2 w=vL.xz/2.;vec3 k=texture(planks,vec3(w,1.)).rgb;
 c=(pat>3.2?vec3(.36,.18,.09):vec3(.76,.57,.35))*mix(vec3(1.),texture(planks,vec3(w,0.)).rgb/vec3(.594,.468,.378),1.1);c=pow(max(c,0.),vec3(1.06,1.16,1.32))*1.06;Np=bump(Np,w,(k.rg-.5)*.7);rg=clamp(k.b*.38,.06,.28);shine=1.;}
+   if(pat>2.5&&pat<3.2&&an.y>.6&&vL.y<.1){   /* the kitchen and its breakfast bay are terrazzo, up to the middle of the doorways: x -0.50 (glass doors), z -0.47 (the way to the hall), and behind the bay's slanted wall. A brass strip covers the joint */
+     float e=min(min(vL.x+.5,-.47-vL.z),min(vL.z+8.75,(vL.z+8.12+.99*vL.x)*.71)),px=max(fwidth(vL.x),fwidth(vL.z)),in_=clamp(e/px+.5,0.,1.),st=clamp((.012-abs(e))/px+.5,0.,1.);
+     vec3 tz=mix(texture(planks,vec3(vL.xz/.9,12.)).rgb,vec3(.88,.85,.79),.22)*.86;   /* chips a little softer than the scan's, so the floor stays behind the tile wall */
+     c=mix(c,tz,in_);Np=normalize(mix(Np,N,in_));rg=mix(rg,.09,in_);c=mix(c,vec3(.66,.5,.24),st);Np=normalize(mix(Np,N,st));}
    if(glaze){   /* the kitchen wall: cut stone tile under a clear glaze. A picture's repeat is 1.2 m, standing on the counter top; the grout stays dull */
      vec3 n=normalize(vNl);float an_=floor(atan(n.z,n.x)/.785398+.5)*.785398;vec3 t=vec3(-sin(an_),0.,cos(an_));if(t.x+t.z*.01<0.)t=-t;
      vec2 w=vec2(dot(vL,t),vL.y-.667)/1.2;vec3 k=texture(planks,vec3(w,10.)).rgb;c=texture(planks,vec3(w,9.)).rgb;

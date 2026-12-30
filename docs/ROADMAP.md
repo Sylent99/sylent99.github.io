@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 03:35.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 04:00.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -881,6 +881,18 @@ Beatrice sent two pictures: a modern kitchen (pale flat oak cabinets, thick whit
 * **Corner shadows:** the pre-drawn seam lines that fall on a flattened door are left out (`gone` in `seams`).
 
 **Checked** in still pictures from the software renderer, day and night, and the hall for comparison; all shaders within 16 pictures. **Not checked:** her graphics card, the phone, frame rate.
+
+### 1.39 The kitchen floor (30 December, 04:00)
+
+| Her words | What was done |
+|---|---|
+| "what about the floor" | Told her the wood was already a scan (ambientCG WoodFloor015) that runs through the whole ground floor, and offered pale stone in the kitchen only, or a calmer wood everywhere. |
+| "I want something that matches the rest of the kitchen" | **Terrazzo, kitchen only:** ambientCG Terrazzo011, off-white with rust, amber, brown and grey chips, so it holds the colours of the tile, the oak and the marble. Claude chose it; Poly Haven's pale tiles were all worn or dirty. **She has not said yet whether she likes it.** |
+
+* It covers the kitchen and the breakfast bay, which are one room, and stops in the middle of two doorways (glass doors at x -0.50, the way to the hall at z -0.47) under a 2.4 cm brass strip. Every other room keeps the wood.
+* The floor mesh is not cut: the shader decides by place (`terrazzo` in the floor branch of the house material, `game/world/index.html`). If the walls ever move, those numbers must move too.
+* A repeat is 0.9 m. Polished like the wood, so it mirrors the room. One more layer in the wood texture (13 now, about 5 MB of graphics memory, 170 KB to download).
+* The light bouncing off the floor is still baked from the orange wood.
 
 ## 2. What the game is
 
