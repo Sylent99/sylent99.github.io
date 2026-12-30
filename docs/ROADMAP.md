@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 13:50.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 14:25.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -983,6 +983,38 @@ Beatrice on the result, choosing it from pictures: **"we'll do mauve and call it
 
 * **Seen while comparing, not fixed yet:** a fine grid in the glass cupboard doors' reflections; ragged dark lines in what the lacquered doors mirror; stair-steps on slanted edges where bright meets dark (four samples are averaged before the tone curve, which undoes much of the smoothing); on a full 1080-line screen even High draws only 750 lines and stretches them (`600/innerHeight` in `sizeRT`).
 * **Not measured:** how much room her graphics card has left on High; the frame rate is capped at 60.
+
+### 1.46 The rest of the house: walnut, ivory plaster, a terrazzo hall, ribbed glass (30 December, 14:25)
+
+| Her words | What was done |
+|---|---|
+| "What should every other room look like? what colors / also should we frost the glass in the cabinets or sum" | Claude's plan, one rule: ivory, ebony trim and one strong colour per room, taken from the kitchen or from colours she liked and did not use. Reeded (ribbed) glass suggested over frosted. |
+| "let';s do all of that" | Being done in batches, each pictured. **Batch 1 (this section):** glass, wood, hall and fireplace room. |
+
+**The plan for the other rooms** (numbers are `LAMPS.roomAt`; ground floor / upstairs):
+
+| Room | Number | Colour | With |
+|---|---|---|---|
+| Hall, stairs, fireplace room, kitchen (one open space) | 1 | ivory plaster | terrazzo in the hall and kitchen, walnut floor by the fire |
+| Den (Claude had missed it) | 2 | not chosen yet: ask her | |
+| Downstairs toilet | 17 | forest green tile | ebony, gold |
+| Games room | 5 | oxblood | walnut, honey light |
+| Garage | 6 | leave | |
+| Landing | 8 | ivory | |
+| Master bedroom / bath / walk-in | 16 / 14 / 15 | dusty mauve / blush tile, black marble | walnut |
+| Bedroom 2 / its closet and bath | 12 / 13, 19 | ocean, muted | honey |
+| Bedroom 3 | 11 | honey | walnut |
+| Bedroom 4 | 18 | sage | terracotta |
+| Spare room (music room) | 7 | midnight navy | walnut, brass |
+| Second bathroom | 9 | seafoam tile | terrazzo |
+
+* **Wood:** all joinery in the Victorian is the kitchen island's black walnut (layer 8 of the texture sheet): panels, skirting and cornices downstairs as it is; doors, frames, rails and treads at half its brightness, towards the kitchen's ebony. The herringbone floor is the same scan as before in a walnut colour. The old blonde and chestnut are gone.
+* **Plaster:** smooth, with a slow faint unevenness, in place of the coarse sand finish. Its colour comes per room from `ROOM_WALL` (by room number; empty means `IVORY`). To paint a room, add its number there.
+* **Terrazzo** runs from the kitchen through the front hall to the beam before the fireplace room (z -7.7), where a brass strip ends it.
+* **Ribbed glass** (`reeded`, pattern 42): solid panes with upright ribs 14 mm wide, which fade to their average once they are finer than a pixel. It also ends the fine grid that showed in those panes.
+* **Light:** the cleaner lamp colour the kitchen got in 1.43 (`kL`) now covers the whole house at three quarters.
+* **Not done:** the stored light is still from the old orange wood; the stairs are rather dark; a floor reflection by the fireplace room still reads orange close to.
+* **1.45 follow-up:** SMAA (three.js's copy) was tried for "yeah shouldn't all edges be using slug" and changed half a percent of the pixels, so it is not in. What still breaks up is the thin ivory lines between the doors: draw them by exact coverage in the door's shader, which is Slug's principle.
 
 ## 2. What the game is
 
