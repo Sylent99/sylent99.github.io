@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 12:25.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 13:25.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -945,6 +945,32 @@ Beatrice sent two pictures: a modern kitchen (pale flat oak cabinets, thick whit
 * `VIC.cabDoor` and `VIC.cabBox` are the cabinets' doors and the boxes behind them; the island is `walnut` (`island` in `layered`).
 * Ebony is the `kit` line in the shader: by place for trim and frames, by name for the two glass doors to the living side (`doorEbony`), and only on the indoor side for the garden doors. Their outside stays red.
 * **Fixed:** the steel stove and sink went blue at night. Where metal has no picture of its room to reflect it used the sky; indoors it now uses the room's own light.
+
+### 1.44 Modern fronts: ocean blue, ivory island, mauve tile (30 December, 13:25)
+
+Beatrice on the result, choosing it from pictures: **"we'll do mauve and call it a day / I think this is the exact feel the house should have"**. Take this kitchen as the reference for the rest of the house.
+
+| Her words | What was done |
+|---|---|
+| (a photo of a white kitchen with a black band set into each door) "you forgot the terracotta one / And I think this is the way to go for 2 tone cabinetry / and I think for 2 tone, ivory or trim matched cabinetry is the way to go" | Pictured: blue and terracotta fronts with an ebony band, and ivory fronts with a coloured band. Not chosen, so the band is not in the code. |
+| "I have an idea / We'll do ivory cabinetry / and on the side edge between the face and the cabinet, we'll make it ivory / Hmm, but having both blue and green or green and orange in the space can be nice / Plain white is too sterile and "landlord special"" | Pictured: coloured fronts with an ivory edge. The edge stayed. |
+| "the way the cabinets are outlined is wrong since I changed it to be more modern" | The flat doors still sat inside a thick traditional frame. Every door and drawer now covers its frame ("full overlay"), has square edges, and leaves an even gap to its neighbour. |
+| "Yo hold on a sec that's fire / We can make face of the cabent and the coor just terracotta or ocean blue and the sides ivory" | The cabinets' fronts take the doors' colour; ends, undersides and door edges are ivory. The fourteen carved posts got flat fronts. |
+| "well, they would both look better if the island matched or was ivory" | Pictured both ways in both colours. |
+| "ocean and ivory / This is hot af" | Ocean blue cabinets, ivory island. The island's thin lines are ocean, the reverse of the cabinets. |
+| "I was told the blue and green clash" / "Maybe the backdrop can be a warmer color but we can try teal / But navy may also work" | Pictured: teal, navy, terracotta and honey tile, and navy cabinets. |
+| "the honey tile has it right, so maybe we can try that in different hues / Same lightness though" | Eight hues with the honey's lightness (worked out in OKLab, then measured on the wall: 0.46 to 0.49). |
+| "hey we actually felt these in the same order / I actually almost picked blush because it's trans colors" | Claude had apricot first and started to put it in; she stopped that. |
+| "Okay, so I looked hard at the floor and the blush does something special to tie together the floor / so does butter" / "apricot brings out gold tones and doesn't feel as warm / You can see something in the blush and lilac that brings out this like red / while something like butter contrasts with them, bringing them out in a different way" | The rule she found: the wall should wake the red in the terrazzo's brown chips. |
+| "I misunderstood / I think I want something like blush or lilac, red/purple color family / I think they're two sides of a spectrum" | Six steps from blush to lilac. |
+| "we'll do mauve and call it a day" | **Built and live.** |
+
+* **Paints** (`VIC`): `cabDoor` and `isleEdge` ocean `[.13,.34,.46]`; `cabBox`, `cabEdge`, `cabIsle` ivory `[.9,.85,.73]`; `glaze` mauve `[.713,.544,.669]`. The tile's colour is now only that paint: the picture (`tile_green.jpg`, ambientCG Tiles047) gives light and dark. Hues of the same lightness, if she wants to go back: honey `[.74,.57,.36]`, blush `[.77,.533,.537]`, dusty rose `[.739,.537,.629]`, lilac `[.652,.566,.719]`.
+* **Doors** (`slabDoors`): `OVERLAY` says how far each of the 56 fronts grows on each side, `POSTS` where the carved posts are. Both come from `tools/kitchen-overlay.py`, which reads the house model. The rounded rim collapses to one square edge; an ivory lip 3.5 mm wide sits 2 mm behind the face, then plain sides. The lip and sides take their stored light from one spot, because spread across a strip it ran over other parts' light and came out striped.
+* `gone` in `seams` drops the contact shadows that belonged to the old, smaller doors.
+* **Fixed:** the terrazzo stopped 7 cm short of the tile wall and showed the old orange boards there.
+* **Checked:** pictures from four sides at 13:00; the tile measured against the picture she chose; shaders within 16 textures. Not checked: her own graphics card, the phone, night.
+* **Still open:** the light stored in the walls is from the old orange kitchen (a full re-bake is long: ask first).
 
 ## 2. What the game is
 
