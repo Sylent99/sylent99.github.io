@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 17:32.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 29 December 2026, 19:20.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -800,6 +800,29 @@ Talk only. **Nothing built, nothing decided except where a row says so.**
 **What it means for the game:** its wheels hold 2.8 times your weight, so a real powerslide can't happen there; the game's one is acted out (`stepSlide`). A wheel wants two numbers: how hard it holds while rolling, and how much less once it lets go. That one pair could be shared by every ride, and by the cars' drift.
 
 **Cautions:** she is held upright, and gets up to 60 Nm of help turning her hips. The move was tuned at .7 and only tried on the others. The wheels leave the ground for a moment as the board comes back round.
+
+### 1.36 Feet that stand on the board, skates that don't stall, and the speedboard (29 December, 19:20)
+
+All of this is the simulation (`tools/physics`), not the game.
+
+| Her words | What was done |
+|---|---|
+| "Sure, let's do it" | Answer to Claude's proposal: one shared grip in the game (how hard a wheel holds while rolling, how much less once it lets go) for every ride and the cars' drift. The three things she reported in the same message were done first; the grip is next. |
+| "the ice skater gets stuck on the t-pushes after the first 1" | **Fixed.** The second T-push put the foot down straight across while she was already rolling, so it braked her from .9 to .2 m/s. Now there is one T-push; the next foot goes down nearly across (60 degrees) and the rest are strides. The speed no longer falls after any push: 4.9 m/s after 12 s (was 4.3). |
+| "the skater's board bumps all over the place and is attached to the foot, power is being transfered upward" | **Fixed for pushing.** She was right: the shoes were joined to the deck, so a lifting leg lifted the board. Now they only rest on it. The wheels are off the ground 0% of the time. |
+| "Put some griptape on that thang" | The deck holds a shoe sideways with up to 2 times what the shoe presses (`GRIPTAPE`), and never holds it down. |
+| "the foot stands too far forward to the front truck, tilting the board / Ball foot on bolts" | The ball of the front foot is on the front bolts (`BOLTS`, `BALL`), the heel behind them. |
+| "Leaning the deck turns the wheel" (with the speedboard's own text, which says the front wheel turns up to 30 degrees each way as the board leans and that the centring spring gets stronger with the angle), "It reminds me of a cantilever brake", and two photos of the linkage | **Speedboard added** (`speed` and `surf` in `boards.py`), last on the page. One wheel at each end; leaning the deck turns the front one, a spring brings it back. Only the idea is used: the shapes and sizes are Claude's own, and the maker's linkage, which is patent pending, is not copied. |
+
+**The push now:** .8 to 2.5 m/s in 12 s (3.1 when the feet were joined on: part of that was the leg pulling the board up and along).
+
+**The speedboard, what was found:**
+* It balances by itself while rolling at 2 to 4 m/s. When it falls to a side the board leans, the wheel turns that way, and the board comes back under her. Extra balancing with the ankles made her fall.
+* **What steers it is where the hips go.** Leaning with the ankles alone, or bending the back, hardly turned it. Hips over to a side turned it 26 to 66 degrees that way in 8 s.
+* She drifted to the toe side until her weight was moved 4.5 cm toward the heels: standing sideways, her weight is naturally a little over the toes.
+* It has a motor in the back wheel. Nobody has pushed it with a foot yet.
+
+**Not working yet, and labelled "(feet strapped)" on the page:** carving and the powerslide. Both were learned with the feet joined to the board. With loose feet the carve falls after about 2 s and the powerslide only gets 44 degrees across. So the pumping numbers in 1.32 and the powerslide in 1.35 lean on that help too, and have to be learned again (`opt_carve.py`, `opt_slide.py` now try it with loose feet). The snakeboard keeps its straps: a real one has them.
 
 ## 2. What the game is
 

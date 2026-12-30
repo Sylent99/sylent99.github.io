@@ -25,7 +25,9 @@ All of them with the same skater (ROADMAP 1.32):
     python3 boards.py                  the skateboard and the snakeboard: checks
     python3 opt.py                     searches the snakeboard's timing (8 minutes), writes snake_x.npy
     python3 opt_push.py                balances the skateboard push, a lunge (4 minutes), writes push_k.json
-    python3 opt_carve.py               searches the carve (slow)
-    python3 opt_slide.py               the powerslide on three grips (6 minutes), writes slide_k.json
+    python3 opt_carve.py               tries to learn the carve with loose feet (slow; not working yet), writes carve_loose.npy
+    python3 opt_slide.py               tries to learn the powerslide with loose feet (not working yet), writes slide_loose.json
     python3 view5.py                   rides everything, prints the table, writes the page
     python3 snake.py                   the small snakeboard model behind the game's (3 minutes)
+
+On the skateboard and speedboard the shoes stand by weight and grip tape. `Rig('skate',strap=True)` straps them on, as they were before; the carve and `slide_k.json` still need that (ROADMAP 1.36).
