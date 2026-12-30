@@ -2138,7 +2138,7 @@ c=vec3(.44,.31,.21)*mix(vec3(1.),texture(planks,vec3(w,0.)).rgb/vec3(.594,.468,.
      Np=bump(Np,w,(k.rg-.5)*.75);rg=mix(.08,.8,gr);shine=1.-gr;}
    else if(pat>41.5&&pat<42.5){vec3 n=normalize(vNl),t=normalize(cross(vec3(0.,1.,0.),n));float u=dot(vL,t)/.014,f=fract(u)-.5,k=1.-smoothstep(.25,.8,fwidth(u));   /* reeded glass: upright ribs 14 mm wide; past the point where they are finer than a pixel only their average is left */
      float sh=fbm(vec2(dot(vL,t)*2.2,vL.y*5.));c=col*(.8+.3*sh)*(1.+(cos(f*6.2832)*.09-.02)*k);Np=normalize(N+t*f*.6*k);rg=.1;shine=.8;}
-   else if(pat>40.5&&pat<41.5){vec2 q=an.y>.6?vL.xz:uv;c=texture(planks,vec3(q/1.4,11.)).rgb;rg=.12;shine=.85;}   /* the counters: a black marble scan, 1.4 m a repeat, polished (under .9: it is not the floor) */
+   else if(pat>40.5&&pat<41.5){vec2 q=an.y>.6?vL.xz:uv;c=texture(planks,vec3(q/1.4,11.)).rgb*1.12+.004;rg=.46;shine=.42;}   /* the counters: a black marble scan, 1.4 m a repeat, honed to a satin (Beatrice, 30 Dec: "since there's so much gloss"): the cabinets, tile and floor do the shining */
    float PR=0.;if(pat>10.5&&pat<12.||pat>5.5&&pat<6.5){vec3 hq=vW+faceforward(N,vW-cam,N)*.14-inOrg.xyz;vec4 r0=texture2D(roomT,(hq.xz-roomBox.xy)*roomBox.zw);PR=floor((hq.y<2.8?r0.r:r0.g)*255.+.5);}
    if(pat>5.5&&pat<6.5)c*=roomC[24+int(clamp(PR,0.,23.))]/max(col,vec3(.05));   /* tiles in the room's own colour */
    if(pat>10.5&&pat<12.){float nr=1.-smoothstep(3.,10.,vF);   /* sand-finish plaster */

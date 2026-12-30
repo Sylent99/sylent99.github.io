@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 15:40.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 15:45.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1048,6 +1048,12 @@ Beatrice on the result, choosing it from pictures: **"we'll do mauve and call it
 * **Floors:** herringbone in a matte mid walnut on both floors; the terrazzo is back to the kitchen only (she found the stone hall a lobby).
 * **Checked:** pictures of every room at 13:00, shaders within 16 textures. Not checked: night, the phone, her frame rate.
 * **Open:** ragged edges in what the black and the cabinet doors mirror; the stairs are dark (wall lamps); the windows.
+
+### 1.48 Honed counters (30 December, 15:45)
+
+| Her words | What was done |
+|---|---|
+| "about the kitchen... should the countertops be a more like satin finish? since there's so much gloss" | **Built.** The black marble is honed (pattern 41: roughness .46, shine .42, the scan a touch lighter). The veins show in place of the ceiling, and the ragged reflections on the counters are gone. The cabinets, the tile and the floor keep their shine. |
 
 ## 2. What the game is
 
