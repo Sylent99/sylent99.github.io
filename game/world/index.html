@@ -403,6 +403,7 @@ const BODY={list:[['Full size',1,1,'full'],['Toy 1:10',.1,.1,'toy'],['Full size,
  set(n){BODY.i=(n+BODY.list.length)%BODY.list.length;BODY.want=BODY.list[BODY.i][1];try{localStorage.setItem('manca-mode',BODY.list[BODY.i][3])}catch(_){}},
  tick(dt){const f=1-Math.exp(-dt*3),go=(a,b)=>{a*=Math.pow(b/a,f);return Math.abs(a/b-1)<.002?b:a};BODY.k=go(BODY.k,BODY.want);BODY.c=go(BODY.c,BODY.list[BODY.i][2])}};
 try{const v=localStorage.getItem('manca-mode'),n=BODY.list.findIndex(l=>l[3]===v);if(v?n>=0:localStorage.getItem('manca-scale')==='1')BODY.set(v?n:0)}catch(_){}
+BODY.k=BODY.want;BODY.c=BODY.list[BODY.i][2];   /* begin at your size, not shrinking down to it */
 addEventListener('keydown',e=>{if(e.code==='KeyZ'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)BODY.set(BODY.i+1)});
 
 /* ---------- how much to draw ----------
@@ -1643,17 +1644,21 @@ function stairLayers(e){const tread=new Map(),G=new Float32Array(e.P.length/3*2)
   const th=.5*Math.atan2(2*xz,xx-zz),c=Math.cos(th),s=Math.sin(th);for(const i of vs){const x=e.P[i*3]-mx,z=e.P[i*3+2]-mz;G[i*2]=x*c+z*s+mx;G[i*2+1]=-x*s+z*c+e.P[i*3+1]}
   for(const t of pc.ts)tread.set(t,1)}
  return splitPaint(e,(t,m,n)=>tread.has(t)||n[1]>.6?'tread':'kicker').map(q=>({...q,guv:null}))}   /* the box under the bottom step is painted, its top is a tread */
-/* soffits: which way the eave runs, for every triangle: its longest edge that lies along the outline of the piece (never a diagonal).
-   The porch ceilings are too broad for that, so their panels simply run out from the front and back walls */
-function eaveLines(e){const {P,I}=e,n=I.length,key=i=>[0,1,2].map(k=>Math.round(P[i*3+k]*200)).join(),cnt=new Map(),ek=(a,b)=>[key(a),key(b)].sort().join('|');
- for(let t=0;t<n;t+=3)for(let k=0;k<3;k++){const q=ek(I[t+k],I[t+(k+1)%3]);cnt.set(q,(cnt.get(q)||0)+1)}
- const dir=(a,b)=>{const d=[0,1,2].map(k=>P[b*3+k]-P[a*3+k]),l=Math.hypot(...d)||1;return [d.map(x=>x/l),l]},rim=[];
- for(let t=0;t<n;t+=3)for(let k=0;k<3;k++){const a=I[t+k],b=I[t+(k+1)%3];if(cnt.get(ek(a,b))===1){const [d,l]=dir(a,b);if(l>.4)rim.push(d)}}
- const out={P:new Float32Array(n*3),N:new Float32Array(n*3),U2:e.U2?new Float32Array(n*2):null,gax:new Float32Array(n*3)};
- for(let t=0;t<n;t+=3){let best=null,L=0;for(let k=0;k<3;k++){const [d,l]=dir(I[t+k],I[t+(k+1)%3]);if(l>L&&rim.some(q=>Math.abs(q[0]*d[0]+q[1]*d[1]+q[2]*d[2])>.996)){best=d;L=l}}
-  if(!best||P[I[t]*3+1]<3)best=[1,0,0];
-  for(let k=0;k<3;k++){const i=I[t+k],o=t+k;for(let c=0;c<3;c++){out.P[o*3+c]=P[i*3+c];out.N[o*3+c]=e.N[i*3+c];out.gax[o*3+c]=best[c]}if(out.U2){out.U2[o*2]=e.U2[i*2];out.U2[o*2+1]=e.U2[i*2+1]}}}
- return {...e,...out,I:Uint32Array.from({length:n},(_,i)=>i)}}
+/* soffits (Beatrice, 30 Dec: "It should all flow one direction unless it's a 90 degree corner with a wall that's 90 degrees"). gax is the way the planks are laid side by side; they run across it.
+   Everything has its planks front to back. Only the eaves along the two side walls (and the side gable's edge) turn, because those walls stand square to the front, and the two runs meet in a mitre at the wall's corner.
+   Angled bays never turn them. The side wall ends where the balcony begins, so there the mitre is cut into the long pieces: 45 degrees out from that corner */
+const EAVE_CORNER=[4.3,.9];
+function eaveLines(e){const {P,N,I,U2}=e,oP=[],oN=[],oU=[],oG=[],get=i=>({p:[P[i*3],P[i*3+1],P[i*3+2]],n:[N[i*3],N[i*3+1],N[i*3+2]],u:U2?[U2[i*2],U2[i*2+1]]:null});
+ const put=(poly,g)=>{for(let k=1;k+1<poly.length;k++)for(const v of [poly[0],poly[k],poly[k+1]]){oP.push(...v.p);oN.push(...v.n);if(v.u)oU.push(...v.u);oG.push(...g)}},X=[1,0,0],Z=[0,0,1];
+ const mix_=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t),side=v=>(v.p[2]-EAVE_CORNER[1])-(v.p[0]-EAVE_CORNER[0]);
+ const cut=(T,s)=>{const o=[];T.forEach((a,k)=>{const b=T[(k+1)%3],da=side(a)*s,db=side(b)*s;if(da>=0)o.push(a);if(da*db<0){const t=da/(da-db);o.push({p:mix_(a.p,b.p,t),n:mix_(a.n,b.n,t),u:a.u?mix_(a.u,b.u,t):null})}});return o};
+ for(let t=0;t<I.length;t+=3){const T=[get(I[t]),get(I[t+1]),get(I[t+2])],x=T.map(v=>v.p[0]),z=T.map(v=>v.p[2]),y=T[0].p[1],x0=Math.min(...x),x1=Math.max(...x),z0=Math.min(...z);
+  if(y<3)put(T,X);
+  else if(x0>4.25&&z0>.85&&x1<4.6)put(T,X);
+  else if(x0>4.25){const f=cut(T,1),b=cut(T,-1);if(f.length>2)put(f,X);if(b.length>2)put(b,Z)}   /* the right side wall */
+  else if(x1<-11.85&&z0<-8.6||x1<-14&&y>7||y>6.1&&y<6.4&&x1<-10)put(T,Z);   /* the left side wall, the side gable's edge, the stub behind the tower */
+  else put(T,X)}
+ const n=oP.length/3;return {...e,P:new Float32Array(oP),N:new Float32Array(oN),U2:U2?new Float32Array(oU):null,gax:new Float32Array(oG),I:Uint32Array.from({length:n},(_,i)=>i)}}
 /* porch boards: two distances in from the outer edges. The nearer edge wins, so boards run along it and two runs meet in a 45 degree cut;
    the same numbers are read on the vertical faces, so the lines carry on over the ends of the boards */
 function deckBoards(e){const G=new Float32Array(e.P.length/3*2);for(const pc of pieces(e.P,e.I)){const {lo,hi}=pc,back=/Deck_Back/.test(e.part||''),step=/Porch/.test(e.part||'')||!back&&hi[2]-lo[2]<1;   /* the whole front porch runs left to right, like its steps */
@@ -2037,9 +2042,8 @@ varying vec4 vWr;
     c=textureGrad(planks,vec3(tu,ly),gx,gy).rgb*(pat<30.5?1.25:1.1);Np=normalize(Ts*nx.x+Bs*nx.y+N*sqrt(max(1.-dot(nx,nx),.05)));aoD=mix(.38,1.,smoothstep(.1,.75,k.b));c*=mix(.6,1.,smoothstep(.05,.6,k.b));
     if(lt.z>0.&&nr>0.){float oc=0.;for(int i=1;i<=8;i++){float st=float(i)/8.;float hs=textureGrad(planks,vec3(tu+lt.xy/max(lt.z,.15)*deep/tile*st,ly+1.),gx,gy).b;oc=max(oc,smoothstep(k.b+st+.02,k.b+st+.12,hs));}selfSh=oc*nr;}}
    else if(pat>31.5&&pat<32.5){   /* soffit: folded aluminium planks running out from the wall, every third one punched with vent holes */
-    vec3 n=normalize(vNl),a=normalize(vGax);
-    if(abs(n.y)>.9){float an_=floor(atan(a.z,a.x)/.785398+.5)*.785398;a=vec3(cos(an_),0.,sin(an_));if(a.x+a.z*.01<-.001)a=-a;n=vec3(0.,1.,0.);}   /* every triangle's own edge differs by a hair, and that made the planks jump sideways between triangles: eaves run square or at 45 degrees */
-    a=normalize(a-n*dot(a,n));vec3 b=cross(n,a);float s=dot(vL,a)/.13,f=fract(s),t=dot(vL,b),w=fwidth(s),nr=1.-smoothstep(.12,.5,w);
+    vec3 n=normalize(vNl),a=normalize(vGax);float along=abs(n.y)>.8?dot(vL,a):1e4;   /* a gentle slope is measured flat, so the planks carry straight on over a fold */
+    a=normalize(a-n*dot(a,n));vec3 b=cross(n,a);float s=(along<9e3?along:dot(vL,a))/.13,f=fract(s),t=dot(vL,b),w=fwidth(s),nr=1.-smoothstep(.12,.5,w);
     float d=min(f,1.-f),groove=1.-smoothstep(.035,.035+max(w,.03),d);c*=mix(1.,.985+.03*h(vec2(floor(s),2.)),nr);
     c*=1.-.5*groove*mix(.35,1.,nr);aoD=1.-.35*groove*nr;Np=normalize(N+a*(f<.5?1.:-1.)*(1.-smoothstep(.03,.1,d))*.55*nr);
     if(mod(floor(s),3.)<.5){vec2 q=vec2((f-.5)*.13/.0145,t/.0145);float px=max(fwidth(q.x),fwidth(q.y)),row=step(abs(f-.5),.3)*step(.12,fract(t/.42));
@@ -2883,8 +2887,10 @@ function updateAudio(t,g){if(!AC||muted)return;const now=AC.currentTime;
    surfG.gain.setTargetAtTime(AMB*near*(.12+.5*crash),now,.25);hissG.gain.setTargetAtTime(AMB*near*.12*Math.max(0,Math.sin(cyc*Math.PI*2-2.4)),now,.4)}}
 
 /* ---------- moving around ---------- */
-const START={x:-1.55,z:13};
-const me={x:START.x,z:START.z,y:null,yaw:0,pitch:-.05},keys={};let started=false,drag=null;
+const START={x:-1.55,z:13};   /* the lawn before the porch: where a game used to begin; tests still stand here */
+/* a game begins in the kitchen, on the floor (Beatrice, 30 Dec: "make the player spawn in the house"). House metres */
+const HOME={x:1.0,y:-.34,z:-7.6,yaw:-2.82,pitch:.07},HOME_H=HOUSES.find(h=>h.id==='victorian');
+const me={x:HOME_H.x+HOME.x,z:HOME_H.z+HOME.z,y:null,yaw:HOME.yaw,pitch:HOME.pitch},keys={};let started=false,drag=null;
 lightSheets(R,()=>ROOM_SHOTS.forEach(q=>q.key=null));
 window.__dbg={BODY,PRB,PORTAL,get TIER(){return TIER},setHour,AIM,aimAt,aimUse,START,LAMPS,SWITCHES,get HOUSE_DOORS(){return HOUSE_DOORS},ROOM_SHOTS,WOOD_U,PHOTO,me,hgt,SURF,U,ground,furGround,nearFur,HOUSE_COLL,HOUSES,HOUSE_BUILT,FAR:FAR_TERRAIN,get sea(){return window.__sea}};   /* lets a test browser stand you at a spot (used to check the sea on a real GPU) */
 addEventListener('keydown',e=>keys[e.code]=true);addEventListener('keyup',e=>keys[e.code]=false);
@@ -3444,7 +3450,7 @@ CARS=await EARLY['vehicle/cars'].then(m=>m.default({PAD,act:PAD_ACT,THREE,scene,
  .catch(e=>{console.error('cars did not load',e);return {on:false,tick(){},after(){},LIST:[]}});
 if(CARS.spawnAt){CARS.spawnAt('cruiser',4.5,17,2.1);CARS.spawnAt('rust',-38,34,.7)}   /* one parked behind where you start, one left out in the field */
 /* ---------- on foot: game/player/move.js moves you, game/player/eyes.js carries the camera ---------- */
-const MOVER=await EARLY['player/move'].then(m=>m.default({THREE,W:BODY_WORLD,BODY,me,on:{jump:()=>EYES&&EYES.jump(),land:(v,h)=>{EYES&&EYES.land(v);if(v>4)PAD.rumble(Math.min(1,v*.06),.3,140)},move:k=>{EYES&&EYES.move(k);PAD.rumble(.25,.35,90)}}}));
+const MOVER=await EARLY['player/move'].then(m=>m.default({THREE,W:BODY_WORLD,BODY,me,on:{jump:p=>{EYES&&EYES.jump(p);if(p)PAD.rumble(.2+.4*p,.4,120)},land:(v,h)=>{EYES&&EYES.land(v);if(v>4)PAD.rumble(Math.min(1,v*.06),.3,140)},move:k=>{EYES&&EYES.move(k);PAD.rumble(.25,.35,90)}}}));
 var EYES=await EARLY['player/eyes'].then(m=>m.default({cam,me,BODY,mover:MOVER,step:v=>stepSound(v)}));let FOOT_OUT=true;Object.assign(window.__dbg,{MOVER,EYES,BODY_WORLD,WIRE});
 /* ---------- the desk-toy skateboard: game/player/skate.js (in the C menu; Enter takes it and lets it go) ---------- */
 SKATE=CARS.dress?await EARLY['player/skate'].then(m=>m.default({THREE,scene,cam,me,PAD,BODY,floor:BODY_WORLD.floor,wall:HOUSE_COLL.solid,cast:BODY_WORLD.cast,dress:CARS.dress,tip:CARS.tip,audio:()=>({AC,master,muted}),playing:()=>started&&!PAUSED})).catch(e=>{console.error('the skateboard did not load',e);return null}):null;window.__dbg.SKATE=SKATE;
@@ -3481,11 +3487,12 @@ try{const was=[];scene.traverse(o=>{if(!o.isMesh&&!o.isPoints)return;was.push([o
  for(const k of ['hi','lo']){for(const o of lo)o.geometry=o.userData[k];const off=k==='lo'?scene.children.filter(c=>c!==nearFur&&c.visible):[];for(const c of off)c.visible=false;R.setRenderTarget(WT);R.render(scene,cam);for(const c of off)c.visible=true;await _yield()}
  for(const [o,f] of was){o.frustumCulled=f}for(const t of pool)t.visible=false;for(const o of lo)o.geometry=o.userData.hi;WT.scissor.copy(sc);WT.scissorTest=false;R.setRenderTarget(null)}catch(e){console.warn('first draw',e)}
 MARK('first draw');
+const homeY=()=>HOUSE_COLL.floor(me.x,me.z,HOME_H.baseY+HOME.y+.3)??HOUSE_COLL.floor(me.x,me.z,hgt(me.x,me.z)+1.5)??hgt(me.x,me.z);
 await new Promise(r=>setTimeout(r,120));   /* give the background compiles a moment to finish before the first frame uses them */
 function frame(now){frameN++;skyFeed();const _pt0=performance.now();const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;if(CLOCK.run){let h=HOUR+dt*TIME_K*timePace(HOUR);if(h>=24){h-=24;SKY_DAY=(SKY_DAY+1)%7;SKY_DAYN++}setHour(h)}   /* the clock runs: a game day takes DAY_MINUTES real minutes; at midnight the next weekday's skies */LIVE.ang+=dt*PANO_SPIN*LIVE.k*(LIVE.dir.x>=0?1:-1);if(LIVE.ok)WIND_DIR.lerp(LIVE.dir,Math.min(1,dt*.05)).normalize();const g=Math.min(1.6,gust(T)*LIVE.k);U.t.value=T;U.gust.value=g;U.gustL.value+=(g-U.gustL.value)*Math.min(1,dt*(1.6-1.3*U.hDrag.value));
   if(started){BODY.tick(dt);const q=BODY.near();if(Math.abs(cam.near-q)>1e-4){cam.near=q;cam.updateProjectionMatrix();for(const u of [beamU,litU,airU,moshU])u.npc.value=q}}
   if(started&&!RIDING()){{const k=Math.exp(-dt*4);WH.f*=k;WH.s*=k;if(Math.abs(WH.f)<.02)WH.f=0;if(Math.abs(WH.s)<.02)WH.s=0}const RUN=keys.ShiftLeft||keys.ShiftRight||TM.run||Math.hypot(WH.f,WH.s)>1.25,f=Math.max(-1,Math.min(1,(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+TM.f+WH.f)),s=Math.max(-1,Math.min(1,(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+TM.s+WH.s));
-    if(me.y===null)me.y=HOUSE_COLL.floor(me.x,me.z,hgt(me.x,me.z)+1.5)??hgt(me.x,me.z);
+    if(me.y===null)me.y=homeY();
     if(!PAN.held){const k=Math.exp(-dt*2.2);PAN.f+=PAN.vf*dt;PAN.s+=PAN.vs*dt;PAN.vf*=k;PAN.vs*=k;if(Math.hypot(PAN.vf,PAN.vs)<.05)PAN.vf=PAN.vs=0}
     else if(performance.now()-(PAN.t||0)>70){PAN.f+=PAN.vf*dt;PAN.s+=PAN.vs*dt}   /* two fingers resting after a swipe: keep cruising at that speed */
     const inp={f,s,run:!!RUN,jump:!!(keys.Space||TM.jump),duck:!!(keys.KeyQ||TM.duck),boost:keys.KeyG?25:1};
@@ -3494,7 +3501,7 @@ function frame(now){frameN++;skyFeed();const _pt0=performance.now();const dt=Mat
     if(!drag&&(LOOKV.y||LOOKV.p)){const k=Math.exp(-dt*7);me.yaw+=LOOKV.y*dt*.5;me.pitch=Math.max(-1.3,Math.min(1.2,me.pitch+LOOKV.p*dt*.5));LOOKV.y*=k;LOOKV.p*=k;if(Math.abs(LOOKV.y)+Math.abs(LOOKV.p)<.01)LOOKV.y=LOOKV.p=0}
     if(FOOT_OUT){FOOT_OUT=false;MOVER.reset();EYES.reset()}MOVER.tick(dt,inp);EYES.tick(dt)}
   else if(RIDING())FOOT_OUT=true;
-  else if(!started){if(!EMBED)me.yaw+=dt*.02;cam.position.set(me.x,hgt(me.x,me.z)+1.62,me.z)}   /* embedded: hold the start view (the hub's picture is this view) */
+  else if(!started){if(me.y===null)me.y=homeY();cam.position.set(me.x,me.y+1.62*BODY.k,me.z)}   /* embedded: hold the start view (the hub's picture is this view) */
   if(CARS.scale&&started)CARS.scale(BODY.c);CARS.tick(dt,T);if(SKATE&&started)SKATE.tick(dt);doorsTick(dt);cam.rotation.set(me.pitch,me.yaw,0);camcorder(dt,T,!!(RIDING()||keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||TM.f||TM.s||WH.f||WH.s||PAN.mv));if(started&&!RIDING())EYES.after();CARS.after();if(SKATE&&SKATE.after)SKATE.after();cam.updateMatrixWorld();aimTick();U.cam.value.copy(cam.position);sky.position.copy(cam.position);U.gorigin.value.set(Math.round(cam.position.x/4)*4,Math.round(cam.position.z/4)*4);SURF.material.uniforms.sorigin.value.set(Math.round(cam.position.x/2.375)*2.375,Math.round(cam.position.z/2.375)*2.375);if(frameN%30===0){shoreDistance(cam.position.x,cam.position.z);SURF.visible=SHORE_D<420;U.surfOn.value=SURF.visible?1:0}FAR_TERRAIN.update(cam.position.x,cam.position.z);streamTrees(cam.position.x,cam.position.z);treeLOD();furGround.material.uniforms.origin.value.set(Math.round(cam.position.x/.5)*.5,Math.round(cam.position.z/.5)*.5);
   const mp=motes.geometry.attributes.position;for(let i=0;i<mp.count;i++){let x=mp.getX(i)+WIND_DIR.x*dt*(.6+g*1.6),z=mp.getZ(i)+WIND_DIR.y*dt*(.6+g*1.6),y=mp.getY(i)+Math.sin(T*1.3+i)*dt*.2;
     if(x-me.x>30)x-=60;if(z-me.z>30)z-=60;if(x-me.x<-30)x+=60;if(z-me.z<-30)z+=60;mp.setXYZ(i,x,y,z)}mp.needsUpdate=true;

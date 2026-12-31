@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 20:15.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 20:45.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1149,6 +1149,28 @@ Foot or board depends on where you are. One good path from the kitchen to the fr
 **Not settled:** the five goals per room (Claude has since doubted a checklist at all: "a checklist is the kids' game part"; she has not said). What made her want to skate a spot was asked and not answered. How high, and how a high jump is earned.
 
 **What the code does today (read, not changed).** A game already starts at toy size, 1:10, about 17 cm tall. On foot (`game/player/move.js`) reach and jump are those of a 35 cm person (`K` never under .2), so by the numbers a held jump rises about 25 cm, 1.4 times your own height. The kitchen worktops are far out of reach of one jump. Her rule stands: "Weight and friction and speed are constants". A higher jump means a stronger push off, never weaker gravity or slower time.
+
+### 1.54 The loaded jump, starting in the kitchen, the soffits (30 December, 20:45)
+
+| Her words | What was done |
+|---|---|
+| "that sounds great" (to Claude's "Want me to build the loaded jump on foot first, so you can try it in the kitchen?") | Built, `LOAD` in `game/player/move.js`. Details below. |
+| "Also make the player spawn in the house" | A game begins on the kitchen floor, at the window end, looking down the room at the island (`HOME` in `game/world/index.html`, house metres 1.0, -7.6). **Claude's choice of room**, because the kitchen is where level one starts and where the jump is to be tried. You are toy-sized from the first frame; before, you shrank down to it. The home page no longer starts the game zoomed in: that was to match its picture of the lawn. That picture still shows the lawn. |
+| "and can you fix the house soffits while you're at it / It should all flow one direction unless it's a 90 degree corner with a wall that's 90 degrees" | Each triangle used to take its direction from its own longest edge, so angled bays and small pieces turned the planks. Now everything runs front to back: porch, balcony, both bays, front and back eaves. Only the two side walls' eaves turn (and the side gable's edge), with a mitre at the wall's corner. Where the right wall ends at the balcony the mitre is cut into the long pieces. Gentle slopes are measured flat, so planks carry straight on over a fold. `eaveLines`, and pattern 32 in the house shader. |
+
+**The jump, small.** Gravity and time are unchanged; only the push off is stronger.
+
+| What you do | How high (measured in the real kitchen, headless) |
+|---|---|
+| Tap Space / hold it | 16 / 26 cm, as before |
+| Hold Q (B on a controller), then Space (A). Full after .45 s; also counts up to .25 s after letting go of Q | 34 cm half loaded, 51 cm full |
+| Run, Q to slide, then Space .04 to .32 s after the slide begins | **104 cm**, about 2.5 m along |
+| The same, too late | 33 cm |
+
+The counters and the island top are 100 cm above the floor. Running at the south counter, taking off anywhere over about a metre of floor lands you standing on it; up to 80 cm too early you catch the edge and hang (Space pulls you up). The island is the same, with about 60 cm of floor. Too close to the island you hit its front.
+Falls: small, you fall 1.9 times as far before it stops you, so running off the island top (1 m) you keep running. A big jump beside a wall goes up before the hands grab it. While you load, the eye sinks and the view draws in a little; it opens as you go up. Full size gets a smaller share of all this, and never the highest jump.
+
+**Not checked:** how it feels, a controller, sound, her frame rate at the new start. **Not done:** the same for the board; the home page's picture.
 
 ## 2. What the game is
 
