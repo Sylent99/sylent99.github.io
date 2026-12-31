@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 21:15.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 21:30.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -824,7 +824,7 @@ All of this is the simulation (`tools/physics`), not the game.
 
 **Not working yet, and labelled "(feet strapped)" on the page:** carving and the powerslide. Both were learned with the feet joined to the board. With loose feet the carve falls after about 2 s and the powerslide only gets 44 degrees across. So the pumping numbers in 1.32 and the powerslide in 1.35 lean on that help too, and have to be learned again (`opt_carve.py`, `opt_slide.py` now try it with loose feet). The snakeboard keeps its straps: a real one has them.
 
-### 1.37 One grip for every ride, in the game (29 December, 19:52)
+### 1.37 One grip for every ride, in the game (29 December, 19:52). **The boards were put back in 1.55**
 
 | Her words | What was done |
 |---|---|
@@ -1177,6 +1177,22 @@ The counters and the island top are 100 cm above the floor. Running at the south
 Falls: small, you fall 1.9 times as far before it stops you, so running off the island top (1 m) you keep running. A big jump beside a wall goes up before the hands grab it. While you load, the eye sinks and the view draws in a little; it opens as you go up. Full size gets a smaller share of all this, and never the highest jump.
 
 **Not checked:** how it feels, a controller, sound, her frame rate at the new start. **Not done:** the same for the board; the home page's picture.
+
+### 1.55 The boards get their own grip back (30 December, 21:30)
+
+| Her words | What was done |
+|---|---|
+| "also the friction of the wheels, things don't drive or skate right anymore, since we've been on the topic of movement" (21:13) | Yesterday's version from just before the shared grip (1.37) and today's were run through the same tests (`tools/test/turn.mjs`, `car.mjs`, `drift.mjs`, `gripcheck.mjs`). **Boards: 1.37 did it.** Their old grip is the normal setting again; "same as the cars" stays in Settings > Board grip. **Cars: hardly any difference found**, so nothing was changed; asked her what feels wrong. |
+
+| | Before 1.37, and again now | With the shared grip |
+|---|---|---|
+| Skateboard, full turn at 3 / 6 / 10 m/s | .77 / 1.7 / 4.4 m circle | .89 / 3.1 / 8.6 m |
+| Powerslide, one second from 6 m/s | 4.8 m/s left | 2.3 m/s left |
+| Skates, stopping from 8 m/s, after a second | .5 m/s left | 2.1 m/s left |
+| Car, full lock at 10 / 15 / 22 m/s | 1.06 / 1.10 / 1.15 g | the same |
+| Car drifts and handbrake | | within 3 degrees and .5 m/s |
+
+This breaks "one grip for everything" for now: boards hold 2.8 times the weight on them, cars 1.3. "Weight and friction and speed are constants" still holds for each ride (no change with speed). If one number is tried again, it should be tuned until the **boards** still feel right, and she should ride it before it becomes normal: 1.37 went out as the normal setting without her having ridden it.
 
 ## 2. What the game is
 
