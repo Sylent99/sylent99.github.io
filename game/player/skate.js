@@ -25,21 +25,60 @@ function collide(){const p=S.pos,f=p.y-FEEL.hover;if(_was&&H.wall(p.x,p.z,f)){
 `;
 const TAIL=`
 SKIN.ghost=[];RIDER.bodyAlpha=1;
-/* lying on the roof of the little car, belly down, head first (Beatrice, 30 Dec: "The skater should be laying on top really Like belly on, head first"). r: the middle of the roof, yaw: where the car points,
-   lat and up: how far the weight is thrown to the left and off the roof, pitch: how far the chest is raised, look: the head's turn into a corner */
-const BELLY={HIPS:-.34,HIGH:.13,SIT:.16,GRIP:[.66,.34,-.06],LEGS:.13};
-function belly(o){if(!SKIN.ready)return;const b=SKIN.b,R0=SKIN.rest,root=SKIN.root,V=(x,y,z)=>new THREE.Vector3(x,y,z),U=V(0,1,0),F=V(Math.sin(o.yaw),0,Math.cos(o.yaw)),L=V(F.z,0,-F.x),at=(f,l,u)=>o.r.clone().addScaledVector(F,f).addScaledVector(L,l).addScaledVector(U,u);
- const a=BELLY.SIT+o.pitch,roll=o.lat*.5,along=(f,l,u)=>V(0,0,0).addScaledVector(F,f).addScaledVector(L,l).addScaledVector(U,u),face=k=>along(0,Math.sin(roll*k),-Math.cos(roll*k)),qh=bodyQ(along(1,o.lat*.12,a*.4),face(.6)),qc=bodyQ(along(1,o.lat*.05,a+.1),face(1));
- root.visible=true;root.position.set(0,0,0);root.updateMatrixWorld(true);setWorldQ(b.Hips,qh.clone().multiply(R0.Hips.q));
- const hp=b.Hips.getWorldPosition(V(0,0,0));root.position.add(at(BELLY.HIPS,o.lat*.16,BELLY.HIGH+o.up).sub(hp));root.updateMatrixWorld(true);
+/* THE SKATER ON THE LITTLE CAR (Beatrice, 30 Dec: "laying on top really Like belly on, head first"; 31 Dec: "The placement of the player on the car, and third and first person as the character / and an animation to get on the car").
+   He lies on the car's own shape: o.top(f,l) is how high the car is under a point, o.edge the front edge of its roof. His hands hold the lip at the foot of the windscreen, his chest is on the front of the roof, and his legs follow the back glass down to the boot. A van's front is too steep for that: there he holds the edge of the roof.
+   Everything is in the car's frame: f forward, l left, u up from the road, metres for a 1.75 m person.
+   REACH: how far in front of the roof that lip is held, DROP: the furthest down he can reach for it; SHO: shoulders behind the edge, holding the lip and holding the roof; IN: half how far apart the hands are; HIP, CHEST, LIMB: how thick he is there; LEGS: half how far apart the knees are */
+const LIE={REACH:.3,DROP:.27,SHO:[.03,.27],IN:.21,HIP:.085,CHEST:.105,LIMB:.07,LEGS:.12};
+const mixP=(a,b,t)=>{const o={};for(const k in a)o[k]=Array.isArray(a[k])?a[k].map((v,i)=>v+(b[k][i]-v)*t):a[k]+(b[k]-a[k])*t;return o};
+function lying(o){const T=o.top,E=o.edge,lip=T(E-.05,0)-T(E+LIE.REACH,0)<LIE.DROP,gf=lip?E+LIE.REACH:E+.015,gu=T(lip?gf:E-.05,LIE.IN)+.03,sh=E-LIE.SHO[lip?0:1],tl=SKIN.torso,hf=sh-tl*.97,hu=T(hf,0)+LIE.HIP+o.up,cu=T(E-.05,0)+LIE.CHEST+o.up,a=Math.atan2(cu-hu,sh-hf),lat=o.lat,P={hip:[hf,lat*.16,hu],up:[Math.cos(a),lat*.12,Math.sin(a)],face:[Math.sin(a),Math.sin(lat*.5)*.6,-Math.cos(a)],up2:[Math.cos(a+.1+o.pitch),lat*.05,Math.sin(a+.1+o.pitch)],face2:[Math.sin(a+.1+o.pitch),Math.sin(lat*.5),-Math.cos(a+.1+o.pitch)],
+  hl:[gf,LIE.IN,gu],hr:[gf,-LIE.IN,gu],pl:[-.35,1,.25],pr:[-.35,-1,.25],headUp:1.12,look:o.look};
+ for(const [n,k] of [['l',1],['r',-1]]){const l0=lat*.16+k*.09,sw=lat*.5+Math.sin(o.t*7+k)*.012*o.fast,kf=hf-SKIN.l1*.96,ku=Math.max(T(kf,k*LIE.LEGS)+LIE.LIMB,hu-.3)+o.up*.8,af=kf-SKIN.l2*.95,au=Math.max(T(Math.max(af,o.back+.03),k*LIE.LEGS)+LIE.LIMB+.01,ku-.24)+o.up*1.1+Math.max(0,k*Math.sin(o.t*5))*.02*o.fast;
+  P['t'+n]=[kf-hf,k*LIE.LEGS+sw-l0*.4,ku-hu];P['s'+n]=[af-kf,k*.03+sw*.8,au-ku];P['f'+n]=[-1,k*.15,-.25]}
+ return P}
+/* sitting on the front edge of the roof, where a roof is too short to lie on and the windscreen too steep to reach over (Beatrice, 31 Dec, of the thirties car: "a seaated position rather than a belly position would be better"). Feet on the bonnet, hands on the edge beside him.
+   BACK: how far behind the edge he sits, UP: hip over the roof, FEET: how far in front of the edge they stand, SHORT: a roof under this length is sat on */
+const SIT={BACK:.13,UP:.1,FEET:.4,LEAN:.12,SHORT:1.2};
+const sits=o=>o.edge-o.tail<SIT.SHORT&&o.top(o.edge-.05,0)-o.top(o.edge+LIE.REACH,0)>=LIE.DROP;
+function sitting(o){const T=o.top,E=o.edge,h=[E-SIT.BACK,o.lat*.05,T(E-.1,0)+SIT.UP+o.up],a=SIT.LEAN+o.pitch*.8,l=o.lat*.55,up=[a,l,1],face=[1,0,-a],up2=[a*1.3,l*1.25,1],P={hip:h,up,face,up2,face2:[1,0,-a*1.3],headUp:.06,look:o.look};
+ for(const [n,k] of [['l',1],['r',-1]]){P['h'+n]=[E-.04,k*Math.min(.36,o.half[0]*.95),T(E-.05,.25)+.03];P['p'+n]=[-.9,k*.7,.2];
+  const hj=new THREE.Vector3(k*.09+h[1],h[2]-.02,h[0]),ft=new THREE.Vector3(k*.13,T(E+SIT.FEET,.13)+SKIN.ankH+.02,E+SIT.FEET),[kn,an]=ik2(hj,ft,SKIN.l1,SKIN.l2,new THREE.Vector3(k*.25,1,.6));P['t'+n]=[kn.z-hj.z,kn.x-hj.x,kn.y-hj.y];P['s'+n]=[an.z-kn.z,an.x-kn.x,an.y-kn.y];P['f'+n]=[1,k*.12,-.3]}
+ return P}
+const rest=o=>sits(o)?sitting(o):lying(o);
+/* on his feet: g is where he is in his stride (-1 standing), h the way he goes, low how far he is crouched, arms -1 back to 1 forward */
+function upright(f,l,u,h,g,low,arms){const run=g>=0?1:0,s=run?Math.sin(g*Math.PI*2):0,ln=.12*run+.55*low,H=.93-.3*low+run*.03*Math.abs(s),up=[h[0]*ln,h[1]*ln,1],face=[h[0],h[1],-ln],side=[-h[1],h[0]],P={hip:[f,l,u+H],up,face,up2:[h[0]*ln*1.2,h[1]*ln*1.2,1],face2:face,headUp:.35*low,look:0};
+ const at=(fw,sd,v)=>[f+h[0]*fw+side[0]*sd,l+h[1]*fw+side[1]*sd,u+v],dir=(fw,sd,v)=>[h[0]*fw+side[0]*sd,h[1]*fw+side[1]*sd,v];
+ for(const [n,k] of [['l',1],['r',-1]]){const w=s*k,a=arms+(run?-w*.8:0);P['h'+n]=at(.05+.42*a+ln*.3,k*.26,H+.12+.2*Math.abs(a)-low*.05);P['p'+n]=dir(-1,k*.4,-.3);
+  P['t'+n]=dir(.05+.75*w*run+.95*low,k*.05,-1);P['s'+n]=dir(-.05-run*(.45-.45*w)-.95*low,0,-1);P['f'+n]=dir(1,k*.15,-.35)}
+ return P}
+function wear(o,P){const b=SKIN.b,R0=SKIN.rest,root=SKIN.root,V=(x,y,z)=>new THREE.Vector3(x,y,z),F=V(Math.sin(o.yaw),0,Math.cos(o.yaw)),L=V(F.z,0,-F.x),dir=a=>V(0,0,0).addScaledVector(F,a[0]).addScaledVector(L,a[1]).add(V(0,a[2],0)),at=a=>dir(a).add(o.r),qh=bodyQ(dir(P.up),dir(P.face)),qc=bodyQ(dir(P.up2),dir(P.face2));
+ root.visible=true;root.position.set(0,0,0);root.updateMatrixWorld(true);setWorldQ(b.Hips,qh.clone().multiply(R0.Hips.q));const hp=b.Hips.getWorldPosition(V(0,0,0));root.position.add(at(P.hip).sub(hp));root.updateMatrixWorld(true);
  for(const [n,t] of [['Spine',.35],['Spine1',.7],['Spine2',1]])if(b[n])setWorldQ(b[n],qh.clone().slerp(qc,t).multiply(R0[n].q));
- for(const [n,t] of [['Neck',.45],['Head',1]])if(b[n]){const up_=1.15*t,d=along(Math.cos(up_)*Math.cos(o.look*t),-Math.sin(o.look*t)*Math.cos(up_),Math.sin(up_)),g=along(Math.sin(up_)*Math.cos(o.look*t),-Math.sin(o.look*t),-Math.cos(up_));setWorldQ(b[n],bodyQ(d,g).multiply(R0[n].q))}   /* chin up, eyes on the road */
- for(const [s,k] of [['Left',1],['Right',-1]]){if(b[s+'Shoulder'])setWorldQ(b[s+'Shoulder'],qc.clone().multiply(R0[s+'Shoulder'].q));
-  const sh=b[s+'Arm'].getWorldPosition(V(0,0,0)),l1=sh.distanceTo(b[s+'ForeArm'].getWorldPosition(V(0,0,0))),l2=b[s+'Hand']?b[s+'ForeArm'].getWorldPosition(V(0,0,0)).distanceTo(b[s+'Hand'].getWorldPosition(V(0,0,0))):l1,[el,wr]=ik2(sh,at(BELLY.GRIP[0],k*BELLY.GRIP[1],BELLY.GRIP[2]),l1,l2,along(-.2,k*1,.35));   /* both hands on the front edge of the roof, elbows out */
-  aimBone(s+'Arm',el.clone().sub(sh),qc);aimBone(s+'ForeArm',wr.clone().sub(el),qc);if(b[s+'Hand']){const fa=b[s+'ForeArm'].getWorldQuaternion(new THREE.Quaternion());setWorldQ(b[s+'Hand'],fa.multiply(R0[s+'ForeArm'].q.clone().invert()).multiply(R0[s+'Hand'].q))}
-  const sw=o.lat*.55+Math.sin(o.t*7+k)*.02*o.fast,lift=o.up*1.6;   /* the legs trail, and swing out in a corner */
-  aimBone(s+'UpLeg',along(-1,k*BELLY.LEGS+sw,-.1+lift),qh);aimBone(s+'Leg',along(-1,k*.05+sw*1.5,.34+lift*1.3+k*.05*Math.sin(o.t*5)*o.fast),qh);aimBone(s+'Foot',along(-1,k*.12+sw,.12),qh)}
+ /* the neck bends back from the chest, so the eyes are on the road, and turns into a corner */
+ const U=dir(P.up2).normalize(),X=dir(P.face2).addScaledVector(U,-dir(P.face2).dot(U)).normalize(),S=V(0,0,0).crossVectors(U,X);
+ for(const [n,t] of [['Neck',.45],['Head',1]])if(b[n]){const q=new THREE.Quaternion().setFromAxisAngle(S,-P.headUp*t),k=new THREE.Quaternion().setFromAxisAngle(V(0,1,0),-P.look*t);setWorldQ(b[n],k.multiply(q).multiply(qc).multiply(R0[n].q))}
+ for(const [s,n] of [['Left','l'],['Right','r']]){if(b[s+'Shoulder'])setWorldQ(b[s+'Shoulder'],qc.clone().multiply(R0[s+'Shoulder'].q));
+  const sh=b[s+'Arm'].getWorldPosition(V(0,0,0)),[el,wr]=ik2(sh,at(P['h'+n]),SKIN.a1,SKIN.a2,dir(P['p'+n]));aimBone(s+'Arm',el.clone().sub(sh),qc);aimBone(s+'ForeArm',wr.clone().sub(el),qc);
+  if(b[s+'Hand']){const fa=b[s+'ForeArm'].getWorldQuaternion(new THREE.Quaternion());setWorldQ(b[s+'Hand'],fa.multiply(R0[s+'ForeArm'].q.clone().invert()).multiply(R0[s+'Hand'].q))}
+  aimBone(s+'UpLeg',dir(P['t'+n]),qh);aimBone(s+'Leg',dir(P['s'+n]),qh);aimBone(s+'Foot',dir(P['f'+n]),qh)}
  root.updateMatrixWorld(true)}
+/* GETTING ON. o.mount: t seconds since, from: where he stood [f,l,u]. He runs to beside the car, sinks, jumps and comes down on his chest with his hands already out for the roof. RUN: m/s; DIP, FLY, SETTLE: seconds; ARC: how high the jump clears; GAP: how far from the car he jumps */
+const MOUNT={RUN:4.4,DIP:.13,FLY:.4,SETTLE:.28,ARC:.3,GAP:.42};
+const soft01=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
+function mountPlan(o){const m=o.mount,[f,l,u]=m.from,W=o.half[0]+MOUNT.GAP,B=o.back-MOUNT.GAP,Fm=o.half[1]+MOUNT.GAP;
+ /* the jump is from the nearest spot beside or behind the car; already close, from where he stands */
+ let j;if(l>-W&&l<W&&f>B&&f<Fm)j=[f,l];else j=[Math.max(B,Math.min(.15,f)),Math.max(-W,Math.min(W,l))];const d=Math.hypot(j[0]-f,j[1]-l);m.j=j;m.run=d<.12?0:Math.min(.8,d/MOUNT.RUN);if(d<.12)m.j=[f,l];m.end=m.run+MOUNT.DIP+MOUNT.FLY+MOUNT.SETTLE;m.hit=m.run+MOUNT.DIP+MOUNT.FLY;
+ const n=(x,y)=>{const q=Math.hypot(x,y)||1;return [x/q,y/q]};m.h0=m.run?n(m.j[0]-f,m.j[1]-l):n(-.15-m.j[0],-m.j[1]);m.h1=n(-.15-m.j[0],-m.j[1])}
+function mounting(o){const m=o.mount;if(!m.j)mountPlan(o);const t=m.t,u=m.from[2],J=m.j,Z=rest(o),lie=sits(o)?0:1;
+ if(t<m.run){const k=t/m.run;return upright(m.from[0]+(J[0]-m.from[0])*k,m.from[1]+(J[1]-m.from[1])*k,u,m.h0,t*2.6,.06,0)}
+ const low=upright(J[0],J[1],u,m.h1,-1,.85,-.9),t1=t-m.run;if(t1<MOUNT.DIP)return mixP(m.run?upright(J[0],J[1],u,m.h0,m.run*2.6,.06,0):upright(J[0],J[1],u,m.h1,-1,0,-.1),low,soft01(t1/MOUNT.DIP));
+ const t2=(t1-MOUNT.DIP)/MOUNT.FLY;
+ if(t2<1){const P=mixP(low,Z,soft01(t2)),a=soft01(Math.min(1,t2*1.7)),q=4*t2*(1-t2);for(let i=0;i<3;i++)P.hip[i]=low.hip[i]+(Z.hip[i]-low.hip[i])*t2;P.hip[2]+=MOUNT.ARC*q+.05*t2;
+  for(const n of ['l','r']){for(let i=0;i<3;i++)P['h'+n][i]=low['h'+n][i]+(Z['h'+n][i]-low['h'+n][i])*a;P['h'+n][2]+=.12*q;P['t'+n][2]-=.25*q*lie;P['s'+n][2]+=.35*soft01(t2)*(1-t2*.3)*lie}return P}
+ /* down: the chest first, then the legs drop after it */
+ const k=soft01((t1-MOUNT.DIP-MOUNT.FLY)/MOUNT.SETTLE),P=mixP(Z,Z,0);P.hip[2]+=.05*(1-k);P.up2[2]-=.1*Math.sin(Math.PI*k);for(const n of ['l','r'])P['s'+n][2]+=.245*(1-k)*lie;return P}
+function belly(o){if(!SKIN.ready)return;if(!SKIN.torso){const b=SKIN.b;SKIN.root.updateMatrixWorld(true);const g=n=>b[n].getWorldPosition(new THREE.Vector3()),m=g('LeftArm').add(g('RightArm')).multiplyScalar(.5);SKIN.torso=m.distanceTo(g('Hips'));SKIN.a1=g('LeftArm').distanceTo(g('LeftForeArm'));SKIN.a2=b.LeftHand?g('LeftForeArm').distanceTo(g('LeftHand')):SKIN.a1}
+ wear(o,o.mount&&!(o.mount.j&&o.mount.t>=o.mount.end)?mounting(o):rest(o))}
 return {belly,GL,SK8,KK,KICK,SNK,WHEEL,J,setGlide,glideShoes,calm(){Object.assign(BODY_L,{lean:0,leanV:0,roll:0,pitch:0,pitchV:0,leg:.1,legV:0,was:0,air:false})},BODY_L,S,SKIN,RIDER,RIG,FEEL,step,pose,riderPose,rigTrucks,readInput,DPAD,store,clear(){prev={};_was=null},get prev(){return prev},set prev(v){prev=v},board,pivot};
 `;
 export default async function makeSkate(X){const {THREE,scene,cam,me,PAD,BODY}=X;
@@ -103,8 +142,11 @@ SK.rider=(dt,r)=>{if(!perch)return;SC.position.set(0,0,0);SC.quaternion.identity
  if(!SK.posed){G.pose();G.riderPose(dt);SK.posed=true}if(dressedAt<(G.SKIN.ready?2:1))dress();   /* once the usual way, which also puts away what belongs to a board */
  const h=Math.min(dt,.05),go=(k,to,w,z)=>{LB[k+'V']+=(w*w*(to-LB[k])-2*z*w*LB[k+'V'])*h;LB[k]+=LB[k+'V']*h},fast=cl(Math.abs(r.v)*K/2,0,1);
  go('lat',cl(r.lat*.42,-.5,.5),13,.6);go('up',r.air?.1:0,r.air?9:16,.55);LB.up=cl(LB.up,-.02,.3);LB.pitch+=(cl(r.brake*.12*fast-r.acc*.12+(r.air?.12:0),-.1,.3)-LB.pitch)*(1-Math.exp(-h*8));LB.look+=(cl(r.steer*.6,-.6,.6)-LB.look)*(1-Math.exp(-h*9));LB.t+=h*(.4+fast);
- S.pos.set(r.x/K,r.y/K+G.FEEL.hover,r.z/K);G.belly({r:new THREE.Vector3(r.x/K,r.y/K,r.z/K),yaw:r.yaw,lat:LB.lat,up:LB.up,pitch:LB.pitch,look:LB.look,fast,t:LB.t});G.board.visible=false;blob.visible=false;
- const P=new THREE.Vector3(r.x,r.y,r.z);SC.scale.setScalar(K);SC.quaternion.copy(r.tilt);SC.position.copy(P).sub(P.clone().applyQuaternion(r.tilt));SC.updateMatrixWorld(true)};
+ const P=new THREE.Vector3(r.x,r.y,r.z),b=G.SKIN.b;S.pos.set(r.x/K,r.y/K+G.FEEL.hover,r.z/K);if(b.Head)b.Head.scale.setScalar(1);
+ G.belly({r:P.clone().divideScalar(K),yaw:r.yaw,lat:LB.lat,up:LB.up,pitch:LB.pitch,look:LB.look,fast,t:LB.t,top:r.top,edge:r.edge,tail:r.tail,back:r.back,half:r.half,mount:r.mount});G.board.visible=false;blob.visible=false;SC.visible=!r.hide;
+ SC.scale.setScalar(K);SC.quaternion.copy(r.tilt);SC.position.copy(P).sub(P.clone().applyQuaternion(r.tilt));SC.updateMatrixWorld(true);
+ /* where his eyes are, for the view from them: up in his head, so his hands on the roof are in the picture. His own head is not drawn then, only his arms and what he lies on */
+ if(b.Head&&G.SKIN.rest.Head){SK.eye=b.Head.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(Math.sin(r.yaw)*.05,.09,Math.cos(r.yaw)*.05).multiplyScalar(K).applyQuaternion(r.tilt));SK.eyeLook=LB.look;if(r.inside){b.Head.scale.setScalar(.001);b.Head.updateMatrixWorld(true)}}};
 
 /* ---------------------------------------------------------------- keys. The skating has the whole keyboard while you ride, except what opens a menu */
 const MINE=/^(Key[WASDJKLIGHTUQEF]|Space|Arrow(Up|Down|Left|Right))$/;

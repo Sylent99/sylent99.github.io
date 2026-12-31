@@ -8,7 +8,7 @@ console.log(await p.evaluate(async()=>{const A=__cars,G=__dbg,KT=G.KITCHEN,o=[],
  A.tick=CT;KT.tick=KTT;return o.join('\n')}));
 /* get in and drive with a controller */
 const set=(i,v)=>p.evaluate(([i,v])=>{__pad.buttons[i]={pressed:v>.1,value:v};__pad.timestamp++},[i,v]);
-await p.evaluate(()=>{const c=__cars.list.find(c=>c.s.mini&&!c.locked);window.__c=c;__cars.enter(c)});await p.waitForTimeout(1500);
+await p.evaluate(()=>{const c=__cars.list.find(c=>c.s.mini&&!c.locked);window.__c=c;const m=__dbg.me;m.x=c.p.x*.1+.2;m.z=c.p.z*.1;__cars.enter(c)});for(let i=0;i<60&&await p.evaluate(()=>!__cars.on||!!__c.mount);i++)await p.waitForTimeout(200);
 for(const v of [.3,.6,1]){await set(7,v);await p.waitForTimeout(700);console.log('RT at',v,'gas',await p.evaluate(()=>__c.in.gas.toFixed(2)))}
 await p.evaluate(()=>{__pad.axes[0]=.9});await set(0,1);let on=0,off=0;for(let i=0;i<14;i++){await p.waitForTimeout(90);(await p.evaluate(()=>__c.haz[0].visible))?on++:off++;if(i===7)await p.screenshot({path:'/tmp/g1.png'})}console.log('hazards seen on',on,'off',off,'boost',await p.evaluate(()=>[__c.in.boost,__c.in.hand,__c.boosted.toFixed(2),(__c.beta*57).toFixed(0)].join()));
 await p.evaluate(()=>{__c.haz.forEach(g=>g.visible=true)});await set(0,0);await p.waitForTimeout(600);console.log('hazards after',await p.evaluate(()=>__c.haz[0].visible));await set(7,0);await set(1,1);await p.waitForTimeout(200);console.log('B handbrake',await p.evaluate(()=>__c.in.hand));await set(1,0);await set(3,1);await p.waitForTimeout(400);console.log('Y off',await p.evaluate(()=>!__cars.on));await b.close();process.exit()

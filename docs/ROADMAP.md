@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 31 December 2026, 13:00.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 31 December 2026, 14:05.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1293,6 +1293,17 @@ So flooring it through everything is now slower than easing the throttle. The ra
 **Tests.** `tools/test/challenges.mjs` (races), `laps.mjs` (the driver alone, by car and nerve), `little.mjs` (falls, walls, a controller), `thru.mjs` (180 drives into walls).
 
 **Next, from her:** "I want the physics between skateboards, skates, cars, etc / Consistent". Proposed order, not confirmed by her: cars first (this), then the skateboard, then skates and the rest, each felt by her before the next.
+
+### 1.61 The skater on the car: where he lies, his eyes, and getting on (31 December, 14:05)
+
+| Her words | What was done |
+|---|---|
+| "The placement of the player on the car, and third and first person as the character / and an animation to get on the car" (13:32) | Three things, all on the little cars. **Placement:** the car's real shape is measured once from its model (`shape` in `cars.js`: height every 5 cm along it, the roof's front and back edge), and he lies on that (`lying` in `skate.js`): hands on the lip at the foot of the windscreen, chest on the front of the roof, legs down the back glass, feet by the boot. Where the front is too steep to reach over (the step van) he holds the edge of the roof. He is carried by the body as it is drawn, so he dips and leans with it. **Views:** X or d-pad left goes between him from behind and out of his eyes, with his hands on the car in the picture; his own head is not drawn then. The side view is gone from the little cars, the bonnet and side views stay on the others. **Getting on:** `mounting` in `skate.js`. He runs to beside the car, sinks, jumps, comes down on his chest with his hands out, and his legs drop after; the car dips under him and the engine starts. About a second. The camera goes from his eyes out to behind the car meanwhile. |
+| "Hmm for the 30s car you can see that a seaated position rather than a belly position would be better we'll also scale down the headlights while we're at it" (13:51) | **He sits on it** (`sitting`): on the front edge of the roof, feet on the bonnet, hands beside him, leaning with the corners. Any car with a roof under 1.2 m (his size) and a front too steep to reach over is sat on; only the thirties car is, today. **Its headlights** are drawn at 62%, lamp and glow (`lamp` in its line in `CARS`); the model file is not changed. |
+
+**Not done, from the same message:** third person while on foot. He has a skeleton but no walking, running, climbing or sliding to show. To be talked about first.
+
+**Checked:** pictures of the cruiser, hatchback, step van and thirties car from the side and behind, the get-on move frame by frame, the view from his eyes; a controller drive; the races (`tools/test/ride.mjs PORT car side,back,eyes,mount`).
 
 ## 2. What the game is
 
