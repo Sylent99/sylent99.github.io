@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 21:30.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 21:40.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1193,6 +1193,17 @@ Falls: small, you fall 1.9 times as far before it stops you, so running off the 
 | Car drifts and handbrake | | within 3 degrees and .5 m/s |
 
 This breaks "one grip for everything" for now: boards hold 2.8 times the weight on them, cars 1.3. "Weight and friction and speed are constants" still holds for each ride (no change with speed). If one number is tried again, it should be tuned until the **boards** still feel right, and she should ride it before it becomes normal: 1.37 went out as the normal setting without her having ridden it.
+
+### 1.56 Double tap to jump high, quieter stair wood, less gloss, bottom step, kitchen doors (30 December, 21:40)
+
+| Her words | What was done |
+|---|---|
+| "The running loaded jump works pretty good, though I think that it should be double tap A, like skating" (21:23) | Running, A (Space) and A again within .32 s goes up to 104 cm, whenever in that window the second tap comes; it is how a second A pops the skateboard higher. **It replaces the slide version** of 1.54 (a jump out of a slide is an ordinary jump again). Holding Q or B and then jumping, standing, is as it was. Measured: from the south counter 0.8 m of floor to take off from, and the island .4 m; too early you catch the edge. `TWICE` and `twice()` in `move.js`. |
+| "Can we change the woodgrain on the panels of the staircase back to the one it had before but with the same color / This one, the grain is too obvious and makes the contours look cheap" | The panels' first grain (the quiet one from before 1.46), cut board by board, in the average colour of the walnut veneer; the carved shading is back (1.47 had flattened it). |
+| "And mildly reduce the gloss on all lacquered panels, too shiny" | Kitchen fronts and island, the piano black panelling and the stair panels mirror about a fifth less, and a little softer. |
+| "also the bottom step of the staircase doesn't look right" (21:25) | Its board had a white edge, since the whole bottom step counted as the painted base. The board is wood all round now, like the others. |
+| "the kitchen double doors don't line up" | One leaf stood 2.7 cm in front of the other, in the model. It hangs in line now and they meet in the middle (two extra numbers in `DOOR_FIX`). |
+| "then we'll discuss movement, challenges, etc" | **Next.** |
 
 ## 2. What the game is
 

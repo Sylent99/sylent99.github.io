@@ -27,15 +27,15 @@ export const RUNS={                                          /* the free running
 
 /* the loaded jump (Beatrice, 30 Dec: "this is also an environment where crazy jump heights and stuff also make sense"). A small animal can clear many times its own height, so
    small, you push off much harder; gravity and time are what they were. Duck and wait: the legs load up in T seconds, and a jump in that crouch, or within KEEP of letting go
-   of it, uses what is loaded. Come in running, drop into the slide and jump inside NEAT (seconds after the slide begins): the highest of all. Speeds are for the smallest size; full size gets a small share.
+   of it, uses what is loaded. Running, jump and press jump again inside TWICE seconds: the highest of all, the way a second A pops the skateboard higher (Beatrice: "it should be double tap A, like skating"). Speeds are for the smallest size; full size gets a small share.
    TOUGH: how much further than a person you can fall, small, before it stops you */
-export const LOAD={T:.45,KEEP:.25,LEAST:.25,V:9,BEST:12.8,NEAT:[.04,.32],FAST:4.3,TOUGH:1.9};
+export const LOAD={T:.45,KEEP:.25,LEAST:.25,V:9,BEST:12.8,TWICE:.32,FAST:4.3,TOUGH:1.9};
 
 /* W: the world. floor(x,z,feet,step) the ground or floor there, no higher than feet+step · cast(o,v,max,hit) how far a ray goes, hit.n the face it met ·
    touch(x,y,z,r,out) the wall nearest a ball, if any: out.n away from it, out.d how far · wet(x,z) too deep to walk */
 export default function makeMover({THREE,W,BODY,me,on={}}){
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),UP=V(0,1,0),DOWN=V(0,-1,0),cl=(x,a,b)=>Math.max(a,Math.min(b,x)),ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
-const F={v:V(),vy:0,air:false,mv:null,sprint:0,crouch:false,peak:0,now:0,jumpAt:-9,bufAt:-9,duckAt:-9,offAt:-9,groundAt:-9,rising:false,noHang:null,held:{jump:false,duck:false},wish:V(),stick:0,speed:0,steps:0,land:0,lastMove:'',load:0,loadAt:-9,big:0};
+const F={v:V(),vy:0,air:false,mv:null,sprint:0,crouch:false,peak:0,now:0,jumpAt:-9,bufAt:-9,duckAt:-9,offAt:-9,groundAt:-9,rising:false,noHang:null,held:{jump:false,duck:false},wish:V(),stick:0,speed:0,steps:0,land:0,lastMove:'',load:0,loadAt:-9,big:0,from:0,y0:0,again:false};
 let K=1,TS=1;const hit={n:V()},near={n:V(),d:0},tmp=V();
 const dirOf=a=>V(-Math.sin(a),0,-Math.cos(a)),step=()=>BODY.step(),rad=()=>BODY.r();
 const flat=v=>{const o=V(v.x,0,v.z),l=o.length();return l>1e-6?o.multiplyScalar(1/l):o.set(0,0,0)};
@@ -67,10 +67,12 @@ function shift(dx,dz){const r=rad(),L=Math.hypot(dx,dz),n=Math.max(1,Math.ceil(L
 const start=(k,o)=>{F.mv={k,t:0,...o};F.bufAt=-9;F.sprint=0;F.lastMove=k;on.move&&on.move(k)};
 const small=()=>cl((1-K)/.8,0,1);
 /* p: how much is loaded, 0 to 1. best: the running one, timed right */
-function jump(p=0,best=false){const s=small();F.air=true;F.jumpAt=F.now;F.bufAt=-9;F.peak=me.y;F.load=0;F.loadAt=-9;F.big=0;
- if(p<LOAD.LEAST&&!best){F.rising=true;F.vy=MOVE.JUMP}
- else{const top=MOVE.JUMP+((best&&s>.5?LOAD.BEST:LOAD.V)-MOVE.JUMP)*(.4+.6*s);F.rising=false;F.vy=best?top:MOVE.JUMP+(top-MOVE.JUMP)*p;F.big=best?1.4:p;F.crouch=false;F.lastMove=best?'best':'loaded'}
+function jump(p=0){const s=small();F.from=F.v.length();F.y0=me.y;F.again=p<LOAD.LEAST;F.air=true;F.jumpAt=F.now;F.bufAt=-9;F.peak=me.y;F.load=0;F.loadAt=-9;F.big=0;
+ if(p<LOAD.LEAST){F.rising=true;F.vy=MOVE.JUMP}
+ else{const top=MOVE.JUMP+(LOAD.V-MOVE.JUMP)*(.4+.6*s);F.rising=false;F.vy=MOVE.JUMP+(top-MOVE.JUMP)*p;F.big=p;F.crouch=false;F.lastMove='loaded'}
  on.jump&&on.jump(F.big)}
+/* the second tap: enough push to top out where a BEST jump from the floor would, however early or late in the window it comes */
+function twice(){const s=small(),v=MOVE.JUMP+((s>.5?LOAD.BEST:LOAD.V)-MOVE.JUMP)*(.4+.6*s),up=v*v/(2*MOVE.GRAV)-(me.y-F.y0)/K;F.again=false;F.bufAt=-9;F.rising=false;F.vy=Math.max(F.vy,Math.sqrt(2*MOVE.GRAV*Math.max(0,up)));F.big=1.4;F.lastMove='twice';on.jump&&on.jump(F.big)}
 function over(l){const h=(l.top-me.y)/K,q=depth(l,RUNS.DEPTH),from=at(me.x,me.y,me.z);
  if(q<=RUNS.DEPTH&&h<=RUNS.VAULT&&F.speed>MOVE.WALK*.9){const far=q*K+rad()+.2*K,x=l.p.x+l.into.x*far,z=l.p.z+l.into.z*far;
   if(W.cast(at(me.x,l.top+.3*K,me.z),l.into,((me.x-x)**2+(me.z-z)**2)**.5+.3*K,hit)>=((me.x-x)**2+(me.z-z)**2)**.5+.29*K&&!W.wet(x,z)){const g=W.floor(x,z,l.top,.05*K),drop=(l.top-g)/K;
@@ -100,7 +102,7 @@ function sub(dt,db,inp,fw){const want=F.now-F.bufAt<=HIT.BUFFER,face=F.stick>0?F
  if(F.mv){F.load=0;moving(dt,db,inp,want);return}
  if(!F.air){
   F.crouch=!!inp.duck||(F.crouch&&!room(me.x,me.y,me.z,MOVE.TALL*.95));
-  if(F.now-F.duckAt<=.05&&F.speed>=RUNS.SLIDE_FROM){start('slide',{dir:flat(F.v),speed:F.speed+RUNS.SLIDE_PUSH,at:F.now,from:F.speed});F.duckAt=-9;return}
+  if(F.now-F.duckAt<=.05&&F.speed>=RUNS.SLIDE_FROM){start('slide',{dir:flat(F.v),speed:F.speed+RUNS.SLIDE_PUSH});F.duckAt=-9;return}
   if(inp.duck&&F.speed<=MOVE.WALK){F.load=Math.min(1,F.load+dt/LOAD.T);F.loadAt=F.now}else if(F.now-F.loadAt>LOAD.KEEP)F.load=0;
   if(want){if(F.load>=LOAD.LEAST){jump(F.load);return}const l=F.stick>0||F.speed>.4?ledge(face,RUNS.REACH,RUNS.LOW,RUNS.MANTLE):null;if(l&&over(l))return;if(F.speed>=RUNS.WALL_SPEED&&F.stick>0&&wallrun())return;jump()}
   else{   /* walking */
@@ -108,6 +110,7 @@ function sub(dt,db,inp,fw){const want=F.now-F.bufAt<=HIT.BUFFER,face=F.stick>0?F
    const sp=F.stick*(F.crouch?MOVE.CROUCH:inp.run?MOVE.RUN+(MOVE.SPRINT-MOVE.RUN)*ease((F.sprint-MOVE.SPRINT_AFTER)/MOVE.SPRINT_OVER):MOVE.WALK)*(inp.boost||1);
    tmp.copy(F.wish).multiplyScalar(sp).sub(F.v);const d=tmp.length(),a=(F.stick>0?MOVE.ACC:MOVE.STOP)*(inp.boost||1)*db;F.v.addScaledVector(tmp,d>a?a/d:1)}}
  else{const g=me.y;
+  if(want&&F.again&&F.from>=LOAD.FAST&&F.bufAt>F.jumpAt&&F.now-F.jumpAt<=LOAD.TWICE)twice();
   /* in the air: a ledge is caught if you're heading for it, a wall can be climbed or run along */
   const push=F.stick>0&&F.wish.dot(fw)>.35,cool=F.now-F.offAt>RUNS.COOL;
   if(push&&F.vy<2.1&&(cool||F.noHang!==null)){const l=ledge(face,RUNS.HANG_REACH,RUNS.HANG_LOW,RUNS.HANG_HIGH);if(l&&(cool&&F.noHang===null||F.noHang!==null&&l.top>F.noHang+.12*K)&&hang(l)){F.noHang=null;return}}
@@ -147,7 +150,7 @@ function moving(dt,db,inp,want){const m=F.mv;m.t+=db;
    break}
   if(F.now-F.duckAt<.06){F.offAt=F.now;F.noHang=null;leave(m.n,.4,true);F.vy=0}break}
  case 'slide':{F.crouch=true;if(F.stick>0){const c=m.dir.x*F.wish.z-m.dir.z*F.wish.x,a=cl(-c*3,-1,1)*RUNS.SLIDE_TURN*db;m.dir.applyAxisAngle(UP,a)}
-  m.speed-=RUNS.SLIDE_DRAG*db;F.v.copy(m.dir).multiplyScalar(m.speed);if(want){const t=F.now-m.at,fast=m.from>=LOAD.FAST;F.mv=null;if(fast&&t>=LOAD.NEAT[0]&&t<=LOAD.NEAT[1])jump(1,true);else jump(fast?.6:0);break}const h=shift(F.v.x*K*db,F.v.z*K*db);if(h)m.speed=Math.min(m.speed,F.v.length());
+  m.speed-=RUNS.SLIDE_DRAG*db;F.v.copy(m.dir).multiplyScalar(m.speed);if(want){F.mv=null;jump();break}const h=shift(F.v.x*K*db,F.v.z*K*db);if(h)m.speed=Math.min(m.speed,F.v.length());
   const g=W.floor(me.x,me.z,me.y,step());if(g<me.y-step()){leave(m.dir,m.speed,true);F.vy=0;F.groundAt=F.now;break}me.y=g;F.peak=g;
   if(m.speed<MOVE.CROUCH||m.t>RUNS.SLIDE_T||(!inp.duck&&m.t>.3)){const low=!room(me.x,me.y,me.z,MOVE.TALL*.95);leave(m.dir,Math.max(m.speed,low?MOVE.CROUCH:0),false);F.crouch=low||!!inp.duck}break}
  case 'roll':{F.v.copy(m.dir).multiplyScalar(m.speed);shift(F.v.x*K*db,F.v.z*K*db);const g=W.floor(me.x,me.z,me.y,step());if(g<me.y-step()){leave(m.dir,m.speed,true);F.vy=0;break}me.y=g;F.peak=g;if(m.t>=RUNS.ROLL_T)leave(m.dir,m.speed,false);break}
