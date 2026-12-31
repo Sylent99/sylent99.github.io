@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 21:55.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 22:00.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1205,9 +1205,8 @@ This breaks "one grip for everything" for now: boards hold 2.8 times the weight 
 | "the kitchen double doors don't line up" | One leaf stood 2.7 cm in front of the other, in the model. It hangs in line now and they meet in the middle (two extra numbers in `DOOR_FIX`). |
 | "And the baseboard running up the stairs too / you can see how the grain looks unnatural / the grain should at least follow the direction of the stairs" (21:33) | Three boards now: along the landing, up the flight, across the top, the same walnut with the grain along each (`runs` in the house shader). It is oiled, not lacquered: it was mirroring the kitchen's mauve tile through the wall, and one end was painted white by the rule for the slanted wall. |
 | (two pictures) "and this isn't right the split should be at the crease" | The walnut under the stairs ran 19 cm onto the slanted wall. It ends in the corner now, and the black panelling, its rail and the ocean line all reach that corner. |
+| "Show me that the wood stops in the corner and that baseboard going up the stairs looks really bad / Use the old woodgrain throughout" (21:45) | Two pictures sent. The baseboard is the same dark walnut as the treads and rails now, in their satin (oiled matte in the panels' redder walnut was the bad one). **The old quiet grain is on all the house's trim**: doors, frames, rails, posts, treads, skirting and the kitchen's ebony, each in the colour it had. Not touched: the herringbone floor (its own old scan) and the master bedroom's flat veneer wall. The treads and the rail side of the stairs no longer mirror the kitchen through the wall (`noEnv`), which was the patches on them. |
 | "then we'll discuss movement, challenges, etc" | **Next.** |
-
-**Seen, not changed (30 December):** the stair treads still pick up a little of that mauve from the kitchen in their reflections, for the same reason.
 
 ## 2. What the game is
 
