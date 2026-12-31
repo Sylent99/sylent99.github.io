@@ -22,6 +22,7 @@
 | Skies and map textures | `game/world/map/` (except the cloud atlas) | CC0 1.0 | Poly Haven |
 | Hero cloud atlas | `game/world/map/cloud_wdas.png` | CC BY-SA 3.0 | Walt Disney Animation Studios Cloud Data Set. See `docs/credits/map.md`. |
 | Sounds | `audio/field/` | CC0 1.0 or CC BY | See `docs/credits/audio.md` for each file's source and license |
+| Walking, running, jumping (the figure's movement) | `assets/models/walk.bin` | CC0 1.0 | Quaternius, "Universal Animation Library" (quaternius.itch.io), packed by `tools/ual/bake.py` |
 | Victorian house model | `models/victorian.glb` | CC0 1.0 | Source to be confirmed before release |
 | Cars and car sounds | `assets/models/cars/`, `assets/audio/cars/` | CC0 1.0 | GGBot, "PSX Style Cars" (ggbot.itch.io). The Cruiser is that pack's Car 05, reworked. |
 | Controller drawing (loading screen) | in `index.html` | CC0 1.0 | Source to be confirmed before release |

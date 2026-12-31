@@ -404,13 +404,13 @@ function right(c){let {x,z}=c.p;if(hgt(x,z)<-.2){x=c.dry.x;z=c.dry.z}c.place(x,z
 function view(c){side=(side+1)%(c.s.mini?2:3);CAM=null}
 let hush=false,padAt=0,back=false,was=[],rsT=0,runOn=false,rumT=0;
 /* on foot: left stick walks, right stick looks, A jumps, B ducks (slides at a run, lets go of a ledge), a click of the left stick or holding LB runs, RB or X opens what's in front of you, Y gets in a car,
-   d-pad up the flashlight, down the room's lights, left the look, right the cars. In a car: see drive() below */
+   d-pad up the flashlight, down the room's lights, left him from outside or out of his eyes, right the cars. In a car: see drive() below */
 function pad(dt){const p=PAD.pick();if(!p){if(was.length){was=[];X.TM.f=X.TM.s=0;X.TM.run=X.TM.jump=X.TM.duck=false}return null}
  const b=i=>PAD.btn(p,i),now=p.buttons.map(x=>x.pressed||x.value>.5),hit=i=>now[i]&&!was[i],[lx,ly]=PAD.stick(p,0),[rx,ry]=PAD.stick(p,1),K=PAD.prefs,t=performance.now();if(t-padAt>250)hush=true;padAt=t;if(hush&&!now[0]&&!now[1])hush=false;   /* back from the menu: the A that closed it is not a jump */
  if(X.busy&&X.busy()){was=now;X.TM.f=X.TM.s=0;X.TM.run=X.TM.jump=X.TM.duck=false;hush=true;return null}   /* on the skateboard: every button is a foot */
  if(hit(15))api.openMenu&&api.openMenu();
  if(api.on){const c=api.car;if(hit(3))leave();if(hit(12))c.lights=!c.lights;if(hit(13))right(c);if(hit(14))view(c);if(hit(10))sound('horn',.6);X.TM.f=X.TM.s=0;X.TM.jump=X.TM.duck=false;runOn=false}
- else if(X.playing()){if(hit(3))enter();if(hit(5)||hit(2))X.use();if(hit(12))X.act.flash();if(hit(13))X.act.lamp();if(hit(14))X.act.look();
+ else if(X.playing()){if(hit(3))enter();if(hit(5)||hit(2))X.use();if(hit(12))X.act.flash();if(hit(13))X.act.lamp();if(hit(14))X.act.view();
   X.TM.f=-ly;X.TM.s=lx;const m=Math.hypot(lx,ly);if(hit(10))runOn=!runOn;if(m<.2)runOn=false;X.TM.run=(now[4]||runOn)&&m>.2;X.TM.jump=now[0]&&!hush;X.TM.duck=now[1]&&!hush;
   const q=Math.hypot(rx,ry),k=q>0?Math.pow(q,1.7)/q:0;me.yaw-=rx*k*2.9*K.look*dt;me.pitch=cl(me.pitch-ry*k*2.0*K.look*(K.invert?-1:1)*dt,-1.3,1.2)}
  /* right stick down: a tap throws the drift, a hold is the handbrake */
@@ -452,7 +452,7 @@ function rideTop(c,dt){const f=c.fwd,yaw=Math.atan2(f.x,f.z),g=gees(c),q=c.z,s=s
  const m=c.mount;if(m&&m.world){const a=m.world.clone().sub(RT.p).divideScalar(K).applyQuaternion(RT.b.clone().invert());m.from=[a.z,a.x,a.y];m.world=null}
  if(m){const was=m.t;m.t+=dt;if(m.end){if(was<m.hit&&m.t>=m.hit){thud(.16);PAD.rumble(.35,.4,120);if(c.rc)for(let i=0;i<4;i++)c.rc.sw.v[i]+=46;sound('start',.55)}if(m.t>=m.end)c.mount=null}}
  X.rider(dt,{x:RT.p.x,y:RT.p.y,z:RT.p.z,yaw,tilt:RT.q,v:c.v.dot(f),lat:c.contacts>1?-c.acc.dot(c.left)/g:0,acc:c.contacts>1?c.acc.dot(f)/g:0,air:c.air>.05,brake:c.in.brake,steer:c.in.steer,
-  top:(a,b)=>s.at(a/q,b/q)*q,edge:s.edge*q,tail:s.tail*q,back:-c.of.half[1]*q,half:[c.of.half[0]*q,c.of.half[1]*q],mount:m,inside:inside(c),hide:!!m&&m.t<.2})   /* hide: the view is still inside his own head */}
+  top:(a,b)=>s.at(a/q,b/q)*q,edge:s.edge*q,tail:s.tail*q,back:-c.of.half[1]*q,half:[c.of.half[0]*q,c.of.half[1]*q],mount:m,inside:inside(c),hide:!!m&&m.t<.2&&!X.act.out()})   /* hide: the view is still inside his own head */}
 /* the chase camera. The way it moves is Ironclad's (cars.rs), written new with this game's own numbers: picture a stick off the back of the car with the camera
    hanging from its tip on an elastic rope. The stick follows where the car points; the rope feels what you'd feel sitting in it. Speeding up lets it trail,
    braking swings it in toward the car, a corner swings it to the outside, a landing presses it down, and it always comes to rest without swinging about.

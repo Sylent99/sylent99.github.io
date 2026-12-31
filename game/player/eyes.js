@@ -30,7 +30,7 @@ export default function makeEyes({cam,me,BODY,mover,step}){const F=mover.F,E={st
   /* feet: on foot the body rides a spring after them, so a stair is climbed; everywhere else it is where they are */
   if(E.feet===null||Math.abs(me.y-E.feet)>1.1*Math.max(K,.3)){E.feet=me.y;E.feetV=0}
   let left=Math.min(dt,.1);const n0=Math.floor(E.steps);
-  if(ground&&v>.15)E.steps+=Math.min(EYES.STEP[2],EYES.STEP[0]+EYES.STEP[1]*v)*mover.TS*dt*Math.min(1,v/.8+.3);
+  if(ground&&v>.15)E.steps+=(E.pace&&E.pace(v)||Math.min(EYES.STEP[2],EYES.STEP[0]+EYES.STEP[1]*v))*mover.TS*dt*(E.pace&&E.pace(v)?1:Math.min(1,v/.8+.3));   /* pace: steps a second of the figure, when he is seen from outside (walk.js) */
   if(Math.floor(E.steps)>n0&&E.gait>.08){const f=n0%2?1:-1,h=E.gait*(1-.35*E.run);kick(EYES.STRIKE[0]*h,EYES.STRIKE[1]*h,EYES.STRIKE[2]*f*h,EYES.STRIKE[3]*f*h);step(.45+.55*E.run)}
   const u=E.steps%1,up=-Math.cos(TAU*u),bob=E.gait*(1-.2*E.run),by=EYES.BOB*bob*up,bx=EYES.SWAY*E.gait*Math.sin(Math.PI*E.steps);
   while(left>1e-6){const h=Math.min(left,1/240);left-=h;go(E.y,by,EYES.BODY_Y,h);go(E.x,bx,EYES.BODY_X,h);go(E.pitch,0,EYES.HEAD,h);go(E.yaw,0,EYES.HEAD,h);go(E.roll,0,EYES.HEAD,h);

@@ -26,10 +26,11 @@ function shine(m){if(m.userData.plastic)return m;m.userData.plastic=1;m.roughnes
    more than this, degrees and metres; until then its joints hold exactly where they were left, as stiff joints do. So he is perfectly still when nothing happens, a small move comes in clicks, and a quick one is new at every picture.
    When his body is moved everything on it is set again, so his hands and feet stay on what they hold */
 const PIECE=n=>{n=n.toLowerCase();const s=/left/.test(n)?'L':/right/.test(n)?'R':'';return /head|neck|hair|eye|jaw/.test(n)?'head':/arm|hand|finger|thumb|shoulder/.test(n)?'arm'+s:/leg|thigh|shin|calf|foot|toe/.test(n)?'leg'+s:'body'};
-function holder(T,root,bones){const F=new T.Matrix4(),R=new T.Matrix4(),M=new T.Matrix4(),q=new T.Quaternion(),up=new T.Vector3(0,1,0),one=new T.Vector3(1,1,1),Q=bones.map(()=>new T.Quaternion()),sc=new T.Vector3(),was=new T.Vector3(),now=new T.Vector3(),wq=new T.Quaternion(),nq=new T.Quaternion(),step=1/P.FPS,far=P.JOINT*Math.PI/180,G={};let t=9;
+function holder(T,root,bones){const F=new T.Matrix4(),R=new T.Matrix4(),M=new T.Matrix4(),q=new T.Quaternion(),up=new T.Vector3(0,1,0),one=new T.Vector3(1,1,1),Q=bones.map(()=>new T.Quaternion()),sc=new T.Vector3(),was=new T.Vector3(),now=new T.Vector3(),wq=new T.Quaternion(),nq=new T.Quaternion(),step=1/P.FPS,far=P.JOINT*Math.PI/180,G={};let t=9,last;
  bones.forEach((b,i)=>{const g=PIECE(b.name);(G[g]||(G[g]=[])).push(i)});
- return {again(){t=9},tick(dt,p,yaw,on){t+=dt;F.compose(p,q.setFromAxisAngle(up,yaw),one);if(!on){t=9;return true}let moved=false;
-  if(t>=step){const all=t>8;t=all?0:Math.min(t-step,step);root.updateMatrix();M.copy(F).invert().multiply(root.matrix);M.decompose(now,nq,sc);R.decompose(was,wq,sc);
+ return {again(){t=9},tick(dt,p,yaw,on,pose){t+=dt;F.compose(p,q.setFromAxisAngle(up,yaw),one);if(!on){t=9;return true}let moved=false;
+  /* pose: which pose of a stride this is, when he walks: he is moved when it changes, all of him, and not by the clock */
+  if(pose===undefined?t>=step:pose!==last||t>8){const all=t>8||pose!==undefined;last=pose;t=all?0:Math.min(t-step,step);root.updateMatrix();M.copy(F).invert().multiply(root.matrix);M.decompose(now,nq,sc);R.decompose(was,wq,sc);
    const turned=k=>(G[k]||[]).some(i=>Q[i].angleTo(bones[i].quaternion)>far),set=k=>(G[k]||[]).forEach(i=>Q[i].copy(bones[i].quaternion));
    if(all||now.distanceTo(was)>P.SLIDE||nq.angleTo(wq)>far||turned('body')){R.copy(M);for(const k in G)set(k);moved=true}else for(const k in G)if(k!=='body'&&turned(k)){set(k);moved=true}}
   M.multiplyMatrices(F,R).decompose(root.position,root.quaternion,sc);bones.forEach((b,i)=>b.quaternion.copy(Q[i]));root.updateMatrixWorld(true);return moved}}}

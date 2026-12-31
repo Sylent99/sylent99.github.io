@@ -92,7 +92,7 @@ function off(n,carry,up=RUNS.UP){F.v.copy(carry).addScaledVector(n,RUNS.OUT);F.v
 const leave=(d,sp,air)=>{F.mv=null;F.air=air;F.v.copy(d).multiplyScalar(sp);if(!air){F.vy=0;F.peak=me.y}};
 
 /* ---------------------------------------------------------------- one frame */
-/* inp: f forward, s sideways (-1..1), run, jump, duck (held) */
+/* inp: f forward, s sideways (-1..1), run, jump, duck (held). free: seen from outside, every way he runs is forward */
 function tick(dt,inp){K=Math.max(BODY.k,.2);TS=Math.pow(K,-.35);F.now+=dt;if(me.y===null||me.y===undefined){me.y=W.floor(me.x,me.z,1e5,0);F.peak=me.y}
  const jumped=inp.jump&&!F.held.jump,ducked=inp.duck&&!F.held.duck;F.held.jump=!!inp.jump;F.held.duck=!!inp.duck;if(jumped)F.bufAt=F.now;if(ducked)F.duckAt=F.now;
  const fw=dirOf(me.yaw),rt=V(-fw.z,0,fw.x);F.wish.copy(fw).multiplyScalar(inp.f).addScaledVector(rt,inp.s);F.stick=Math.min(1,F.wish.length());if(F.stick>.12)F.wish.normalize();else{F.wish.set(0,0,0);F.stick=0}
@@ -106,13 +106,13 @@ function sub(dt,db,inp,fw){const want=F.now-F.bufAt<=HIT.BUFFER,face=F.stick>0?F
   if(inp.duck&&F.speed<=MOVE.WALK){F.load=Math.min(1,F.load+dt/LOAD.T);F.loadAt=F.now}else if(F.now-F.loadAt>LOAD.KEEP)F.load=0;
   if(want){if(F.load>=LOAD.LEAST){jump(F.load);return}const l=F.stick>0||F.speed>.4?ledge(face,RUNS.REACH,RUNS.LOW,RUNS.MANTLE):null;if(l&&over(l))return;if(F.speed>=RUNS.WALL_SPEED&&F.stick>0&&wallrun())return;jump()}
   else{   /* walking */
-   const straight=F.stick>.9&&inp.run&&(F.speed<.5||flat(F.v).dot(F.wish)>.86)&&F.wish.dot(fw)>.5;F.sprint=straight&&!F.crouch?Math.min(MOVE.SPRINT_AFTER+MOVE.SPRINT_OVER,F.sprint+dt):0;
+   const straight=F.stick>.9&&inp.run&&(F.speed<.5||flat(F.v).dot(F.wish)>.86)&&(inp.free||F.wish.dot(fw)>.5);F.sprint=straight&&!F.crouch?Math.min(MOVE.SPRINT_AFTER+MOVE.SPRINT_OVER,F.sprint+dt):0;
    const sp=F.stick*(F.crouch?MOVE.CROUCH:inp.run?MOVE.RUN+(MOVE.SPRINT-MOVE.RUN)*ease((F.sprint-MOVE.SPRINT_AFTER)/MOVE.SPRINT_OVER):MOVE.WALK)*(inp.boost||1);
    tmp.copy(F.wish).multiplyScalar(sp).sub(F.v);const d=tmp.length(),a=(F.stick>0?MOVE.ACC:MOVE.STOP)*(inp.boost||1)*db;F.v.addScaledVector(tmp,d>a?a/d:1)}}
  else{const g=me.y;
   if(want&&F.again&&F.from>=LOAD.FAST&&F.bufAt>F.jumpAt&&F.now-F.jumpAt<=LOAD.TWICE)twice();
   /* in the air: a ledge is caught if you're heading for it, a wall can be climbed or run along */
-  const push=F.stick>0&&F.wish.dot(fw)>.35,cool=F.now-F.offAt>RUNS.COOL;
+  const push=F.stick>0&&(inp.free||F.wish.dot(fw)>.35),cool=F.now-F.offAt>RUNS.COOL;
   if(push&&F.vy<2.1&&(cool||F.noHang!==null)){const l=ledge(face,RUNS.HANG_REACH,RUNS.HANG_LOW,RUNS.HANG_HIGH);if(l&&(cool&&F.noHang===null||F.noHang!==null&&l.top>F.noHang+.12*K)&&hang(l)){F.noHang=null;return}}
   if(cool){if(want&&F.now-F.groundAt<=HIT.COYOTE&&F.vy<=0){jump(F.load)}
    else if(want||F.now-F.jumpAt<.55&&push&&inp.jump&&F.vy>-1.2){if(want&&wallrun())return;const l=want&&push?ledge(face,RUNS.REACH,RUNS.LOW,RUNS.HANG_LOW):null;if(l&&over(l))return;if(push&&F.vy>-6&&!(F.big&&F.vy>RUNS.CLIMB)&&climb(face))return}}   /* a big jump goes past the wall before the hands take over */

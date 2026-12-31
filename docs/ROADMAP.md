@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 31 December 2026, 15:15.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 31 December 2026, 15:32.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1357,6 +1357,20 @@ None has been downloaded or tried on him.
 | "And we had the paper version, so make some edits to make the stop motion more figure like / It's based more on posing per frame rather than re-draws" (14:55) | **Changed** (`holder` in `plastic.js`). The random wobble of 1.64 is gone: it is what redrawn paper does. He is posed as a hand poses a figure: 12 pictures a second, one piece at a time (body, head, each arm, each leg), and a piece is only touched when it has to turn more than 5 degrees (`JOINT`) or his body to shift more than 2.5 cm (`SLIDE`, his size). Until then his joints hold where they were left. So he is perfectly still when nothing happens, a small move comes in clicks, and a quick one is new at every picture. When his body is moved, everything on it is set again, so his hands and feet stay on what they hold. **Keep Ironclad's wobble for the paper figures** when they are ported. |
 
 **Asked and answered, not started: third person on foot** ("3rd person on-foot? / Or do we need mixamo", 14:50). Not Mixamo: its raw files may not be given to others and this repo is public. Quaternius' Universal Animation Library (CC0, two packs) instead, copied onto his bones, with `move.js` still deciding where he goes, this stop motion on top, and Ironclad's on-foot camera. First walking, running, jumping and landing; then crouching, sliding, vaulting, climbing and wall running. Waiting for her to attach the free Standard zip.
+
+### 1.66 Third person on foot, first half (31 December, 15:32)
+
+| Her words | What was done |
+|---|---|
+| "3rd person on-foot? / Or do we need mixamo" (14:50), then the pack attached (15:15) | **Done, first of two** (`game/player/walk.js`, clips packed by `tools/ual/bake.py` into `assets/models/walk.bin`, 96 KB). Not Mixamo: Quaternius' Universal Animation Library, Standard (CC0). Standing, walking, jogging, sprinting, jumping, falling, landing, crouching, creeping and rolling, turned onto the skater's own bones (his arms rest differently from the pack's, which is corrected per limb). **`move.js` still decides where he goes; nothing in `walk.js` moves you.** |
+
+* **Switching:** X on the keyboard, d-pad left on the controller, the same buttons as on the little car, or Settings, "On foot". It is remembered, and first person is where it starts. **D-pad left on foot used to change the film look;** that is V, or Settings, "Look", now. (X was also a hidden test effect, data moshing: Shift+X on foot.)
+* **The camera** is Ironclad's on-foot one with its own numbers (`holder.rs`, `drive_walk`): 3 m behind for a person, over the right shoulder, 80 degrees across, turned only by her, in at once against a wall and out slowly. New beside it: the shoulder is checked against walls too.
+* **Seen from outside every way he runs is forward**, so he can sprint and climb toward the camera (`free` in `move.js`). First person is as it was. What you point at to open is measured from him, not from the camera.
+* **His feet follow the ground.** At 1:10 you cover twice the ground for your legs (`move.js` keeps the reach of a 35 cm person), so a walk there is a jog and a run is a sprint. The footsteps you hear are the ones he takes.
+* **Stop motion:** a stride always gets the same whole number of poses, 4 to 12, about 12 a second, so each step lands on the same poses, as an animator would set them (`GAIT.POSES`; `pose` in `holder`). Everything else goes by 1.65.
+* **Still a stand-in:** vaulting, climbing, hanging and wall running use the falling pose, sliding uses the crouch. This pack has no clips for them. **Second half:** pose those by hand like the car's (`skate.js`), or take them from Library 2 if it has them.
+* Checked (`tools/test/foot.mjs`, `foot2.mjs`): 4,800 steps of wandering in the kitchen, the camera was in or behind a wall in 1; into the car, out, both views, onto the board and off. Not tried at full size outdoors.
 
 ## 2. What the game is
 

@@ -1,0 +1,17 @@
+/* the figure on foot from outside: numbers (does a planted foot stay put, is any foot under the floor) and pictures /tmp/r_*.png. node foot.mjs PORT [pictures: chase,walk,jog,sprint,jump,land,low,idle] */
+import {page,ready} from './srv.mjs';const {b,p}=await page(+process.argv[2],'?embed&gfx=3',{width:480,height:360});const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text().slice(0,200))});await ready(p);await p.evaluate(()=>postMessage('manca-go','*'));await p.waitForTimeout(5000);
+const want=(process.argv[3]||'chase,walk,jog,sprint').split(',');
+console.log(await p.evaluate(()=>{const G=__dbg,W=G.WALK,M=G.MOVER,E=G.EYES,me=G.me,H=G.HOUSES.find(h=>h.id==='victorian');if(!W)return 'no figure';G.KITCHEN.tick=()=>{};const t=[M.tick,E.tick,W.tick,W.after];E.tick=()=>{};W.tick=()=>{};window.__v=null;window.__n=0;window.__i={f:0,s:0};
+ const one=i=>{t[0](1/60,{f:0,s:0,run:false,jump:false,duck:false,boost:1,free:true,...i});t[1](1/60);t[2](1/60)};M.tick=()=>{while(__n>0){__n--;one(__i)}};window.__one=one;
+ window.__home=()=>{me.x=H.x+1;me.z=H.z-6.4;me.y=G.BODY_WORLD.floor(me.x,me.z,H.baseY-.2,.3);me.yaw=-Math.PI/2;M.reset();E.reset();W.S.fresh=true};__home();W.set(true);for(let i=0;i<30;i++)one({});
+ W.after=()=>{t[3]();const v=__v;if(!v)return;const c=W.cam,y=W.S.yaw,f=[Math.sin(y),Math.cos(y)];c.position.set(me.x+f[0]*v[0]+f[1]*v[1],me.y+v[2],me.z+f[1]*v[0]-f[0]*v[1]);c.lookAt(me.x,me.y+.085,me.z);c.fov=v[3]||34;c.updateProjectionMatrix()};
+ const out=[],feet=[];W.G.traverse(o=>{if(o.isBone&&/^Toe/.test(o.name))feet.push(o)});G.SKATE.stop=false;const Q=feet[0].position.constructor;
+ for(const [n,i] of [['walk',{f:.999}],['jog',{f:.93,run:true}],['sprint',{f:1,run:true}],['creep',{f:1,duck:true}]]){__home();let slip=0,c=0,low=9,last=null,go=0;for(let k=0;k<(n==='sprint'?100:60);k++){one(i);if(k<(n==='sprint'?80:20))continue;const q=feet.map(o=>o.getWorldPosition(new Q()));low=Math.min(low,...q.map(a=>(a.y-me.y)*10));go+=M.F.v.length()*M.K*M.TS/G.BODY.k;const s=q[0].y<q[1].y?0:1;if(last&&q[s].y-me.y<.007&&last[s].y-me.y<.007){slip+=Math.hypot(q[s].x-last[s].x,q[s].z-last[s].z)*60/G.BODY.k;c++}last=q}
+  out.push(n+': goes '+(go/(n==='sprint'?20:40)).toFixed(1)+' m/s, a planted foot slides '+(slip/Math.max(1,c)).toFixed(1)+' m/s ('+c+' looks), lowest toe '+(low*100).toFixed(1)+' cm, speed over floor blocked: '+(M.F.v.length()<.5))}
+ G.SKATE.stop=true;__home();return out.join('\n')}));
+const shot=async(n,v,k,i)=>{await p.evaluate(([v,k,i])=>{__v=v;__i=i;__n=k},[v,k,i]);await p.waitForTimeout(1000);await p.screenshot({path:'/tmp/r_'+n+'.png'})};const S=[.02,-.42,.12];
+if(want.includes('chase')){await shot('chase0',null,20,{});await p.evaluate(()=>__home());await shot('chase1',null,60,{f:1,run:true})}
+for(const [n,i] of [['walk',{f:1}],['jog',{f:.9,run:true}],['sprint',{f:1,run:true}],['low',{f:1,duck:true}]])if(want.includes(n)){await p.evaluate(()=>__home());await shot(n+0,S,n==='sprint'?110:40,i);for(let k=1;k<4;k++)await shot(n+k,S,5,i)}
+if(want.includes('jump')){await p.evaluate(()=>__home());await shot('jump0',S,4,{jump:true});await shot('jump1',S,10,{jump:true});await shot('jump2',S,8,{});for(let k=0;k<60;k++)if(await p.evaluate(()=>{__one({});return !__dbg.MOVER.F.air}))break;await shot('jump3',S,4,{})}
+if(want.includes('idle')){await shot('idle',[.42,.1,.12],60,{})}
+console.log('errors',errs.length?errs.slice(0,5).join('\n'):'none');await b.close();process.exit()
