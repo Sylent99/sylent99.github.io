@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 31 December 2026, 14:40.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 31 December 2026, 14:50.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1305,7 +1305,32 @@ So flooring it through everything is now slower than easing the throttle. The ra
 
 **Checked:** pictures of the cruiser, hatchback, step van and thirties car from the side and behind, the get-on move frame by frame, the view from his eyes; a controller drive; the races (`tools/test/ride.mjs PORT car side,back,eyes,mount`).
 
-### 1.62 The rear mirror from Ironclad, and its mount for the eyes (31 December, 14:40)
+### 1.62 The skater as a plastic toy, moved in stop motion (31 December, 14:02 to 14:40)
+
+| Her words | What was done, or what it settles |
+|---|---|
+| "I'd like if the player could look like Figma figures, support kitbashing, etc. pantashat" (14:02) | Figma are the poseable action figures; pantsahat (her link, 14:08) is a YouTube channel of stop-motion films with such figures. Claude began a figure built from swappable parts, with a bench for it in the pause menu. |
+| "We'll also be porting some stuff from Ironclad / The paper figures for example / there's effects to make them look more stop motion and stuff, and there will probably be paper characters in-game" (14:11) | **Not started.** To port: `paper_figure.rs`, `drawn_figure.wgsl`, `drawn_card.wgsl`, `stop_motion.rs` (`docs/ironclad/PORT_MANIFEST.md`, `design/PAPER.md`). Paper characters are their own thing beside the plastic player. |
+| "put that on hold while I find a way to design those / I moreso want that plastic look" (14:18), with three photos of real figures | The figure of parts is **on hold and not in the repo**. Seen in the photos: folds sculpted into hard cloth, hair in a few thick pointed clumps, wide satin highlights, skin that lets a little light in, flat printed faces, open joints and small paint flaws. |
+| "Yes, so let's give the low poly character model a makeover / And you can tell me where I can get hoodies, clothes, hair or whatever / But we can get that shine and stop motion feel" (14:21) | **Shine and stop motion: built,** on the same low poly model. Sources for clothes and hair: below. No clothes or hair were added. |
+
+**How it is made** (`game/player/plastic.js`, MIT; loaded by `skate.js` and the practice page, called from `board.js`)
+* **Round.** The model's 246 flat triangles are bulged into curves when it loads (PN triangles, a published method from 2001), 6,150 in all. Every corner stays where it was, so the rig, the joints and all poses are as before. `rider.glb` itself is unchanged. `P.LEVEL`, `P.BULGE`.
+* **Shine.** Roughness .42 instead of .86, one wide soft highlight and one small sharp one, and a little warm light at the edges. All of it follows how bright the room is at that spot, so he does not shine in the dark. The painted cloth grain is read blurred away: paint on plastic has no weave. `P.ROUGH`, `WIDE`, `SHARP`, `GLOW`.
+* **Stop motion.** A pose is held for 1/12 s, then the next (`P.FPS`). Only the pose: the board, the car, the camera and the physics stay smooth, and between poses he is carried along stiffly. Off out of his eyes, while climbing on a car, and on ice skates (the blades are placed by the feet). Settings > "Skater: stop motion / smooth", kept in the browser. The practice page has the plastic but always moves smoothly.
+
+**Checked** (`tools/test/plastic.mjs`): 13 poses in 60 frames with it on, 60 with it off; the feet stay as close to the board either way (28 and 27 cm from its middle at most); pictures on the board, on the car's roof, driving, and on the practice page. **Not checked:** how it feels in motion, tricks in stop motion, her PC or phone (6,000 more triangles and one new shader, made the first time he appears, which may be a short hitch).
+
+**Still a placeholder:** he has no face, mitten hands, and the hair and shirt colours end in triangles.
+
+**Where to get clothes and hair** (the repo is public, so a file in it is given away again: only CC0, or CC-BY with credit; most "royalty free" shop licences do not allow that)
+* VRoid Studio CC0 models, opengameart.org/content/vroid-studio-cc0-models: anime bodies and hair samples released as CC0. Nearest to the photos.
+* OverScore Proxy, opengameart.org: low poly body with 315 clothes and accessories, CC0.
+* Quaternius Universal Base Characters, quaternius.com: 20 hairstyles, CC0, glTF.
+* MakeHuman asset packs, static.makehumancommunity.org/assets/assetpacks: clothes and hair, CC0 or CC-BY per pack; `suits03` has a tracksuit hoodie dress (CC-BY).
+None has been downloaded or tried on him.
+
+### 1.63 The rear mirror from Ironclad, and its mount for the eyes (31 December, 14:40)
 
 | Her words | What was done |
 |---|---|
@@ -1314,6 +1339,15 @@ So flooring it through everything is now slower than easing the throttle. The ra
 **How the mirror is drawn.** Every other frame, 240 lines high, the way a room's photograph is taken (`probeFace`): the house, the cars, the sky and the ground. **Grass, trees and flowers are not in it**, and the skater is left out so his legs do not fill it. The eye is raised over the boot lid of cars whose lid is higher than Ironclad's 62% of the roof.
 
 **Checked:** pictures in the kitchen and outdoors; 45 random walks into things at 1:10, with rays through the corners of the view: none cut into anything. About 5 to 10% more time a frame outdoors in the software renderer, which says little about her card. **Not checked:** her frame rate with the mirror on.
+
+### 1.64 The skater gets his flat faces back, and Ironclad's own stop motion (31 December, 14:50)
+
+| Her words | What was done |
+|---|---|
+| "Can you help me fix this, this chat went horrible / and the character was never supposed to be rounded like that, now its joints look like bent rubber hoses." (14:37, about 1.62, made in another chat) | **The rounding is gone**, code and all: he is `rider.glb` as it is, 246 flat triangles. What 1.62 says under "Round" no longer holds. **Do not round, smooth or subdivide him.** The plastic shine stays; it only works on the material. |
+| "did you actually even check Ironclad" (to that chat, which had not) | It had made up its own stop motion. Now it is `stop_motion.rs`, read and ported (`holder` in `plastic.js`): 12 poses a second; the time left over is kept so the rate stays even, never more than one pose of it; and each new pose turns every bone by up to half a degree about its own random line, always from the clean pose, so it never adds up (`WOBBLE`). The body's place, the car, the board and the camera stay smooth. |
+
+**Still to port from Ironclad when she asks:** the paper figures (`paper_figure.rs`, `drawn_figure.wgsl`, `drawn_card.wgsl`, `design/PAPER.md`). Read the files there first; do not write a look-alike.
 
 ## 2. What the game is
 

@@ -151,6 +151,7 @@ const BONE={Hips:['Hips','Hip','Pelvis'],Spine:['Spine','Back'],Spine1:['Spine1'
   else{SKIN.ankH=.075;SKIN.halfL=.11}   // no toe bone in the rig: use a foot-sized default
   const aim=(n,c)=>{if(b[n]&&b[c])SKIN.rest[n].dir=P(c).sub(P(n)).normalize()};
   for(const s2 of ['Left','Right']){aim(s2+'UpLeg',s2+'Leg');aim(s2+'Leg',s2+'Foot');aim(s2+'Foot',s2+'ToeBase');aim(s2+'Arm',s2+'ForeArm');aim(s2+'ForeArm',s2+'Hand')}
+  if(globalThis.PLASTIC)try{const parts=[],bones=[];root.traverse(o=>{if(o.isMesh)parts.push(o);if(o.isBone)bones.push(o)});SKIN.shine=()=>parts.forEach(o=>PLASTIC.shine(o.material));SKIN.hold=PLASTIC.holder(THREE,root,bones);if(!SKIN.dressLater)SKIN.shine()}catch(e){console.error('the plastic look did not load',e)}   /* a moulded toy, moved in stop motion (game/player/plastic.js) */
   scene.add(root);SKIN.root=root;SKIN.ready=true},undefined,()=>{})})();
 const _mq=new THREE.Quaternion(),_m=new THREE.Matrix4();
 function setWorldQ(bone,qw){bone.parent.getWorldQuaternion(_mq);bone.quaternion.copy(_mq.invert().multiply(qw));bone.updateMatrixWorld(true)}
@@ -163,7 +164,7 @@ function bodyQ(up,fwd){up=up.clone().normalize();const f=fwd.clone().addScaledVe
 function skinPose(){if(!SKIN.ready||!SKIN.on||!J.hips)return;const b=SKIN.b,R0=SKIN.rest,root=SKIN.root;
  const tw=.3*(J.nc||0),cf=J.facing.clone().multiplyScalar(Math.cos(tw)).addScaledVector(J.wex,Math.sin(tw));   // no-comply: shoulders open further toward the nose than the hips
  const qh=bodyQ(J.chest.clone().sub(J.hips),J.facing),qc=bodyQ(J.neck.clone().sub(J.chest),cf);
- root.position.set(0,0,0);root.updateMatrixWorld(true);
+ root.position.set(0,0,0);root.quaternion.identity();root.updateMatrixWorld(true);
  setWorldQ(b.Hips,qh.clone().multiply(R0.Hips.q));
  const hp=b.Hips.getWorldPosition(new THREE.Vector3());root.position.add(J.hips.clone().sub(hp));root.updateMatrixWorld(true);   // her pelvis on the IK hips
  for(const [n,t] of [['Spine',.35],['Spine1',.7],['Spine2',1]])if(b[n])setWorldQ(b[n],qh.clone().slerp(qc,t).multiply(R0[n].q));
