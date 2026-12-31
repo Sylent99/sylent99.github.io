@@ -25,7 +25,22 @@ function collide(){const p=S.pos,f=p.y-FEEL.hover;if(_was&&H.wall(p.x,p.z,f)){
 `;
 const TAIL=`
 SKIN.ghost=[];RIDER.bodyAlpha=1;
-return {bodyRide,GL,SK8,KK,KICK,SNK,WHEEL,J,setGlide,glideShoes,calm(){Object.assign(BODY_L,{lean:0,leanV:0,roll:0,pitch:0,pitchV:0,leg:.1,legV:0,was:0,air:false})},BODY_L,S,SKIN,RIDER,RIG,FEEL,step,pose,riderPose,rigTrucks,readInput,DPAD,store,clear(){prev={};_was=null},get prev(){return prev},set prev(v){prev=v},board,pivot};
+/* lying on the roof of the little car, belly down, head first (Beatrice, 30 Dec: "The skater should be laying on top really Like belly on, head first"). r: the middle of the roof, yaw: where the car points,
+   lat and up: how far the weight is thrown to the left and off the roof, pitch: how far the chest is raised, look: the head's turn into a corner */
+const BELLY={HIPS:-.34,HIGH:.13,SIT:.16,GRIP:[.66,.34,-.06],LEGS:.13};
+function belly(o){if(!SKIN.ready)return;const b=SKIN.b,R0=SKIN.rest,root=SKIN.root,V=(x,y,z)=>new THREE.Vector3(x,y,z),U=V(0,1,0),F=V(Math.sin(o.yaw),0,Math.cos(o.yaw)),L=V(F.z,0,-F.x),at=(f,l,u)=>o.r.clone().addScaledVector(F,f).addScaledVector(L,l).addScaledVector(U,u);
+ const a=BELLY.SIT+o.pitch,roll=o.lat*.5,along=(f,l,u)=>V(0,0,0).addScaledVector(F,f).addScaledVector(L,l).addScaledVector(U,u),face=k=>along(0,Math.sin(roll*k),-Math.cos(roll*k)),qh=bodyQ(along(1,o.lat*.12,a*.4),face(.6)),qc=bodyQ(along(1,o.lat*.05,a+.1),face(1));
+ root.visible=true;root.position.set(0,0,0);root.updateMatrixWorld(true);setWorldQ(b.Hips,qh.clone().multiply(R0.Hips.q));
+ const hp=b.Hips.getWorldPosition(V(0,0,0));root.position.add(at(BELLY.HIPS,o.lat*.16,BELLY.HIGH+o.up).sub(hp));root.updateMatrixWorld(true);
+ for(const [n,t] of [['Spine',.35],['Spine1',.7],['Spine2',1]])if(b[n])setWorldQ(b[n],qh.clone().slerp(qc,t).multiply(R0[n].q));
+ for(const [n,t] of [['Neck',.45],['Head',1]])if(b[n]){const up_=1.15*t,d=along(Math.cos(up_)*Math.cos(o.look*t),-Math.sin(o.look*t)*Math.cos(up_),Math.sin(up_)),g=along(Math.sin(up_)*Math.cos(o.look*t),-Math.sin(o.look*t),-Math.cos(up_));setWorldQ(b[n],bodyQ(d,g).multiply(R0[n].q))}   /* chin up, eyes on the road */
+ for(const [s,k] of [['Left',1],['Right',-1]]){if(b[s+'Shoulder'])setWorldQ(b[s+'Shoulder'],qc.clone().multiply(R0[s+'Shoulder'].q));
+  const sh=b[s+'Arm'].getWorldPosition(V(0,0,0)),l1=sh.distanceTo(b[s+'ForeArm'].getWorldPosition(V(0,0,0))),l2=b[s+'Hand']?b[s+'ForeArm'].getWorldPosition(V(0,0,0)).distanceTo(b[s+'Hand'].getWorldPosition(V(0,0,0))):l1,[el,wr]=ik2(sh,at(BELLY.GRIP[0],k*BELLY.GRIP[1],BELLY.GRIP[2]),l1,l2,along(-.2,k*1,.35));   /* both hands on the front edge of the roof, elbows out */
+  aimBone(s+'Arm',el.clone().sub(sh),qc);aimBone(s+'ForeArm',wr.clone().sub(el),qc);if(b[s+'Hand']){const fa=b[s+'ForeArm'].getWorldQuaternion(new THREE.Quaternion());setWorldQ(b[s+'Hand'],fa.multiply(R0[s+'ForeArm'].q.clone().invert()).multiply(R0[s+'Hand'].q))}
+  const sw=o.lat*.55+Math.sin(o.t*7+k)*.02*o.fast,lift=o.up*1.6;   /* the legs trail, and swing out in a corner */
+  aimBone(s+'UpLeg',along(-1,k*BELLY.LEGS+sw,-.1+lift),qh);aimBone(s+'Leg',along(-1,k*.05+sw*1.5,.34+lift*1.3+k*.05*Math.sin(o.t*5)*o.fast),qh);aimBone(s+'Foot',along(-1,k*.12+sw,.12),qh)}
+ root.updateMatrixWorld(true)}
+return {belly,GL,SK8,KK,KICK,SNK,WHEEL,J,setGlide,glideShoes,calm(){Object.assign(BODY_L,{lean:0,leanV:0,roll:0,pitch:0,pitchV:0,leg:.1,legV:0,was:0,air:false})},BODY_L,S,SKIN,RIDER,RIG,FEEL,step,pose,riderPose,rigTrucks,readInput,DPAD,store,clear(){prev={};_was=null},get prev(){return prev},set prev(v){prev=v},board,pivot};
 `;
 export default async function makeSkate(X){const {THREE,scene,cam,me,PAD,BODY}=X;
 const src=await Promise.all(['board.js','controls.js','ride.js','glide.js'].map(f=>fetch(DIR+f+V8).then(r=>{if(!r.ok)throw new Error(f+' '+r.status);return r.text()})));
@@ -81,12 +96,14 @@ SK.reset=()=>{if(home)put(...home)};
 SK.clear=()=>{SK.leave();SK.out=false;SC.visible=false};
 SK.isMine=o=>o===SC;SK.knock=knock;
 
-/* the same skater, standing on the roof of the little car (game/vehicle/cars.js), in the stance it rides a board in: the board is put away and the car is what is under its feet */
-let perch=false;
-SK.perch=on=>{if(on){if(SK.on)SK.leave();SK.out=false;K=size();G.setGlide('board');put(me.x,me.y,me.z,0)}perch=on;G.board.visible=!on;blob.visible=!on;SC.visible=on;SC.position.set(0,0,0);SC.quaternion.identity()};
+/* the same skater, lying on the roof of the little car (game/vehicle/cars.js): the board is put away. LB: the body on two springs, thrown out of corners and off the roof, and brought back by the arms */
+let perch=false,LB={lat:0,latV:0,up:0,upV:0,pitch:0,look:0,t:0};
+SK.perch=on=>{if(on){if(SK.on)SK.leave();SK.out=false;K=size();G.setGlide('board');put(me.x,me.y,me.z,0)}perch=on;SK.posed=false;G.board.visible=!on;blob.visible=!on;SC.visible=on;SC.position.set(0,0,0);SC.quaternion.identity()};
 SK.rider=(dt,r)=>{if(!perch)return;SC.position.set(0,0,0);SC.quaternion.identity();SC.scale.setScalar(1);SC.updateMatrixWorld();
- const far=Math.hypot(r.lat,r.acc);S.yaw=r.yaw-Math.PI/2;S.pos.set(r.x/K,r.y/K-.125+G.FEEL.hover,r.z/K);S.vel.set(Math.sin(r.yaw),0,Math.cos(r.yaw)).multiplyScalar(r.v*.3);S.air=r.air;S.trucked=false;S.lat=cl(r.lat,-1.5,1.5)*9.8;S.crouch+=(cl(.3+.35*far+(r.air?-.2:0),0,.9)-S.crouch)*(1-Math.exp(-dt*7));
- G.bodyRide(dt,{brake:r.brake});G.RIG.lastYaw=S.yaw;G.pose();G.riderPose(dt);if(dressedAt<(G.SKIN.ready?2:1))dress();G.board.visible=false;blob.visible=false;
+ if(!SK.posed){G.pose();G.riderPose(dt);SK.posed=true}if(dressedAt<(G.SKIN.ready?2:1))dress();   /* once the usual way, which also puts away what belongs to a board */
+ const h=Math.min(dt,.05),go=(k,to,w,z)=>{LB[k+'V']+=(w*w*(to-LB[k])-2*z*w*LB[k+'V'])*h;LB[k]+=LB[k+'V']*h},fast=cl(Math.abs(r.v)*K/2,0,1);
+ go('lat',cl(r.lat*.42,-.5,.5),13,.6);go('up',r.air?.1:0,r.air?9:16,.55);LB.up=cl(LB.up,-.02,.3);LB.pitch+=(cl(r.brake*.12*fast-r.acc*.12+(r.air?.12:0),-.1,.3)-LB.pitch)*(1-Math.exp(-h*8));LB.look+=(cl(r.steer*.6,-.6,.6)-LB.look)*(1-Math.exp(-h*9));LB.t+=h*(.4+fast);
+ S.pos.set(r.x/K,r.y/K+G.FEEL.hover,r.z/K);G.belly({r:new THREE.Vector3(r.x/K,r.y/K,r.z/K),yaw:r.yaw,lat:LB.lat,up:LB.up,pitch:LB.pitch,look:LB.look,fast,t:LB.t});G.board.visible=false;blob.visible=false;
  const P=new THREE.Vector3(r.x,r.y,r.z);SC.scale.setScalar(K);SC.quaternion.copy(r.tilt);SC.position.copy(P).sub(P.clone().applyQuaternion(r.tilt));SC.updateMatrixWorld(true)};
 
 /* ---------------------------------------------------------------- keys. The skating has the whole keyboard while you ride, except what opens a menu */

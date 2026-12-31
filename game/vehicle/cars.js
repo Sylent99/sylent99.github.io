@@ -62,7 +62,7 @@ const SHIFT={T:.32,FLOOR:.25,OUT:.3,IN:.35},MPS=2.237;
 const ss=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
 
 /* THE LITTLE CAR (Beatrice, 30 Dec: "make it so they ride on top of the desktop sized car and the one they get into (1:10) is an outside car"): 1:24 beside a 1:10 you. The same car, every length MINI times as big;
-   its weight and engine stay, so it drives the same for its size. You stand on its roof */
+   its weight and engine stay, so it drives the same for its size. You lie on its roof, head first */
 const MINI=10/24,mini=s=>{const m=MINI,x=a=>a.map(v=>v*m);return {...s,of:s,mini:m,half:x(s.half),axle:x(s.axle),track:s.track*m,r:s.r*m,top:s.top*m,head:x(s.head),tail:x(s.tail)}};
 export default function makeCars(X0){const {THREE,scene,cam,R,me,keys,U,SUN,PAD}=X0;
 /* TO SCALE. Cars are as big as you are: K is your size (1 = full, .25 = a toy). All the driving is worked out at real size, in a world 1/K times as big, and only
@@ -395,10 +395,10 @@ api.tick=(dt,T)=>{light();const P=pad(dt),c=api.car;if(tipT>0)tipT-=dt;
   swing(k,dt);if(k.asleep<1||k===c||k.lights!==k._l){k._l=k.lights;pose(k)}k.hit*=Math.exp(-dt*6)}
  if(api.on&&c){me.x=c.p.x*K;me.z=c.p.z*K;me.y=(c.p.y-c.h)*K;if(c.s.mini&&X.rider)rideTop(c,dt);camera(c,dt,P);engineSound(c);feel(c,dt);hudT-=dt;if(hudT<=0){hudT=.05;drawHud(c)}}
  else{look0=null;if(tipT<=0)tip('')}};
-/* the skater on the roof: where it is, how it is tilted, and what your body would feel up there, in g */
+/* the skater, belly down on the roof: where that is, how it is tilted, and what your body would feel up there, in g */
 const RT={q:new THREE.Quaternion()};
 function rideTop(c,dt){const f=c.fwd,yaw=Math.atan2(f.x,f.z),roof=c.p.clone().addScaledVector(c.up,c.s.top-c.h-c.sw.heave*.01*c.z).addScaledVector(f,-c.cz-.08*c.s.half[1]),g=gv();
- RT.q.setFromUnitVectors(V(0,1,0),c.up);X.rider(dt,{x:roof.x*K,y:roof.y*K,z:roof.z*K,yaw,tilt:RT.q,v:c.v.dot(f),lat:c.contacts>1?-c.acc.dot(c.left)/g:0,acc:c.contacts>1?c.acc.dot(f)/g:0,air:c.air>.05,brake:c.in.brake})}
+ RT.q.setFromUnitVectors(V(0,1,0),c.up);X.rider(dt,{x:roof.x*K,y:roof.y*K,z:roof.z*K,yaw,tilt:RT.q,v:c.v.dot(f),lat:c.contacts>1?-c.acc.dot(c.left)/g:0,acc:c.contacts>1?c.acc.dot(f)/g:0,air:c.air>.05,brake:c.in.brake,steer:c.in.steer})}
 /* the chase camera. The way it moves is Ironclad's (cars.rs), written new with this game's own numbers: picture a stick off the back of the car with the camera
    hanging from its tip on an elastic rope. The stick follows where the car points; the rope feels what you'd feel sitting in it. Speeding up lets it trail,
    braking swings it in toward the car, a corner swings it to the outside, a landing presses it down, and it always comes to rest without swinging about.
@@ -425,7 +425,7 @@ function camera(c,dt,P){const s=c.s,f=c.fwd,sp=c.v.length(),vf=c.v.dot(f),h=Math
  C.h+=c.v.y*h*(road?1:.85);C.h+=(c.p.y-C.h)*k(road?5:9);C.h=cl(C.h,c.p.y-1.2,c.p.y+.8);C.d+=(cl(sp/45,0,1)-C.d)*k(2);
  let eye,at,roll=0;
  if(side===1||behind&&side!==2){const y=head+(behind?Math.PI:orbit);eye=c.p.clone().addScaledVector(f,s.half[1]*(behind?-.98:.28)).addScaledVector(c.up,(behind?s.top*.72:s.top+.06)-c.h);at=eye.clone().add(V(Math.sin(y),(behind?-f.y-.05:f.y)+orbP,Math.cos(y)).multiplyScalar(10))}
- else{const y=C.y+C.lag+Math.PI*C.rev+orbit,sn=Math.sin(y),cs=Math.cos(y),up_=s.mini?1.05:0,D0=s.half[1]+3.5+C.d*.9-C.o[0],H=1.15+s.top*.42-orbP*3+C.o[2]+up_*.75;const ctr=V(c.p.x,C.h+s.top*.42+up_,c.p.z),off=side===2?0:C.o[1],put=u=>[ctr.x-sn*D0*u-cs*off*u,ctr.z-cs*D0*u+sn*off*u];let q=1;
+ else{const y=C.y+C.lag+Math.PI*C.rev+orbit,sn=Math.sin(y),cs=Math.cos(y),up_=s.mini?.3:0,D0=s.half[1]+3.5+C.d*.9-C.o[0],H=1.15+s.top*.42-orbP*3+C.o[2]+up_*.75;const ctr=V(c.p.x,C.h+s.top*.42+up_,c.p.z),off=side===2?0:C.o[1],put=u=>[ctr.x-sn*D0*u-cs*off*u,ctr.z-cs*D0*u+sn*off*u];let q=1;
   for(let i=1;i<=8;i++){const u=i/8,[x,z]=put(u);if(K>.6?X.wall(x,z,C.h+.2)&&i>4:X.eyeWall(x,z,C.h+H*u)){q=Math.max(.2,(i-1)/8);break}}q=KK=q<KK?KK+(q-KK)*Math.min(1,dt*18):KK+(q-KK)*Math.min(1,dt*3);
   const [x,z]=put(q);eye=V(x,C.h+H,z);eye.y=Math.max(eye.y,hgt(eye.x,eye.z)+.7);at=ctr.add(V(sn*ROPE.AHEAD,-ROPE.DROP*C.d,cs*ROPE.AHEAD));roll=side===2?0:cl(C.o[1]*ROPE.ROLL,-ROPE.ROLL_MOST,ROPE.ROLL_MOST)}
  /* the engine, through the mount: finer and faster as it revs */

@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 23:05.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 22:40.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1224,11 +1224,12 @@ This breaks "one grip for everything" for now: boards hold 2.8 times the weight 
 
 `tools/test/rc.mjs` measures all this. **Not checked:** how it feels, a real controller, grass outside, the desk size (1:24).
 
-### 1.58 The skater on the little car, and the first two challenges (30 December, 23:05)
+### 1.58 The skater on the little car, and the first two challenges (30 December, 22:20)
 
 | Her words | What was done |
 |---|---|
-| "As for the character, we'll use that low poly model as the character and make it so they ride on top of the desktop sized car and the one they get into (1:10) is an outside car" (22:03), and "the skater" (22:04) | **Built.** In the house a car is the little one, 1:24 beside a 1:10 you, and the skater stands on its roof in the stance they ride a board in, leaning into corners and sinking with braking and landings (`mini`, `rideTop` in `cars.js`; `SK.rider` in `skate.js`). Enter or Y gets on, and off with the speed you had. Outside, a car is 1:10 and you get in, as before. The car menu follows where you stand. One little cruiser waits by where a game begins. **On foot the view is still first person**; the skater is seen on boards and on the little car. |
+| "As for the character, we'll use that low poly model as the character and make it so they ride on top of the desktop sized car and the one they get into (1:10) is an outside car" (22:03), and "the skater" (22:04) | **Built.** In the house a car is the little one, 1:24 beside a 1:10 you, and the skater is on its roof (`mini`, `rideTop` in `cars.js`; `SK.rider` in `skate.js`), standing at first, see the next row. Enter or Y gets on, and off with the speed you had. Outside, a car is 1:10 and you get in, as before. The car menu follows where you stand. One little cruiser waits by where a game begins. **On foot the view is still first person**; the skater is seen on boards and on the little car. |
+| "The skater should be laying on top really Like belly on, head first" (22:20) | **Changed** (standing had been live for a few minutes). Belly down on the roof, head first and chin up, both hands on the front edge of the roof, legs trailing (`belly` in `skate.js`). The body is on springs: thrown outwards in a corner with the legs swinging after it, lifted off the roof in the air, chest up under braking; the head turns into the corner. Checked in six pictures, two of them in a hard right turn. |
 | "also for real this time, I want to add the actual challenges now" | **Two, in the kitchen** (`game/play/kitchen.js`). Nothing hands them out, no points, no checklist; each starts because of what you do there. |
 
 **The race.** A car waits in a taped bay by the island. Stop in the bay beside it on the little car; it blinks its lamps three times and goes. Three laps round the island, about 18 seconds. Moving off early: "Too soon". Beat it and the next one waits there: rust bucket, hatchback, taxi, police cruiser, and then the cruiser again, 3% braver each time. It drives the same physics as you and only dares more or less of its grip (`RIVALS`). Your wins and best time are kept in the browser.
