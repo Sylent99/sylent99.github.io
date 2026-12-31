@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 31 December 2026, 14:05.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 31 December 2026, 14:40.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1304,6 +1304,16 @@ So flooring it through everything is now slower than easing the throttle. The ra
 **Not done, from the same message:** third person while on foot. He has a skeleton but no walking, running, climbing or sliding to show. To be talked about first.
 
 **Checked:** pictures of the cruiser, hatchback, step van and thirties car from the side and behind, the get-on move frame by frame, the view from his eyes; a controller drive; the races (`tools/test/ride.mjs PORT car side,back,eyes,mount`).
+
+### 1.62 The rear mirror from Ironclad, and its mount for the eyes (31 December, 14:40)
+
+| Her words | What was done |
+|---|---|
+| "so, I want you to port the rear mirror from Ironclad / It's not only good as a mirror, but all first person movement and wall/floor anti-clip" (13:43) | **The mirror** (`game/vehicle/mirror.js`, from her `crates/skate_app/src/rear_mirror.rs`, with its own numbers: size, corners, bevel, slide-in, spring, field of view, where the eye sits). Top right, on every car, while you go forwards; it slides out when you reverse, stop being in a car, or look from the side. It sways as the body rolls. Settings > Rear mirror turns it off. **Its mount, which is what she meant:** the eye is bolted to the body as it is drawn, it looks level with the car and not with its sway, and it rises as the body dives, squats or leans (`rise`), so it never sinks into what it is on. The view out of the skater's eyes on the little car now hangs the same way, and on foot the eye lifts as it tips (`RISE` in `eyes.js`). **Walls and floors:** `eyesClear` in `index.html`, on foot and out of his eyes. The picture starts a little in front of the eye; at 1:10 that was 10 cm while you stand 15 from a wall, so the corners of the view reached into it. It is 4 cm now, less when a wall, floor or ceiling is near, and the eye is held off anything nearer than 1.1 cm (11 at full size). |
+
+**How the mirror is drawn.** Every other frame, 240 lines high, the way a room's photograph is taken (`probeFace`): the house, the cars, the sky and the ground. **Grass, trees and flowers are not in it**, and the skater is left out so his legs do not fill it. The eye is raised over the boot lid of cars whose lid is higher than Ironclad's 62% of the roof.
+
+**Checked:** pictures in the kitchen and outdoors; 45 random walks into things at 1:10, with rays through the corners of the view: none cut into anything. About 5 to 10% more time a frame outdoors in the software renderer, which says little about her card. **Not checked:** her frame rate with the mirror on.
 
 ## 2. What the game is
 

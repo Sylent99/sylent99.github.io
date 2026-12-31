@@ -1,0 +1,6 @@
+import {page,ready} from './srv.mjs';const {b,p}=await page(+process.argv[2],'?embed&gfx=3',{width:1280,height:720});await ready(p);await p.evaluate(()=>postMessage('manca-go','*'));await p.waitForTimeout(6000);
+await p.evaluate(async()=>{const A=__cars,G=__dbg,H=G.HOUSES.find(h=>h.id==='victorian'),B=H.baseY,me=G.me;G.KITCHEN.tick=()=>{};const c=window.__c=A.list.find(c=>c.s.mini&&!c.locked);c.place((H.x+.8)/.1,(H.z-5.4)/.1,Math.PI/2,(B-.3)/.1);me.x=c.p.x*.1-.2;me.z=c.p.z*.1;me.y=B-.34;await new Promise(r=>setTimeout(r,600));A.enter(c);const T0=A.tick;window.__in=null;
+ const q=setInterval(()=>{},1e6)});
+for(let i=0;i<40&&await p.evaluate(()=>!__cars.on||!!__c.mount);i++)await p.waitForTimeout(200);
+await p.keyboard.down('KeyW');await p.waitForTimeout(2200);await p.screenshot({path:'/tmp/q1.png'});await p.keyboard.down('KeyD');await p.waitForTimeout(900);await p.screenshot({path:'/tmp/q2.png'});await p.keyboard.up('KeyD');await p.keyboard.press('KeyX');await p.waitForTimeout(900);await p.screenshot({path:'/tmp/q3.png'});console.log(await p.evaluate(()=>JSON.stringify({out:__dbg.MIRROR.S.out,have:__dbg.MIRROR.S.have,gear:__c.gear,eyes:__cars.eyes()})));await p.keyboard.up('KeyW');
+await b.close();process.exit()

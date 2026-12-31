@@ -45,6 +45,8 @@ function sitting(o){const T=o.top,E=o.edge,h=[E-SIT.BACK,o.lat*.05,T(E-.1,0)+SIT
   const hj=new THREE.Vector3(k*.09+h[1],h[2]-.02,h[0]),ft=new THREE.Vector3(k*.13,T(E+SIT.FEET,.13)+SKIN.ankH+.02,E+SIT.FEET),[kn,an]=ik2(hj,ft,SKIN.l1,SKIN.l2,new THREE.Vector3(k*.25,1,.6));P['t'+n]=[kn.z-hj.z,kn.x-hj.x,kn.y-hj.y];P['s'+n]=[an.z-kn.z,an.x-kn.x,an.y-kn.y];P['f'+n]=[1,k*.12,-.3]}
  return P}
 const rest=o=>sits(o)?sitting(o):lying(o);
+/* how far in front of his neck his eyes are, so his own chest is behind the picture: sitting up it is under him, lying it is behind */
+const eyeOut=o=>sits(o)?.2:.05;
 /* on his feet: g is where he is in his stride (-1 standing), h the way he goes, low how far he is crouched, arms -1 back to 1 forward */
 function upright(f,l,u,h,g,low,arms){const run=g>=0?1:0,s=run?Math.sin(g*Math.PI*2):0,ln=.12*run+.55*low,H=.93-.3*low+run*.03*Math.abs(s),up=[h[0]*ln,h[1]*ln,1],face=[h[0],h[1],-ln],side=[-h[1],h[0]],P={hip:[f,l,u+H],up,face,up2:[h[0]*ln*1.2,h[1]*ln*1.2,1],face2:face,headUp:.35*low,look:0};
  const at=(fw,sd,v)=>[f+h[0]*fw+side[0]*sd,l+h[1]*fw+side[1]*sd,u+v],dir=(fw,sd,v)=>[h[0]*fw+side[0]*sd,h[1]*fw+side[1]*sd,v];
@@ -79,7 +81,7 @@ function mounting(o){const m=o.mount;if(!m.j)mountPlan(o);const t=m.t,u=m.from[2
  const k=soft01((t1-MOUNT.DIP-MOUNT.FLY)/MOUNT.SETTLE),P=mixP(Z,Z,0);P.hip[2]+=.05*(1-k);P.up2[2]-=.1*Math.sin(Math.PI*k);for(const n of ['l','r'])P['s'+n][2]+=.245*(1-k)*lie;return P}
 function belly(o){if(!SKIN.ready)return;if(!SKIN.torso){const b=SKIN.b;SKIN.root.updateMatrixWorld(true);const g=n=>b[n].getWorldPosition(new THREE.Vector3()),m=g('LeftArm').add(g('RightArm')).multiplyScalar(.5);SKIN.torso=m.distanceTo(g('Hips'));SKIN.a1=g('LeftArm').distanceTo(g('LeftForeArm'));SKIN.a2=b.LeftHand?g('LeftForeArm').distanceTo(g('LeftHand')):SKIN.a1}
  wear(o,o.mount&&!(o.mount.j&&o.mount.t>=o.mount.end)?mounting(o):rest(o))}
-return {belly,GL,SK8,KK,KICK,SNK,WHEEL,J,setGlide,glideShoes,calm(){Object.assign(BODY_L,{lean:0,leanV:0,roll:0,pitch:0,pitchV:0,leg:.1,legV:0,was:0,air:false})},BODY_L,S,SKIN,RIDER,RIG,FEEL,step,pose,riderPose,rigTrucks,readInput,DPAD,store,clear(){prev={};_was=null},get prev(){return prev},set prev(v){prev=v},board,pivot};
+return {belly,eyeOut,GL,SK8,KK,KICK,SNK,WHEEL,J,setGlide,glideShoes,calm(){Object.assign(BODY_L,{lean:0,leanV:0,roll:0,pitch:0,pitchV:0,leg:.1,legV:0,was:0,air:false})},BODY_L,S,SKIN,RIDER,RIG,FEEL,step,pose,riderPose,rigTrucks,readInput,DPAD,store,clear(){prev={};_was=null},get prev(){return prev},set prev(v){prev=v},board,pivot};
 `;
 export default async function makeSkate(X){const {THREE,scene,cam,me,PAD,BODY}=X;
 const src=await Promise.all(['board.js','controls.js','ride.js','glide.js'].map(f=>fetch(DIR+f+V8).then(r=>{if(!r.ok)throw new Error(f+' '+r.status);return r.text()})));
@@ -115,7 +117,7 @@ function roll(dt){const A=X.audio();if(!A.AC||A.muted){if(W)W.g.gain.value=0;ret
 function knock(freq,vol,len){const A=X.audio();if(!A.AC||A.muted)return;const t=A.AC.currentTime,o=A.AC.createOscillator(),g=A.AC.createGain();o.type='triangle';o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(freq*.35,t+len);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(A.master);o.start();o.stop(t+len+.02)}
 
 /* ---------------------------------------------------------------- putting it down, taking it, letting it go */
-const SK={on:false,out:false,get oldGrip(){return globalThis.GRIP.BOARDS!==1},set oldGrip(v){grip(v);G.store.set('oldGrip',!!v)},get S(){return S},G,indoors:()=>SK.out};
+const SK={group:SC,on:false,out:false,get oldGrip(){return globalThis.GRIP.BOARDS!==1},set oldGrip(v){grip(v);G.store.set('oldGrip',!!v)},get S(){return S},G,indoors:()=>SK.out};
 let home=null,stood=null,acc=0,cy=null,orb=0,orbP=0,orbT=0,look0=null,pull=1,still=0;
 const free=(x,y,z)=>!H.wall(x/K,z/K,y/K)&&[[1,0],[-1,0],[0,1],[0,-1]].every(([a,b])=>Math.abs(X.floor(x+a*.35*K,z+b*.35*K,y+.01,.1*K)-y)<.02*K+.004);
 /* where you look, if that is flat; or else the floor ahead of you */
@@ -145,8 +147,8 @@ SK.rider=(dt,r)=>{if(!perch)return;SC.position.set(0,0,0);SC.quaternion.identity
  const P=new THREE.Vector3(r.x,r.y,r.z),b=G.SKIN.b;S.pos.set(r.x/K,r.y/K+G.FEEL.hover,r.z/K);if(b.Head)b.Head.scale.setScalar(1);
  G.belly({r:P.clone().divideScalar(K),yaw:r.yaw,lat:LB.lat,up:LB.up,pitch:LB.pitch,look:LB.look,fast,t:LB.t,top:r.top,edge:r.edge,tail:r.tail,back:r.back,half:r.half,mount:r.mount});G.board.visible=false;blob.visible=false;SC.visible=!r.hide;
  SC.scale.setScalar(K);SC.quaternion.copy(r.tilt);SC.position.copy(P).sub(P.clone().applyQuaternion(r.tilt));SC.updateMatrixWorld(true);
- /* where his eyes are, for the view from them: up in his head, so his hands on the roof are in the picture. His own head is not drawn then, only his arms and what he lies on */
- if(b.Head&&G.SKIN.rest.Head){SK.eye=b.Head.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(Math.sin(r.yaw)*.05,.09,Math.cos(r.yaw)*.05).multiplyScalar(K).applyQuaternion(r.tilt));SK.eyeLook=LB.look;if(r.inside){b.Head.scale.setScalar(.001);b.Head.updateMatrixWorld(true)}}};
+ /* where his eyes are, for the view from them: up in his head. His own head is not drawn then, only his arms and what he lies on */
+ if(b.Head&&G.SKIN.rest.Head){SK.eye=b.Head.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(Math.sin(r.yaw)*G.eyeOut(r),.09,Math.cos(r.yaw)*G.eyeOut(r)).multiplyScalar(K).applyQuaternion(r.tilt));SK.eyeLook=LB.look;if(r.inside){b.Head.scale.setScalar(.001);b.Head.updateMatrixWorld(true)}}};
 
 /* ---------------------------------------------------------------- keys. The skating has the whole keyboard while you ride, except what opens a menu */
 const MINE=/^(Key[WASDJKLIGHTUQEF]|Space|Arrow(Up|Down|Left|Right))$/;

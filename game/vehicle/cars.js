@@ -14,7 +14,7 @@
  * The models are GGBot's "PSX Style Cars" (CC0); the Cruiser is that pack's Car 05, reworked.
  */
 await import('../physics/grip.js'+new URL(import.meta.url).search);   /* HOLD and LET: the grip every ride shares */
-const GRIP=globalThis.GRIP,makeRC=(await import('./rc.js'+new URL(import.meta.url).search)).default;   /* rc.js: how the little cars drive */
+const GRIP=globalThis.GRIP,makeRC=(await import('./rc.js'+new URL(import.meta.url).search)).default,{rise}=await import('./mirror.js'+new URL(import.meta.url).search);   /* rc.js: how the little cars drive */
 const BASE=new URL('../../assets/',import.meta.url).href;
 /* half = [half width, half length], axle = [front z, rear z], track = half track, r = wheel radius, lamps in the car's frame */
 const D=Math.PI/180,G=9.81;
@@ -386,7 +386,8 @@ function leave(){const c=api.car;if(!c||going||c.mount)return;const far=desk();
   me.x=c.p.x*K;me.z=c.p.z*K;me.y=(c.p.y-c.h+c.s.top)*K+.01;api.hop=[c.v.x*K,c.v.z*K];api.on=false;api.car=null;c.engine=false;c.in={gas:0,brake:0,steer:0,hand:false};if(X.perch)X.perch(false);sound('stop',.3);engineSound(null);hud.style.display='none';me.pitch=-.05;cam.fov=62;cam.updateProjectionMatrix();return}if(!far&&c.v.length()>7){tip('Slow down to get out',1.5);return}going=1;if(!far)door(c,true,1);setTimeout(()=>{going=0;const l=c.left,f=c.fwd;
   for(const [a,b] of [[1,.1],[-1,.1],[1,-.7],[0,-1.4],[0,1.4]]){const k=c.s.half[0]+.55,x=c.p.x+l.x*a*k+f.x*b*(a?1:c.s.half[1]),z=c.p.z+l.z*a*k+f.z*b*(a?1:c.s.half[1]);me.x=x*K;me.z=z*K;if(!X.wall(x,z,c.p.y-c.h)&&!list.some(o=>o!==c&&Math.hypot(o.p.x-x,o.p.z-z)<1.2))break}
   me.y=ground(me.x/K,me.z/K,c.p.y-c.h+.5)*K;me.yaw=c.yaw+Math.PI;me.pitch=-.05;if(far&&stood)Object.assign(me,stood);stood=null;api.on=false;api.car=null;c.engine=false;c.in={gas:0,brake:0,steer:0,hand:false};sound('stop',.45);engineSound(null);hud.style.display='none';if(!far)setTimeout(()=>door(c,true,0),650);cam.fov=62;cam.updateProjectionMatrix()},far?0:380)}
-api.eyes=()=>!!(api.car&&api.car.s.mini&&inside(api.car));api.leave=leave;api.enter=enter;api.dress=dress;api.tip=(t,hold)=>tip(t,hold);
+/* for the mirror (mirror.js): how big this car is in the room, how high it is at a spot along it, and whether you are looking at it from the side */
+api.mount=c=>({k:K*c.z});api.height=(c,z)=>shape(c).at(z+0,0);api.sideView=()=>side===2;api.eyes=()=>!!(api.car&&api.car.s.mini&&inside(api.car));api.leave=leave;api.enter=enter;api.dress=dress;api.tip=(t,hold)=>tip(t,hold);
 const tipE=document.createElement('div');tipE.style.cssText='position:fixed;left:50%;bottom:9%;transform:translateX(-50%);padding:6px 14px;background:rgba(0,0,0,.6);color:#f4f2ec;font:16px Unitblock,monospace;opacity:0;transition:opacity .25s;pointer-events:none;z-index:6;white-space:nowrap';document.body.appendChild(tipE);
 let tipT=0,tipS='';function tip(t,hold=0){if(tipT>0&&!hold&&t)return;if(hold)tipT=hold;if(t!==tipS){tipS=t;if(t)tipE.textContent=t}tipE.style.opacity=t?1:0}
 
@@ -478,7 +479,8 @@ function camera(c,dt,P){const s=c.s,f=c.fwd,sp=c.v.length(),vf=c.v.dot(f),h=Math
  C.h+=c.v.y*h*(road?1:.85);C.h+=(c.p.y-C.h)*k(road?5:9);C.h=cl(C.h,c.p.y-1.2,c.p.y+.8);C.d+=(cl(sp/45,0,1)-C.d)*k(2);
  let eye,at,roll=0;
  if(c.s.mini&&inside(c)&&X.eye&&X.eye()){   /* out of his eyes: level with the road as far as a neck can manage, turned a little into a corner */
-  const y=head+(behind?Math.PI:orbit-X.look()*.35);eye=X.eye().divideScalar(K);at=eye.clone().add(V(Math.sin(y),(behind?-.12:f.y*.6-.3)+orbP,Math.cos(y)).multiplyScalar(10));roll=0}
+  /* the mirror's own mount: bolted to the body, looking level with the car and not with its sway, and rising as it dives or leans */
+  const y=head+(behind?Math.PI:orbit-X.look()*.35);eye=X.eye().divideScalar(K).addScaledVector(c.up,rise(c.sw)*c.z);at=eye.clone().add(V(Math.sin(y),(behind?-.12:f.y-.34)+orbP,Math.cos(y)).multiplyScalar(10));roll=0}
  else if(side===1&&!c.s.mini||behind&&side!==2&&!c.s.mini){const y=head+(behind?Math.PI:orbit);eye=c.p.clone().addScaledVector(f,s.half[1]*(behind?-.98:.28)).addScaledVector(c.up,(behind?s.top*.72:s.top+.06)-c.h);at=eye.clone().add(V(Math.sin(y),(behind?-f.y-.05:f.y)+orbP,Math.cos(y)).multiplyScalar(10))}
  else{const y=C.y+C.lag+Math.PI*(behind&&c.s.mini?1:C.rev)+orbit,sn=Math.sin(y),cs=Math.cos(y),up_=s.mini?.3:0,D0=s.half[1]+3.5+C.d*.9-C.o[0],H=1.15+s.top*.42-orbP*3+C.o[2]+up_*.75;const ctr=V(c.p.x,C.h+s.top*.42+up_,c.p.z),off=side===2?0:C.o[1],put=u=>[ctr.x-sn*D0*u-cs*off*u,ctr.z-cs*D0*u+sn*off*u];let q=1;
   for(let i=1;i<=8;i++){const u=i/8,[x,z]=put(u);if(K>.6?X.wall(x,z,C.h+.2)&&i>4:X.eyeWall(x,z,C.h+H*u)){q=Math.max(.2,(i-1)/8);break}}q=KK=q<KK?KK+(q-KK)*Math.min(1,dt*18):KK+(q-KK)*Math.min(1,dt*3);
@@ -490,7 +492,7 @@ function camera(c,dt,P){const s=c.s,f=c.fwd,sp=c.v.length(),vf=c.v.dot(f),h=Math
  const d=at.sub(eye).normalize();eye.multiplyScalar(K);if(c.mount&&c.mount.cam){const m=c.mount,k=ss(cl(m.t/((m.end||1)*.75),0,1));eye.lerp(m.cam,1-k);d.lerp(m.look,1-k).normalize()}cam.position.copy(eye);me.yaw=Math.atan2(-d.x,-d.z);me.pitch=Math.asin(d.y);look0={y:me.yaw,p:me.pitch}}
 const TWO=Math.PI*2;
 /* after the camcorder has had its say: a wider view with speed, and the headlamps (the game's one torch beam, moved to the nose) */
-api.after=()=>{const c=api.car;if(!api.on||!c)return;cam.fov=(api.eyes()?74:62)+10*(CAM?CAM.d:0);cam.updateProjectionMatrix();if(CAM&&CAM.shake){cam.rotation.x+=CAM.shake[0];cam.rotation.y+=CAM.shake[1];cam.rotation.z+=CAM.shake[2]}if(side===1&&c.s.mini)cam.rotation.z+=Math.asin(cl(-c.left.y,-1,1))*.8-c.sw.roll*D*.5;else if(side===1)cam.rotation.z+=Math.asin(cl(-c.left.y,-1,1))*.6;
+api.after=()=>{const c=api.car;if(!api.on||!c)return;cam.fov=(api.eyes()?74:62)+10*(CAM?CAM.d:0);cam.updateProjectionMatrix();if(CAM&&CAM.shake){cam.rotation.x+=CAM.shake[0];cam.rotation.y+=CAM.shake[1];cam.rotation.z+=CAM.shake[2]}if(side===1&&c.s.mini)cam.rotation.z+=Math.asin(cl(-c.left.y,-1,1));else if(side===1)cam.rotation.z+=Math.asin(cl(-c.left.y,-1,1))*.6;
  if(c.lights){const f=c.fwd,p=c.p.clone().addScaledVector(f,s0(c)).addScaledVector(c.up,.25);U.flash.value.set(p.x*K,p.y*K,p.z*K,3.2*Math.max(.25,U.night.value));U.flashDir.value.copy(f).addScaledVector(c.up,-.1).normalize()}};
 const s0=c=>-1.2;
 

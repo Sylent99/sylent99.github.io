@@ -11,7 +11,7 @@ export const EYES={HEIGHT:1.62,LOW:.86,SLIDE:.62,ROLL:.5,
  STEP:[1.65,.36,3.2],BOB:.02,SWAY:.018,NOD:.004,STRIKE:[.075,.42,.1,.36],          /* steps a second: at a stand-still, more per m/s, most · metres · rad · each heel strike: down m/s, nod, turn and tilt rad/s */
  BODY_Y:[2.6,.72],BODY_X:[2.9,.6],HEAD:[4.4,.45],STAIRS:[4.2,.95],                  /* springs: how quick (Hz), how damped */
  BREATH:[.0035,.0028],BREATH_HZ:[.27,.6],WINDED:[5,8],
- LAND:[.17,.26,9],LEAN:.011,TILT:.13,FOV:7,
+ LAND:[.17,.26,9],LEAN:.011,TILT:.13,FOV:7,RISE:.22,                                                    /* RISE: metres the eye lifts for each radian it tips, as the rear mirror's mount does (vehicle/mirror.js), so leaning never dips it into something */
  LOADED:[.22,5,6]};                                                                 /* legs loaded for a jump: how much lower you sink, how much the view draws in, how much it opens as you go up */
 /* a damped spring, solved exactly enough at any frame rate */
 const spring=()=>({x:0,v:0});const go=(s,to,[hz,z],dt)=>{const w=TAU*hz;s.v+=(w*w*(to-s.x)-2*z*w*s.v)*dt;s.x+=s.v*dt};
@@ -44,7 +44,7 @@ export default function makeEyes({cam,me,BODY,mover,step}){const F=mover.F,E={st
   E.dive=mv==='roll'?-.62*Math.sin(Math.PI*cl(F.mv.t/.55,0,1)):E.dive*Math.exp(-dt*12);
   const fast=cl((F.v.length()-4.9)/2.2,0,1);E.fov+=((fast*EYES.FOV-EYES.LOADED[1]*(F.crouch?F.load:0)+(F.air&&F.big&&F.vy>0?EYES.LOADED[2]*F.big:0))-E.fov)*k(F.air&&F.big?.12:.35);
   const eye=E.eye*BODY.k,side=E.x.x*BODY.k*A,c=Math.cos(me.yaw),s=Math.sin(me.yaw);
-  cam.position.set(me.x+c*side,Math.max(E.feet,-.3)+eye+(E.y.x*A+EYES.BREATH[1]*br*A)*BODY.k,me.z-s*side);
+  cam.position.set(me.x+c*side,Math.max(E.feet,-.3)+eye+(E.y.x*A+EYES.BREATH[1]*br*A+EYES.RISE*(Math.abs(E.tilt)+Math.abs(E.roll.x)+Math.abs(E.pitch.x))*A)*BODY.k,me.z-s*side);
   E.add=[(E.pitch.x+EYES.NOD*bob*up+EYES.BREATH[0]*br+E.dive)*A,E.yaw.x*A,(E.roll.x+E.tilt*(A?1:0)+cl(E.pan*EYES.LEAN,-.05,.05))*A]};
  /* on top of where you point it (after the camcorder's own hand) */
  E.after=()=>{if(!E.add)return;cam.rotation.x=cl(cam.rotation.x+E.add[0],-1.5,1.5);cam.rotation.y+=E.add[1];cam.rotation.z+=E.add[2];if(Math.abs(E.fov*E.amount)>.02){cam.fov+=E.fov*E.amount;cam.updateProjectionMatrix()}};

@@ -95,7 +95,7 @@ another name or account, it still needs to be compared against this archive.
 |---|---|---|
 | `look.rs`, `film.rs` + `film.wgsl`, `sky.rs` + `sky.wgsl`, `painted_air.*`, `pixel_post.*`, `panini.*`, `datamosh.*`, `stop_motion.rs`, `camcorder.rs` | DONE / REBUILD | film, sky and camcorder already in the site (from `web/src`). Painted fog, pixel post, panini lens and datamosh: rewrite as three.js `ShaderMaterial` / post passes when wanted (`design/PAPER.md`, `POLISH.md`, handovers g2/g4) |
 | `cars.rs`, `car_parts.rs`, `car_lights.rs`, `dashboard.rs` | DONE | in `game/vehicle/cars.js` (`docs/2026-12-26-cars.md`) |
-| `car_fx.rs`, `dent_mesh.rs`, `clay_damage.*`, `clay.rs`, `rear_mirror.rs` | REBUILD | smoke and dust, damage and dents, mirrors: not started. Damage from `design/DAMAGE.md`; no Nitro looks or sounds |
+| `car_fx.rs`, `dent_mesh.rs`, `clay_damage.*`, `clay.rs`, `rear_mirror.rs` | REBUILD | mirror: done 31 Dec 2026 (`game/vehicle/mirror.js`). Smoke and dust, damage and dents: not started. Damage from `design/DAMAGE.md`; no Nitro looks or sounds |
 | `car_sound.rs`, `sounds.rs`, `mixer.rs`, `mixer_core.rs`, `music.rs`, `music_pulse.rs`, `echoes.rs`, `world_voice.rs` | PORT (logic) | the mixer/echo/music-pulse logic maps onto WebAudio; samples follow `SOUND/README` (Kenney CC0 and her own recordings only). Part of the planned skating sound overhaul |
 | `house_view.rs`, `interiors.rs`, `liminal.rs`, `corner.rs` | REBUILD | goes with the houses rebuild |
 | `city.rs`, `city_draw.rs`, `city_collision.rs`, `buildings_view.rs`, `roads_view.rs`, `ground_view.rs`, `life_view.rs`, `vegetation_view.rs`, `osm_view.rs`, `gray_boxes.rs`, `maps.rs` | REBUILD | older copies of the ironclad_city views |

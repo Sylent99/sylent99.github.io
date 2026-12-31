@@ -83,7 +83,7 @@ const _bc=new MessageChannel(),_bq=[];let _bt=performance.now();_bc.port1.onmess
 const _yield=n=>{if(n)MARK(n);return performance.now()-_bt<30?Promise.resolve():new Promise(r=>{_bq.push(r);_bc.port2.postMessage(0)})};
 const FRESH='?v='+(/[?&]v=(\d+)/.exec(location.search)||[0,Date.now()])[1];   /* these files always match this page: never an old copy from the browser's cache beside a new game */
 /* everything needed later is asked for now, all at once, so building the world never stops to wait for a small file (they used to be asked for one after another, half a second each) */
-const EARLY=Object.fromEntries(['input/pad','vehicle/cars','player/move','player/eyes','player/skate','play/kitchen'].map(f=>{const P=import('../'+f+'.js'+FRESH);P.catch(()=>{});return [f,P]}));
+const EARLY=Object.fromEntries(['input/pad','vehicle/cars','vehicle/mirror','player/move','player/eyes','player/skate','play/kitchen'].map(f=>{const P=import('../'+f+'.js'+FRESH);P.catch(()=>{});return [f,P]}));
 for(const f of [...['board','controls','ride','glide'].map(f=>'../physics/'+f+'.js'+FRESH),...['victorian_seams.bin.gz?v=2','victorian_edges.bin.gz','victorian_probes.bin.gz?v=1','victorian_windows.json','fixtures.glb.gz?v=1','cars/cruiser.glb','cars/rust.glb','shoe.glb','rider.glb'].map(f=>'../../assets/models/'+f),...['brick','brick_nh','stone','stone_nh','floor','floor_nr','wood','wood_nr','walnut','tile_green','tile_nh','marble_black','terrazzo'].map(f=>'../../assets/textures/'+f+'.jpg'),'../../assets/textures/field/siding005_nhl.png','map/cloud_wdas.png'])fetch(f).then(r=>r.arrayBuffer()).catch(()=>{});
 /* ===== the clouds (Nubis / Horizon Zero Dawn recipe): noise baked in a worker while the page loads ===== */
 function cloudBakeAll(N){
@@ -399,7 +399,7 @@ liveWind();setInterval(liveWind,15*60*1000);
    in seconds, not minutes. A toy can still climb the stairs (a riser is 24 cm), but nothing taller. Z or the settings page changes it.
    Three ways to play (Beatrice, 28 Dec): you and the cars full size; you and the cars 1:10, where a game starts; or you full size with a car the size of a desk toy (1:24), driven from where you stand */
 const BODY={list:[['Full size',1,1,'full'],['Toy 1:10',.1,.1,'toy'],['Full size, desk-toy car',1,1/24,'desk']],i:1,k:1,c:1,want:.1,step:()=>BODY.k>.6?.45:.27,r:()=>BODY.k>.6?.2:.155,tall:()=>Math.max(1.6*BODY.k,BODY.step()+.03),
- near:()=>CARS&&CARS.on&&CARS.eyes&&CARS.eyes()?.012:SKATE&&SKATE.on?.04:Math.max(.04,Math.min(.1,CARS&&CARS.on?BODY.c:BODY.k)),   /* how close to the eye the picture starts: behind a desk toy the usual 10 cm would cut through the floor */
+ near:()=>CARS&&CARS.on&&CARS.eyes&&CARS.eyes()?.012:SKATE&&SKATE.on?.04:Math.max(.04,Math.min(.1,.4*(CARS&&CARS.on?BODY.c:BODY.k))),   /* how close to the eye the picture starts: 10 cm at full size, 4 at 1:10 (it was 10 there too until 31 Dec, and the corners of the view cut into walls you stood against). eyesClear brings it in further when something is near */
  set(n){BODY.i=(n+BODY.list.length)%BODY.list.length;BODY.want=BODY.list[BODY.i][1];try{localStorage.setItem('manca-mode',BODY.list[BODY.i][3])}catch(_){}},
  tick(dt){const f=1-Math.exp(-dt*3),go=(a,b)=>{a*=Math.pow(b/a,f);return Math.abs(a/b-1)<.002?b:a};BODY.k=go(BODY.k,BODY.want);BODY.c=go(BODY.c,BODY.list[BODY.i][2])}};
 try{const v=localStorage.getItem('manca-mode'),n=BODY.list.findIndex(l=>l[3]===v);if(v?n>=0:localStorage.getItem('manca-scale')==='1')BODY.set(v?n:0)}catch(_){}
@@ -3462,6 +3462,19 @@ CARS=await EARLY['vehicle/cars'].then(m=>m.default({PAD,act:PAD_ACT,THREE,scene,
  .catch(e=>{console.error('cars did not load',e);return {on:false,tick(){},after(){},LIST:[]}});
 if(CARS.spawnAt){CARS.spawnAt('cruiser',4.5,17,2.1);CARS.spawnAt('rust',-38,34,.7)}   /* one parked behind where you start, one left out in the field */
 /* ---------- on foot: game/player/move.js moves you, game/player/eyes.js carries the camera ---------- */
+/* the rear mirror: game/vehicle/mirror.js. Its picture is taken the way a room's photograph is (probeFace), without the grass and the trees: the house, the cars, the sky and the ground */
+const MIRROR=CARS.eyes?await EARLY['vehicle/mirror'].then(m=>m.default({THREE,R,cam,cars:CARS,float:HDR_OK,shoot(c,rt,car){const eye=U.cam.value.clone(),so=sky.position.clone(),L=PRB.u.prL.value,mo=WOOD_U.mirOn.value,crop=PORTAL.crop,none=PORTAL.none,views=PORTAL.views,old=R.getRenderTarget(),him=SKATE&&SKATE.group,hv=him&&him.visible;
+  PRB.u.prL.value=0;WOOD_U.mirOn.value=0;U.cam.value.copy(c.position);sky.position.copy(c.position);SEAM_Y.value=rt.height;EDGE.px.value.set(rt.width,rt.height);PORTAL.crop=null;PORTAL.none=false;PORTAL.views=null;if(him)him.visible=false;
+  VIEW_M.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse.copy(c.matrixWorld).invert());VIEW.setFromProjectionMatrix(VIEW_M);for(const f of PATCHES)f();
+  R.setRenderTarget(rt);R.clear();R.render(scene,c);R.setRenderTarget(old);
+  if(him)him.visible=hv;PORTAL.crop=crop;PORTAL.none=none;PORTAL.views=views;U.cam.value.copy(eye);sky.position.copy(so);PRB.u.prL.value=L;WOOD_U.mirOn.value=mo}})).catch(e=>{console.error('the mirror did not load',e);return null}):null;window.__dbg.MIRROR=MIRROR;
+/* YOUR EYES STAY OUT OF THINGS, on foot and out of the skater's eyes on the little car. The picture starts a little way in front of the eye (cam.near), and at 1:10 that was 10 cm while you stand 15 cm from a wall: its corners reached into the wall.
+   Now the nearest wall, floor or ceiling decides: GAP: closer than this to a wall and the eye itself is held off it; REACH: the picture starts at this share of the way there (its corners are 1.6 times as far as its middle). Sizes at full size */
+const CLEAR={GAP:.11,REACH:.5,LEAST:.006,out:{n:new THREE.Vector3(),d:0},hit:{n:new THREE.Vector3()},dn:new THREE.Vector3(0,-1,0),up:new THREE.Vector3(0,1,0)};
+function eyesClear(){const mine=CARS.on?CARS.eyes&&CARS.eyes():!(SKATE&&SKATE.on);let q=BODY.near();if(mine){const k=Math.max(.05,BODY.k),p=cam.position,r=Math.max(q/CLEAR.REACH,CLEAR.GAP*k)*1.05;let d=r;
+  if(BODY_WORLD.touch(p.x,p.y,p.z,r,CLEAR.out)){d=CLEAR.out.d;const g=CLEAR.GAP*k;if(d<g){p.addScaledVector(CLEAR.out.n,g-d);d=g}}
+  const a=BODY_WORLD.cast(p,CLEAR.dn,r,CLEAR.hit),g=CLEAR.GAP*k;if(a<g)p.y+=g-a;const b=BODY_WORLD.cast(p,CLEAR.up,r,CLEAR.hit);if(b<g)p.y-=g-b;d=Math.min(d,Math.max(a,g),Math.max(b,g));q=Math.max(CLEAR.LEAST,Math.min(q,d*CLEAR.REACH))}
+ if(Math.abs(cam.near-q)>q*.02){cam.near=q;cam.updateProjectionMatrix();for(const u of [beamU,litU,airU,moshU])u.npc.value=q}}
 const MOVER=await EARLY['player/move'].then(m=>m.default({THREE,W:BODY_WORLD,BODY,me,on:{jump:p=>{EYES&&EYES.jump(p);if(p)PAD.rumble(.2+.4*p,.4,120)},land:(v,h)=>{EYES&&EYES.land(v);if(v>4)PAD.rumble(Math.min(1,v*.06),.3,140)},move:k=>{EYES&&EYES.move(k);PAD.rumble(.25,.35,90)}}}));
 var EYES=await EARLY['player/eyes'].then(m=>m.default({cam,me,BODY,mover:MOVER,step:v=>stepSound(v)}));let FOOT_OUT=true;Object.assign(window.__dbg,{MOVER,EYES,BODY_WORLD,WIRE});
 /* ---------- the desk-toy skateboard: game/player/skate.js (in the C menu; Enter takes it and lets it go) ---------- */
@@ -3504,7 +3517,7 @@ MARK('first draw');
 const homeY=()=>HOUSE_COLL.floor(me.x,me.z,HOME_H.baseY+HOME.y+.3)??HOUSE_COLL.floor(me.x,me.z,hgt(me.x,me.z)+1.5)??hgt(me.x,me.z);
 await new Promise(r=>setTimeout(r,120));   /* give the background compiles a moment to finish before the first frame uses them */
 function frame(now){frameN++;skyFeed();const _pt0=performance.now();const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;if(CLOCK.run){let h=HOUR+dt*TIME_K*timePace(HOUR);if(h>=24){h-=24;SKY_DAY=(SKY_DAY+1)%7;SKY_DAYN++}setHour(h)}   /* the clock runs: a game day takes DAY_MINUTES real minutes; at midnight the next weekday's skies */LIVE.ang+=dt*PANO_SPIN*LIVE.k*(LIVE.dir.x>=0?1:-1);if(LIVE.ok)WIND_DIR.lerp(LIVE.dir,Math.min(1,dt*.05)).normalize();const g=Math.min(1.6,gust(T)*LIVE.k);U.t.value=T;U.gust.value=g;U.gustL.value+=(g-U.gustL.value)*Math.min(1,dt*(1.6-1.3*U.hDrag.value));
-  if(started){BODY.tick(dt);const q=BODY.near();if(Math.abs(cam.near-q)>1e-4){cam.near=q;cam.updateProjectionMatrix();for(const u of [beamU,litU,airU,moshU])u.npc.value=q}}
+  if(started){BODY.tick(dt)}
   if(started&&!RIDING()){{const k=Math.exp(-dt*4);WH.f*=k;WH.s*=k;if(Math.abs(WH.f)<.02)WH.f=0;if(Math.abs(WH.s)<.02)WH.s=0}const RUN=keys.ShiftLeft||keys.ShiftRight||TM.run||Math.hypot(WH.f,WH.s)>1.25,f=Math.max(-1,Math.min(1,(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+TM.f+WH.f)),s=Math.max(-1,Math.min(1,(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+TM.s+WH.s));
     if(me.y===null)me.y=homeY();
     if(!PAN.held){const k=Math.exp(-dt*2.2);PAN.f+=PAN.vf*dt;PAN.s+=PAN.vs*dt;PAN.vf*=k;PAN.vs*=k;if(Math.hypot(PAN.vf,PAN.vs)<.05)PAN.vf=PAN.vs=0}
@@ -3516,7 +3529,7 @@ function frame(now){frameN++;skyFeed();const _pt0=performance.now();const dt=Mat
     if(FOOT_OUT){FOOT_OUT=false;MOVER.reset();EYES.reset();if(CARS.hop){const u=MOVER.K*MOVER.TS;MOVER.F.v.set(CARS.hop[0]/u,0,CARS.hop[1]/u);MOVER.F.vy=3;MOVER.F.air=true;CARS.hop=null}}MOVER.tick(dt,inp);EYES.tick(dt)}
   else if(RIDING())FOOT_OUT=true;
   else if(!started){if(me.y===null)me.y=homeY();cam.position.set(me.x,me.y+1.62*BODY.k,me.z)}   /* embedded: hold the start view (the hub's picture is this view) */
-  if(CARS.scale&&started)CARS.scale(BODY.c);if(KITCHEN&&started)KITCHEN.tick(dt);CARS.tick(dt,T);if(SKATE&&started)SKATE.tick(dt);doorsTick(dt);cam.rotation.set(me.pitch,me.yaw,0);camcorder(dt,T,!!(RIDING()||keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||TM.f||TM.s||WH.f||WH.s||PAN.mv));if(started&&!RIDING())EYES.after();CARS.after();if(SKATE&&SKATE.after)SKATE.after();cam.updateMatrixWorld();aimTick();U.cam.value.copy(cam.position);sky.position.copy(cam.position);U.gorigin.value.set(Math.round(cam.position.x/4)*4,Math.round(cam.position.z/4)*4);SURF.material.uniforms.sorigin.value.set(Math.round(cam.position.x/2.375)*2.375,Math.round(cam.position.z/2.375)*2.375);if(frameN%30===0){shoreDistance(cam.position.x,cam.position.z);SURF.visible=SHORE_D<420;U.surfOn.value=SURF.visible?1:0}FAR_TERRAIN.update(cam.position.x,cam.position.z);streamTrees(cam.position.x,cam.position.z);treeLOD();furGround.material.uniforms.origin.value.set(Math.round(cam.position.x/.5)*.5,Math.round(cam.position.z/.5)*.5);
+  if(CARS.scale&&started)CARS.scale(BODY.c);if(KITCHEN&&started)KITCHEN.tick(dt);CARS.tick(dt,T);if(SKATE&&started)SKATE.tick(dt);doorsTick(dt);cam.rotation.set(me.pitch,me.yaw,0);camcorder(dt,T,!!(RIDING()||keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||TM.f||TM.s||WH.f||WH.s||PAN.mv));if(started&&!RIDING())EYES.after();CARS.after();if(SKATE&&SKATE.after)SKATE.after();if(started)eyesClear();cam.updateMatrixWorld();aimTick();U.cam.value.copy(cam.position);sky.position.copy(cam.position);U.gorigin.value.set(Math.round(cam.position.x/4)*4,Math.round(cam.position.z/4)*4);SURF.material.uniforms.sorigin.value.set(Math.round(cam.position.x/2.375)*2.375,Math.round(cam.position.z/2.375)*2.375);if(frameN%30===0){shoreDistance(cam.position.x,cam.position.z);SURF.visible=SHORE_D<420;U.surfOn.value=SURF.visible?1:0}FAR_TERRAIN.update(cam.position.x,cam.position.z);streamTrees(cam.position.x,cam.position.z);treeLOD();furGround.material.uniforms.origin.value.set(Math.round(cam.position.x/.5)*.5,Math.round(cam.position.z/.5)*.5);
   const mp=motes.geometry.attributes.position;for(let i=0;i<mp.count;i++){let x=mp.getX(i)+WIND_DIR.x*dt*(.6+g*1.6),z=mp.getZ(i)+WIND_DIR.y*dt*(.6+g*1.6),y=mp.getY(i)+Math.sin(T*1.3+i)*dt*.2;
     if(x-me.x>30)x-=60;if(z-me.z>30)z-=60;if(x-me.x<-30)x+=60;if(z-me.z<-30)z+=60;mp.setXYZ(i,x,y,z)}mp.needsUpdate=true;
   petalsStep(dt,T,g);leavesStep(dt,T,g);updateAudio(T,g);
@@ -3527,6 +3540,7 @@ function frame(now){frameN++;skyFeed();const _pt0=performance.now();const dt=Mat
    houseShadow(st);HS.busy=false;U.shadowMix.value=st.m}
    indoorTick(dt);
    roomShot();shellPass(dt)
+  if(MIRROR&&started)MIRROR.tick(dt);
   const finalTex=composite(dt,T,g);
   if(look===0){filmU.t.value=T;filmU.frame.value=Math.floor(T*24);filmU.tex.value=finalTex;R.setRenderTarget(null);R.render(filmScene,postCam)}
   else if(look===1){blitU.tex.value=finalTex;R.setRenderTarget(RT);R.render(blitScene,postCam);
@@ -3535,6 +3549,7 @@ function frame(now){frameN++;skyFeed();const _pt0=performance.now();const dt=Mat
   else if(look===2){blitU.tex.value=finalTex;R.setRenderTarget(RT);R.render(blitScene,postCam);
     postU.tex.value=RT.texture;postU.t.value=T;R.setRenderTarget(null);R.render(postScene,postCam)}
   else{warmU.tex.value=finalTex;warmU.src.value.set(finalTex.image.width,finalTex.image.height);warmU.t.value=T;warmU.res.value.set(R.domElement.width,R.domElement.height);R.setRenderTarget(null);R.render(warmScene,postCam)}
+  if(MIRROR&&started)MIRROR.draw();
   if(EMBED&&!drawnSent&&frameN%2===0)checkDrawn();
   perfTick(now,FRAMES.own=performance.now()-_pt0)}
 /* a frame is late when the screen went more than one and a half of its turns without a new picture. The jobs of the two frames before it are written down with it: the graphics card runs a little behind the page */
@@ -3584,7 +3599,7 @@ const PAGES={
  music:()=>[['Music: '+(songOn?'on':'off'),()=>{songOn=!songOn;if(songOn)song.play().catch(()=>{songOn=false;draw()});else song.pause();draw()}]],
  settings:()=>[['Sound: '+(muted?'off':'on'),()=>{muteB.onclick();draw()}],['Look: '+['Film','DV','VHS','Analog'][look],()=>{setLook(look+1);draw()}],
    ['Graphics: '+(GFX.auto?'Auto ('+TIERS[GFX.level].name+')':TIERS[GFX.level].name),()=>{if(GFX.auto)setTier(0,false);else if(GFX.level<TIERS.length-1)setTier(GFX.level+1,false);else{ADAPT.tries=0;ADAPT.k=1;setTier(0,true)}draw()}],
-   ['FPS cap: '+(FPS_CAP||'off'),()=>{FPS_CAP=FPS_CAP===60?30:FPS_CAP===30?0:60;draw()}],['Size: '+BODY.list[BODY.i][0],()=>{BODY.set(BODY.i+1);draw()}],['Camera motion: '+(EYES.amount>.9?'full':EYES.amount>.1?'gentle':'off'),()=>{EYES.setAmount(EYES.amount>.9?.4:EYES.amount>.1?0:1);draw()}],...(SKATE&&SKATE.G&&SKATE.G.DPAD?[['Slides: '+(SKATE.G.DPAD.body?'right stick':'LT + stick'),()=>{const D=SKATE.G.DPAD;D.body=!D.body;SKATE.G.store.set('bodyStick',D.body);draw()}],['Board grip: '+(SKATE.oldGrip?'old (twice the cars)':'same as the cars'),()=>{SKATE.oldGrip=!SKATE.oldGrip;draw()}]]:[]),['Controller',()=>turn('pad')],['Speed test (1 min)',()=>{resume(false);speedTest()}]],
+   ['FPS cap: '+(FPS_CAP||'off'),()=>{FPS_CAP=FPS_CAP===60?30:FPS_CAP===30?0:60;draw()}],['Size: '+BODY.list[BODY.i][0],()=>{BODY.set(BODY.i+1);draw()}],['Camera motion: '+(EYES.amount>.9?'full':EYES.amount>.1?'gentle':'off'),()=>{EYES.setAmount(EYES.amount>.9?.4:EYES.amount>.1?0:1);draw()}],...(MIRROR?[['Rear mirror: '+(MIRROR.S.on?'on':'off'),()=>{MIRROR.set(!MIRROR.S.on);draw()}]]:[]),...(SKATE&&SKATE.G&&SKATE.G.DPAD?[['Slides: '+(SKATE.G.DPAD.body?'right stick':'LT + stick'),()=>{const D=SKATE.G.DPAD;D.body=!D.body;SKATE.G.store.set('bodyStick',D.body);draw()}],['Board grip: '+(SKATE.oldGrip?'old (twice the cars)':'same as the cars'),()=>{SKATE.oldGrip=!SKATE.oldGrip;draw()}]]:[]),['Controller',()=>turn('pad')],['Speed test (1 min)',()=>{resume(false);speedTest()}]],
  pad:()=>{const K=PAD.prefs,S=[.6,.8,1,1.3,1.7],set=f=>()=>{f();PAD.save();draw()};return [['Look speed: '+(S.indexOf(K.look)+1||3)+' of 5',set(()=>{K.look=S[(S.indexOf(K.look)+1)%S.length]})],
    ['Invert look: '+(K.invert?'on':'off'),set(()=>{K.invert=!K.invert})],['Rumble: '+(K.rumble?'on':'off'),set(()=>{K.rumble=!K.rumble;if(K.rumble){PAD.used='pad';PAD.rumble(.6,.6,220)}})]]},
  mods:()=>[]};
