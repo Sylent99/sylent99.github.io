@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 31 December 2026, 14:50.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 31 December 2026, 15:15.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1348,6 +1348,15 @@ None has been downloaded or tried on him.
 | "did you actually even check Ironclad" (to that chat, which had not) | It had made up its own stop motion. Now it is `stop_motion.rs`, read and ported (`holder` in `plastic.js`): 12 poses a second; the time left over is kept so the rate stays even, never more than one pose of it; and each new pose turns every bone by up to half a degree about its own random line, always from the clean pose, so it never adds up (`WOBBLE`). The body's place, the car, the board and the camera stay smooth. |
 
 **Still to port from Ironclad when she asks:** the paper figures (`paper_figure.rs`, `drawn_figure.wgsl`, `drawn_card.wgsl`, `design/PAPER.md`). Read the files there first; do not write a look-alike.
+
+### 1.65 Door frames are solid; the stop motion is posed, not redrawn (31 December, 15:15)
+
+| Her words | What was done |
+|---|---|
+| "make door frames have collisions" (14:55) | **Done** (`posts`, `post` in `buildHouse`, `index.html`). The frames were hollow shells, and something small and quick was inside one between two looks and out the other side. Every doorway has a full post on each side now, measured from its frame's own points, for walking, cars, boards and skates. Walking and driving into both sides of every doorway (`tools/test/frames.mjs`): before, 4 of 288 walks and 69 of 288 drives went through; now none of either. The openings are as wide as before (`pass.mjs`: the same doorways let you through). |
+| "And we had the paper version, so make some edits to make the stop motion more figure like / It's based more on posing per frame rather than re-draws" (14:55) | **Changed** (`holder` in `plastic.js`). The random wobble of 1.64 is gone: it is what redrawn paper does. He is posed as a hand poses a figure: 12 pictures a second, one piece at a time (body, head, each arm, each leg), and a piece is only touched when it has to turn more than 5 degrees (`JOINT`) or his body to shift more than 2.5 cm (`SLIDE`, his size). Until then his joints hold where they were left. So he is perfectly still when nothing happens, a small move comes in clicks, and a quick one is new at every picture. When his body is moved, everything on it is set again, so his hands and feet stay on what they hold. **Keep Ironclad's wobble for the paper figures** when they are ported. |
+
+**Asked and answered, not started: third person on foot** ("3rd person on-foot? / Or do we need mixamo", 14:50). Not Mixamo: its raw files may not be given to others and this repo is public. Quaternius' Universal Animation Library (CC0, two packs) instead, copied onto his bones, with `move.js` still deciding where he goes, this stop motion on top, and Ironclad's on-foot camera. First walking, running, jumping and landing; then crouching, sliding, vaulting, climbing and wall running. Waiting for her to attach the free Standard zip.
 
 ## 2. What the game is
 
