@@ -453,17 +453,22 @@ function portalList(H){const X=H.x,Y=H.baseY||0,Z=H.z,L=WIN.list,up=L.map((_,i)=
   for(const a of [.06,.5,.94])for(const b of [.06,.5,.94])in_.push(pt(o.u0+(o.u1-o.u0)*a,o.y0+(o.y1-o.y0)*b,-.22));   /* just inside the glass */
   return {k,door:o.door,n:new THREE.Vector3(o.nx,0,o.nz),mid:pt((o.u0+o.u1)/2,(o.y0+o.y1)/2,0),r:Math.hypot(o.u1-o.u0,o.y1-o.y0)/2,in_,c:[pt(o.u0,o.y0,0),pt(o.u1,o.y0,0),pt(o.u1,o.y1,0),pt(o.u0,o.y1,0)]}})}
 const _pv=new THREE.Vector3(),_pd=new THREE.Vector3(),_pw=[0,1,2,3].map(()=>new THREE.Vector4());
+/* is this opening drawn? Yes if it was seen, and also as long as nobody has checked it from about here: only an opening proven hidden from within 20 cm stays blank.
+   It used to wait for the check, a few openings a frame, and a window you walked into view of showed the empty sky colour first: white flashes, then the grass
+   (Beatrice, 30 Dec: "the flash happens when it seems to like load it in"). On a walk through the house 1 frame in 5 had such a window */
+const portalShown=w=>PORTAL.vis.has(w.k)||!(w.no&&w.no.distanceTo(cam.position)<.2);
 function portalTick(){PORTAL.crop=null;PORTAL.none=false;PORTAL.views=null;if(PORTAL.off||!GLASS_IN.want||!WIN.list||typeof HOUSE_BUILT==='undefined')return;const H=HOUSES.find(h=>h.id==='victorian'),hb=HOUSE_BUILT.find(h=>h.box),e=cam.position;if(!H||!hb||!hb.sight)return;
  const W=PORTAL.list||(PORTAL.list=portalList(H));
  if(!PORTAL.at||(!PORTAL.job&&PORTAL.at.distanceTo(e)>.1)){const far=!PORTAL.at||PORTAL.at.distanceTo(e)>2;PORTAL.at=e.clone();const eyes=[e.clone()];for(const [x,z] of [[.5,0],[-.5,0],[0,.5],[0,-.5]]){_pd.set(x*2,0,z*2);if(hb.sight(e,_pd,.6)>=.55)eyes.push(e.clone().add(_pv.set(x,0,z)))}
-  PORTAL.job={eyes,i:0,e:0,p:0,seen:new Set(),all:far}}
- const J=PORTAL.job;if(J){const t0=performance.now();let rays=0;look:for(;J.i<W.length;J.i++,J.e=J.p=0){const w=W[J.i];let on=false;   /* a few lines of sight each frame, and it can stop in the middle of a window: one window can need 45 of them */
+  const key=w=>{_pv.copy(w.mid).sub(e);const d=_pv.length();return cam.getWorldDirection(_pd).dot(_pv)>-.3*d?d:d+100};   /* the ones in front of you first */
+  PORTAL.job={eyes,i:0,e:0,p:0,seen:new Set(),all:false,order:W.map(w=>[key(w),w]).sort((a,b)=>a[0]-b[0]).map(q=>q[1])}}
+ const J=PORTAL.job;if(J){const t0=performance.now();let rays=0;look:for(;J.i<W.length;J.i++,J.e=J.p=0){const w=J.order[J.i];let on=false;   /* a few lines of sight each frame, and it can stop in the middle of a window: one window can need 45 of them */
    for(;J.e<J.eyes.length&&!on;J.e++,J.p=0){const q=J.eyes[J.e];if(_pv.copy(q).sub(w.mid).dot(w.n)>.3)continue;for(;J.p<w.in_.length;J.p++){if(!J.all&&(rays>=60||rays>7&&performance.now()-t0>=1))break look;rays++;_pd.copy(w.in_[J.p]).sub(q);const l=_pd.length();if(l<.4||hb.sight(q,_pd.multiplyScalar(1/l),l)>=l-.03){on=true;break}}}
-   if(on){J.seen.add(w.k);PORTAL.vis.add(w.k)}}
+   if(on){J.seen.add(w.k);PORTAL.vis.add(w.k);w.no=null}else{w.no=w.no||new THREE.Vector3();w.no.copy(J.eyes[0])}}
   if(J.i>=W.length){PORTAL.vis=J.seen;PORTAL.job=null}}
  /* their box on the screen */
  const views=[];let x0=9,y0=9,x1=-9,y1=-9;VIEW_M.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse.copy(cam.matrixWorld).invert());
- for(const k of PORTAL.vis){const w=W[k];if(w.door&&w.door[0]==='+'){const n=w.door.slice(1),d=HOUSE_DOORS.find(d=>d.name===n);if(d&&Math.abs(d.open)<.004)continue}
+ for(const w of W){if(!portalShown(w))continue;if(w.door&&w.door[0]==='+'){const n=w.door.slice(1),d=HOUSE_DOORS.find(d=>d.name===n);if(d&&Math.abs(d.open)<.004)continue}
   if(Math.abs(_pv.copy(e).sub(w.mid).dot(w.n))<(w.door?.6:.28)&&w.mid.distanceTo(e)<w.r+.6)return;   /* standing in it: the whole view */
   const P=w.c.map((c,i)=>_pw[i].set(c.x,c.y,c.z,1).applyMatrix4(VIEW_M)),near=.05,put=(x,y,ww)=>{x0=Math.min(x0,x/ww);x1=Math.max(x1,x/ww);y0=Math.min(y0,y/ww);y1=Math.max(y1,y/ww)};
   let a0=9,b0=9,a1=-9,b1=-9,any=false;for(let i=0;i<4;i++){const a=P[i],b=P[(i+1)%4],pp=(x,y,ww)=>{any=true;a0=Math.min(a0,x/ww);a1=Math.max(a1,x/ww);b0=Math.min(b0,y/ww);b1=Math.max(b1,y/ww)};
@@ -2108,7 +2113,7 @@ varying vec4 vWr;
      vec3 trimC=roomC[72+RM],panC=roomC[96+RM];
    bool joinery=pat>9.5&&pat<10.5||pat>7.2&&pat<7.5,tread=pat<-3.5&&pat>-4.5;
    bool glaze=pat>39.5&&pat<40.5,oak=pat>10.05&&pat<10.15,lacq=pat>10.15&&pat<10.2;
-   bool kit=!(abs(vL.z+8.35+.99*vL.x)<.45&&vL.x<.9&&N.x+N.z<-.6)&&vL.x>(vL.z>-5.3?-.62:-.52)&&vL.z<-.45&&vL.z>-8.95&&vL.y<2.85&&vL.z+8.35+.99*vL.x>0.&&(pat>9.9&&pat<10.05||pat>10.25&&pat<10.35)||pat>7.44&&pat<7.48||pat>7.2&&pat<7.5&&all(greaterThan(vW-inOrg.xyz,vec3(-.35,-.5,-9.2)))&&all(lessThan(vW-inOrg.xyz,vec3(4.45,2.6,-5.8)));   /* ebony: skirting, cornices, window and door frames on the kitchen's side of its walls, and the glass doors into it */
+   float sl_=-.65*(vL.x+.05)+.76*(vL.z+.87);bool kit=!(sl_>-.06&&vL.x>-.75&&vL.x<.65&&vL.z>-1.5&&vL.z<-.3)&&!(abs(vL.z+8.35+.99*vL.x)<.45&&vL.x<.9&&N.x+N.z<-.6)&&vL.x>(vL.z>-5.3?-.62:-.52)&&vL.z<-.45&&vL.z>-8.95&&vL.y<2.85&&vL.z+8.35+.99*vL.x>0.&&(pat>9.9&&pat<10.05||pat>10.25&&pat<10.35)||pat>7.44&&pat<7.48||pat>7.2&&pat<7.5&&all(greaterThan(vW-inOrg.xyz,vec3(-.35,-.5,-9.2)))&&all(lessThan(vW-inOrg.xyz,vec3(4.45,2.6,-5.8)));   /* ebony: skirting, cornices, window and door frames on the kitchen's side of its walls, and the glass doors into it */
    if(joinery||tread){bool pale=joinery&&pat>7.5&&pat<10.2;   /* blonde panelling; chestnut doors, frames, rails and treads */
      float own=floor(vCav.x+.5);vec2 cut_=fract(own*vec2(.3819,.7237));   /* every board is cut from its own part of the scan, and a touch lighter or darker */
      vec3 n=normalize(vNl),t=dot(vGax,vGax)>.5?vGax:(tread?vec3(1.,0.,0.):vec3(0.,1.,0.));t-=n*dot(t,n);if(dot(t,t)<.04){t=vec3(1.,0.,0.)-n*n.x;}t=normalize(t);
@@ -2136,7 +2141,7 @@ c=vec3(.44,.31,.21)*mix(vec3(1.),texture(planks,vec3(w,0.)).rgb/vec3(.594,.468,.
      else if(RM==11||RM==12||RM==16){float nr=1.-smoothstep(1.5,6.,vF),t1=fbm(f*230.),t2=fbm(f*230.+31.),pl=fbm(f*1.6+9.);   /* loop pile carpet */
        c=(RM==11?vec3(.66,.58,.47):RM==12?vec3(.60,.58,.53):vec3(.66,.57,.57))*(.86+.16*pl)*(1.+(t1-.5)*.6*nr);Np=normalize(N+vec3(t1-.5,0.,t2-.5)*.9*nr);rg=.97;shine=0.;}}
    if(pat>2.5&&pat<3.2&&an.y>.6&&vL.y<.1){   /* the kitchen and its breakfast bay are terrazzo, up to the middle of the doorways: x -0.50 (glass doors; along the tile wall beside them right up to it), z -0.47 (the way to the hall), and behind the bay's slanted wall. A brass strip covers the joint */
-     float e=min(min(vL.x+(vL.z>-5.3?.62:.5),-.47-vL.z),min(vL.z+8.75,(vL.z+8.12+.99*vL.x)*.71)),px=max(fwidth(vL.x),fwidth(vL.z)),in_=clamp(e/px+.5,0.,1.),st=clamp((.012-abs(e))/px+.5,0.,1.);
+     float e=min(min(vL.x+(vL.z>-5.3?.62:.5),-.47-vL.z),min(min(vL.z+8.75,(vL.z+8.12+.99*vL.x)*.71),.65*(vL.x+.05)-.76*(vL.z+.87)-.05)),px=max(fwidth(vL.x),fwidth(vL.z)),in_=clamp(e/px+.5,0.,1.),st=clamp((.012-abs(e))/px+.5,0.,1.);
      vec3 tz=mix(texture(planks,vec3(vL.xz/.9,12.)).rgb,vec3(.88,.85,.79),.22)*.86;   /* chips a little softer than the scan's, so the floor stays behind the tile wall */
      c=mix(c,tz,in_);Np=normalize(mix(Np,N,in_));rg=mix(rg,.09,in_);if(in_>.5)shine=1.;c=mix(c,vec3(.66,.5,.24),st);Np=normalize(mix(Np,N,st));
      /* the rug before the fire: a flat-woven kilim, 3.4 x 2.3 m. Brick red, ochre, ink blue and ivory, all taken from things already in view */
@@ -2161,7 +2166,7 @@ c=vec3(.44,.31,.21)*mix(vec3(1.),texture(planks,vec3(w,0.)).rgb/vec3(.594,.468,.
      vec3 p=vW*170.;float g=fbm(p.xy+p.z*.73),g2=fbm(p.yz+p.x*.61+19.),g3=fbm(p.zx+p.y*.57+41.);
      Np=normalize(Np+(vec3(g,g2,g3)-.5)*.13*nr);   /* smooth trowelled plaster: a slow, faint unevenness and hardly any sand */
      int pr_=int(clamp(PR,0.,23.));if((pr_==11||pr_==12)&&N.z<.9)pr_=8;   /* the designer's rooms: white, and one wall in colour (the one that faces the front of the house) */
-     c=roomC[pr_]*(.96+.07*fbm(p.xy*.0075+p.z*.006+3.))*(1.+(g-.5)*.05*nr);rg=.9;float sy=abs(PR-1.)<.5&&!(vL.x>-.5&&vL.z<-.47&&vL.z>-9.)?.714:abs(PR-14.)<.5||abs(PR-18.)<.5?4.147:-99.;{vec3 n=normalize(vNl);vec2 f=vec2(dot(vL,vec3(-n.z,0.,n.x)/max(length(n.xz),1e-3)),vL.y);
+     c=roomC[pr_]*(.96+.07*fbm(p.xy*.0075+p.z*.006+3.))*(1.+(g-.5)*.05*nr);rg=.9;float sy=abs(PR-1.)<.5&&!(vL.x>-.5&&vL.z<-.47&&vL.z>-9.&&-.65*(vL.x+.05)+.76*(vL.z+.87)<-.06)?.714:abs(PR-14.)<.5||abs(PR-18.)<.5?4.147:-99.;{vec3 n=normalize(vNl);vec2 f=vec2(dot(vL,vec3(-n.z,0.,n.x)/max(length(n.xz),1e-3)),vL.y);
      if(PR>15.5&&PR<16.5&&N.z>.9){float u=f.x/.61,wx=max(fwidth(u),1e-5),id=floor(u),d=.5-abs(fract(u)-.5),gp=1.-clamp((d-.004)/wx+.5,0.,1.);   /* the master bedroom's flat blonde veneer: 61 cm sheets, grain upright, a hairline between them */
        float L=dot(texture(planks,vec3(f.y*.36+id*.37,f.x*.8+id*.21,8.)).rgb,vec3(.333))/.2;c=mix(vec3(.60,.42,.245),vec3(.80,.62,.41),clamp((L-1.)*1.5+.55,0.,1.))*(.92+.15*fract(sin(id*12.99)*437.5));c=mix(c,vec3(.12,.075,.04),gp*min(1.,.008/wx+.3));Np=N;rg=.42;shine=.35;}
      if(PR>6.5&&PR<7.5){vec2 t=f/.52,i_=floor(t),r_=fract(t);if(fract(sin(dot(i_,vec2(12.9898,78.233)))*43758.5)>.5)r_.x=1.-r_.x;float d=min(length(r_),length(1.-r_)),u=d*7.,wx=max(fwidth(d)*7.,1e-5);wx=min(wx,3.);   /* the music room's wallpaper, our own: fine gold lines curving like the grooves of a record */
@@ -3470,6 +3475,12 @@ R.setRenderTarget(WT);{const cs=new Set();let lot=[];const piece={isScene:true,f
  for(const o of all){lot=[o];try{R.compile(piece,cam)}catch(e){console.warn('warm-up',e)}await _yield()}}
 R.setRenderTarget(null);try{R.compile(blitScene,postCam)}catch(_){}
 MARK('shaders');await PRB.keptP;
+/* every patch of grass, every tree and plant goes to the graphics card now, by drawing the world once into a single pixel. They used to go the first time each came into view: a hitch when you turned round */
+try{const was=[];scene.traverse(o=>{if(!o.isMesh&&!o.isPoints)return;was.push([o,o.frustumCulled]);o.frustumCulled=false});const pool=[...POOL_B,...POOL_P].filter(t=>!t.visible);for(const t of pool)t.visible=true;
+ const lo=[];nearFur.traverse(o=>{if(o.userData&&o.userData.lo)lo.push(o)});WT.scissorTest=true;const sc=WT.scissor.clone();WT.scissor.set(0,0,1,1);
+ for(const k of ['hi','lo']){for(const o of lo)o.geometry=o.userData[k];const off=k==='lo'?scene.children.filter(c=>c!==nearFur&&c.visible):[];for(const c of off)c.visible=false;R.setRenderTarget(WT);R.render(scene,cam);for(const c of off)c.visible=true;await _yield()}
+ for(const [o,f] of was){o.frustumCulled=f}for(const t of pool)t.visible=false;for(const o of lo)o.geometry=o.userData.hi;WT.scissor.copy(sc);WT.scissorTest=false;R.setRenderTarget(null)}catch(e){console.warn('first draw',e)}
+MARK('first draw');
 await new Promise(r=>setTimeout(r,120));   /* give the background compiles a moment to finish before the first frame uses them */
 function frame(now){frameN++;skyFeed();const _pt0=performance.now();const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;if(CLOCK.run){let h=HOUR+dt*TIME_K*timePace(HOUR);if(h>=24){h-=24;SKY_DAY=(SKY_DAY+1)%7;SKY_DAYN++}setHour(h)}   /* the clock runs: a game day takes DAY_MINUTES real minutes; at midnight the next weekday's skies */LIVE.ang+=dt*PANO_SPIN*LIVE.k*(LIVE.dir.x>=0?1:-1);if(LIVE.ok)WIND_DIR.lerp(LIVE.dir,Math.min(1,dt*.05)).normalize();const g=Math.min(1.6,gust(T)*LIVE.k);U.t.value=T;U.gust.value=g;U.gustL.value+=(g-U.gustL.value)*Math.min(1,dt*(1.6-1.3*U.hDrag.value));
   if(started){BODY.tick(dt);const q=BODY.near();if(Math.abs(cam.near-q)>1e-4){cam.near=q;cam.updateProjectionMatrix();for(const u of [beamU,litU,airU,moshU])u.npc.value=q}}

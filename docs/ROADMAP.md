@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 18:10.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 19:15.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1106,6 +1106,18 @@ She asked for it: "help me catalog". Her words, room by room, and what each beco
 * **Old bug fixed:** one slanted slice of the den's bay had no light in the bake and was always black. It borrows its neighbours' level.
 * `bench` (the bathrooms' glossy blue tops) is the honed black marble now.
 * **Checked:** pictures of all ten rooms at 13:00, shaders within 16 textures. **Not checked:** her frame rate (the house shader has grown a lot today), night, the phone.
+
+### 1.51 The white flashes, and Sumotori Dreams (30 December, 19:15)
+
+| Her words | What was done |
+|---|---|
+| "the flash happens when it seems to like load it in? So turning around, walking across the whole house / It's the grass" | **Found and fixed.** Indoors the outside is only drawn through openings the eye could see, and that was checked a few openings a frame. A window you walked into view of before its turn came was left out: the empty sky colour, then the grass. Measured on a walk through the house (`tools/pictures/walk.mjs`): at 2 m/s 180 of 999 frames, at 4.7 m/s 201 of 427. Now an opening is drawn unless it was proven hidden from within 20 cm (`portalShown`), and those in front of you are checked first. The same walks: 0 and 0. The check itself: 1.0 ms a frame (was 1.4 to 2.0), worst 6.6 ms (was 128, on stepping inside). |
+| (the stutter when turning) | Every patch of grass, tree and plant went to the graphics card the first time it came into view. All of it now goes while loading ("first draw", one picture into a single pixel). **Not measured on her PC.** |
+| (a screenshot of the hall's slanted wall) | Three mistakes of 1.46 and 1.47: the wall runs slantwise through the corner of what counts as kitchen, so its hall side had a black cornice, a triangle of terrazzo and no pinstripe. `sl_` in the shader is the distance to that wall. |
+| "Also I think I recalled Sumotori Dreams so I was wondering what that can do with the way my game plays or something? The menus? or? I just don't remember why it popped up in my head in regard to the next steps" | Talked over, nothing built. Claude's guess at the link: a body that balances itself and really falls, which is where her capoeira, Chi Sao and "failing the other person" ideas (28 December) meet the challenges and physics that come next. Ask her. |
+
+* **Still suspected outside:** the sun's shadow picture is redrawn every 12 m walked (`bakeShadow`). If a hitch is left when walking outdoors, look there first.
+* `tools/pictures`: `still.mjs` draws any view of the house without playing, with colours swapped if asked; `sheet.py` makes one labelled sheet; `hues.py` gives other hues of the same lightness; `walk.mjs` is the test above.
 
 ## 2. What the game is
 
