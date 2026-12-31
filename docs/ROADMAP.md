@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 31 December 2026, 14:05.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 31 December 2026, 14:40.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1304,6 +1304,31 @@ So flooring it through everything is now slower than easing the throttle. The ra
 **Not done, from the same message:** third person while on foot. He has a skeleton but no walking, running, climbing or sliding to show. To be talked about first.
 
 **Checked:** pictures of the cruiser, hatchback, step van and thirties car from the side and behind, the get-on move frame by frame, the view from his eyes; a controller drive; the races (`tools/test/ride.mjs PORT car side,back,eyes,mount`).
+
+### 1.62 The skater as a plastic toy, moved in stop motion (31 December, 14:02 to 14:40)
+
+| Her words | What was done, or what it settles |
+|---|---|
+| "I'd like if the player could look like Figma figures, support kitbashing, etc. pantashat" (14:02) | Figma are the poseable action figures; pantsahat (her link, 14:08) is a YouTube channel of stop-motion films with such figures. Claude began a figure built from swappable parts, with a bench for it in the pause menu. |
+| "We'll also be porting some stuff from Ironclad / The paper figures for example / there's effects to make them look more stop motion and stuff, and there will probably be paper characters in-game" (14:11) | **Not started.** To port: `paper_figure.rs`, `drawn_figure.wgsl`, `drawn_card.wgsl`, `stop_motion.rs` (`docs/ironclad/PORT_MANIFEST.md`, `design/PAPER.md`). Paper characters are their own thing beside the plastic player. |
+| "put that on hold while I find a way to design those / I moreso want that plastic look" (14:18), with three photos of real figures | The figure of parts is **on hold and not in the repo**. Seen in the photos: folds sculpted into hard cloth, hair in a few thick pointed clumps, wide satin highlights, skin that lets a little light in, flat printed faces, open joints and small paint flaws. |
+| "Yes, so let's give the low poly character model a makeover / And you can tell me where I can get hoodies, clothes, hair or whatever / But we can get that shine and stop motion feel" (14:21) | **Shine and stop motion: built,** on the same low poly model. Sources for clothes and hair: below. No clothes or hair were added. |
+
+**How it is made** (`game/player/plastic.js`, MIT; loaded by `skate.js` and the practice page, called from `board.js`)
+* **Round.** The model's 246 flat triangles are bulged into curves when it loads (PN triangles, a published method from 2001), 6,150 in all. Every corner stays where it was, so the rig, the joints and all poses are as before. `rider.glb` itself is unchanged. `P.LEVEL`, `P.BULGE`.
+* **Shine.** Roughness .42 instead of .86, one wide soft highlight and one small sharp one, and a little warm light at the edges. All of it follows how bright the room is at that spot, so he does not shine in the dark. The painted cloth grain is read blurred away: paint on plastic has no weave. `P.ROUGH`, `WIDE`, `SHARP`, `GLOW`.
+* **Stop motion.** A pose is held for 1/12 s, then the next (`P.FPS`). Only the pose: the board, the car, the camera and the physics stay smooth, and between poses he is carried along stiffly. Off out of his eyes, while climbing on a car, and on ice skates (the blades are placed by the feet). Settings > "Skater: stop motion / smooth", kept in the browser. The practice page has the plastic but always moves smoothly.
+
+**Checked** (`tools/test/plastic.mjs`): 13 poses in 60 frames with it on, 60 with it off; the feet stay as close to the board either way (28 and 27 cm from its middle at most); pictures on the board, on the car's roof, driving, and on the practice page. **Not checked:** how it feels in motion, tricks in stop motion, her PC or phone (6,000 more triangles and one new shader, made the first time he appears, which may be a short hitch).
+
+**Still a placeholder:** he has no face, mitten hands, and the hair and shirt colours end in triangles.
+
+**Where to get clothes and hair** (the repo is public, so a file in it is given away again: only CC0, or CC-BY with credit; most "royalty free" shop licences do not allow that)
+* VRoid Studio CC0 models, opengameart.org/content/vroid-studio-cc0-models: anime bodies and hair samples released as CC0. Nearest to the photos.
+* OverScore Proxy, opengameart.org: low poly body with 315 clothes and accessories, CC0.
+* Quaternius Universal Base Characters, quaternius.com: 20 hairstyles, CC0, glTF.
+* MakeHuman asset packs, static.makehumancommunity.org/assets/assetpacks: clothes and hair, CC0 or CC-BY per pack; `suits03` has a tracksuit hoodie dress (CC-BY).
+None has been downloaded or tried on him.
 
 ## 2. What the game is
 

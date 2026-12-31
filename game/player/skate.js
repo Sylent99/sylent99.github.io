@@ -7,6 +7,7 @@
  * as big, the way the cars do, and only the picture is shrunk (SC).
  */
 await import('../physics/grip.js'+new URL(import.meta.url).search);   /* the grip every ride shares; the page's own ?v=, so never an old copy */
+await import('./plastic.js'+new URL(import.meta.url).search);   /* the skater as a moulded toy, moved in stop motion */
 const DIR=new URL('../physics/',import.meta.url).href,V8=new URL(import.meta.url).search;
 /* what the skating files ask of their page. A plain string, because it has to share one scope with them */
 const HOST=`
@@ -24,7 +25,7 @@ function collide(){const p=S.pos,f=p.y-FEEL.hover;if(_was&&H.wall(p.x,p.z,f)){
  _was={x:p.x,z:p.z}}
 `;
 const TAIL=`
-SKIN.ghost=[];RIDER.bodyAlpha=1;
+SKIN.ghost=[];SKIN.dressLater=true;RIDER.bodyAlpha=1;
 /* THE SKATER ON THE LITTLE CAR (Beatrice, 30 Dec: "laying on top really Like belly on, head first"; 31 Dec: "The placement of the player on the car, and third and first person as the character / and an animation to get on the car").
    He lies on the car's own shape: o.top(f,l) is how high the car is under a point, o.edge the front edge of its roof. His hands hold the lip at the foot of the windscreen, his chest is on the front of the roof, and his legs follow the back glass down to the boot. A van's front is too steep for that: there he holds the edge of the roof.
    Everything is in the car's frame: f forward, l left, u up from the road, metres for a 1.75 m person.
@@ -52,7 +53,7 @@ function upright(f,l,u,h,g,low,arms){const run=g>=0?1:0,s=run?Math.sin(g*Math.PI
   P['t'+n]=dir(.05+.75*w*run+.95*low,k*.05,-1);P['s'+n]=dir(-.05-run*(.45-.45*w)-.95*low,0,-1);P['f'+n]=dir(1,k*.15,-.35)}
  return P}
 function wear(o,P){const b=SKIN.b,R0=SKIN.rest,root=SKIN.root,V=(x,y,z)=>new THREE.Vector3(x,y,z),F=V(Math.sin(o.yaw),0,Math.cos(o.yaw)),L=V(F.z,0,-F.x),dir=a=>V(0,0,0).addScaledVector(F,a[0]).addScaledVector(L,a[1]).add(V(0,a[2],0)),at=a=>dir(a).add(o.r),qh=bodyQ(dir(P.up),dir(P.face)),qc=bodyQ(dir(P.up2),dir(P.face2));
- root.visible=true;root.position.set(0,0,0);root.updateMatrixWorld(true);setWorldQ(b.Hips,qh.clone().multiply(R0.Hips.q));const hp=b.Hips.getWorldPosition(V(0,0,0));root.position.add(at(P.hip).sub(hp));root.updateMatrixWorld(true);
+ root.visible=true;root.position.set(0,0,0);root.quaternion.identity();root.updateMatrixWorld(true);setWorldQ(b.Hips,qh.clone().multiply(R0.Hips.q));const hp=b.Hips.getWorldPosition(V(0,0,0));root.position.add(at(P.hip).sub(hp));root.updateMatrixWorld(true);
  for(const [n,t] of [['Spine',.35],['Spine1',.7],['Spine2',1]])if(b[n])setWorldQ(b[n],qh.clone().slerp(qc,t).multiply(R0[n].q));
  /* the neck bends back from the chest, so the eyes are on the road, and turns into a corner */
  const U=dir(P.up2).normalize(),X=dir(P.face2).addScaledVector(U,-dir(P.face2).dot(U)).normalize(),S=V(0,0,0).crossVectors(U,X);
@@ -105,7 +106,7 @@ const grip=v=>{globalThis.GRIP.BOARDS=v?globalThis.GRIP.OLD:1};grip(G.store.get(
 const blob=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,4,32,32,31);r.addColorStop(0,'rgba(0,0,0,.85)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,64,64);
  const m=new THREE.Mesh(new THREE.PlaneGeometry(1.25,.75).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));SC.add(m);return m})();
 let dressedAt=0;
-function dress(){SC.traverse(o=>{o.layers.set(LAYER);if(o.isMesh){o.frustumCulled=false;if(o.material.isMeshStandardMaterial&&!o.material.userData.dressed)X.dress(o.material)}});dressedAt=G.SKIN.ready?2:1}
+function dress(){SC.traverse(o=>{o.layers.set(LAYER);if(o.isMesh){o.frustumCulled=false;if(o.material.isMeshStandardMaterial&&!o.material.userData.dressed)X.dress(o.material)}});if(G.SKIN.shine)G.SKIN.shine();dressedAt=G.SKIN.ready?2:1}
 
 /* ---------------------------------------------------------------- sound: wheels on the ground, nothing at all in the air */
 let W=null;
@@ -115,7 +116,7 @@ function roll(dt){const A=X.audio();if(!A.AC||A.muted){if(W)W.g.gain.value=0;ret
 function knock(freq,vol,len){const A=X.audio();if(!A.AC||A.muted)return;const t=A.AC.currentTime,o=A.AC.createOscillator(),g=A.AC.createGain();o.type='triangle';o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(freq*.35,t+len);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(A.master);o.start();o.stop(t+len+.02)}
 
 /* ---------------------------------------------------------------- putting it down, taking it, letting it go */
-const SK={on:false,out:false,get oldGrip(){return globalThis.GRIP.BOARDS!==1},set oldGrip(v){grip(v);G.store.set('oldGrip',!!v)},get S(){return S},G,indoors:()=>SK.out};
+const SK={on:false,out:false,get stop(){return G.store.get('stopMotion',true)},set stop(v){G.store.set('stopMotion',!!v)},get oldGrip(){return globalThis.GRIP.BOARDS!==1},set oldGrip(v){grip(v);G.store.set('oldGrip',!!v)},get S(){return S},G,indoors:()=>SK.out};
 let home=null,stood=null,acc=0,cy=null,orb=0,orbP=0,orbT=0,look0=null,pull=1,still=0;
 const free=(x,y,z)=>!H.wall(x/K,z/K,y/K)&&[[1,0],[-1,0],[0,1],[0,-1]].every(([a,b])=>Math.abs(X.floor(x+a*.35*K,z+b*.35*K,y+.01,.1*K)-y)<.02*K+.004);
 /* where you look, if that is flat; or else the floor ahead of you */
@@ -146,7 +147,8 @@ SK.rider=(dt,r)=>{if(!perch)return;SC.position.set(0,0,0);SC.quaternion.identity
  G.belly({r:P.clone().divideScalar(K),yaw:r.yaw,lat:LB.lat,up:LB.up,pitch:LB.pitch,look:LB.look,fast,t:LB.t,top:r.top,edge:r.edge,tail:r.tail,back:r.back,half:r.half,mount:r.mount});G.board.visible=false;blob.visible=false;SC.visible=!r.hide;
  SC.scale.setScalar(K);SC.quaternion.copy(r.tilt);SC.position.copy(P).sub(P.clone().applyQuaternion(r.tilt));SC.updateMatrixWorld(true);
  /* where his eyes are, for the view from them: up in his head, so his hands on the roof are in the picture. His own head is not drawn then, only his arms and what he lies on */
- if(b.Head&&G.SKIN.rest.Head){SK.eye=b.Head.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(Math.sin(r.yaw)*.05,.09,Math.cos(r.yaw)*.05).multiplyScalar(K).applyQuaternion(r.tilt));SK.eyeLook=LB.look;if(r.inside){b.Head.scale.setScalar(.001);b.Head.updateMatrixWorld(true)}}};
+ if(b.Head&&G.SKIN.rest.Head){SK.eye=b.Head.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(Math.sin(r.yaw)*.05,.09,Math.cos(r.yaw)*.05).multiplyScalar(K).applyQuaternion(r.tilt));SK.eyeLook=LB.look;if(r.inside){b.Head.scale.setScalar(.001);b.Head.updateMatrixWorld(true)}}
+ if(G.SKIN.hold){G.SKIN.hold.tick(dt,S.pos,r.yaw,SK.stop&&!r.inside&&!r.mount);SC.updateMatrixWorld(true)}};   /* never out of his eyes, nor while he climbs on */
 
 /* ---------------------------------------------------------------- keys. The skating has the whole keyboard while you ride, except what opens a menu */
 const MINE=/^(Key[WASDJKLIGHTUQEF]|Space|Arrow(Up|Down|Left|Right))$/;
@@ -170,7 +172,7 @@ SK.tick=dt=>{if(!SK.out)return;
  if(G.KK.hits!==hits){knock(120,.16,.05);PAD.rumble(.12,.18,50)}   /* the pushing foot lands */
  if(ran)for(const k in LATCH)delete LATCH[k];
  if(S.pos.y*K<home[1]-40||!isFinite(S.pos.x+S.pos.y+S.pos.z))SK.reset();
- if(G.GL.kind==='board')G.rigTrucks(dt);G.pose();G.riderPose(dt);G.glideShoes();if(dressedAt<(G.SKIN.ready?2:1))dress();
+ if(G.GL.kind==='board')G.rigTrucks(dt);G.pose();G.riderPose(dt);G.glideShoes();if(G.SKIN.hold)G.SKIN.hold.tick(dt,S.pos,S.yaw,SK.stop&&!G.GL.ice);if(dressedAt<(G.SKIN.ready?2:1))dress();
  {const g=H.floor(S.pos.x,S.pos.z,S.pos.y-G.FEEL.hover),h=Math.max(0,S.pos.y-G.FEEL.hover-g),q=1+h*.5;blob.position.set(S.pos.x,g+.012,S.pos.z);blob.rotation.y=S.yaw;blob.scale.set(q,1,q);blob.material.opacity=.75/(1+h*1.6)}
  SC.scale.setScalar(K);SC.updateMatrixWorld(true);roll(dt);
  if(SK.on)camera(dt)};
