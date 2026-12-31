@@ -1646,8 +1646,8 @@ function stairLayers(e){const tread=new Map(),G=new Float32Array(e.P.length/3*2)
  return splitPaint(e,(t,m,n)=>tread.has(t)||n[1]>.6?'tread':'kicker').map(q=>({...q,guv:null}))}   /* the box under the bottom step is painted, its top is a tread */
 /* soffits (Beatrice, 30 Dec: "It should all flow one direction unless it's a 90 degree corner with a wall that's 90 degrees"). gax is the way the planks are laid side by side; they run across it.
    Everything has its planks front to back. Only the eaves along the two side walls (and the side gable's edge) turn, because those walls stand square to the front, and the two runs meet in a mitre at the wall's corner.
-   The den's tower is the other exception ("the soffit around the den should be outwards on reach side"): its eave and the porch ceiling round it run straight out from each of its sides, and
-   meet in a mitre from every corner of its wall (DEN: corner x, z, the way the mitre runs in degrees, how the planks lie on the side before it). Other angled bays never turn them. The side wall ends where the balcony begins, so there the mitre is cut into the long pieces: 45 degrees out from that corner */
+   The porch ceiling round the den is the other exception ("the soffit around the den should be outwards on reach side"): it runs straight out from each of the den's sides, and the runs
+   meet in a mitre from every corner of its wall (DEN: corner x, z, the way the mitre runs in degrees, how the planks lie on the side before it). Other angled bays never turn them, nor does the tower's eave upstairs ("I didn't want any other soffit changed"). The side wall ends where the balcony begins, so there the mitre is cut into the long pieces: 45 degrees out from that corner */
 const EAVE_CORNER=[4.3,.9],DEN=[[[-7.85,.9,67.5,0],[-8.9,1.95,67.5,-45],[-10.5,1.95,112.5,0],[-11.55,.9,157.5,45]],[[-11.55,-.65,202.5,90],[-10.5,-1.7,202.5,-45]]];
 function eaveLines(e){const {P,N,I,U2}=e,oP=[],oN=[],oU=[],oG=[],get=i=>({p:[P[i*3],P[i*3+1],P[i*3+2]],n:[N[i*3],N[i*3+1],N[i*3+2]],u:U2?[U2[i*2],U2[i*2+1]]:null});
  const put=(poly,g)=>{for(let k=1;k+1<poly.length;k++)for(const v of [poly[0],poly[k],poly[k+1]]){oP.push(...v.p);oN.push(...v.n);if(v.u)oU.push(...v.u);oG.push(...g)}},X=[1,0,0],Z=[0,0,1];
@@ -1657,7 +1657,7 @@ function eaveLines(e){const {P,N,I,U2}=e,oP=[],oN=[],oU=[],oG=[],get=i=>({p:[P[i
    for(const [x,z,d,g] of half){if(q.length<3)break;const w=way(d),f=v=>w[0]*(v.p[2]-z)-w[2]*(v.p[0]-x),a=cut(q,-1,f);if(a.length>2)put(a,way(g));q=cut(q,1,f)}
    if(q.length>2)put(q,Z)}};
  for(let t=0;t<I.length;t+=3){const T=[get(I[t]),get(I[t+1]),get(I[t+2])],x=T.map(v=>v.p[0]),z=T.map(v=>v.p[2]),y=T[0].p[1],x0=Math.min(...x),x1=Math.max(...x),z0=Math.min(...z);
-  if(z0>-4&&(y<3||y>6.1&&y<6.4&&x1<-4.2))den(T);
+  if(z0>-4&&y<3)den(T);
   else if(y<3)put(T,X);
   else if(x0>4.25&&z0>.85&&x1<4.6)put(T,X);
   else if(x0>4.25){const f=cut(T,1),b=cut(T,-1);if(f.length>2)put(f,X);if(b.length>2)put(b,Z)}   /* the right side wall */
