@@ -1292,7 +1292,7 @@ So flooring it through everything is now slower than easing the throttle. The ra
 
 **Tests.** `tools/test/challenges.mjs` (races), `laps.mjs` (the driver alone, by car and nerve), `little.mjs` (falls, walls, a controller), `thru.mjs` (180 drives into walls).
 
-**Next, from her:** "I want the physics between skateboards, skates, cars, etc / Consistent". Agreed order: cars first (this), then the skateboard, then skates and the rest, each felt by her before the next.
+**Next, from her:** "I want the physics between skateboards, skates, cars, etc / Consistent". Proposed order, not confirmed by her: cars first (this), then the skateboard, then skates and the rest, each felt by her before the next.
 
 ## 2. What the game is
 
