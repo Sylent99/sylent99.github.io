@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 19:15.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 19:25.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1118,6 +1118,15 @@ She asked for it: "help me catalog". Her words, room by room, and what each beco
 
 * **Still suspected outside:** the sun's shadow picture is redrawn every 12 m walked (`bakeShadow`). If a hitch is left when walking outdoors, look there first.
 * `tools/pictures`: `still.mjs` draws any view of the house without playing, with colours swapped if asked; `sheet.py` makes one labelled sheet; `hues.py` gives other hues of the same lightness; `walk.mjs` is the test above.
+
+### 1.52 The menu is the game (30 December, 19:25). An idea to settle with her, nothing built
+
+| Her words | What was done |
+|---|---|
+| (a screenshot: an orange board between the stairs and the slanted wall) | The stairs' 1960s veneer had spilled onto the board and the bit of cornice beside it. They are the wall's white now, and the veneer is a darker walnut than the floor. |
+| "and I meant about the menus and stuff, making the game have an actual "game" to it" | This is what Sumotori Dreams was in her mind for, not the falling over (Claude's guess in 1.51 was wrong). Looked up: its main menu is wooden planks hanging on ropes, chosen by breaking them with a thrown cube, and a hidden mode opens by smashing a wall in the menu. Playing starts before anything is chosen. |
+
+**Claude's proposal:** the house is the menu. No list of modes: a thing in a room is a challenge (the skateboard on the counter, the RC car on the floor, the arcade or desk toy in the games room), and picking it up starts it, right there. Each has one clear thing to do, ends by itself, and leaves a mark in the house (something on a shelf, a room or a drawer that opens). Settings live in a thing too. Some challenges are only found by messing about, like Sumotori's wall. Her rules still hold: no points, no level restarts, no park builder, no on-screen touch controls. This also decides the furniture: every important piece is a door into something.
 
 ## 2. What the game is
 
