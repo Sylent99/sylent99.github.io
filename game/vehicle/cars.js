@@ -52,13 +52,19 @@ const HK={LOW:4.5,BURN_TOP:17.9,TOP:32,PEDAL:.98,STICK:.5,SLAM:.95,WINDOW:2,GRIP
    grip from the back so the car turns in, power takes it off the front, and a hard launch pushes from low down, so the nose comes
    up (`lift0`: a muscle car can pick its front wheels up, a van barely stirs). The numbers are ours */
 const WT={BRAKE:.28,BRAKE_MAX:.32,LAUNCH:.4,LAUNCH_MAX:.6,LOW:[4,17],TIP:[2,5]};
+/* A SMALL CAR IS AN RC CAR (Beatrice, 30 Dec: "we tried to simuate tire slip and now half the power and steering isn't even put down on the ground / It's an RC car"). It used to be the full
+   size car in a world 1/K times as big, which left it a tenth of the gravity, the grip and the pull the room has. Now the weight on it is the room's own (gv = G/K in its big world), the same as yours
+   on foot; time is not touched. An electric motor drives all four wheels, by the weight each carries: POWER in g at a standstill, fading to nothing at TOP (metres a second in the room at 1:10, for a car of 185 km/h).
+   No gears, no wheelspin, and pulling never takes grip from steering. LOCK: standing still and flat out. SERVO: how quick the wheels turn, rad/s. COAST: how it slows with no throttle, g.
+   FRONT: the front tyres let go this much sooner than the back, so it never swaps ends by itself. TURN: how much tighter the held drift may be than a full size car's */
+const RCAR={POWER:.5,TOP:3.6,LOCK:[31*D,17*D],SERVO:9,COAST:.13,FRONT:.96,TURN:2.4,REV:.5,LOOSE:.3,SLIDE:.2};   /* in a held drift the tyres keep LOOSE of their hold and the motor SLIDE of its pull: the drift itself steers and keeps the speed */
 const SHIFT={T:.32,FLOOR:.25,OUT:.3,IN:.35},MPS=2.237;
 const ss=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
 
 export default function makeCars(X0){const {THREE,scene,cam,R,me,keys,U,SUN,PAD}=X0;
 /* TO SCALE. Cars are as big as you are: K is your size (1 = full, .25 = a toy). All the driving is worked out at real size, in a world 1/K times as big, and only
    the picture is shrunk (SC), so a 1:4 car keeps its weight, its gears and its slides. Everything the car asks of the world goes through here, both ways */
-let K=1;const SC=new THREE.Group();SC.userData.indoor=true;scene.add(SC);
+let K=1;const toy=()=>K<.6,gv=()=>K<.6?G/K:G;const SC=new THREE.Group();SC.userData.indoor=true;scene.add(SC);
 const hgt=(x,z)=>X0.hgt(x*K,z*K)/K,bodyK=()=>K>.6?undefined:{r:.2*K,step:.3*K,top:1.7*K,hs:[.5*K,.85*K,1.2*K]};
 const X={...X0,inHouse:(x,z,m)=>X0.inHouse(x*K,z*K,m*K),TG:X0.TG,treeAt:(i,j)=>{const t=X0.treeAt(i,j);return t&&{...t,x:t.x/K,z:t.z/K,sc:t.sc/K}},pathAt:(x,z)=>X0.pathAt(x*K,z*K),coverAt:(x,z)=>X0.coverAt(x*K,z*K),
  wall:(x,z,feet)=>X0.wall(x*K,z*K,feet*K,bodyK()),eyeWall:(x,z,feet)=>X0.wall(x*K,z*K,feet*K,K>.6?undefined:{r:1.5*Math.max(.04,Math.min(.1,K)),step:.02,top:.3,hs:[.12]}),floor:(x,z,feet)=>{const f=X0.HOUSE_COLL.floor(x*K,z*K,feet*K,K>.6?.45:.3*K);return f===null?null:f/K}};
@@ -176,17 +182,17 @@ class Car{constructor(s,x,z,yaw,feet){this.s=s;this.ready=false;this.h=s.r+.17; 
    /* the throttle's angle, eased through a spring so the back steps out with weight */
    const want=lerp(DR.ANGLE[0],DR.ANGLE[1],ss((I.gas-DR.GAS[1])/(1-DR.GAS[1]))),w0=2*Math.PI*DR.SWING_HZ;d.av+=(w0*w0*(want-d.aim)-2*DR.SWING_DAMP*w0*d.av)*dt;d.aim+=d.av*dt;
    /* the stick's line: into the turn the tightest, full counter-steer the widest */
-   const ax=cl(.5-.5*st*d.side,0,1),rate=lerp(DR.TURN[1],DR.TURN[0],ax)*D,a=V(this.v.x,0,this.v.z),pv=d.pv||a,now=sp>1&&pv.lengthSq()>1?Math.asin(cl((pv.z*a.x-pv.x*a.z)/(pv.length()*sp),-1,1))/dt*-d.side:0;d.pv=a.clone();
-   this.pathA=cl(this.pathA+(rate-now)*sp*DR.GAIN*dt,-DR.MAX,DR.MAX);
+   const ax=cl(.5-.5*st*d.side,0,1),rate=lerp(DR.TURN[1],DR.TURN[0],ax)*D*(toy()?RCAR.TURN:1),a=V(this.v.x,0,this.v.z),pv=d.pv||a,now=sp>1&&pv.lengthSq()>1?Math.asin(cl((pv.z*a.x-pv.x*a.z)/(pv.length()*sp),-1,1))/dt*-d.side:0;d.pv=a.clone();
+   this.pathA=cl(this.pathA+(rate-now)*sp*DR.GAIN*dt,-DR.MAX*(toy()?4:1),DR.MAX*(toy()?4:1));
    const lat=V(-a.z,0,a.x).multiplyScalar(1/Math.max(sp,.1));   /* to the right of the way it's going */
    this.v.addScaledVector(lat,this.pathA*d.side*dt);if(!lt)this.v.addScaledVector(a.normalize(),cl((d.sp-sp)*2,-3,6*I.gas)*dt);
-   const yaw=rate+(d.av+DR.YAW*(d.aim-out))*D;this.yawTo(lerp(this.w.dot(this.up),-d.side*cl(yaw,-2.4,3.6),Math.min(1,dt*12)));
+   const yaw=rate+(d.av+DR.YAW*(d.aim-out))*D;this.yawTo(lerp(this.w.dot(this.up),-d.side*cl(yaw,-2.4,toy()?6:3.6),Math.min(1,dt*(toy()?30:12))));
    d.steer=lerp(DR.WHEEL[0],DR.WHEEL[1],ax)*D*d.side}
   /* on its side or roof and still: back on its wheels where it lies */
   this.stuck=this.up.y<.45&&sp<.8?this.stuck+dt:0;if(this.stuck>2){this.place(this.p.x,this.p.z,this.yaw);this.stuck=0}
   this.sway(dt)}
  /* the drawn body, corner by corner */
- sway(dt){const raw=this.v.clone().sub(this.pv).multiplyScalar(1/dt);this.pv.copy(this.v);if(raw.length()>400)raw.set(0,0,0);this.acc.lerp(raw,Math.min(1,dt/.06));const w=this.sw,g=this.acc,af=g.dot(this.fwd)/G,al=g.dot(this.left)/G,au=g.dot(this.up)/G,T=this.t*2*Math.PI;
+ sway(dt){const raw=this.v.clone().sub(this.pv).multiplyScalar(1/dt);this.pv.copy(this.v);if(raw.length()>400*gv()/G)raw.set(0,0,0);this.acc.lerp(raw,Math.min(1,dt/.06));const w=this.sw,g=this.acc,af=g.dot(this.fwd)/gv(),al=g.dot(this.left)/gv(),au=g.dot(this.up)/gv(),T=this.t*2*Math.PI;
   let pt=cl(-af*SWAY.PITCH,-SWAY.PMAX,SWAY.PMAX),rt=cl(al*SWAY.ROLL,-SWAY.RMAX,SWAY.RMAX),ht=cl(au*SWAY.HEAVE,-SWAY.HMAX,SWAY.HMAX),yt=0;
   if(this.burn){const rev=cl(this.rpm/this.s.red,0,1),surge=Math.sin(T*.45);pt-=3+.5*surge;rt+=1.2*rev+.3*Math.sin(T*.6);ht+=.3*surge;yt=-cl(this.in.steer,-1,1)*HK.SWING+.6*Math.sin(T*.12)}
   const swing=this.hook&&this.hook.k!=='set';if(swing)rt+=cl(this.w.dot(this.up)/(280*D),-1.2,1.2)*HK.LEAN*-1;
@@ -196,13 +202,13 @@ class Car{constructor(s,x,z,yaw,feet){this.s=s;this.ready=false;this.h=s.r+.17; 
    w.v[i]=v+(-om*om*(x-t)-2*z*om*v)*dt;w.c[i]=x+w.v[i]*dt;if(w.c[i]>bot){w.c[i]=bot;w.v[i]=Math.min(0,w.v[i])}}
   const c=w.c;w.heave=(c[0]+c[1]+c[2]+c[3])/4;w.pitch=(c[0]+c[1]-c[2]-c[3])/4/wb;w.roll=(c[1]+c[3]-c[0]-c[2])/4/tr;
   const yf=2*Math.PI*(this.burn?.22:1.5),yz=this.burn?1:.5;w.yv+=(-yf*yf*(w.yaw-yt)-2*yz*yf*w.yv)*dt;w.yaw+=w.yv*dt}
- step(dt){const s=this.s,I=this.in,up=this.up,fw=this.fwd,F=V(0,-G*s.mass,0),Tq=V(),vf=this.v.dot(fw),sp=Math.abs(vf),flat=Math.hypot(this.v.x,this.v.z);
+ step(dt){const s=this.s,I=this.in,rc=toy(),G=gv(),vm=rc?s.vmax/185*RCAR.TOP*Math.sqrt(.1/K)/.1*(s.mini||1):0,up=this.up,fw=this.fwd,F=V(0,-G*s.mass,0),Tq=V(),vf=this.v.dot(fw),sp=Math.abs(vf),flat=Math.hypot(this.v.x,this.v.z);
   /* pedals: the brake is reverse once you've stopped */
   let gas=I.gas,br=I.brake,rev=this.gear===0;if(!rev&&br>.05&&vf<.6&&gas<.05){this.gear=0;rev=true}else if(rev&&gas>.05&&vf>-.8){this.gear=1;rev=false}
   if(rev){const g=gas;gas=br;br=g}this.brakeOn=br>.05;
   /* steering: less lock the faster you go, and a little help into a slide */
-  const lock=lerp(FEEL.LOCK,FEEL.LOCK_FAST,Math.pow(cl(sp/FEEL.FAST,0,1),.55)),slide=flat>4&&vf>2?Math.atan2(this.v.dot(this.left),vf):0;
-  const want=this.drift&&this.drift.steer!==undefined?this.drift.steer:this.burn?this.sw.yaw*-1.6*D:cl(-I.steer*lock+cl(slide,-.6,.6)*FEEL.COUNTER,-FEEL.LOCK,FEEL.LOCK),rate=(Math.abs(want)>Math.abs(this.st)?FEEL.STEER_IN:FEEL.STEER_OUT)*dt*.6;this.st+=cl(want-this.st,-rate,rate);
+  const lock=rc?lerp(RCAR.LOCK[0],RCAR.LOCK[1],cl(sp/vm,0,1)):lerp(FEEL.LOCK,FEEL.LOCK_FAST,Math.pow(cl(sp/FEEL.FAST,0,1),.55)),slide=flat>4&&vf>2?Math.atan2(this.v.dot(this.left),vf):0;
+  const want=this.drift&&this.drift.steer!==undefined?this.drift.steer:this.burn?this.sw.yaw*-1.6*D:cl(-I.steer*lock+cl(slide,-.6,.6)*FEEL.COUNTER,-FEEL.LOCK,FEEL.LOCK),rate=rc?RCAR.SERVO*dt:(Math.abs(want)>Math.abs(this.st)?FEEL.STEER_IN:FEEL.STEER_OUT)*dt*.6;this.st+=cl(want-this.st,-rate,rate);
   /* engine and gearbox */
   const sk=this.shift>0?1-this.shift/SHIFT.T:1,ratio=(rev?s.gears[0]*1.05:lerp(s.gears[(this.from||this.gear)-1],s.gears[this.gear-1],ss(sk/SHIFT.OUT)))*s.final,dr=this.wh.filter(w=>s.front?w.f:!w.f),wo=Math.abs(dr[0].om+dr[1].om)/2;
   const rr=Math.max(wo*ratio*9.549,this.engine?this.burn||(this.hook&&this.hook.k==='loose')?s.red*(.78+.05*Math.sin(this.t*2.8)):750+gas*1500*(wo*ratio*9.549<2200?1:0):0);this.rpm+=(Math.min(rr,s.red*1.03)-this.rpm)*Math.min(1,dt*14);
@@ -211,7 +217,8 @@ class Car{constructor(s,x,z,yaw,feet){this.s=s;this.ready=false;this.h=s.r+.17; 
    else if(this.gear>1&&sp/s.r*s.gears[this.gear-2]*s.final*9.549<s.red*(.38+.36*gas)){this.from=this.gear--;this.shift=SHIFT.T}}
   /* the blower: nothing at idle, all of it by two thirds of the revs, and nothing to press */
   this.spool=this.engine?ss((this.rpm-750)/(s.red*.66-750)):0;const blow=1+((s.boost||1.15)-1)*this.spool
-  let drive=0;if(this.engine){drive=gas*this.torque(this.rpm)*blow*ratio*.88/s.r;if(this.shift>0)drive*=lerp(1,SHIFT.FLOOR,ss(sk/SHIFT.OUT)*(1-ss((sk-SHIFT.IN)/(1-SHIFT.IN))));if(gas<.03&&sp>1)drive=-Math.sign(vf)*s.torque*.14*ratio/s.r*cl(this.rpm/s.red,0,1)*(rev?-1:1);if(rev)drive*=-1;if(rev&&vf<-13)drive=0;if(this.burn||(this.hook&&this.hook.k!=='set'))drive=0}
+  let drive=0;if(this.engine){drive=gas*this.torque(this.rpm)*blow*ratio*.88/s.r;if(this.shift>0)drive*=lerp(1,SHIFT.FLOOR,ss(sk/SHIFT.OUT)*(1-ss((sk-SHIFT.IN)/(1-SHIFT.IN))));if(gas<.03&&sp>1)drive=-Math.sign(vf)*s.torque*.14*ratio/s.r*cl(this.rpm/s.red,0,1)*(rev?-1:1);if(rev)drive*=-1;if(rev&&vf<-13)drive=0;if(rc)drive=(gas>.02?gas*RCAR.POWER*Math.max(0,1-(sp/(rev?vm*RCAR.REV:vm))**2)*(rev?-1:1):-cl(vf/2,-1,1)*RCAR.COAST)*G*s.mass*(this.drift?RCAR.SLIDE:1);
+   if(this.burn||(this.hook&&this.hook.k!=='set'))drive=0}
   /* wheels */
   const C=[];for(const w of this.wh){const r=w.P.clone().applyQuaternion(this.q),hub=r.clone().add(this.p),gy=ground(hub.x,hub.z,hub.y-s.r);let x=(gy+s.r-hub.y)/Math.max(up.y,.35);w.on=x>-this.sag&&up.y>.2;w.x=cl(x,-Math.max(this.sag,.09),this.bump);
    if(w.on){const e=.6,t=hgt(hub.x,hub.z);w.fl=gy>t+.02;w.n=w.fl?V(0,1,0):V(t-hgt(hub.x+e,hub.z),e,t-hgt(hub.x,hub.z+e)).normalize();w.c=r.addScaledVector(up,x).addScaledVector(w.n,-s.r)}C.push(x)}
@@ -221,22 +228,23 @@ class Car{constructor(s,x,z,yaw,feet){this.s=s;this.ready=false;this.h=s.r+.17; 
    if(!w.on){w.N=0;const free=s.front===1?w.f:!w.f;w.om+=((free?gas*(rev?-1:1)*60:vf/s.r)-w.om)*dt*2;w.spin+=w.om*dt;return}contacts++;
    const vc=this.velAt(w.c),xd=-vc.dot(w.n),other=C[i^1],comp=C[i]+this.sag,from=SUS.TRAVEL*SUS.STOP_FROM,nearS=Math.min(2,Math.max(0,comp-from)/(SUS.TRAVEL-from));
    const sv=xd>=0?Math.min(xd,SUS.BLOW_FROM)+SUS.BLOWOFF*cl(xd-SUS.BLOW_FROM,0,9):xd,dk=xd<0?SUS.REBOUND:SUS.BUMP+SUS.STOP*nearS;
-   let N=k*comp+2*SUS.DAMP*Math.sqrt(k*mc)*dk*sv+FEEL.ANTI*k*(cl(C[i],-this.sag,.2)-cl(other,-this.sag,.2));N=cl(N,0,N0*SUS.MAX_G);w.N=N;const st=w.f?this.st:0,f=V(Math.sin(st),0,Math.cos(st)).applyQuaternion(this.q);f.addScaledVector(w.n,-f.dot(w.n)).normalize();const sd=V().crossVectors(w.n,f);
-   const a=vc.dot(f),b=vc.dot(sd),hp=this.p.x+w.c.x,hzz=this.p.z+w.c.z;w.hard=w.fl||hard(hp,hzz);const mu=FEEL.GRIP*(w.hard?1:FEEL.GRASS)*(w.f?1+lend-(s.front?0:push):1-lend),lim=mu*N,loose=this.hook&&this.hook.k!=='set',gk=loose?(w.f?.25:HK.GRIP):this.drift?(this.drift.held?DR.HELD:DR.ENTRY)[w.f?0:1]:1;
-   let Fy=-lim*Math.sin(FEEL.SHAPE*Math.atan(FEEL.STIFF*Math.atan2(b,Math.max(Math.abs(a),1.6))))*gk;
+   let N=k*comp+Math.min(2*SUS.DAMP*Math.sqrt(k*mc)*dk,rc?.35*mc/dt:1e12)*sv+FEEL.ANTI*k*(cl(C[i],-this.sag,.2)-cl(other,-this.sag,.2));N=cl(N,0,N0*SUS.MAX_G);w.N=N;const st=w.f?this.st:0,f=V(Math.sin(st),0,Math.cos(st)).applyQuaternion(this.q);f.addScaledVector(w.n,-f.dot(w.n)).normalize();const sd=V().crossVectors(w.n,f);
+   const a=vc.dot(f),b=vc.dot(sd),hp=this.p.x+w.c.x,hzz=this.p.z+w.c.z;w.hard=w.fl||hard(hp,hzz);const mu=FEEL.GRIP*(w.hard?1:FEEL.GRASS)*(rc?w.f?RCAR.FRONT:1:w.f?1+lend-(s.front?0:push):1-lend),lim=mu*N,loose=this.hook&&this.hook.k!=='set',gk=loose?(w.f?.25:HK.GRIP):this.drift?(this.drift.held?DR.HELD:DR.ENTRY)[w.f?0:1]*(rc?RCAR.LOOSE:1):1;
+   const hold=FEEL.SHAPE*Math.atan(FEEL.STIFF*Math.atan2(b,Math.max(Math.abs(a),1.6))),most=.3*mc/dt;   /* most: no tyre may push harder than stops it dead within a few steps, or a heavy little car shivers standing still */
+   let Fy=rc?cl(-lim*Math.sin(cl(hold,-Math.PI/2,Math.PI/2)),-most*Math.abs(b),most*Math.abs(b))*gk:-lim*Math.sin(hold)*gk;
    /* driven wheels bite harder going up: the land is steep, and spinning on a bank is no fun */
-   const bite=1+FEEL.CLIMB*cl(f.y*Math.sign(drive||1)-.08,0,.6);let Fx=(s.front===1?w.f:!w.f)?drive/2:0;w.spinning=Math.abs(Fx)>lim*bite*1.02;w.om=a/s.r;
+   const bite=1+FEEL.CLIMB*cl(f.y*Math.sign(drive||1)-.08,0,.6);let Fx=rc?drive*this.share[w.ax]/2:(s.front===1?w.f:!w.f)?drive/2:0;w.spinning=!rc&&Math.abs(Fx)>lim*bite*1.02;w.om=a/s.r;
    if(w.spinning){Fx=Math.sign(Fx)*lim*bite*.92;Fy*=FEEL.SPIN_GRIP;w.om+=Math.sign(Fx)*(14+20*gas);this.spinning=true}
-   const roll=(w.hard?FEEL.ROLL:FEEL.ROLL_GRASS)*N,stop=(loose?.12:this.drift?br*.35:br*FEEL.BRAKE*(w.f?1:this.burn?1:.72))*lim+roll;Fx-=cl(a/.35,-1,1)*stop;
+   const roll=(w.hard?FEEL.ROLL:FEEL.ROLL_GRASS)*N,stop=(loose?.12:this.drift?br*.35:br*FEEL.BRAKE*(w.f?1:this.burn?1:.72))*lim+roll;Fx-=rc?cl(a*most,-stop,stop):cl(a/.35,-1,1)*stop;
    if((this.burn||(loose&&this.hook.k==='loose'))&&!w.f){w.om=s.red*.105/(s.gears[0]*s.final)*.8;w.spinning=true;this.spinning=true}
    if(I.hand&&!w.f&&!this.drift&&!loose){Fx=-cl(a/.4,-1,1)*lim*.62;Fy*=FEEL.HAND_GRIP;w.om=0}
-   const m=Math.hypot(Fx/bite,Fy);if(m>lim){Fx*=lim/m;Fy*=lim/m}if(!w.f&&drive*Fx>0)fxd+=Fx;w.slip=Math.abs(b)+(w.spinning?6:0)+(I.hand&&!w.f?Math.abs(a)*.6:0)+(this.burn&&!w.f?7:0);this.skid=Math.max(this.skid,w.slip);
+   const m=Math.hypot(Fx/bite,Fy);if(m>lim&&!rc){Fx*=lim/m;Fy*=lim/m}if(!w.f&&drive*Fx>0)fxd+=Fx;w.slip=Math.abs(b)+(w.spinning?6:0)+(I.hand&&!w.f?Math.abs(a)*.6:0)+(this.burn&&!w.f?7:0);this.skid=Math.max(this.skid,w.slip);
    const f3=w.n.clone().multiplyScalar(N).addScaledVector(f,Fx).addScaledVector(sd,Fy);F.add(f3);Tq.add(V().crossVectors(w.c,f3)).add(V().crossVectors(up,sd).multiplyScalar(Fy*this.h*FEEL.LEVER));w.spin+=w.om*dt});
   /* the launch: the drive pushes from low down, and lets go of the nose once it's up */
-  if(s.lift0&&!s.front&&fxd>0&&gas>.5&&!this.hook&&!this.drift){const wb=s.axle[0]-s.axle[1],tip=Math.atan(((C[2]+C[3])-(C[0]+C[1]))/2/wb)/D;Tq.addScaledVector(this.left,-fxd*this.h*s.lift0*(1-ss((sp-WT.LOW[0])/(WT.LOW[1]-WT.LOW[0])))*(1-ss((tip-WT.TIP[0])/(WT.TIP[1]-WT.TIP[0]))))}
+  if(!rc&&s.lift0&&!s.front&&fxd>0&&gas>.5&&!this.hook&&!this.drift){const wb=s.axle[0]-s.axle[1],tip=Math.atan(((C[2]+C[3])-(C[0]+C[1]))/2/wb)/D;Tq.addScaledVector(this.left,-fxd*this.h*s.lift0*(1-ss((sp-WT.LOW[0])/(WT.LOW[1]-WT.LOW[0])))*(1-ss((tip-WT.TIP[0])/(WT.TIP[1]-WT.TIP[0]))))}
   this.contacts=contacts;this.air=contacts?0:this.air+dt;
   /* air */
-  const drag=s.torque*(s.boost||1.15)*s.gears[s.gears.length-1]*s.final*.62/s.r/((s.vmax/3.6)**2);F.addScaledVector(this.v,-drag*this.v.length());
+  const drag=rc?0:s.torque*(s.boost||1.15)*s.gears[s.gears.length-1]*s.final*.62/s.r/((s.vmax/3.6)**2);F.addScaledVector(this.v,-drag*this.v.length());
   const y=this.p.y-this.h;if(y<-.45){const d=cl((-.45-y)/1,0,1);F.y+=s.mass*G*1.15*d;F.addScaledVector(this.v,-s.mass*1.6*d);this.w.multiplyScalar(1-dt*2*d);this.wet=(this.wet||0)+dt}else this.wet=0;
   this.v.addScaledVector(F,dt/s.mass);this.w.addScaledVector(this.angAcc(Tq),dt);
   const loose=contacts&&!I.hand&&!this.drift&&!this.hook&&!(this.jt>0)&&Math.abs(slide)>.3?FEEL.CATCH*cl((Math.abs(slide)-.3)*3,0,1):0;this.w.addScaledVector(up,-this.w.dot(up)*Math.min(.5,(FEEL.YAW_DAMP+loose)*dt*(contacts?1:.2)));if(!contacts)this.w.multiplyScalar(1-dt*.35);
@@ -371,7 +379,7 @@ let acc=0,stk=0,hudT=0,tk=0;
 api.sim=(c,sec,f)=>{for(let i=0;i<sec*240;i++){if(i%4===0){f&&f(i/240);c.moves(1/60)}c.step(1/240)}};   /* run one car with nothing drawn (for tests) */
 api.tick=(dt,T)=>{light();const P=pad(dt),c=api.car;if(tipT>0)tipT-=dt;
  if(api.on&&c){const K=k=>keys[k]?1:0,t=touch(),ks=K('KeyD')+K('ArrowRight')-K('KeyA')-K('ArrowLeft'),I=c.in;I.gas=Math.max(K('KeyW'),K('ArrowUp'),P?P.gas:0,t?t.gas:0);I.brake=Math.max(K('KeyS'),K('ArrowDown'),P?P.brake:0,t?t.brake:0);
-  let s=cl(ks,-1,1);if(!s&&P)s=P.steer;if(!s&&t)s=t.steer;stk+=cl(s-stk,-dt*5,dt*5);I.steer=P&&P.steer?P.steer:stk;I.hand=!!(K('Space')||(P&&P.hand)||(t&&t.hand));if(P&&P.tap)I.tap=true;if(going)I.gas=0;c.asleep=0;
+  let s=cl(ks,-1,1);if(!s&&P)s=P.steer;if(!s&&t)s=t.steer;stk+=cl(s-stk,-dt*(toy()?11:5),dt*(toy()?11:5));I.steer=P&&P.steer?P.steer:stk;I.hand=!!(K('Space')||(P&&P.hand)||(t&&t.hand));if(P&&P.tap)I.tap=true;if(going)I.gas=0;c.asleep=0;
   if(c.wet>2){c.place(c.dry.x,c.dry.z,c.dry.yaw,c.dry.y+.5);CAM=null}else if(c.contacts===4&&hgt(c.p.x,c.p.z)>.5&&Math.hypot(c.p.x-c.dry.x,c.p.z-c.dry.z)>12)c.dry={x:c.p.x,z:c.p.z,yaw:c.yaw,y:c.p.y-c.h};
   if(c.up.y<.35&&c.v.length()<2)tip((PAD.used==='pad'?'D-pad down':'R')+': back on its wheels');else if(tipT<=0)tip('')}
  acc=Math.min(acc+dt,.1);const h=1/240;while(acc>=h){acc-=h;if(tk++%4===0)for(const k of list)if(k.asleep<1&&k.ready)k.moves(1/60);for(const k of list)if(k.asleep<1&&k.ready)k.step(h);if(tk%4===0)for(const k of list)if(k.asleep<1&&k.ready)k.solid()}
@@ -394,7 +402,7 @@ function camera(c,dt,P){const s=c.s,f=c.fwd,sp=c.v.length(),vf=c.v.dot(f),h=Math
  /* what you'd feel in the seat, in g, smoothed so a gear change or a seam doesn't kick it; in the air there is nothing to feel */
  const goal=side===2?head+Math.PI/2:head+wrap(go-head)*.5;if(road||side===2)C.y+=wrap(goal-C.y)*k(ROPE.HEAD+sp*.06);
  C.back=vf<-1.5&&side===0?C.back+dt:vf>-.3?0:C.back;C.revV+=(ROPE.TURN**2*((C.back>.5?1:0)-C.rev)-2*ROPE.TURN*C.revV)*h;C.rev+=C.revV*h;   /* backing up for more than a moment: it swings round to look where you're going */
- const y0=C.y+C.lag+Math.PI*C.rev,ax=[Math.sin(y0),Math.cos(y0)],G=9.81*h;
+ const y0=C.y+C.lag+Math.PI*C.rev,ax=[Math.sin(y0),Math.cos(y0)],G=gv()*h;
  const a=[c.v.x-C.was.x,c.v.y-C.was.y,c.v.z-C.was.z].map(v=>v/G);C.was.copy(c.v);C.feel+=((road?1:0)-C.feel)*k(9);
  const g=[a[0]*ax[0]+a[2]*ax[1],-a[0]*ax[1]+a[2]*ax[0],a[1]].map(v=>cl(v,-ROPE.G,ROPE.G)*C.feel);for(let i=0;i<3;i++)C.feed[i]+=(g[i]-C.feed[i])*k(TWO*ROPE.FEEL);
  /* the stick trails the car a little into a turn, and catches up as the turn lets go */

@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 22:00.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 22:30.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1207,6 +1207,22 @@ This breaks "one grip for everything" for now: boards hold 2.8 times the weight 
 | (two pictures) "and this isn't right the split should be at the crease" | The walnut under the stairs ran 19 cm onto the slanted wall. It ends in the corner now, and the black panelling, its rail and the ocean line all reach that corner. |
 | "Show me that the wood stops in the corner and that baseboard going up the stairs looks really bad / Use the old woodgrain throughout" (21:45) | Two pictures sent. The baseboard is the same dark walnut as the treads and rails now, in their satin (oiled matte in the panels' redder walnut was the bad one). **The old quiet grain is on all the house's trim**: doors, frames, rails, posts, treads, skirting and the kitchen's ebony, each in the colour it had. Not touched: the herringbone floor (its own old scan) and the master bedroom's flat veneer wall. The treads and the rail side of the stairs no longer mirror the kitchen through the wall (`noEnv`), which was the patches on them. |
 | "then we'll discuss movement, challenges, etc" | **Next.** |
+
+### 1.57 The small cars are RC cars (30 December, 22:30)
+
+| Her words | What was done |
+|---|---|
+| "we tried to simuate tire slip and now half the power and steering isn't even put down on the ground / It's an RC car" (22:03) | **Found:** a small car was the full size car in a world ten times too big, with gravity left at full size. In the room that is a tenth of the weight, the grip and the pull. On top of that a spinning wheel kept only .45 of its steering, and pulling and steering shared one limit. **Now** (`RCAR` in `cars.js`, sizes under .6 only): the room's own gravity, as on foot; an electric motor on all four wheels, by the weight each carries; no gears, no wheelspin; pulling never takes from steering; the wheels turn at servo speed. **Time is not changed** (1.23). Tyre grip is still the one number, 1.3 times the weight. Full size cars are as they were. |
+
+| Cruiser at 1:10, in the room | Before | Now |
+|---|---|---|
+| Speed after 1 s on the gas / the most | .42 / not reached in 3 s | 3.1 / 3.55 m/s |
+| Full steering and gas from 1 m/s, turned in 1 s | 27 degrees | 199 degrees |
+| Braking from 3 m/s for .3 s | to 2.5 | to .3 m/s |
+| Held drift (her design): angle by throttle, half / full | full 50 | 18 / 50 degrees, and a counter-steer flick with the brake swaps sides |
+| Off the island (1 m) | | about 1 m out, half a second in the air, lands and drives on |
+
+`tools/test/rc.mjs` measures all this. **Not checked:** how it feels, a real controller, grass outside, the desk size (1:24).
 
 ## 2. What the game is
 
