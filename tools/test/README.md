@@ -28,3 +28,5 @@ They expect to live in `/home/claude/work` with `playwright-core` installed ther
 | `gripcheck.mjs` | the shared grip (ROADMAP 1.37): skates turning and stopping, the powerslide, the old-grip setting. `ROOT=` an older copy to compare |
 | `drift.mjs` | the held drift and the handbrake for four cars. `ROOT=` an older copy to compare |
 | `snkopt.mjs` | searches the snakeboard's body timing again (2 minutes): needed whenever the grip changes |
+| `rc.mjs` | the small cars: pull, brakes, steering, drifts, drives through the rooms. `ROOT=` an older copy to compare |
+| `challenges.mjs` | the kitchen's race and the way round the counters, played by scripts |
