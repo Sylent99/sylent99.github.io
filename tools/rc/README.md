@@ -1,0 +1,2 @@
+How `game/vehicle/rc.js` was made from Beatrice's tuning page ("RC car tuning", private artifact). `git show 33beb5d:game/vehicle/cars.js > /tmp/og.js`, then `python3 mkog.py` writes `og.js` (the page's car, every experiment included, each a number that is 0 when off),
+then `python3 mkrc.py` writes `rc.js` ("Only tyres" alone). `par.mjs` drives both with the same hands and says how far apart they end: it must say 0.00 cm. Change the page first, let her feel it, then carry it over this way.

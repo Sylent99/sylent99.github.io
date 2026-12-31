@@ -1,0 +1,8 @@
+import {page,ready} from './srv.mjs';const {b,p}=await page(+process.argv[2],'?embed&gfx=3',{width:640,height:360});await ready(p);await p.evaluate(()=>postMessage('manca-go','*'));await p.waitForTimeout(6000);
+const Q=JSON.parse(process.argv[3]||'{}');
+console.log(await p.evaluate(async(Q)=>{const A=__cars,G=__dbg,KT=G.KITCHEN,o=[],H=G.HOUSES.find(h=>h.id==='victorian'),B=H.baseY,D=.1;Object.assign(KT.RACE,Q.R||{});const KTT=KT.tick,CT=A.tick;KT.tick=()=>{};A.tick=()=>{};
+ for(const id of Q.ids||['cruiser','rust','hatch','taxi','police'])for(const nerve of Q.n||[.7,.85,1,1.15]){const c=A.little(id,H.x+1.42,H.z-5.72,Math.PI/2,B-.3);for(let i=0;i<200&&!c.ready;i++)await new Promise(r=>setTimeout(r,20));c.engine=true;c.nerve=nerve;let t=0,a,sum=0,laps=[],hits=0,mx=0,sl=0,back=0,off=0,tip=0;
+  while(t<60&&laps.length<3){t+=1/60;KT.drive(c,1/60);if(c.back>0)back+=1/60;for(let i=0;i<4;i++){if(i===0)c.moves(1/60);c.step(1/240);if(i===3){c.solid();if(c.hit>2){hits++;c.hit=0}}}
+   const [x,z]=KT.at(c),g=Math.atan2(z-KT.RACE.MID[1],x-KT.RACE.MID[0]);if(a!==undefined)sum+=Math.atan2(Math.sin(g-a),Math.cos(g-a));a=g;if(Math.abs(sum)>=(laps.length+1)*2*Math.PI)laps.push(t);mx=Math.max(mx,c.v.length()*D);sl=Math.max(sl,Math.abs(c.beta)*57);if(c.up.y<.5)tip++;if(!Number.isFinite(x))return 'NaN '+id}
+  o.push(`${id} nerve ${nerve} holds ${c.holds.toFixed(2)}: laps ${laps.map((v,i)=>(v-(laps[i-1]||0)).toFixed(1)).join(' ')} top ${mx.toFixed(2)} m/s slide ${sl.toFixed(0)} hits ${hits} reversing ${back.toFixed(1)} tipped ${tip}`);A.drop(c)}
+ return o.join('\n')},Q));await b.close();process.exit()

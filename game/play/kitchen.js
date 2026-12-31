@@ -12,7 +12,9 @@
  *
  * Lengths are house metres (the Victorian's own), seconds, metres a second.
  */
-export const RACE={LAPS:3,MID:[1.82,-3.47],
+export const RACE={LAPS:3,
+ HOLD:1.0,LOOK:[.16,.2],TURN:2.2,SLOW:.75,EVEN:.8,   /* the driver: how hard a corner it takes at nerve 1 (m/s every second), how far ahead it looks, how hard it steers, how early it brakes, its gas on the way out */
+ MID:[1.82,-3.47],
  /* the line it drives: the middle of the way round the island, corner by corner, with how far each corner is rounded */
  ROUTE:[[.72,-5.35,.55],[2.93,-5.35,.55],[2.93,-1.9,.42],[.72,-1.9,.42]],
  LINE:1.45,SLOTS:[-5.22,-5.72],                   /* the start line's x; the rival's bay and yours (z). You face +x */
@@ -59,11 +61,11 @@ const bay=i=>[HX+RACE.LINE-.03,HZ+RACE.SLOTS[i],Math.PI/2,B()-.3];
 function park(){const w=who(),[x,z,y,f]=bay(0);if(rival&&(rival.of.id!==w.id||!CARS.list.includes(rival))){if(CARS.list.includes(rival))CARS.drop(rival);rival=null}
  if(!rival)rival=CARS.little(w.id,x,z,y,f);else rival.place(x/D,z/D,y,f/D);rival.locked=true;rival.engine=false;rival.lights=false;rival.nerve=w.nerve;rival.lapI=null;Object.assign(rival.in,{gas:0,brake:1,steer:0,hand:false});rival.asleep=0}
 /* it follows the line with the wheel and the pedals, as you would: looks a little ahead, and slows for what it sees coming */
-function drive(c,dt){c.asleep=0;const [x,z]=at(c),v=c.v.length()*D,i=near(x,z),f=c.fwd,see=k=>W[(i+Math.round(k/.04))%LEN],[ax,az]=see(.2+v*.13),e=wrap(Math.atan2(ax-x,az-z)-Math.atan2(f.x,f.z));
- let top=9;for(const k of [.15,.35,.6,.9]){const a=see(k-.12),b=see(k),q=see(k+.12),h=Math.abs(wrap(Math.atan2(q[0]-b[0],q[1]-b[1])-Math.atan2(b[0]-a[0],b[1]-a[1])))/.12;if(h>.4)top=Math.min(top,Math.sqrt((5.2*c.nerve*c.nerve)/h+2*5*Math.max(0,k-.2)*c.nerve))}
+function drive(c,dt){c.asleep=0;const [x,z]=at(c),v=c.v.length()*D,i=near(x,z),f=c.fwd,see=k=>W[(i+Math.round(k/.04))%LEN],[ax,az]=see(RACE.LOOK[0]+v*RACE.LOOK[1]),e=wrap(Math.atan2(ax-x,az-z)-Math.atan2(f.x,f.z));
+ let top=9;for(const k of [.15,.35,.6,.9]){const a=see(k-.12),b=see(k),q=see(k+.12),h=Math.abs(wrap(Math.atan2(q[0]-b[0],q[1]-b[1])-Math.atan2(b[0]-a[0],b[1]-a[1])))/.12;if(h>.4)top=Math.min(top,Math.sqrt((RACE.HOLD*c.nerve*c.nerve)/h+2*RACE.SLOW*Math.max(0,k-.2)*c.nerve))}
  const want=Math.min(top,2.35*c.nerve+.1);c.stuck2=v<.12?(c.stuck2||0)+dt:0;if(c.stuck2>1.1){c.back=.55;c.stuck2=0}
  if(c.back>0){c.back-=dt;Object.assign(c.in,{gas:0,brake:1,steer:cl(e*2,-1,1),hand:false});return i}
- Object.assign(c.in,{steer:cl(-e*2.6,-1,1),gas:v<want?cl((want-v)*3,.15,1):0,brake:v>want+.25?cl((v-want)*1.4,0,1):0,hand:false});return i}
+ Object.assign(c.in,{steer:cl(-e*RACE.TURN,-1,1),gas:v<want?cl((want-v)*4,.15,RACE.EVEN):0,brake:v>want+.08?cl((v-want)*3,0,.8):0,hand:false});return i}
 /* how far round, in laps, counted by the angle about the island */
 const turn=(c,o)=>{const [x,z]=at(c),a=Math.atan2(z-RACE.MID[1],x-RACE.MID[0]);if(o.a===undefined)o.a=a;o.sum+=wrap(a-o.a);o.a=a;return o.sum/TAU};
 function stopRace(){race={st:'wait',t:0,n:0};time('');park()}

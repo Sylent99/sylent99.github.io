@@ -1,0 +1,8 @@
+import {createRequire} from 'module';const rq=createRequire(import.meta.url);globalThis.THREE=rq('/home/claude/work/node_modules/three/build/three.js');rq('./og.js');const make=(await import('/tmp/rc.mjs')).default;
+const V=()=>new THREE.Vector3(),R=make({THREE,floorAt:()=>0,landAt:()=>0,near:()=>false,hardAt:()=>true});
+const S={wf:.55,lift0:1.5,mass:1650,half:[.90,2.66],axle:[1.652,-1.323],track:.76,r:.373,top:1.46,torque:345,gears:[2.75,1.57,1],final:3.08,red:4800,vmax:185};const K=.1,z=10/24;
+let worst=0;for(const [n,f] of Object.entries({drift:i=>({gas:.8,brake:0,steer:Math.floor(i/50)%2?-1:1}),boost:i=>({gas:1,brake:0,steer:i<80?1:-.5,turbo:i>20}),donut:i=>({gas:1,brake:0,steer:1}),jturn:i=>i<70?{gas:0,brake:1,steer:0}:i<105?{gas:0,brake:0,steer:1}:{gas:.8,brake:0,steer:0},burn:i=>({gas:1,brake:i<60?1:0,steer:.3}),hand:i=>({gas:.6,brake:0,steer:i>60?1:0,hand:i>60&&i<90})})){
+ const a=RC.make({pace:2,torque:2,rear:1,front:1.05,weight:1,lean:1.5,throw:1.3,settle:0,swap:0,flick:0,pure:1,shell:2,com:.45,assist:0,lock:1.1,servo:1.6,bite:1,turbo:1,lift:1,smooth:1,tyre:1,hard:80});a.put(0,0,0);
+ const b=R.make(S,{hard:80,d:24,w:8},0),c={z,p:V(),v:V(),w:V(),q:new THREE.Quaternion(),acc:V(),wh:[{},{},{},{}],air:0,odo:0,engine:true,bang(){}};c.p.y=S.r*(.45/.373)*z;R.still(b);
+ let m=0;for(let i=0;i<240;i++){const I={hand:false,turbo:false,...f(i)};a.run(I,1/60);R.hands(b,{...I,boost:I.turbo},1/60);for(let k=0;k<4;k++)R.step(c,b,1/240,K);m=Math.max(m,Math.hypot(a.x-c.p.x*K,a.z-c.p.z*K))}
+ worst=Math.max(worst,m);console.log(n.padEnd(7),'ended',a.x.toFixed(2),a.z.toFixed(2),'game',(c.p.x*K).toFixed(2),(c.p.z*K).toFixed(2),'furthest apart',(m*100).toFixed(2)+' cm')}

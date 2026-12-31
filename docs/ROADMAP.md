@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 22:55.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 31 December 2026, 13:00.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1255,6 +1255,44 @@ This breaks "one grip for everything" for now: boards hold 2.8 times the weight 
 | Wheel straight again, still full gas | straight at once | keeps sliding at about 25 degrees until you ease off or steer into it |
 
 So flooring it through everything is now slower than easing the throttle. The race driver in `game/play/kitchen.js` was run again with it: the same results. `tools/test/slide.mjs` measures all this. **Not checked:** how it feels, keyboard (all or nothing on the gas, so it will slide a lot).
+
+### 1.60 Only tyres: the little cars drive on their tyres and nothing else; triggers are real triggers (31 December, 13:00)
+
+**The rule, in her words: "Only tires is my design philosphy, just wanted to clear thing up".** Nothing turns, pushes, catches or straightens a car but its tyres, its weight and its front wheels. Any helper, however small, goes against it. It was reached over about fourteen hours of tuning in a page of its own (the private artifact "RC car tuning"), without a push, because she asked: "Artifact, remember,,, no pushes or publishes to github". It went into the game on: "Workable / Let's push so we can work on other things related to the game today".
+
+**What is where.** `game/vehicle/rc.js` (new) is how the little cars (1:24) drive. `cars.js` keeps where they are, what they hit, how they are drawn and heard (`class Little`). The full size cars, the 1:10 outside cars (`RCAR`), the boards and the skates are not changed. `tools/rc/` has the scripts that made `rc.js` from the page's car; `par.mjs` proves the two drive the same (0.00 cm apart over drifts, boost, donuts, J-turns, burnout, handbrake).
+
+| Her words | What was done |
+|---|---|
+| "can you put in my OG simulated physics in there instead / The idea is it's simulation but it's an RC car" | The base is her own car class as it was on 29 December (commit `33beb5d`), before any RC change, with its time passing twice as quick (`PACE` 2). |
+| "this doesn't feel like the handling phsyics and I didn't want tap to drift :/"; "Can we fix the LT RT burnout 180 / it's really bad rn and activates all the time by accident, even without braking" | No held drift, no scripted 180s. A burnout is LT and RT held together, made by the tyres (`BURN`). |
+| "it's too Flatout 1"; "always drift with assist"; "Squirelly and unpredictable" | Said of versions with helpers. All of them are gone from the game's file: settling, swapping sides, flicks, carving, riding the weight. Do not bring them back. |
+| "maybe A can be a turbo button, allowing that extra spin to break loose"; then "THIS is good / Nice fine tune throttle / I've never felt anything like it" | **A** locks the back axle and pulls harder. |
+| "it was actually based on real RC controllers I've used where there's a general throttle and then there's a second, harder to press \"notch\"" | Why A exists: the second notch. |
+| (a graph of torque against revs) "Can we make the throttle and turbo throttle response smoother" | The gas builds over about a tenth of a second (`SMOOTH`); the boost follows a curve by kind (`BOOST`: turbo, twin screw, centrifugal, none). Cruiser, sedan and hatchback have a turbo, police and taxi a centrifugal, her own car a twin screw, the rest nothing. That split is a first guess, not hers. |
+| "But I never asked for boost to push the whole car / That goes against the very design philosphy we spent hours working on" | An earlier try pushed the car directly, and it was wrong. Removed. A only turns the wheels harder. Two real faults had been holding it back: air drag grew with engine power, and A took the tyres' forward grip as well as their sideways grip. |
+| "The car feels like it's on drag tires / Um the reason the board hasn't felt right was because we haven't simulated tire size, compound softness, etc" | `TYRE`: hardness (Shore A), width, size and the weight on each wheel decide how much rubber touches the floor, and that decides the grip, where it lets go and how much is left when sliding. The same rule gives a street skateboard wheel about 0.5, a cruiser wheel about 0.75, an inline skate about 0.65. The game's boards have 2.8 and skates 1.9. **This is the plan for making the rides consistent: one tyre rule, each ride its own wheels, and for the boards it has to come together with the trucks' lean.** Not started. |
+| "It's like forward it has no grip but sideways it has all the grip and the back doesn't kick out right" | Two mistakes of mine. A spinning tyre still held half its grip sideways: now it pushes only against the way it slips (`TYRE.slip`), so the faster it spins the less it holds sideways, and the trigger decides how far the back comes out. And the gearbox could not change up while the wheels spun, so it sat on the limiter in first. |
+| "now allow me to do donuts and j turns" | Nothing scripted; what stopped them was taken out. Slow or backing up, the front wheels stay where the stick puts them and turn 30% further; gas while it comes round from reverse is first gear, not the brake; the old brake on the car's turning is off when slow or backing up. Donut: full gas, full lock. J-turn: back up a second, let go, throw the stick over, gas and straighten about half way round. |
+| "how the camera works, study that / ... It swings, settles, etc"; then "only tires feels better, swings actually brings back the weird lock! huh" | Sidewalls that bend were tried so the car would swing past straight and settle. **She turned it down.** Grip that comes late comes all at once. Not in the game. |
+| "let's make everything on firm wheels as they feel the best, we'll tuck away the rest for now" | Every little car is on firm rubber (`FIRM`, hardness 80). The other tyres still work by the same rule. She also said "I feel these different compounds are good for different vehicles though", so that is for later. |
+| "weight distribution is usually low about bumper level" | The weight sits 1.2 wheel radii off the road (45 cm on the cruiser, was 54). The body leans less for it; the handling is almost the same. |
+| "when going back and forth the car kind swings back and forth really fast which feels weird", then "I mistyped the weird feel for side to side I was talking about happened on the hobby tires, the firm ones and hanfling can go in as-s" | A slower swing had been made and was undone. The firm handling is as she felt it. **Open: hobby tyres swing side to side too quickly**, if they come back. |
+| "what if the hazards blinked when A is pressed / it's like a visual indicator of reduced traction and it sorta looks cool" | Amber at the four corners while A is held, under three blinks a second, steady for anyone who asks for less motion. |
+| "I think the sound should be really faint behind the engine sound"; "The sounds still are too high pitch more like a hair dryer" | The boost is made in the page, low, at .3 behind the engine (`BEHIND`, `boostSound`). |
+| "Also the throttle is still not fine enough" | **A bug of mine, in the whole game.** `PAD.btn` took a trigger as all or nothing the moment the browser called it "pressed". Now its value counts, for every car. |
+
+**Buttons on a little car.** RT goes, LT brakes and reverses, left stick steers, **A boosts, B is the handbrake** (A was the handbrake until now; on every other car A is still the handbrake), Y hops off. Keys: W S A D, Shift boosts, Space handbrake, Enter hops off.
+
+**Falling.** On its wheels a little car's weight is its own; in the air it falls with the room's gravity (`FALL`), so it does not float off a counter. The floor takes what the springs cannot, without a bounce (`land`).
+
+**Found on the way.** At speed a little car went through the kitchen's back wall: walls are thin shells and it moves 2 to 4 cm between two looks. It now looks at every step when it is quick. 180 drives into the walls: one left the room, by a doorway.
+
+**The race** (1.58): the rivals drive the same new car. The driver's numbers were set again (`HOLD`, `LOOK`, `TURN`, `SLOW`, `EVEN` in `RACE`); how brave each rival is did not change. A lap of the island takes about 13 s at the easy end and 10 s at the hard end, slower than before because the cars have real grip now. Off the floor still works.
+
+**Tests.** `tools/test/challenges.mjs` (races), `laps.mjs` (the driver alone, by car and nerve), `little.mjs` (falls, walls, a controller), `thru.mjs` (180 drives into walls).
+
+**Next, from her:** "I want the physics between skateboards, skates, cars, etc / Consistent". Agreed order: cars first (this), then the skateboard, then skates and the rest, each felt by her before the next.
 
 ## 2. What the game is
 
