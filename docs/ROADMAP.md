@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 19:25.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 20:15.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1119,7 +1119,7 @@ She asked for it: "help me catalog". Her words, room by room, and what each beco
 * **Still suspected outside:** the sun's shadow picture is redrawn every 12 m walked (`bakeShadow`). If a hitch is left when walking outdoors, look there first.
 * `tools/pictures`: `still.mjs` draws any view of the house without playing, with colours swapped if asked; `sheet.py` makes one labelled sheet; `hues.py` gives other hues of the same lightness; `walk.mjs` is the test above.
 
-### 1.52 The menu is the game (30 December, 19:25). An idea to settle with her, nothing built
+### 1.52 The menu is the game (30 December, 19:25). **Replaced by 1.53: she sees it differently**
 
 | Her words | What was done |
 |---|---|
@@ -1127,6 +1127,28 @@ She asked for it: "help me catalog". Her words, room by room, and what each beco
 | "and I meant about the menus and stuff, making the game have an actual "game" to it" | This is what Sumotori Dreams was in her mind for, not the falling over (Claude's guess in 1.51 was wrong). Looked up: its main menu is wooden planks hanging on ropes, chosen by breaking them with a thrown cube, and a hidden mode opens by smashing a wall in the menu. Playing starts before anything is chosen. |
 
 **Claude's proposal:** the house is the menu. No list of modes: a thing in a room is a challenge (the skateboard on the counter, the RC car on the floor, the arcade or desk toy in the games room), and picking it up starts it, right there. Each has one clear thing to do, ends by itself, and leaves a mark in the house (something on a shelf, a room or a drawer that opens). Settings live in a thing too. Some challenges are only found by messing about, like Sumotori's wall. Her rules still hold: no points, no level restarts, no park builder, no on-screen touch controls. This also decides the furniture: every important piece is a door into something.
+
+### 1.53 The house is the first level (30 December, 19:16 to 20:12). Direction agreed, nothing built
+
+| Her words | What it settles, or points at |
+|---|---|
+| "hmm I see it different / Think Toy Story 2 PS1 and Andy's Room THPS" | Claude's "the house is the menu" (1.52) is out. The house is the **level**, and you are toy-sized in it. The second game is Disney's Extreme Skate Adventure. References for the idea only; nothing is taken from either. Claude then proposed five goals per room, handed out by a small character in the room. |
+| "Yea but how do we make it not just kids playing it" | Asked. Claude suggested no character handing out goals, real difficulty, and hidden belongings of the three past owners, and named It Takes Two as an example. |
+| "I hate that game" / "the whole vibe / it comes off as a kids game with an adult premise / And a poor interpretation of divorce at that" | **The main limit: never a kids' game with an adult premise on top.** Claude's hidden letters, photo and ring were that same mistake and are withdrawn. The three owners stay only as the reason the rooms look as they do. |
+| "hmm, right / The house will just be the first level" | "Right" answered Claude's: no premise at all, a real house played straight, and how you do it matters more than whether you did it. **The house is level one**, not the whole game. |
+| "Yes it sounds right this is also an environment where crazy jump heights and stuff also make sense" | Yes to the shape below, including the city as a diorama built at your size (that was the question). **Very high jumps are wanted**, and being small is what makes them believable. |
+
+**The shape she said yes to (Claude's wording):**
+
+1. **The house.** Smooth and controlled; you learn to move. The yard is visible through the windows. Getting out of the front door ends the level.
+2. **Outside.** Rough ground, grass over your head, weather. The board fights you, so more of it is on foot.
+3. **The city.** A diorama, so it is a full-size city to you. Street skating, where what you learned pays off.
+
+Foot or board depends on where you are. One good path from the kitchen to the front door comes before furnishing every room; the other rooms are for wandering. The game never explains why you are small.
+
+**Not settled:** the five goals per room (Claude has since doubted a checklist at all: "a checklist is the kids' game part"; she has not said). What made her want to skate a spot was asked and not answered. How high, and how a high jump is earned.
+
+**What the code does today (read, not changed).** A game already starts at toy size, 1:10, about 17 cm tall. On foot (`game/player/move.js`) reach and jump are those of a 35 cm person (`K` never under .2), so by the numbers a held jump rises about 25 cm, 1.4 times your own height. The kitchen worktops are far out of reach of one jump. Her rule stands: "Weight and friction and speed are constants". A higher jump means a stronger push off, never weaker gravity or slower time.
 
 ## 2. What the game is
 
