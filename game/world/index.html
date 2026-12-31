@@ -1656,7 +1656,7 @@ function eaveLines(e){const {P,N,I,U2}=e,oP=[],oN=[],oU=[],oG=[],get=i=>({p:[P[i
   if(y<3)put(T,X);
   else if(x0>4.25&&z0>.85&&x1<4.6)put(T,X);
   else if(x0>4.25){const f=cut(T,1),b=cut(T,-1);if(f.length>2)put(f,X);if(b.length>2)put(b,Z)}   /* the right side wall */
-  else if(x1<-11.85&&z0<-8.6||x1<-14&&y>7||y>6.1&&y<6.4&&x1<-10)put(T,Z);   /* the left side wall, the side gable's edge, the stub behind the tower */
+  else if(x1<-11.85&&z0<-8.6||x1<-14&&y>7)put(T,Z);   /* the left side wall, the side gable's edge. The tower has no square corner, so its eave never turns */
   else put(T,X)}
  const n=oP.length/3;return {...e,P:new Float32Array(oP),N:new Float32Array(oN),U2:U2?new Float32Array(oU):null,gax:new Float32Array(oG),I:Uint32Array.from({length:n},(_,i)=>i)}}
 /* porch boards: two distances in from the outer edges. The nearer edge wins, so boards run along it and two runs meet in a 45 degree cut;
