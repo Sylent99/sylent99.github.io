@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 22:40.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 30 December 2026, 22:55.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1239,6 +1239,22 @@ This breaks "one grip for everything" for now: boards hold 2.8 times the weight 
 **Checked** (`tools/test/challenges.mjs`): six whole races with the game's own driver on both sides, won by .2 to 3.4 s and one lost; the counters gone round on foot once by a script in 25.8 s; pictures of both. **Not checked:** anyone playing them, a real controller, her frame rate, on a skateboard.
 
 **Claude's choices, hers to change:** three laps, the order of the rivals, how quick they are, the words on screen, tape as the sign that something happens here, and that the kitchen's other ideas from the talk (the climb, lost things) wait.
+
+### 1.59 The RC cars slide by themselves, and reverse is fixed (30 December, 22:55)
+
+| Her words | What was done |
+|---|---|
+| "so I was thinking of making drifts not pull to activate, as they can happen on tight turns like a real RC" (22:32) | **Built** for the small cars (both sizes). Nothing to press: a back tyre that slips more than a few degrees loses hold, and the throttle takes some more of it. Easing off or steering into the slide brings it back. The held drift (tap or flick to throw it) is now only on full size cars. The handbrake still works. `DROP`, `PULL`, `PEAK`, `PAST`, `BACK`, `HELP`, `CALM` in `RCAR`, `cars.js`. |
+| "also when I reverse, the car can't drive back forward" | **Fixed.** Reversing with the wheel turned set off the full size cars' J-turn, which starts at 5.5 m/s; a small car passes that at .55 m/s in the room. The move never ended and holds the motor off meanwhile. J-turns, hooks and standing burnouts are off for small cars. |
+| "How do I make driving the RCs more hard?" | A question. Answered with what the slides already do (below) and choices for more; she has not chosen. |
+
+| Little cruiser, wheel hard over from 1.6 m/s | Before | Now |
+|---|---|---|
+| Full gas | 1.9 m/s, never more than 9 degrees of slide | steps out past 20 degrees, then holds a slide at about 1.1 m/s |
+| Half gas | 1.6 m/s, grips | 1.6 m/s, grips |
+| Wheel straight again, still full gas | straight at once | keeps sliding at about 25 degrees until you ease off or steer into it |
+
+So flooring it through everything is now slower than easing the throttle. The race driver in `game/play/kitchen.js` was run again with it: the same results. `tools/test/slide.mjs` measures all this. **Not checked:** how it feels, keyboard (all or nothing on the gas, so it will slide a lot).
 
 ## 2. What the game is
 
