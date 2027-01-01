@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 06:18.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 06:25.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1730,6 +1730,26 @@ My own choices, not asked for:
 Places and sizes are in `DECK` at the top of `deck.js` (`X` distance from the road, `Z` along it, `SIZE`, `HIGH`).
 
 Checked by script: `tools/test/deck.mjs` takes four moments of six tricks (kickflip and heelflip roll opposite ways, the left edge up first on the kickflip; tre and laser spin opposite ways). When You Were Young from 74 s: 26 of 26 notes played. Master of Puppets: 16 of 16, a picture every 17 ms, slowest in 50 was 24 ms, no errors. Not checked: Firefox, her own computer, a real controller, a narrow window.
+
+### 1.98 Two roads: the notes on the left, the board on the right (1 January 2027)
+
+Her words: *"I have better idea / Make it 2 highways / But the one on the right is the board"*.
+
+How it was read: two roads side by side, of the same size, lean and eye; the left one is the song, the right one is where the skateboard skates. (The other reading, a right-hand road that *is* a giant skateboard deck, was not built. She was told the reading before the work started.) This replaces the place of the board in 1.97; the tricks, the names underneath and the directions of the flips are as in 1.97.
+
+What was done:
+
+- The notes' road moved left and the board's road stands `LOOK.GAP` (130) to the right of it. Each has its own vanishing point in its own middle, so neither looks skewed. The size is as before on a wide screen; on a less wide one both shrink together. On a window that is not wider than it is high there is only the notes' road, in the middle as before, and no board.
+- The board is bigger (`DECK.SIZE` 470 -> 680) and sits at `DECK.Z` on its road.
+- The road goes by at exactly the speed of the notes (same `U(t)`, same `V()`), with a joint every half second (`DECK.PANEL`).
+- **Every hold is a rail on it**, as long as the hold, and under the board exactly while the hold lasts; holds that run into each other (trees) are one rail. The list is `S.rails`, made in `begin()`. This was my idea, told to her before it was built. Fast runs have no rail, since the board is in the air for them.
+- If a hold is missed the board rolls beside the rail (`DECK.BESIDE`) instead of through it.
+- The speed wheel moved into the space between the roads. Nothing else about it changed.
+- Name and points are on one line now, because on two they ran into the help text at the bottom right.
+
+The right road has no line, no colors and nothing to hit: it only shows what was played.
+
+Checked by script: When You Were Young from 74 s, 32 of 32 notes, no missed press; 1000 Eyes from 92 s (fast runs), no missed press in 4 s, board counting to 16x kickflip; Master of Puppets 16 of 16, a picture every 20 ms on a machine without a graphics card (17 before this), no errors. `tools/test/deck.mjs` follows the new calls. Not checked: a missed hold beside the rail in a picture, Firefox, her computer, a real controller, a window taller than wide, Skate to it (it should be as before: no second road there).
 
 ## 2. What the game is
 

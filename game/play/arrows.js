@@ -36,7 +36,7 @@ function solid(x,y,z,l,s,roll,yaw,tilt){const cy=Math.cos(R[l]+yaw),sy=Math.sin(
  const n=tn(0,1,0);if(see(n)>0)face(top,mix('#0c0c12','#2a2a36',1-n[1]));else face(bot,mix('#f6ecce','#b9ad8e',1+n[1]))}
 /* the wheel beside the road tells the speed: a tooth for every note, the rim as full as it is fast, and a cream mark on the rim where it is going */
 let seen=0,fill=0,soon=0;
-function wheel(dt){const q=api.wheel;if(!q)return;seen+=(1-seen)*(1-Math.exp(-dt*6));fill+=(q.now-fill)*(1-Math.exp(-dt*9));soon+=(q.next-soon)*(1-Math.exp(-dt*9));const [x,y]=pr([W/2+150,0,-150]),r=92*u,A0=Math.PI*.75,SP=Math.PI*1.5,at=(a,k)=>[x+Math.cos(a)*r*k,y+Math.sin(a)*r*k],c=mix('#8f86c8','#ff7a66',fill*1.1);
+function wheel(dt){const q=api.wheel;if(!q)return;seen+=(1-seen)*(1-Math.exp(-dt*6));fill+=(q.now-fill)*(1-Math.exp(-dt*9));soon+=(q.next-soon)*(1-Math.exp(-dt*9));const [x,y]=pr(api.two?[(W+K.GAP)/2/.74,0,-620]:[W/2+150,0,-150]),r=92*u,A0=Math.PI*.75,SP=Math.PI*1.5,at=(a,k)=>[x+Math.cos(a)*r*k,y+Math.sin(a)*r*k],c=mix('#8f86c8','#ff7a66',fill*1.1);
  g.globalAlpha=seen;g.lineCap='round';g.fillStyle='#101016';g.beginPath();g.arc(x,y,r*1.16,0,TAU);g.fill();g.strokeStyle='#2c2c38';g.lineWidth=15*u;g.beginPath();g.arc(x,y,r,A0,A0+SP);g.stroke();
  if(fill>.01){g.strokeStyle=c;g.beginPath();g.arc(x,y,r,A0,A0+SP*fill);g.stroke()}
  g.strokeStyle=mix(c,'#101016',.25);g.lineWidth=10*u;for(let i=0;i<q.teeth;i++){const a=q.turn+TAU*i/q.teeth;g.beginPath();g.moveTo(...at(a,i?.45:.14));g.lineTo(...at(a,.7));g.stroke()}
@@ -56,7 +56,7 @@ function float(n,t,z0,s){const up=n.l.find(x=>x%2),side=n.l.find(x=>!(x%2)),left
 function land(t,paid){if(!air)return;if(paid){name=runName(air.F);said=t;earn(name,FLOAT.PAY*air.F)}go({l:air.l,foot:true,nollie:air.nollie,s:air.s,k:.8},t);if(air.foot!==null)go({l:air.foot,foot:true,nollie:air.nollie,s:air.s,k:.8},t);air=null}
 function drawAir(t){const a=t-air.t,r=Math.min(FLOAT.UP,(air.to-air.t)/3),up=st(a/r)*st((air.to-t)/r),z=air.z0*(1-st(a/r)),p=cl(a/(air.to-air.t),0,1),way=air.kick?1:-1,k=cut[COLS[air.l]];k.on=Math.max(k.on,.6);k.to=t;k.c=CSS[air.l];if(air.foot!==null)solid(mid(air.foot)+Math.sin(t*97)*2,8,0,air.foot,air.s*.92,0,0,air.nollie?.16:-.16);
  solid(mid(air.l),20+FLOAT.HIGH*up+Math.sin(t*9)*7*up,z,air.l,air.s*(1+.12*up),way*TAU*air.F*p,Math.sin(t*5)*.14*up,(air.nollie?-1:1)*.25*(1-up)*(a<r?1:0));name=runName(flipsAt(t))}
-const api={cv,wheel:null,get live(){return air?name:''},/* the run in the air, for the board beside the road */run(t){return air&&{name,at:t-air.t,left:air.to-t,turns:air.F*cl((t-air.t)/(air.to-air.t),0,1),kick:air.kick,nollie:air.nollie}},
+const api={cv,wheel:null,two:false,get live(){return air?name:''},/* the run in the air, for the board beside the road */run(t){return air&&{name,at:t-air.t,left:air.to-t,turns:air.F*cl((t-air.t)/(air.to-air.t),0,1),kick:air.kick,nollie:air.nollie}},
  /* a note of a run going by, and a run that is taken up again */
  hop(l,t){for(const x of l)if(sit[x])sit[x].hop=t},back(n,t){if(n.ticks&&n.l[0]<4){float(n,t,-60,2);return}for(const x of n.l)if(x<4)sit[x]={t,to:n.t+n.len,hop:-9,z0:-90,s:2,foot:n.l.length>1&&x%2===1};if(n.l[0]<4){grind=grindOf(n.l);name=grind;said=t}else glow(4,t,n.t+n.len)},get name(){return name},get said(){return said},/* the tricks since the last time it was asked, and the grind that is going on */
  take(){const w=won;won=[];return w},get grind(){return Object.keys(sit).length?grind:''},get sitting(){return Object.keys(sit).map(Number)},
