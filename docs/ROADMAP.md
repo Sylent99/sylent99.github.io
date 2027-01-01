@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 18:31.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 18:34.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2293,6 +2293,15 @@ Both were done, as they are one shape: a dark case standing beside the road, lik
 - A face is drawn again only when what it shows has changed.
 
 Checked in pictures of Master of Puppets at 1000 x 600 (12 of 12 notes played right by script). Not checked: Firefox, her computer, other window shapes, whether it costs speed.
+
+### 1.136 A new case for the meter (1 January 2027)
+
+*"that housing needs a redo"*. Claude first misread this and redid the whole meter two ways (a thin folded sheet in the board's black and cream, and a flight of eleven lit stairs). She: *"I said the housing..."*. Neither was live. **The windows, their light rims, the bars, the numbers and their angles are hers as they were in 1.135; only the case was changed.**
+
+- Before: a gray block, filled solid from the faces down to the ground, with hard corners.
+- Now: a slim black shell (`#1b1b22`, a little shiny), equally deep all along (`GAUGE.THICK`), bent where the steps are, with round edges (`GAUGE.EDGE`) and round ends.
+
+Checked in pictures of Master of Puppets at 1000 x 600 (14 of 14 notes played right by script). Not checked: Firefox, her computer, other window shapes, whether it costs speed.
 
 ## 2. What the game is
 
