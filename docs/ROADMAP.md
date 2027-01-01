@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 05:31.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 05:37.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1670,6 +1670,16 @@ Her words: "It's so fast through that part / Just don't show the ghost notes unt
 - Playing it is as before: tap and let go.
 
 Checked by script: 53 presses, nothing missed.
+
+### 1.93 Watch a perfect run (1 January 2027, 05:37)
+
+Her words: "Can you allow me to watch an FC run?" (FC: full combo, every note).
+
+- "Watch a perfect run" in every song's menu. The song plays itself by the same rules as a hand (`ghost` in highway.js): every note on time, holds and runs held to the end, pull-offs included. Level, part, note speed and timing are the ones set in the menu. Start or Esc goes back, A or Space skips a long quiet start. Its score is shown but never kept as a best.
+- While watching, the menu offers "Play it yourself", and while playing, "Watch a perfect run". Both start the song over.
+- Not made: jumping to a section. To see a late part the song has to play up to it.
+
+Checked by script (`tools/test/watch.mjs`), whole songs on Expert: 1000 Eyes 1,919 of 1,919, Master of Puppets 2,572 of 2,572, When You Were Young 564 of 564.
 
 ## 2. What the game is
 
