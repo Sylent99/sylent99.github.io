@@ -1513,7 +1513,7 @@ How the skating keeps up with a song: the whole chart is known, so `plan` decide
 
 Also in this one: a song that starts with a long quiet (87 s of crowd in a live recording) says how long it is and A, B or Space jumps to just before the first note. She did not ask for that.
 
-Checked by script only, never with her controller and never in Firefox: `tools/test/skatesong.mjs` (a pretend controller: 88 of 90, 49 of 50 and 88 of 90 notes hit in three songs, no landing unfinished), `start.mjs` (165 of 165 in the normal mode). How it feels to steer and play at once is not known.
+Checked by script only, never with her controller and never in Firefox: `tools/test/skatesong.mjs` (a pretend controller: 88 of 90, 49 of 50 and 88 of 90 notes hit in three songs; whether every trick finishes turning before it lands was not measured), `start.mjs` (165 of 165 in the normal mode). How it feels to steer and play at once is not known.
 
 ## 2. What the game is
 
