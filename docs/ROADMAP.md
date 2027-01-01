@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 06:25.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 06:32.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1750,6 +1750,24 @@ What was done:
 The right road has no line, no colors and nothing to hit: it only shows what was played.
 
 Checked by script: When You Were Young from 74 s, 32 of 32 notes, no missed press; 1000 Eyes from 92 s (fast runs), no missed press in 4 s, board counting to 16x kickflip; Master of Puppets 16 of 16, a picture every 20 ms on a machine without a graphics card (17 before this), no errors. `tools/test/deck.mjs` follows the new calls. Not checked: a missed hold beside the rail in a picture, Firefox, her computer, a real controller, a window taller than wide, Skate to it (it should be as before: no second road there).
+
+### 1.99 Flips in single-note riffs (1 January 2027)
+
+Her words, with the chart of MF DOOM, Rapp Snitch Knishes (893 notes, Expert; not in the repo): *"I feel like this song should have tre flips"*.
+
+Why it had none: flips came only from chords, and tre and laser flips only from a chord that branches inside a held tree. This song has 8 chords in 893 notes and no tree, so nearly everything was a shove-it, an ollie or a nollie.
+
+What was done: the order of single notes now picks flips, the way feet would do it (`RIFF` and the end of `strike()` in `game/play/arrows.js`). It holds for every song, not only this one.
+
+- **Pop, flick**: a side note less than .2 s (`RIFF.FLICK`) after a down or an up is a flip and no longer a shove-it. Right is a kickflip, left a heelflip; after an up it is the nollie one.
+- **Shove, pop, flick**: if the side note before that pop was the same side, less than .45 s (`RIFF.SAME`) before, it is a **tre flip** (right) or **laser flip** (left). Never two within .9 s (`RIFF.BIG`), so that they stay something special and a fast trill is not all tre flips.
+- A down or up after such a flip is the next pop. It does not turn the flip into a varial or hardflip, as it does after a chord's flip.
+- Side notes that are slower, or not after a down or up, are shove-its as before. Trees and chords are as before.
+- The board on the right (`deck.js`): a flip that comes out of an ollie or nollie goes on from that pop and does not wait for it to end. Tricks without a flip take .3 s there (`DECK.SMALL`), so that the flips come on their note.
+- The name under the board never breaks onto a second line now.
+- `S.did` counts every trick of the song by name; `tools/test/watch.mjs` prints it. Nothing in the game shows it yet.
+
+The whole song, played perfectly by script: 893 of 893; 61 tre flips, 1 nollie tre flip, 16 laser flips, 102 kickflips, 53 heelflips, 151 front shove-its, 33 shove-its, 281 ollies, 100 nollies; 515,118 points. When You Were Young: 564 of 564, 573,427 points (575,260 before), 18 tre flips, 7 nollie tre flips, 6 laser flips. 1000 Eyes, Master of Puppets and the others were not counted again; their scores will be somewhat different from before, so best scores kept from earlier are not quite comparable. Not checked: Firefox, by hand.
 
 ## 2. What the game is
 

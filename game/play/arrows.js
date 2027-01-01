@@ -18,6 +18,10 @@ export const ARROWS={AIR:.46,HIGH:200,FOOT:85,SHUV:160,POP:185,OUT:1380,TILT:.62
 export const FLOAT={FLIPS:8,HIGH:105,UP:.14,PAY:50},TIMES=['','','Double ','Triple ','Quadruple ','Quintuple '];
 export const POINTS={Pop:25,Ollie:50,Nollie:75,'Shove-it':100,'Front shove-it':100,Kickflip:200,Heelflip:200,'Nollie kickflip':250,'Nollie heelflip':250,'Varial kickflip':300,'Varial heelflip':300,Hardflip:400,'Inward heelflip':400,'Nollie varial kickflip':350,'Nollie varial heelflip':350,'Nollie hardflip':450,'Nollie inward heelflip':450,'Tre flip':500,'Laser flip':600,'Nollie tre flip':600,'Nollie laser flip':700,'Flip out':150};
 /* name: [points a second, its point up (+) or down (-), turned out, which end is on the blade (1 the flat one, -1 the point)] */
+/* FLIPS IN A SINGLE-NOTE RIFF (Beatrice, 1 January, about Rapp Snitch Knishes: "I feel like this song should have tre flips"). Nothing is held there, so the tree can't pick them: the order of the notes does, as feet would.
+ * pop, flick: a side right after a down or up (FLICK seconds) is a flip: right a kickflip, left a heelflip, nollie after an up.
+ * shove, pop, flick: if the side before that pop was the same one (SAME seconds) it is the big one, a tre flip or laser flip; but not sooner than BIG after the last */
+export const RIFF={FLICK:.2,SAME:.45,BIG:.9};
 export const GRINDS={'50-50':[100,.06,0,0],'5-0':[200,.42,0,0],Smith:[300,-.3,.3,0],Nosegrind:[200,-.42,0,0],Crooked:[300,-.3,-.38,0],Tailslide:[200,.14,0,1],Noseslide:[200,-.14,0,-1]};
 export const grindOf=l=>{const up=l.find(x=>x%2),side=l.find(x=>!(x%2));return side===undefined?(up===1?'Tailslide':'Noseslide'):up===undefined?'50-50':up===1?(side===2?'5-0':'Smith'):side===2?'Nosegrind':'Crooked'};
 export const SHAPE=[[32,0],[2,-32],[2,-15],[-28,-15],[-28,15],[2,15],[2,32]];   /* pointing right */
@@ -25,7 +29,7 @@ const R=[Math.PI,-Math.PI/2,0,Math.PI/2],COLS=[0,1,2,1],TAU=Math.PI*2,cl=(x,a,b)
 export const nameOf=f=>{const n=f.two?(f.spin?(f.kick?'tre flip':'laser flip'):f.half?(f.kick?(f.half<0?'varial kickflip':'hardflip'):(f.half<0?'inward heelflip':'varial heelflip')):f.kick?'kickflip':'heelflip'):f.side?(f.l===0?'shove-it':'front shove-it'):f.nollie?'':'ollie',s=f.nollie?(n?'nollie '+n:'nollie'):n;return s[0].toUpperCase()+s.slice(1)};
 
 export default function makeArrows({K,CSS,box,after}){const A=ARROWS,W=K.WIDE,C=W/3,TH=K.TILT*Math.PI/180,sT=Math.sin(TH),cT=Math.cos(TH),cv=document.createElement('canvas'),g=cv.getContext('2d');cv.style.cssText='position:absolute;z-index:-1';after.after(cv);
-let u=1,cw=0,ch=0,won=[],grind='',pose=[0,0,0],fly=[],sit={},cut=[0,0,0].map(()=>({on:0,to:-9,c:'#ffffff'})),name='',said=-9;
+let last=null,pop=null,bigAt=-9,u=1,cw=0,ch=0,won=[],grind='',pose=[0,0,0],fly=[],sit={},cut=[0,0,0].map(()=>({on:0,to:-9,c:'#ffffff'})),name='',said=-9;
 /* x: across the road from its middle, y: how high over it, z: toward you from the line. The same lean and eye as the road's own (CSS) */
 const pr=([x,y,z])=>{const d=K.EYE/(K.EYE-(y*cT+z*sT));return [cw/2+x*u*d,ch-(K.HIGH-K.LINE)*u+(z*cT-y*sT)*u*d]},deep=([x,y,z])=>y*cT+z*sT,see=n=>n[1]*cT+n[2]*sT;
 const path=p=>{g.beginPath();p.map(pr).forEach((q,i)=>g[i?'lineTo':'moveTo'](q[0],q[1]));g.closePath()},face=(p,c)=>{g.fillStyle=c;path(p);g.fill();g.strokeStyle=c;g.lineWidth=.7;g.stroke()},mid=l=>(COLS[l]-1)*C;
@@ -60,7 +64,7 @@ const api={cv,wheel:null,two:false,get live(){return air?name:''},/* the run in 
  /* a note of a run going by, and a run that is taken up again */
  hop(l,t){for(const x of l)if(sit[x])sit[x].hop=t},back(n,t){if(n.ticks&&n.l[0]<4){float(n,t,-60,2);return}for(const x of n.l)if(x<4)sit[x]={t,to:n.t+n.len,hop:-9,z0:-90,s:2,foot:n.l.length>1&&x%2===1};if(n.l[0]<4){grind=grindOf(n.l);name=grind;said=t}else glow(4,t,n.t+n.len)},get name(){return name},get said(){return said},/* the tricks since the last time it was asked, and the grind that is going on */
  take(){const w=won;won=[];return w},get grind(){return Object.keys(sit).length?grind:''},get sitting(){return Object.keys(sit).map(Number)},
- reset(){air=null;won=[];grind='';fly=[];sit={};cut.forEach(k=>{k.on=0;k.to=-9});name='';said=-9},
+ reset(){last=pop=null;bigAt=-9;air=null;won=[];grind='';fly=[];sit={};cut.forEach(k=>{k.on=0;k.to=-9});name='';said=-9},
  size(w,h,q,s){u=s;cw=Math.round(W*1.7*u);ch=Math.round(760*u);cv.width=cw*q;cv.height=ch*q;cv.style.setProperty('width',cw+'px','important');cv.style.setProperty('height',ch+'px','important');cv.style.top=h-ch+'px';g.setTransform(q,0,0,q,0,0);return cw},
  /* n: the note that was hit, T: how tall its block is on the road, gap: until the next one, cutFor: how long the block takes to go through */
  strike(n,t,T,gap,cutFor){const l=n.l,two=l.length>1,s=cl(T/64,1.75,2.1),z0=n.hide?-30:-T/2,k=cl(gap*1.5/A.AIR,.55,1);if(l[0]>3){if(air)land(t,t>air.to-.12);glow(4,t,t+cutFor);name='Pop';said=t;earn(name,POINTS.Pop);for(const q in sit)if(!n.keep)release(+q,t);return}
@@ -77,6 +81,7 @@ const api={cv,wheel:null,two:false,get live(){return air?name:''},/* the run in 
   else if(out.length){const x=out[0];
    /* a down or up right after a flip turns it half way: varial, hard, inward */
    if(x%2){const f=fly.filter(f=>f.two&&f.roll&&!f.spin&&!f.half&&!f.low&&t-f.t<A.LATE+A.AIR*f.k*.35).pop();if(f){f.half=x===1?-1:1;f.ht=t;f.hd=.24;f.more=Math.max(0,t-f.t+.26-A.AIR*f.k);name=nameOf(f);said=t;{const p=POINTS[name]||0;earn(name,p-f.p,f);f.p=p}go({l:x,foot:true,nollie:x===3,s,z0,k},t);return}}
+   if(x%2)pop=n;else{const flick=pop&&n.t-pop.t<RIFF.FLICK,big=flick&&last&&last.l[0]===x&&last.t<pop.t&&n.t-last.t<RIFF.SAME&&n.t-bigAt>RIFF.BIG,from=pop;last=n;pop=null;if(big)bigAt=n.t;if(flick){go({l:x,two:true,kick:x===2,nollie:from.l[0]===3,side:true,line:true,spin:big?1:0,s,z0,k},t);return}}
    go({l:x,two:false,nollie:x===3,side:!(x%2),s,z0,k},t)}},
  /* a hold that was let go, or a note missed: nothing to ride on */
  drop(l){if(l.length){air=null}for(const x of l)delete sit[x]},
