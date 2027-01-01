@@ -6,7 +6,7 @@
  * So it is one solid case with three steps: at the far end the multiplier, folded up to the player; the bars, nearly flat along the road; at the near end the notes a minute, going down toward the player.
  */
 /* X: its left side, from the middle of the road, Z: its near end (0 is the line, less is further), WIDE: [near, far], the steps from near to far: [how long, how steep in degrees; 38 is flat to the screen], EDGE: how round */
-export const GAUGE={X:442,Z:-4,WIDE:[150,184],STEPS:[[92,62],[300,5],[136,44]],BACK:26,EDGE:7};
+export const GAUGE={X:442,Z:-4,WIDE:[176,176],STEPS:[[104,36],[290,3],[136,38]],BACK:26,EDGE:7};
 export default function makeGauge({THREE,stage}){
 const G=GAUGE,E=G.EDGE,lin=c=>new THREE.Color(c).convertSRGBToLinear(),all=new THREE.Group();all.position.set(G.X,0,G.Z);all.visible=false;stage.add(all);
 /* the steps, seen from the side: how far up the road, how high */

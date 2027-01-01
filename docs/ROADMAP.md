@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 18:30.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 18:31.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2285,10 +2285,11 @@ Checked in pictures of Master of Puppets at 1000 x 600. Not checked: Firefox, he
 
 Both were done, as they are one shape: a dark case standing beside the road, like stairs from the player's side.
 
-- Far end: the multiplier, folded up to face the player (44 degrees; 38 is flat to the screen).
-- Middle: the bars, nearly flat along the road (5 degrees).
-- Near end: the notes a minute, going down toward the player (62 degrees).
-- It is a real 3D shape in the board's scene (`gauge.js`, new), lit by the same lamps, with rounded edges, and a little wider at the far end. `GAUGE.STEPS` has the length and steepness of each step. The flat meter of 1.134 is gone from `arrows.js`.
+- Far end: the multiplier, folded up to face the player (38 degrees, which is flat to the screen).
+- Middle: the bars, nearly flat along the road (3 degrees).
+- Near end: the notes a minute, a step down, facing the player (36 degrees).
+- It was first 44 and 62 degrees, in a case that got narrower toward the player. *"that's angled away"*: at more than 38 a face leans past the player, and the narrow end looked farther off. So no face is steeper than 38 and the case is as wide at both ends.
+- It is a real 3D shape in the board's scene (`gauge.js`, new), lit by the same lamps, with rounded edges. `GAUGE.STEPS` has the length and steepness of each step. The flat meter of 1.134 is gone from `arrows.js`.
 - A face is drawn again only when what it shows has changed.
 
 Checked in pictures of Master of Puppets at 1000 x 600 (12 of 12 notes played right by script). Not checked: Firefox, her computer, other window shapes, whether it costs speed.
