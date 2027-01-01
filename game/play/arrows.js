@@ -32,13 +32,14 @@ function solid(x,y,z,l,s,roll,yaw,tilt){const cy=Math.cos(R[l]+yaw),sy=Math.sin(
  g.lineJoin='round';g.strokeStyle='#f6ecce';g.lineWidth=A.RIM*2*u;for(const f of [top,bot]){path(f);g.stroke()}for(let i=0;i<P.length;i++){const j=(i+1)%P.length;path([top[i],top[j],bot[j],bot[i]]);g.stroke()}
  P.map((p,i)=>{const q=P[(i+1)%P.length],w=Math.hypot(q[0]-p[0],q[1]-p[1]);return [i,(i+1)%P.length,tn(-(q[1]-p[1])/w,0,(q[0]-p[0])/w)]}).filter(e=>see(e[2])>0).sort((a,b)=>deep(top[a[0]])-deep(top[b[0]])).forEach(([i,j,n])=>face([top[i],top[j],bot[j],bot[i]],mix('#8f8468','#e9dcc0',n[1]*.6+n[2]*.6+.1)));
  const n=tn(0,1,0);if(see(n)>0)face(top,mix('#0c0c12','#2a2a36',1-n[1]));else face(bot,mix('#f6ecce','#b9ad8e',1+n[1]))}
-/* the strumming wheel, beside the road: a colored handle that turns as fast as the run wants, a tooth of it at the top on every note, and a cream one that is the stick */
-let seen=0,last=null;const say=['too fast','faster','spin'];
-function wheel(dt){const q=api.wheel;if(q)last=q;seen+=((q?1:0)-seen)*(1-Math.exp(-dt*(q?14:8)));if(seen<.02||!last)return;const w=last,[x,y]=pr([W/2+150,0,-150]),r=96*u*(.85+.15*seen),c=w.ok?CSS[w.l]:'#8a8894',at=(a,k)=>[x+Math.cos(a)*r*k,y+Math.sin(a)*r*k],line=(a,k0,k1,c,wd)=>{g.strokeStyle=c;g.lineWidth=wd*u;g.beginPath();g.moveTo(...at(a,k0));g.lineTo(...at(a,k1));g.stroke()},top=-Math.PI/2;
- g.globalAlpha=seen;g.lineCap='round';g.fillStyle='#101016';g.beginPath();g.arc(x,y,r*1.16,0,TAU);g.fill();g.strokeStyle=c;g.lineWidth=(w.ok?13:8)*u;g.beginPath();g.arc(x,y,r,0,TAU);g.stroke();
- for(let i=0;i<w.teeth;i++)line(top+w.to+TAU*i/w.teeth,.72,.86,mix(CSS[w.l],'#101016',.35),9);line(top+w.to,.2,.86,CSS[w.l],15);
- if(w.me!==null){line(w.me,0,.62,'#f6ecce',11);g.fillStyle='#f6ecce';g.beginPath();g.arc(...at(w.me,.62),12*u,0,TAU);g.fill()}
- const s=w.ok?'':w.me===null||w.r<.12?say[2]:w.r<1?say[1]:say[0];if(s){g.fillStyle='#f4f2ec';g.font=30*u+'px Unitblock,monospace';g.textAlign='center';g.fillText(s,x,y-r*1.32)}g.globalAlpha=1;g.lineCap='butt'}
+/* the strumming wheel, beside the road. It turns as the stick turns it, and its rim fills up with speed: full is fast enough, and it takes the color of the run */
+let seen=0,last=null,fill=0;
+function wheel(dt){const q=api.wheel;if(q)last=q;seen+=((q?1:0)-seen)*(1-Math.exp(-dt*(q?14:8)));if(seen<.02||!last)return;const w=last,[x,y]=pr([W/2+165,0,-165]),r=112*u*(.85+.15*seen),c=CSS[w.l],top=-Math.PI/2,at=(a,k)=>[x+Math.cos(a)*r*k,y+Math.sin(a)*r*k];fill+=(Math.min(1,w.full)-fill)*(1-Math.exp(-dt*18));
+ g.globalAlpha=seen;g.lineCap='butt';g.fillStyle='#101016';g.beginPath();g.arc(x,y,r*1.14,0,TAU);g.fill();g.strokeStyle='#33333f';g.lineWidth=24*u;g.beginPath();g.arc(x,y,r,0,TAU);g.stroke();
+ if(fill>.01){g.strokeStyle=w.ok?c:mix(c,'#101016',.45);g.beginPath();g.arc(x,y,r,top,top+TAU*(w.ok?1:fill*.97));g.stroke()}
+ g.lineCap='round';g.strokeStyle=w.ok?c:'#55555f';g.lineWidth=12*u;for(let i=0;i<w.teeth;i++){const a=top+w.turn+TAU*i/w.teeth;g.beginPath();g.moveTo(...at(a,i?.5:.12));g.lineTo(...at(a,.74));g.stroke()}
+ if(w.me!==null){g.fillStyle='#f6ecce';g.beginPath();g.arc(...at(w.me,.62),15*u,0,TAU);g.fill()}
+ if(!w.ok){g.fillStyle='#f4f2ec';g.font=32*u+'px Unitblock,monospace';g.textAlign='center';g.fillText(w.full<.15?'spin':'keep going',x,y-r*1.3)}g.globalAlpha=1;g.lineCap='butt'}
 /* the blade: how hard each third of it is cutting, and in what color */
 function blade(t){const L=(a,b,w,c,al)=>{const p=pr([a,2,5]),q=pr([b,2,5]);g.globalAlpha=Math.min(1,al);g.strokeStyle=c;g.lineWidth=w*u;g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.stroke()},hum=.9+.1*Math.sin(t*140),H=W/2;g.lineCap='round';g.globalCompositeOperation='lighter';
  for(let i=0;i<12;i++){const w=14+i*4.2,al=(.055*Math.pow(1-i/12,1.5)+.004)*A.GLOW;L(-H,H,w*.8*hum,'#cfd6ff',al);cut.forEach((k,c)=>{if(k.on>.01)L((c-1.5)*C+14,(c-.5)*C-14,w*(1+.9*k.on)*hum,k.c,al*1.6*k.on)})}

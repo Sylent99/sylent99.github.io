@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 04:25.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 04:36.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1597,6 +1597,16 @@ Checked by script with half pulls (.25 to .55): Kirk's solo 90 of 90 with 27 of 
   - Not in "Skate to it": there the right stick turns the skater.
 
 Checked by script with a pretend stick (`tools/test/wheel.mjs`), 1984 1A: 494 of 504 run notes at 2 turns a second, the same at 1.3, 369 at 1. How it feels to spin for eleven seconds is not known.
+
+### 1.86 One speed for the wheel, and the left stick is a d-pad (1 January 2027, 04:36)
+
+Her words after playing 1.85: "Hmm / Make LS work like D pad / and RS it seems it's hard to get the feel for the right speed".
+
+- LEFT STICK: eight directions, a slanted one is two ways (`left`, `WAYS` in highway.js). It has to go a little past the middle between two directions before it changes, so it does not flicker there. The d-pad still works, also at the same time. Not in "Skate to it", where the left stick rides.
+- THE SPEED. In 1.85 every run had its own speed, with a too slow and a too fast, and two handles to compare. Now there is ONE speed, the same in every run of every song: one turn of the stick a second (`WH.NEED`), and faster is never wrong. The wheel is heavy (`w.fly`): it takes the stick's speed at once and loses it slowly, so an uneven thumb does not drop it. On screen it turns as her stick turns it, and its rim fills with speed: a full rim in the color of the run is fast enough. The controller ticks lightly for every tooth while it is full.
+- The speed of the notes is therefore no longer in the wheel at all; 1.85's "match the speed to" became "keep it full". That was my change to her idea, to answer the second half of her message, and she was told.
+
+Checked by script, run notes played in 1984: 452 of 462 at 1.1 turns a second, 423 of 433 at 3.5, 367 of 433 at .8. With the ways on the left stick: 38 of 38 in the Puppets intro, 52 of 53 others and 308 of 312 run notes around 60 s of 1000 Eyes.
 
 ## 2. What the game is
 
