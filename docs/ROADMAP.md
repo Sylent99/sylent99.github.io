@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 14:40.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 15:08.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1970,6 +1970,32 @@ In `game/play/highway.js`: `n.strum`, `n.blue` and `S.strumAt` in `begin()`, and
 In Master of Puppets 1,236 presses are strummed, 206 are the arrow alone and 713 are open. In the intro that is about 7 presses of A a second without a pause, much more than before; if that is too much for a thumb, B as a second strum beside A (like down and up on a guitar) is an idea, not built: she had asked for A and the d-pad only.
 
 Checked by script (`tools/test/fret.mjs`): the intro 48 of 48 with 10 arrows and 50 A; Solo 1 of Riot of Violence 66 of 66; without A nothing with blue counts and everything without does. Not checked: a real thumb, Firefox, .mid songs.
+
+### 1.112 Held notes can be started anywhere, and Slayer (1 January 2027)
+
+Her words: *"And for held strums make it so you can start them up any point / Fair? / I think we have something here"*.
+
+- A held note or held run whose beginning was missed is not a miss yet. It stays in its color and **waits**: its arrow and A anywhere along it begin it there, and the grind goes on to its end. Only what went by is lost. It is a miss, and ends the streak, only when it has gone by whole. While it waits the guitar is silent (not in a solo).
+- A long note that was let go of can be taken up again with its arrow or A, as the fast runs already could.
+- In `highway.js`: `S.slip` (the one that can be taken up), `n.wait`, `lost()`, `passed()`.
+
+She then sent four songs without a word (none is in the repo): Kreator, Riot of Violence (the same file as before); Slayer, Jesus Saves; Slayer, Black Magic; Slayer, Chemical Warfare. They were taken as songs to try this on. What they ask of each thumb (`tools/test/hands.mjs`, new), at their busiest eight seconds:
+
+| Song | A, a second | Arrows, a second |
+|---|---|---|
+| When You Were Young | 4.4 | 2.0 |
+| Black Magic | 3.8 | 4.6 |
+| Jesus Saves | 4.9 | 4.0 |
+| Chemical Warfare | 5.3 | 5.3 |
+| Riot of Violence | 6.4 | 5.4 |
+| Master of Puppets | 7.0 | 4.8 |
+
+Found with them and put right:
+
+- Jesus Saves, chorus: an open run that is pulled off to began by itself (1.111) and was dropped at once, as nobody held A. Now only a single open note comes by itself; a run is A, held.
+- Black Magic, solo: an arrow let go of in the same moment as A was pressed did not count. An arrow counts for the strum if it was down in this picture or the last one, or was tapped between them.
+
+Checked by script: every held note begun in its middle, When You Were Young 6 of 6, Master of Puppets 2 of 2, 1000 Eyes 2 of 2. Jesus Saves from the chorus 32 of 32, Black Magic's solo three times without a miss, Chemical Warfare from 297 s 26 of 26. Not checked: whole songs, Firefox, a real thumb. Black Magic and Chemical Warfare are .mid charts: the charter's own marks for picked and not picked are not read there, so some notes may have a blue strip that should not, or the other way round.
 
 ## 2. What the game is
 
