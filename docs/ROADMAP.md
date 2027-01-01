@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 13:52.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 13:56.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1901,6 +1901,17 @@ What was done (`moves()` and `MOVE` in `game/play/highway.js`), for every song, 
 Against her lines: the second and the third come out exactly as she wrote them, with the two A's each time that the tab has. The first differs in one place: she begins with A for the open power chord, the chart has a green and red chord there and does not say that it is open, so it is right and up.
 
 Checked by script: the first 14 s of Master of Puppets, 62 of 62. Not checked: whether it feels right, other songs by eye, Firefox, a real thumb.
+
+### 1.108 The open power chord is A (1 January 2027)
+
+Her words, after 1.107: *"A A > A A < A A< A < A < A < < / Power chords are >^"*. Claude took the second line to mean that every chord is right and up, and began to build that. She stopped it: *"Yeah so the first part / Bum, bum bum bum / equals / A > < < / plus the treble not of the chord / A >^ <^ <^ / how does this easily translate from the clone hero chart now?"*. So:
+
+- A chord is **the move of its root, and up for the treble note on top**. That is how 1.107 has it; the other reading was undone and never went live. The first line is how the game plays that run.
+- New: the first "Bum" is **A**. The chart has green and red there, the lowest chord it can write. When that begins a phrase and the next note is higher, it is taken for the open power chord.
+
+How a Clone Hero chart becomes this, in full: purple (open) is A; any other note is compared with the one before it, higher is right, lower is left, the same is the same press; two notes at once add up; 2x3 charts go the same way. What the chart can't tell: the real fret and string, what is palm muted, and where five lanes ran out (guessed, see 1.107).
+
+Checked by script: the first 11 s of Master of Puppets; its first four are A, right up, left up, left up. Not checked: where else in other songs green and red begins a phrase.
 
 ## 2. What the game is
 
