@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 06:40.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 06:46.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1793,6 +1793,16 @@ Her words: *"Have the meter less busy on the left / Just more like notes per min
 - My choices: the letters are the ones of the song screen (Unitblock) and not the Coustard of the cars; nothing shows what speed is coming any more (the cream mark did), because that was part of the busyness and the notes on the road show it.
 
 Checked by script, in pictures: When You Were Young (260 to 300 notes a minute, 1x to 3x) and 1000 Eyes from 92 s (880, in the red, 4x); no missed press. Not checked: Firefox, her computer.
+
+### 1.102 The meter: multiplier on top, not mirrored (1 January 2027)
+
+Her words: *"Swap npm with the multiplier and unmirrpr it"* ("unmirror it").
+
+- The **multiplier** is large in the big window on top and still rolls when it changes. The **notes a minute** are in the small window at the foot, labelled NPM, her own word for it, because "NOTES / MIN" would be too small to read there.
+- The column is the same way round as in her cars again: straight side on the left, slanted side on the right, toward the road. It stays on the left of the road; only the mirroring was undone.
+- The scale of bars between them is as in 1.101 and still shows the notes a minute.
+
+Checked by script and in a picture: When You Were Young from 74 s, no missed press. Not checked: Firefox, her computer.
 
 ## 2. What the game is
 
