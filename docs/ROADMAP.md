@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 01:09.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 02:24.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1496,6 +1496,24 @@ Checked (`tools/test/strum.mjs`): Bridge 2 of Master of Puppets with the chord h
 ### 1.77 Up is green, down is red (1 January 2027, 01:09)
 
 "swap up and down colors / They're the opposite of what they're assoxiated with typically" (01:09). Swapped (`COL` in `highway.js`): left lavender, down red, right yellow, up green, open notes blue. Nothing else changed.
+
+### 1.78 Skating to a song in the sandbox; blended tricks; a road whose speed follows the playing (1 January 2027)
+
+What she asked for, in her words and in order, and what was done with each:
+
+- "I was hoping you were gonna be like 'this is a guitar hero live song, hmm maybe this means charts can be interpreted differently, like they have before'", and of a proposal that the game should have its own reading of a chart: "YES this is actually how I imagined it as a clone hero mod on the guitar". She was shown the chorus of one song both ways, moving. She has NOT said yes or no to that preview. The code for it is not in the game and not in the repo. What did go in: six-fret charts (Guitar Hero Live) can be opened and read (`charts.js`, GHL parts), translated plainly to the four ways.
+- "So I though of the craziest things of how controls would be interpreted on the face buttons for skating / A ollie / X heelflip / B kickflip / Y nollie / AX varial heel / AB inward heel / BA shuv / XA FS shuv / B A X laser flip". Asked whether for the sandbox or the songs: "I think both? I've been thinking hard about how the skate controls could be more intuitive". Her own trick book (`controls.js`: scoop, pop, flick) was NOT changed. A switch for shorter rolls in normal skating was offered and not answered.
+- "then how would skating work in the song player" and then "I just meant like it ain't that great as it is currently / And I'm thinking of keeping on d-pad idk". So the normal song mode stays on the d-pad. OPEN: the board there still does one fixed trick per note, and she does not think it is great. Proposed, not answered: skate the phrase (repeats roll and pump, changes pop, holds grind, fast runs are one big trick).
+- "I thought of the most cancerous game ever / Imagine that highway as an overlay while still skating around with ls to move, and y to grind etc". Made: pause menu, Play a song, pick one, **Skate to it**. The world runs, the road lies over it (see-through, 72% size; "Skating: road left / middle / right" in the same menu). The stick and the d-pad are the same thumb, so the notes moved to the face buttons in the same diamond: X left, A down, B right, Y up. LB or RB strums what is held and plays the blue bars (any face button does too). Keys: WASD rides, arrows are notes, Space strums. The skateboard is put down by itself if she is not on it. **Y to grind is NOT made**: the sandbox has no edges to grind (`HOST` in `skate.js` has an empty `LINES`). Held notes are a manual for now.
+- "I do have an idea for the floating combos though / That's where solos come in, and the streaks / Wait... / Maybe tricks can be blendable / Maybe you can do a kickflip and then a treflip, / And it equals a 360 double flip". Blending is made (`game/play/blend.js`): a trick is two numbers, flips and half turns, and each note adds to them, so B, then B A A, is a 360 double flip. Opposites do not cancel: the board whips back and the name says "to". **Solos that float and streaks that give hang time are NOT made**: agreed as the second step, after this feels good.
+- "what about ollies and nollies", answered with: feet on the board, a pop; feet off, a spin. Her words: "oh so you were saying they act like they've already been popped in the air / Yes that's perfect". So A on the ground is an ollie and in the air 180 backside; Y a nollie and 180 frontside; B and X flip always and pop by themselves. In a solo a catch in the air puts the feet back on, so the next A or Y pops again (part of step two).
+- "hmm if notes are still really small, you can make the speed of the highway dynamic so the size can remain throughout". Made, for both song modes (`bend` and `U` in `highway.js`). One speed for a whole song was replaced by one that follows the playing. Smallest tile, before and after, in road pixels: Master of Puppets 58 to 83 (1 in 100: 65 to 132), Doritos & Fritos 60 to 103, When You Were Young 52 to 103, the WAP cover 90 and 90.
+
+How the skating keeps up with a song: the whole chart is known, so `plan` decides beforehand which notes pop, which add, and which are only a pump, and every pop is exactly high enough to be down again in time. Three notes to a jump, three flips and a 540 at most (the first try made "540 quadruple flip" out of a riff), and .4 s of rolling after every trick (without it Master of Puppets kept the board in the air for 5.8 s and it could not be steered).
+
+Also in this one: a song that starts with a long quiet (87 s of crowd in a live recording) says how long it is and A, B or Space jumps to just before the first note. She did not ask for that.
+
+Checked by script only, never with her controller and never in Firefox: `tools/test/skatesong.mjs` (a pretend controller: 88 of 90, 49 of 50 and 88 of 90 notes hit in three songs, no landing unfinished), `start.mjs` (165 of 165 in the normal mode). How it feels to steer and play at once is not known.
 
 ## 2. What the game is
 

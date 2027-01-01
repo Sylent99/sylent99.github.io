@@ -82,7 +82,7 @@ function mounting(o){const m=o.mount;if(!m.j)mountPlan(o);const t=m.t,u=m.from[2
  const k=soft01((t1-MOUNT.DIP-MOUNT.FLY)/MOUNT.SETTLE),P=mixP(Z,Z,0);P.hip[2]+=.05*(1-k);P.up2[2]-=.1*Math.sin(Math.PI*k);for(const n of ['l','r'])P['s'+n][2]+=.245*(1-k)*lie;return P}
 function belly(o){if(!SKIN.ready)return;if(!SKIN.torso){const b=SKIN.b;SKIN.root.updateMatrixWorld(true);const g=n=>b[n].getWorldPosition(new THREE.Vector3()),m=g('LeftArm').add(g('RightArm')).multiplyScalar(.5);SKIN.torso=m.distanceTo(g('Hips'));SKIN.a1=g('LeftArm').distanceTo(g('LeftForeArm'));SKIN.a2=b.LeftHand?g('LeftForeArm').distanceTo(g('LeftHand')):SKIN.a1}
  wear(o,o.mount&&!(o.mount.j&&o.mount.t>=o.mount.end)?mounting(o):rest(o))}
-return {belly,eyeOut,GL,SK8,KK,KICK,SNK,WHEEL,J,setGlide,glideShoes,calm(){Object.assign(BODY_L,{lean:0,leanV:0,roll:0,pitch:0,pitchV:0,leg:.1,legV:0,was:0,air:false})},BODY_L,S,SKIN,RIDER,RIG,FEEL,step,pose,riderPose,rigTrucks,readInput,DPAD,store,clear(){prev={};_was=null},get prev(){return prev},set prev(v){prev=v},board,pivot};
+return {pop,dirMul,spinCurve,flipEase,ease,startManual,say:n=>{showTrick(n,'');const d=$('hist').firstChild;if(d)d.textContent=n},belly,eyeOut,GL,SK8,KK,KICK,SNK,WHEEL,J,setGlide,glideShoes,calm(){Object.assign(BODY_L,{lean:0,leanV:0,roll:0,pitch:0,pitchV:0,leg:.1,legV:0,was:0,air:false})},BODY_L,S,SKIN,RIDER,RIG,FEEL,step,pose,riderPose,rigTrucks,readInput,DPAD,store,clear(){prev={};_was=null},get prev(){return prev},set prev(v){prev=v},board,pivot};
 `;
 export default async function makeSkate(X){const {THREE,scene,cam,me,PAD,BODY}=X;
 const src=await Promise.all(['board.js','controls.js','ride.js','glide.js'].map(f=>fetch(DIR+f+V8).then(r=>{if(!r.ok)throw new Error(f+' '+r.status);return r.text()})));
@@ -154,7 +154,7 @@ SK.rider=(dt,r)=>{if(!perch)return;SC.position.set(0,0,0);SC.quaternion.identity
 
 /* ---------------------------------------------------------------- keys. The skating has the whole keyboard while you ride, except what opens a menu */
 const MINE=/^(Key[WASDJKLIGHTUQEF]|Space|Arrow(Up|Down|Left|Right))$/;
-addEventListener('keydown',e=>{if(!SK.on||!X.playing()||e.target.tagName==='INPUT')return;const k=e.code,eat=()=>{e.preventDefault();e.stopImmediatePropagation()};
+addEventListener('keydown',e=>{if(!SK.on||!X.playing()||e.target.tagName==='INPUT')return;const k=e.code;if(SK.song&&!/^Key[WASD]$/.test(k))return;const eat=()=>{e.preventDefault();e.stopImmediatePropagation()};
  if(k==='Enter'||k==='KeyF'){eat();if(!e.repeat)SK.leave()}else if(k==='KeyR'){eat();if(!e.repeat)SK.reset()}else if(k==='KeyZ')eat();else if(MINE.test(k)){eat();if(!e.repeat)LATCH[k]=true;KEYS[k]=true}},true);
 addEventListener('keyup',e=>{KEYS[e.code]=false},true);addEventListener('blur',()=>{for(const k in KEYS)KEYS[k]=false});
 
@@ -162,12 +162,12 @@ addEventListener('keyup',e=>{KEYS[e.code]=false},true);addEventListener('blur',(
 let padWas=[];
 SK.tick=dt=>{if(!SK.out)return;
  const p=SK.on?PAD.pick():null;
- if(SK.on&&p){const now=p.buttons.map(b=>b.pressed),hit=i=>now[i]&&!padWas[i];if(padWas.length&&(hit(3)&&G.DPAD.on||hit(2)&&G.DPAD.on))SK.leave();padWas=now}else padWas=[];
+ if(SK.on&&p){const now=p.buttons.map(b=>b.pressed),hit=i=>now[i]&&!padWas[i];if(!SK.song&&padWas.length&&(hit(3)&&G.DPAD.on||hit(2)&&G.DPAD.on))SK.leave();padWas=now}else padWas=[];
  if(K!==size()&&!SK.on){const w=[S.pos.x*K,(S.pos.y-G.FEEL.hover)*K,S.pos.z*K];K=size();put(...w,S.yaw)}
  const moving=S.air||S.vel.length()>.05||S.trick||S.revert||S.manual;still=SK.on||moving?0:still+dt;if(still>1.5)return;   /* put down and settled: it stands there and costs nothing */
  /* everything in here is worked out at real size, so the group stands at real size while it runs and is shrunk again for the picture */
  SC.scale.setScalar(1);SC.updateMatrixWorld();
- let inp=G.readInput();if(!SK.on)inp={...inp,lx:0,ly:0,rx:0,ry:0,sx:0,sy:0,motor:0,brake:0,A:false,B:false,X:false,Y:false,LT:0,RT:0,LB:false,RB:false};inp.stepBtn=false;inp.V=false;
+ let inp=G.readInput();if(!SK.on)inp={...inp,lx:0,ly:0,rx:0,ry:0,sx:0,sy:0,motor:0,brake:0,A:false,B:false,X:false,Y:false,LT:0,RT:0,LB:false,RB:false};inp.stepBtn=false;inp.V=false;if(SK.song)inp=SK.song(inp);
  const li=DOM.regular.checked?{...inp,X:inp.B,B:inp.X,LT:inp.RT,RT:inp.LT}:inp;if(SK.hold){SK.hold=false;G.prev={...li}}
  acc=Math.min(acc+dt,.1);let ran=false;const hits=G.KK.hits;while(acc>=1/120){const air=S.air,vy=S.vy;S.bump=0;G.step(1/120,li);G.prev={...li};acc-=1/120;ran=true;
   if(S.air&&!air&&S.vy>1){knock(210,.5,.07);PAD.rumble(.25,.5,60)}else if(!S.air&&air){const k=cl(-vy/9,.15,1);knock(95,.55*k+.12,.13);PAD.rumble(k*.7,k*.4,90+80*k)}if(S.bump>1.5){knock(140,.35,.09);PAD.rumble(.4,.3,90)}}

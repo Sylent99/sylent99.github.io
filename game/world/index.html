@@ -3612,10 +3612,12 @@ let carPage=0,note='';let open=false,page='main',sel=0,songOn=false,unlockedAt=0
 const fit=()=>{if(!open)return;const k=Math.min(Math.max(1,Math.min(innerWidth/960,innerHeight/540)),(innerHeight-16)/card.offsetHeight,(innerWidth-16)/310);
  card.style.transform=`scale(${k})`;card.style.right=card.style.bottom=Math.min(24*Math.max(1,k),Math.max(8,(innerHeight-card.offsetHeight*k)/2))+'px'};
 /* ---------- a song's chart on the d-pad: game/play/highway.js, only fetched when this page is opened ---------- */
-let HW=null,hwAsk=null,SONGS=null;
+let HW=null,hwAsk=null,SONGS=null,BLEND=null;   /* BLEND: skating to a song (game/play/blend.js) */
 const hwGet=()=>hwAsk||(hwAsk=Promise.all([import('../play/highway.js'+FRESH).then(m=>m.default({THREE,R,PAD,audio:()=>({AC,muted})})),import('../play/songs.js'+FRESH)]).then(([h,m])=>{HW=h;window.__dbg.HIGHWAY=h;const again=top=>{if(page!=='chart'||HW.on)return;if(top)sel=0;draw()};
-  SONGS=m.default({HW,tell:t=>{note=t},draw:again,play(a){pm.classList.remove('show');song.pause();if(master){master.gain.cancelScheduledValues(AC.currentTime);master.gain.setTargetAtTime(0,AC.currentTime,.08)}HW.go(a)}});
-  h.stopped=()=>{unlockedAt=performance.now();pm.classList.add('show');page='chart';sel=0;draw()};again()}).catch(e=>{hwAsk=null;note='Could not load it: '+e.message;console.error(e)}));
+  SONGS=m.default({HW,tell:t=>{note=t},draw:again,async play(a,skate){if(skate){if(!SKATE){note='The skateboard did not load';draw();return}try{BLEND=BLEND||(await import('../play/blend.js'+FRESH)).default({SKATE,PAD});window.__dbg.BLEND=BLEND}catch(e){console.error(e);note='Could not load it: '+e.message;draw();return}
+   if(CARS.on)CARS.leave();if(!(SKATE.on&&SKATE.G.GL.kind==='board')&&!SKATE.spawn('board')){note='No flat spot here';draw();return}HW.S.over=BLEND;resume(false)}else HW.S.over=null;
+   pm.classList.remove('show');song.pause();if(skate){if(master){master.gain.cancelScheduledValues(AC.currentTime);master.gain.setTargetAtTime(muted?0:BUS.master*.35,AC.currentTime,.1)}HW.go(a);return}if(master){master.gain.cancelScheduledValues(AC.currentTime);master.gain.setTargetAtTime(0,AC.currentTime,.08)}HW.go(a)}});
+  h.stopped=()=>{unlockedAt=performance.now();if(!open){open=true;PAUSED=true;still();if(master)master.gain.setTargetAtTime(0,AC.currentTime,.08)}pm.classList.add('show');page='chart';sel=0;draw()};again()}).catch(e=>{hwAsk=null;note='Could not load it: '+e.message;console.error(e)}));
 function chartRows(){if(SONGS)return SONGS.rows();if(!note)hwGet();return [['Loading',()=>{}]]}
 const quit=()=>{if(EMBED)parent.postMessage('manca-quit',location.origin);else location.href='../../'};
 const PAGES={
@@ -3640,7 +3642,7 @@ function draw(){const rows=PAGES[page]();if(page!=='main')rows.push(['Back',()=>
   b.onclick=act;b.onpointerenter=()=>mark(i);b.onfocus=()=>{if(sel!==i)mark(i)};list.appendChild(b)});mark(sel);fit()}
 function turn(p){const from=page;page=p;sel=p==='main'?Math.max(0,['cars','music','chart','settings','mods'].indexOf(from)+1):0;draw()}
 const still=()=>{for(const k in keys)keys[k]=false;drag=null;TP.clear();tPrev=null;PAN.f=PAN.s=PAN.vf=PAN.vs=0;PAN.held=false;LOOKV.y=LOOKV.p=0;WH.f=WH.s=0};
-function pause(){if(open||!started)return;open=true;PAUSED=true;still();
+function pause(){if(open||!started)return;if(HW&&HW.on){HW.stop();return}open=true;PAUSED=true;still();
  if(document.pointerLockElement)document.exitPointerLock();
  if(master)master.gain.setTargetAtTime(0,AC.currentTime,.08);
  page='main';sel=0;pm.classList.add('show');draw();if(songOn)song.play().catch(()=>{})}
@@ -3657,7 +3659,7 @@ document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElemen
  if(!document.querySelector('#sp.show,#hp.show'))pause()});
 /* first in line, so nothing in the world hears a key or a scroll while the menu is up */
 addEventListener('keydown',e=>{
- if(HW&&HW.on){e.stopImmediatePropagation();HW.key(e,true);return}
+ if(HW&&HW.on){if(HW.S.over&&/^Key[WASD]$/.test(e.code))return;e.stopImmediatePropagation();HW.key(e,true);return}
  if(e.code==='Escape'){if(e.repeat||performance.now()-unlockedAt<250)return;e.stopImmediatePropagation();open?back():pause();return}
  if(!open)return;e.stopImmediatePropagation();
  if(e.code==='ArrowUp'||e.code==='KeyW'){e.preventDefault();mark(sel-1)}else if(e.code==='ArrowDown'||e.code==='KeyS'){e.preventDefault();mark(sel+1)}},true);
