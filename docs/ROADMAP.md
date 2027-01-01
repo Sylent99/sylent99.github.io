@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 05:06.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 05:15.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1641,6 +1641,16 @@ Her words: "I think just pressing the d-pad is better without RS, hold for fast 
 - THE WHEEL tells speed only (`wheel`, `WH` in highway.js): a tooth for every note of the chart, the rim as full as there are notes in a second (full at 16), and a cream mark on the rim for how many there will be 1.6 seconds later.
 
 Checked by script (`tools/test/hold.mjs`): the first 12 seconds of 1984 are 9 presses for 133 notes, all played. Letting go in the middle of each run and pressing again .3 s later: 71 of 96 played. Kirk's solo 51 presses for 70 notes, all played. `wheel.mjs` and `vib.mjs` tested what is gone and were removed.
+
+### 1.90 Pull-offs: letting go is a note (1 January 2027, 05:15)
+
+- "So what DO we do about the pupil taps / maybe it should just be open and tap / Rather than tap tap / I think some of the notes are actually hands-free right". She is right: every one of the 125 notes of Pupil Taps 1 (1000 Eyes) is marked as a tap, and about half go down a fret, which on a guitar is a pull-off.
+- "yeah so the unclick counts as a note / Pull-offs". So: a tap is a press, and the lower note after it is played by LETTING GO of the press (`lift`, `n.pull` in highway.js). If it goes down further still, the rest play by themselves (`n.fall`): that part was mine, told to her.
+- They are HOLLOW blocks of the same size, with the arrow in the block's color. Pressing a hollow one still counts, so the old way of rocking between two ways works too.
+- Only among notes the chart marks as taps (N 6 in a .chart, now read by charts.js), less than .25 s apart. Ordinary hammer-ons and pull-offs, 370 in Master of Puppets, are still pressed. A notes.mid does not give its taps yet.
+- SKATE TO IT: "Nah I want to push and idk if the skate mode will make the final cut". Do not spend time on it unless she asks. KNOWN AND NOT LOOKED INTO: after 1.89 its test hit 16 of 25 notes (Master of Puppets from 60 s) where it used to hit nearly all. It may be a real fault or the slow test machine.
+
+Checked by script (`tools/test/pull.mjs`), Pupil Taps 1: 53 presses letting go on the note, 54 letting go 25 ms after every press, 111 pressing everything. Nothing missed in any of them.
 
 ## 2. What the game is
 
