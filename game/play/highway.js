@@ -57,11 +57,12 @@ box.innerHTML='<div style="position:absolute;left:0;right:0;top:4%;font-size:20p
 let AC=null,src1=[],gMine=null,fRest=null,t0=0,clock=0,wall=0;
 /* the sound card's clock steps; the page's is smooth. The smooth one runs, and is pulled to the other */
 function now(){const w=performance.now()/1000,a=AC.currentTime;clock+=w-wall;wall=w;if(AC.state!=='running')clock=a;else{const e=a-clock;clock=Math.abs(e)>.08?a:clock+e*.05}return clock-t0-(AC.outputLatency||AC.baseLatency||0)-S.late/1000}
-function sound(from){quiet();t0=AC.currentTime+.06-from;gMine=AC.createGain();fRest=AC.createBiquadFilter();fRest.type='lowpass';fRest.frequency.value=20000;const out=AC.createGain();out.gain.value=audio().muted?0:.8;gMine.connect(out);fRest.connect(out);out.connect(AC.destination);
+function sound(from){quiet();t0=AC.currentTime+.06-from;gMine=AC.createGain();fRest=AC.createBiquadFilter();fRest.type='lowpass';fRest.frequency.value=20000;/* always heard, also when the game's own sound is off: a song was asked for. The limiter is for loud files */
+ const out=AC.createDynamicsCompressor();out.threshold.value=-3;out.knee.value=3;out.ratio.value=14;out.attack.value=.002;out.release.value=.15;gMine.connect(out);fRest.connect(out);out.connect(AC.destination);
  for(const [b,to] of [[S.sound.mine,gMine],[S.sound.rest,fRest]])if(b){const s=AC.createBufferSource();s.buffer=b;s.connect(to);if(from<0)s.start(AC.currentTime+.06-from,0);else if(from<b.duration)s.start(AC.currentTime+.06,from);src1.push(s)}clock=AC.currentTime;wall=performance.now()/1000;S.mood=1}
 function quiet(){for(const s of src1)try{s.stop();s.disconnect()}catch(_){}src1=[]}
 /* how the song takes it: 1 you are in it, 0 you are not */
-function mood(v){if(S.mood===v)return;S.mood=v;const t=AC.currentTime;if(S.sound.mine)gMine.gain.setTargetAtTime(v?1:0,t,v?.008:.02);else fRest.frequency.setTargetAtTime(v?20000:900,t,v?.01:.03)}
+function mood(v){if(S.mood===v)return;S.mood=v;const t=AC.currentTime;if(S.sound.mine)gMine.gain.setTargetAtTime(v?1:0,t,v?.008:.02);else fRest.frequency.setTargetAtTime(v?20000:1800,t,v?.01:.03)}
 
 /* ---------------------------------------------------------------- playing it */
 const B={x:0,v:0,t:9,len:.4,trick:null,man:0,wob:0,lean:0};/* struck: a key let go and hit again between two pictures is still a new press */
@@ -99,6 +100,11 @@ function show(t,dt){const v=PLAY.SPEEDS[S.speed],z=s=>-(s-t)*v,far=t+PLAY.FAR/v,
  const c=S.chart.sections;let name='';for(const [a,n] of c){if(a>t)break;name=n}head.textContent=S.name+(name?' · '+name:'')}
 function paintAll(){const w=innerWidth,h=innerHeight,as=w/h;if(Math.abs(cam.aspect-as)>1e-3){cam.aspect=as;cam.fov=as<1?64:46;cam.updateProjectionMatrix()}cam.position.set(B.x*.12,1.95,as<1?4:3.05);cam.lookAt(B.x*.08,0,-1.15);const old=R.getRenderTarget(),e=R.toneMappingExposure,ac=R.autoClear;R.toneMappingExposure=1;R.autoClear=true;R.setRenderTarget(null);R.render(scene,cam);R.setRenderTarget(old);R.toneMappingExposure=e;R.autoClear=ac}
 
+/* a browser may hold all sound back until there has been a click or a key (a controller's buttons do not count): say so, and wait for one */
+async function awake(){const go=()=>Promise.race([AC.resume().catch(()=>{}),new Promise(r=>setTimeout(r,500))]);if(AC.state!=='running')await go();if(AC.state==='running')return;
+ box.style.display='block';head.textContent=foot.textContent='';big.style.opacity=1;big.textContent='Click here, or press a key, to hear the song';
+ await new Promise(ok=>{const f=async e=>{e.stopImmediatePropagation();await go();if(AC.state==='running'){removeEventListener('pointerdown',f,true);removeEventListener('keydown',f,true);ok()}};addEventListener('pointerdown',f,true);addEventListener('keydown',f,true)});big.textContent=''}
+
 /* ---------------------------------------------------------------- what the menu asks for */
 const pick=dir=>new Promise(ok=>{const i=document.createElement('input');i.type='file';i.multiple=true;if(dir)i.webkitdirectory=true;i.style.display='none';document.body.appendChild(i);i.onchange=()=>{ok([...i.files]);i.remove()};i.addEventListener('cancel',()=>{ok([]);i.remove()});i.click()});
 const api={S,LEVELS,PARTS,PLAY,get on(){return S.on},get ready(){return !!(S.chart&&S.sound)},
@@ -109,7 +115,7 @@ const api={S,LEVELS,PARTS,PLAY,get on(){return S.on},get ready(){return !!(S.cha
  fit(){const c=S.chart.charts[S.part];if(!c[S.level])S.level=['Expert','Hard','Medium','Easy'].find(l=>c[l])},
  async load(say){AC=audio().AC||AC||new (window.AudioContext||window.webkitAudioContext)();S.sound=await readSound(S.song,S.part,AC,say);S.forPart=S.part;S.at=-PLAY.LEAD;S.notes=[]},
  levels:()=>LEVELS.filter(l=>S.chart.charts[S.part][l]),parts:()=>Object.keys(S.chart.charts),save,
- async go(again){if(AC.state==='suspended')await AC.resume();if(again||!S.notes.length||S.done)begin();else S.at=Math.max(S.at-1.5,-PLAY.LEAD);S.on=true;down=Array(5).fill(true);struck.fill(false);was=[];keysDown=Array(5).fill(false);box.style.display='block';foot.textContent='D-pad or arrows · wide bars: a bumper, trigger or Space';sound(S.at);raf=requestAnimationFrame(tick)},
+ async go(again){await awake();if(again||!S.notes.length||S.done)begin();else S.at=Math.max(S.at-1.5,-PLAY.LEAD);S.on=true;down=Array(5).fill(true);struck.fill(false);was=[];keysDown=Array(5).fill(false);box.style.display='block';foot.textContent='D-pad or arrows · wide bars: a bumper, trigger or Space';sound(S.at);raf=requestAnimationFrame(tick)},
  stop(){if(!S.on)return;S.on=false;cancelAnimationFrame(raf);quiet();box.style.display='none';api.stopped&&api.stopped()},
  key(e,on){if(on&&(e.code==='Escape')&&!e.repeat){api.stop();return}const l=KEY[e.code];if(l===undefined)return;e.preventDefault();if(on&&!e.repeat)struck[l]=true;keysDown[l]=on},
  now,tick:show,press};

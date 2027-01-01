@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 31 December 2026, 22:45.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 31 December 2026, 22:58.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1416,6 +1416,12 @@ The doorways let through what they did before (`pass.mjs`), and the races run cl
 * **A key let go and hit again between two pictures** was not seen as a new press; it is now (`struck`). The controller is read once a picture, as browsers only allow that.
 * The fifth fret (orange) still shares up with blue: 22 times in the song two different frets follow each other in the same lane because of it.
 * Checked (`tools/test/song.mjs PORT file.sng from seconds`, the song stays outside the repo and `.gitignore` refuses songs): her song opens in 1.5 s here; played by script through a verse with open notes (138 of 138 presses) and through the whole solo (110 of 110). The song has one sound file, so missing makes it dull instead of dropping the guitar. **Not checked:** a thumb, her controller, her frame rate.
+
+### 1.71 Hearing the song (31 December, 22:58)
+
+| Her words | What was done |
+|---|---|
+| "how to hear it?" (22:56) | It should sound as soon as Play is pressed. What she met is not known. Measured in Chrome: the song does come out. Firefox could not be had here. Every way found for it to be silent or faint was closed: (1) with the game's own sound off the song was silent too; a song always sounds now. (2) A browser can hold sound back until a click or a key, and a controller's buttons do not count; it says so now and waits (`awake`). (3) Missing notes dulled a song without its own guitar to 900 Hz, next to nothing on small speakers; 1800 now. (4) The game's own sounds could still be fading in underneath; they stop. |
 
 ## 2. What the game is
 
