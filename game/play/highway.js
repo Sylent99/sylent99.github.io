@@ -22,8 +22,8 @@
 import {LEVELS,PARTS,findSongs,readChart,readSound} from './charts.js';
 export const PLAY={WIN:.09,CHORD:.1,LET:.14,SPEEDS:[.7,.85,1,1.2,1.45],AGAIN:.32,TRICK:[.17,.46],HIGH:.4,LEAD:2.2,ROLL:.13,TREE:.75}
 /* the picture is 1100 high; all of it scales. Hers, 1 January: "Hit punch 0%, Seam lines 100%, Blue bars 100%, Lead-in length 50%, Space between 160%, Tile height 100%, Arrow size 220%, Road width 130%, Dim far notes 100%".
-   TALL: the tallest a tile gets, in seconds. LEAD: how long before a hold its wedge begins. SEAM: the dark line at a tile's bottom edge, or two in a row would be one. DIM: how much the far ones fade. */
-export const LOOK={HIGH:1100,LINE:880,WIDE:780,LONG:2350,TILT:38,EYE:1100,QUICK:180,PACE:[900,2800],NEAR:.5,EASE:.2,TALL:.34,LEAD:.31,ARROW:2.45,SEAM:4,DIM:.85,HOLD:.62,STRIPE:.34};
+   TALL: how tall every tile is, in seconds at PACE, the slowest the road goes (pixels a second). LEAD: how long before a hold its wedge begins. SEAM: the dark line at a tile's bottom edge, or two in a row would be one. DIM: how much the far ones fade. */
+export const LOOK={HIGH:1100,LINE:880,WIDE:780,LONG:2350,TILT:38,EYE:1100,PACE:900,TALL:.22,LEAD:.31,ARROW:2.45,SEAM:4,DIM:.85,HOLD:.62,STRIPE:.34};
 /* the road over the sandbox: how big, and how much of it you see */
 const OVER={SIZE:.72,SEE:.8},LEFT=0,DOWN=1,RIGHT=2,UP=3,OPEN=4,COL=[0xb8a7ff,0xff7a66,0xffc857,0x2ee6a8,0x5cc4ff],KEY={ArrowLeft:0,ArrowDown:1,ArrowRight:2,ArrowUp:3,KeyA:0,KeyS:1,KeyD:2,KeyW:3,Space:4,KeyJ:4,KeyK:4},PADS=[[14],[13],[15],[12],[0,1]],FACE=[[2],[0],[1],[3],[4,5]];   /* FACE: skating to it (blend.js) the left thumb steers, so the notes are on the face buttons, in the same diamond, and LB or RB strums */   /* the d-pad; A and B are the open notes (Beatrice, 1 January: "make it so open bars are A and B") */
 const cl=(x,a,b)=>Math.max(a,Math.min(b,x)),soft=x=>x<=0?0:x>=1?1:x*x*(3-2*x),TAU=Math.PI*2;
@@ -61,20 +61,17 @@ const lit=[0,0,0,0,0],COLS=[-1,0,1,0],UNIT=.8,X=l=>COLS[l]*UNIT;
 /* struck: a key let go and hit again between two pictures is still a new press */
 const struck=Array(5).fill(0);let hint=0,cur=Array(5).fill(false),first=0,next=0,down=Array(5).fill(false),let_=Array(5).fill(0),was=[],keysDown=Array(5).fill(false),held=null,raf=0;
 /* THE ROAD'S SPEED follows the playing (Beatrice, 1 January: "you can make the speed of the highway dynamic so the size can remain throughout"): where the notes come quickly it runs faster, so that they stay big, and it eases back after.
-   U(t) is how far along the road a moment is, in seconds at the slowest speed; everything on the road is placed by it, and only the drawing knows about it. NEAR: how far round itself a quick note speeds the road up, EASE: how softly */
-let road=null;const U=t=>{const x=(t-road.a)/road.h,i=cl(Math.floor(x),0,road.u.length-2);return road.u[i]+(road.u[i+1]-road.u[i])*(x-i)};
-function bend(){const N=S.notes,h=.05,a=Math.min(0,N[0]?N[0].t:0)-8,end=(N.length?N[N.length-1].t+N[N.length-1].len:0)+8,n=Math.ceil((end-a)/h)+1,[lo,hi]=LOOK.PACE,f=new Float64Array(n).fill(0),near=Math.round(LOOK.NEAR/h),e=Math.round(LOOK.EASE/h);
- const mark=(t,g)=>{const v=Math.log(cl(LOOK.QUICK/g,lo,hi)/lo),c=Math.round((t-a)/h);for(let i=Math.max(0,c-near);i<=Math.min(n-1,c+near+Math.round(g/h));i++)f[i]=Math.max(f[i],v)};
- for(let i=0;i<N.length;i++)if(N[i+1]){const g=Math.max(.03,N[i+1].t-N[i].t);if(g<.5)mark(N[i].t,g)}
- /* three plain averages in a row are a soft curve */
- let g=f;for(let k=0;k<3;k++){const o=new Float64Array(n);let sum=0;for(let i=-e;i<n;i++){sum+=i+e<n?g[i+e]:0;if(i-e-1>=0)sum-=g[i-e-1];if(i>=0)o[i]=sum/(2*e+1)}g=o}
- const u=new Float64Array(n);for(let i=1;i<n;i++)u[i]=u[i-1]+h*Math.exp((g[i]+g[i-1])/2);road={a,h,u};
- for(let i=0;i<N.length;i++){const q=N[i],nx=q.ticks?q.ticks[1]:N[i+1]?N[i+1].t:q.t+1;q.u=U(q.t);q.ue=U(q.t+q.len);q.uh=Math.min(LOOK.TALL,Math.max(.03,U(nx)-q.u));q.lead=q.u-U(q.t-LOOK.LEAD)}}
+   "remember there're all supposed to be the same size no small ones": so EVERY block is exactly LOOK.TALL, and from one note to the next is never less than that, however quick it is. The road goes as fast as that takes.
+   U(t) is how far along the road a moment is, in seconds at the slowest speed; everything on the road is placed by it, and only the drawing knows about it. It goes exactly through every note, and between them it is a smooth curve that never goes back (Fritsch and Carlson's), so the speed has no jumps */
+let road=null;const U=t=>{const {x,y,m}=road,n=x.length;if(t<=x[0])return y[0]+t-x[0];if(t>=x[n-1])return y[n-1]+t-x[n-1];let a=0,b=n-1;while(b-a>1){const c=a+b>>1;if(x[c]<=t)a=c;else b=c}const h=x[b]-x[a],q=(t-x[a])/h,p=1-q;return y[a]*p*p*(1+2*q)+y[b]*q*q*(3-2*q)+h*q*p*(m[a]*p-m[b]*q)};
+function bend(){const N=S.notes,x=[(N[0]?N[0].t:0)-3],y=[0];for(const q of N)if(q.t-x[x.length-1]>.001){y.push(y[y.length-1]+Math.max(q.t-x[x.length-1],LOOK.TALL));x.push(q.t)}const n0=x.length-1,z=x[n0]+(N.length?N[N.length-1].len:0)+3;y.push(y[n0]+z-x[n0]);x.push(z);
+ const n=x.length,d=x.slice(1).map((v,i)=>(y[i+1]-y[i])/(v-x[i])),m=x.map((_,i)=>{if(!i||i===n-1)return 1;const h0=x[i]-x[i-1],h1=x[i+1]-x[i],a=2*h1+h0,b=h1+2*h0;return (a+b)/(a/d[i-1]+b/d[i])});road={x,y,m};
+ for(const q of N){q.u=U(q.t);q.ue=U(q.t+q.len);q.uh=LOOK.TALL;q.lead=q.u-U(q.t-LOOK.LEAD)}}
 function begin(from=-PLAY.LEAD){const N=S.chart.charts[S.part][S.level];S.notes=played(N,S.roll);S.notes.forEach((n,i)=>{const m=S.notes[i+1],e=n.ticks?n.ticks[1]:m?m.t:n.t+1;n.tall=Math.min(LOOK.TALL,Math.max(.03,e-n.t))});
  bend();{let was=null;for(const n of S.notes){if(n.l[0]===OPEN)continue;n.again=!!was&&was.l.join()===n.l.join()&&n.t-was.t<=PLAY.AGAIN;was=n}}S.all=N.length;S.hit=S.run=S.best=0;S.done=false;first=next=0;held=null;S.at=from;AR.reset();big.textContent='';big.style.cssText=SAY;if(S.over)S.over.plan(S.notes);
  const e=S.notes[0]?S.notes[0].t:0;if(from===-PLAY.LEAD&&e>PLAY.LEAD)S.at=from=Math.min(0,e-PLAY.LEAD)}
 function trick(n,gap){if(S.over){S.over.hit(n,S.at);return}AR.strike(n,S.at,n.uh*V(),gap,Math.min(.4,n.tall));big.textContent=AR.name}
-const V=()=>LOOK.PACE[0]*PLAY.SPEEDS[S.speed];
+const V=()=>LOOK.PACE*PLAY.SPEEDS[S.speed];
 /* a long start with nothing to play (a live recording began with 87 seconds of crowd): A, B or Space goes to just before the first note */
 const waiting=t=>S.notes.length&&S.notes[0].t-t>10;
 function press(l,t){if((l===OPEN||S.over)&&waiting(t)){S.at=S.notes[0].t-4;sound(S.at);return}lit[l]=1;
@@ -112,7 +109,7 @@ function drawRoad(t,v){const K=LOOK,ut=U(t),L0=K.LONG,W=K.WIDE,C=W/3,y=d=>L0-d*v
  for(const [l,a,b,fresh,lost,D] of H){const c=lost?'#4a4a52':CSS[l],px=x(l);if(b>0)for(const n of vis)if(n.l[0]===OPEN){const d=n.u-ut,e=d+Math.max(n.uh,n.ue-n.u);if(e>a&&d<b){const w=C*K.STRIPE;g.globalAlpha=1;for(const [pad,col,f] of [[6,INK,()=>1],[0,c,p=>ah(p)]])piece(col,px+C/2-w/2-pad,w+pad*2,Math.max(a,d),Math.min(b,e),f)}}
   if(fresh&&!lost&&a>0){const s=a-D,d0=Math.max(0,s),w=q=>C/2*Math.pow(cl((q-s)/D,0,1),1.3),m=px+C/2;g.globalAlpha=1;g.fillStyle=mix(c,ROAD,.8*ah(d0));g.beginPath();g.moveTo(m-w(d0),y(d0));g.lineTo(m+w(d0),y(d0));for(let i=1;i<=10;i++){const q=d0+(a-d0)*i/10;g.lineTo(m+w(q),y(q)-1)}for(let i=10;i>0;i--){const q=d0+(a-d0)*i/10;g.lineTo(m-w(q),y(q)-1)}g.fill();if(s<=0&&(!soon||a<soon[0]))soon=[a,l,D]}}
  for(const n of vis){if(n.l[0]===OPEN)continue;const d=n.u-ut,T=n.uh;if(d+Math.max(T,n.ue-n.u)<0||d>far)continue;const zy=Math.min(K.ARROW,T*v/64,C/66),z=Math.min(K.ARROW,C/66,zy*2),lost=grey(n);
-  for(const l of n.l){const px=x(l),h=l===n.anchor,c=lost?'#4a4a52':CSS[l];if(!h&&d+T>0){clear(px,C,d,d+T);piece(c,px,C,d,d+T,al)}if(d+T>0&&n.s!==1&&n.s!==3){g.globalAlpha=h?ah(d):al(d);arrow(mid(l),y(d)-T*v/2,l,h?CREAM:INK,h?z*.85:z,false,zy/z)}if(n.again&&!lost&&d+T>0&&d<far){const e=Math.min(26,T*v*.24);g.globalAlpha=1;g.fillStyle=mix(CSS[OPEN],ROAD,ah(d));g.fillRect(px,Math.floor(y(d)-e),C,e)}if(!h)seam(px,C,d,1);if(n.ticks)for(const k of n.ticks)seam(px,C,U(k)-ut,1)}}
+  for(const l of n.l){const px=x(l),h=l===n.anchor,c=lost?'#4a4a52':CSS[l];if(!h&&d+T>0){clear(px,C,d,d+T);piece(c,px,C,d,d+T,al)}if(d+T>0&&n.s!==1&&n.s!==3){g.globalAlpha=h?ah(d):al(d);arrow(mid(l),y(d)-T*v/2,l,h?CREAM:INK,z,false,zy/z)}if(n.again&&!lost&&d+T>0&&d<far){const e=Math.min(26,T*v*.24);g.globalAlpha=1;g.fillStyle=mix(CSS[OPEN],ROAD,ah(d));g.fillRect(px,Math.floor(y(d)-e),C,e)}if(!h)seam(px,C,d,1);if(n.ticks)for(const k of n.ticks)seam(px,C,U(k)-ut,1)}}
  {const f=g.createLinearGradient(0,0,0,520);f.addColorStop(0,INK);f.addColorStop(1,'rgba(16,16,22,0)');g.globalAlpha=1;if(S.over){const q=g.createLinearGradient(0,0,0,900);q.addColorStop(0,'rgba(0,0,0,1)');q.addColorStop(1,'rgba(0,0,0,0)');g.globalCompositeOperation='destination-out';g.fillStyle=q;g.fillRect(0,0,W,900);g.globalCompositeOperation='source-over'}else{g.fillStyle=f;g.fillRect(0,0,W,520)}}
  /* what the blade is going through is hot there */
  const hot=(px,w,h)=>{const q=g.createLinearGradient(0,L0-h,0,L0);q.addColorStop(0,'rgba(255,244,230,0)');q.addColorStop(1,'rgba(255,244,230,.42)');g.globalAlpha=1;g.fillStyle=q;g.fillRect(px,L0-h,w,h)};

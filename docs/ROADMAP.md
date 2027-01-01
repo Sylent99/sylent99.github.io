@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 03:29.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 03:37.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1545,6 +1545,15 @@ Where: `game/play/arrows.js` (new: blade, arrows, which trick), `highway.js` (th
 Never picked by her: the arrow shape (the chunky one is in; triangle and chevron were offered) and the brightness slider's setting (100% of the dimmed one).
 
 Checked by script only, in Chrome, with a pretend controller (`tools/test/tricks.mjs`): Kirk's solo 90 of 90 notes with 27 of 27 strummed run notes, the chorus of When You Were Young 67 of 67, the WAP cover 16 of 16, pictures every 17 ms on a computer without a graphics card. Not tried in Firefox or by hand.
+
+### 1.81 Every block the same size (1 January 2027, 03:37)
+
+Her words: "remember there're all supposed to be the same size no small ones". (Before it, in 1.78: "you can make the speed of the highway dynamic so the size can remain throughout". That was built as a target with a top speed, so quick notes still came out at 83 to 180 road pixels, and slow ones up to 306.)
+
+- Every block is 198 road pixels tall (`LOOK.TALL` .22 s at `LOOK.PACE` 900), and two notes are never closer on the road than that, however quick. The road runs as fast as that takes: a smooth curve through every note (`bend`, `U` in highway.js), with no top speed.
+- The cream arrow of a way that is held in a tree was 85% of the size of the others. Now it is the same.
+- Measured in four songs: closest two notes 198 pixels in all of them. The fastest the road gets, for a moment: 3413 pixels a second in the WAP cover, 3993 in When You Were Young, 4150 in Doritos & Fritos, 5307 in Master of Puppets. Its whole length is 2350, so there a note is in sight for well under a second. If that is too fast to read, the block size is the number to lower.
+- Blocks further up the road still LOOK smaller, because the road leans away.
 
 ## 2. What the game is
 
