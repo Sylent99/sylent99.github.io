@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 05:15.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 05:23.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1651,6 +1651,15 @@ Checked by script (`tools/test/hold.mjs`): the first 12 seconds of 1984 are 9 pr
 - SKATE TO IT: "Nah I want to push and idk if the skate mode will make the final cut". Do not spend time on it unless she asks. KNOWN AND NOT LOOKED INTO: after 1.89 its test hit 16 of 25 notes (Master of Puppets from 60 s) where it used to hit nearly all. It may be a real fault or the slow test machine.
 
 Checked by script (`tools/test/pull.mjs`), Pupil Taps 1: 53 presses letting go on the note, 54 letting go 25 ms after every press, 111 pressing everything. Nothing missed in any of them.
+
+### 1.91 A tap and its pull-offs in one lane (1 January 2027, 05:23)
+
+Her words: "I just want them on one lane". Read as: a pull-off is in the lane of the tap it comes from, because the thumb stays where it is. So a trill is solid, hollow, solid, hollow down one lane, and the lane changes when the tap does. (If she meant all taps of a passage in one single lane, this is not it.)
+
+- `played` in highway.js gives a pull-off, and what falls after it, the way of its tap. Notes that are taps are never joined into a held run, and get no blue bar for coming again.
+- What is lost: pressing the pull-off's own way, rocking between two ways as before 1.90, no longer plays it. Pressing the tap's way a second time does.
+
+Checked by script, Pupil Taps 1: 53 presses, nothing missed, letting go on the note or at once.
 
 ## 2. What the game is
 
