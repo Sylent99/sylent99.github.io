@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 17:53.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 17:56.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2228,6 +2228,14 @@ She sent a close-up of a held note with thin dark lines across it and a hard edg
 - The edge was the light up the road from a pressed arrow, which ended sharply. It is soft to both sides now.
 
 Checked in close-up pictures. Not checked: Firefox, her computer, where lines like these can look different.
+
+### 1.131 Nothing runs through the open notes (1 January 2027)
+
+She sent a close-up of the green stripe of a hold that ran on through a row of open notes, with thin lines across it. Claude began to mend the lines; she wrote: *"isn't that a prep line"*. So the stripe is gone, like the lines of 1.128. Open notes go straight across, and the hold is seen again after them.
+
+Nothing about playing changes: a rail that is switched on stays on through open notes (1.103). Not checked: whether any chart has a long note that must really be held (not a rail) under open notes. If one does, the hold is hidden behind them while it still counts.
+
+Checked in close-up pictures of Master of Puppets and Riot of Violence. Not checked: Firefox, her computer.
 
 ## 2. What the game is
 

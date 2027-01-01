@@ -204,9 +204,8 @@ function drawRoad(t,v){const K=LOOK,ut=U(t),L0=K.LONG,W=K.WIDE,C=W/3,y=d=>L0-d*v
  const edge=(px,w,b,c,f)=>{if(b>0&&b<far){g.globalAlpha=1;g.fillStyle=mix(c,ROAD,f);g.fillRect(px,Math.floor(y(b)),w,18)}};
  for(const [l,a,b,fresh,lost,,end] of H){if(b<0)continue;const c=lost?'#4a4a52':CSS[l],px=x(l);
   clear(px,C,a,b);piece(c,px,C,a,b,p=>K.HOLD*ah(p));if(end)edge(px,C,b,c,ah(b))}
- /* an open note goes right across, over the holds too, and the hold runs on through it as a stripe ("I don't like how the held notes cover the blue bar / but it does serve a good purpose") */
+ /* an open note goes right across, over the holds too. The hold is not seen through it: it was, as a stripe, until "isn't that a prep line"; a rail that is on stays on by itself, so nothing has to be shown */
  for(const n of vis)if(n.l[0]===OPEN){const d=n.u-ut,c=grey(n)?'#3c4a52':CSS[OPEN];if(n.len>.2||n.ticks){piece(c,0,W,d,n.ue-ut,p=>K.HOLD*al(p));edge(0,W,n.ue-ut,c,al(n.ue-ut))};piece(c,0,W,d,d+n.uh,al);seam(0,W,d,1);}
- for(const [l,a,b,fresh,lost,D] of H){const c=lost?'#4a4a52':CSS[l],px=x(l);if(b>0)for(const n of vis)if(n.l[0]===OPEN){const d=n.u-ut,e=d+Math.max(n.uh,n.ue-n.u);if(e>a&&d<b){const w=C*K.STRIPE;g.globalAlpha=1;for(const [pad,col,f] of [[6,INK,()=>1],[0,c,p=>ah(p)]])piece(col,px+C/2-w/2-pad,w+pad*2,Math.max(a,d),Math.min(b,e),f)}}}
  /* PREP: a hold is announced by a rail that leads into it. It goes over the blue bars ("it can go on top of the strum") and under the notes */
  /* no line leads up to a hold any more ("We can remove the prep lines") */
  for(const n of vis){if(n.l[0]===OPEN)continue;const d=n.u-ut,T=n.uh;if(d+Math.max(T,n.ue-n.u)<0||d>far)continue;/* the arrow stands in the middle of the colored part, over the strip, and never on it ("they get cut off by the strum"); it is the same size on every note, strip or not */const foot=K.SEAM+(n.blue?K.BAR+8:0),zy=Math.min(K.ARROW,(T*v-K.SEAM-K.BAR-8)*.7/64),z=Math.min(K.ARROW,C/66,zy*1.35),lost=grey(n);
