@@ -6,10 +6,13 @@
  *   ways at once is moved over by one, and three or more become two. Medium has exactly four frets; on Hard and Expert the fifth (orange) is played with up, like blue.
  * OPEN NOTES (no fret: a third of a metal chart) are a bar right across the road, on A, B or Space, so they never get in the way of the four.
  * FROM CHORD TO CHORD the thumb rocks and the direction they share never lets go, so one that is still held counts (Beatrice, 31 Dec: "<V V> >^ chords can be hard").
- * THE ROAD IS TILES (Beatrice, 1 January: "piano tiles!"). Flat, nothing in perspective. Three columns: left, the middle for up and down, right, so the two halves of a chord always touch. A tile fills its column and the time until the next note, edge to edge with
+ * THE ROAD IS TILES (Beatrice, 1 January: "piano tiles!"), leaned back: "it should be an angled highway". It is drawn flat and the whole drawing is tilted (size). Three columns: left, the middle for up and down, right, so the two halves of a chord always touch. A tile fills its column and the time until the next note, edge to edge with
  *   everything round it; its bottom edge is when. Open notes are a tile right across. She chose every number in LOOK on a bench with knobs, after four roads with lanes she could not read. Do not go back to lanes.
  * HOLDS are long tiles. TREES ("for back and forth chords, make them little trees / Have the anchor show up as a grind and the presses split off like branches"): what a run of chords shares is one long tile, and the presses are tiles joined to its side.
  *   "The held notes prepare you only once one has happened": so a hold is announced by a wedge that grows into it, and by its arrow under the line.
+ * A AND B STRUM, as the right hand does on a guitar: with nothing held that is an open note, and with a way or a chord held on the d-pad it plays that again ("it gets hard strumming V> chord over and over with left hand"). Pressing the d-pad again still
+ *   works. What comes again quickly has a blue edge: blue is the right hand.
+ * SIZE. "the larger notes work, but the smaller ones not so much": how fast the road runs is set by the song (begin), so that its quick notes are still big tiles at the line.
  * FAST PICKING. Three or more of the same note closer than ROLL seconds is more than a thumb can tap (a real Expert chart asked for 15 a second). They are one press, held: every note in the run still counts, and letting go loses the rest. "Fast runs" in the menu asks for every one instead.
  * EXPERT is where it starts (Beatrice, 31 Dec: "I think expert is the only real choice most of the time").
  * THE BOARD goes to the lane of the next note, and a note you hit is a trick: one way a pop or a shove-it, two ways at once a flip, a held note a manual.
@@ -17,10 +20,10 @@
  * Time is the sound's own clock, and nothing else.
  */
 import {LEVELS,PARTS,findSongs,readChart,readSound} from './charts.js';
-export const PLAY={WIN:.09,CHORD:.1,LET:.14,SPEEDS:[380,500,640,850,1150],TRICK:[.17,.46],HIGH:.4,LEAD:2.2,ROLL:.13,TREE:.75}
+export const PLAY={WIN:.09,CHORD:.1,LET:.14,SPEEDS:[.7,.85,1,1.2,1.45],AGAIN:.32,TRICK:[.17,.46],HIGH:.4,LEAD:2.2,ROLL:.13,TREE:.75}
 /* the picture is 1100 high; all of it scales. Hers, 1 January: "Hit punch 0%, Seam lines 100%, Blue bars 100%, Lead-in length 50%, Space between 160%, Tile height 100%, Arrow size 220%, Road width 130%, Dim far notes 100%".
    TALL: the tallest a tile gets, in seconds. LEAD: how long before a hold its wedge begins. SEAM: the dark line at a tile's bottom edge, or two in a row would be one. DIM: how much the far ones fade */
-export const LOOK={HIGH:1100,LINE:880,WIDE:780,TALL:.34,LEAD:.31,ARROW:2.2,SEAM:4,DIM:.85,HOLD:.62,STRIPE:.34,BOARD:132};
+export const LOOK={HIGH:1100,LINE:880,WIDE:780,LONG:2350,TILT:38,EYE:1100,QUICK:180,PACE:[900,2000],TALL:.34,LEAD:.31,ARROW:2.2,SEAM:4,DIM:.85,HOLD:.62,STRIPE:.34,BOARD:132};
 const LEFT=0,DOWN=1,RIGHT=2,UP=3,OPEN=4,COL=[0xb8a7ff,0x2ee6a8,0xffc857,0xff7a66,0x5cc4ff],KEY={ArrowLeft:0,ArrowDown:1,ArrowRight:2,ArrowUp:3,KeyA:0,KeyS:1,KeyD:2,KeyW:3,Space:4},PADS=[[14],[13],[15],[12],[0,1]];   /* the d-pad; A and B are the open notes (Beatrice, 1 January: "make it so open bars are A and B") */
 const cl=(x,a,b)=>Math.max(a,Math.min(b,x)),soft=x=>x<=0?0:x>=1?1:x*x*(3-2*x),TAU=Math.PI*2;
 /* what a note looks like in tricks: [name, turns of the flip, turns of the shove-it, tail or nose down first]. Her book has A (down) pop, X (left) and B (right) for the flips */
@@ -46,7 +49,7 @@ const src=await fetch(new URL('../physics/board.js'+new URL(import.meta.url).sea
 const board=new Function('THREE',src.slice(a,z)+'\nreturn makeBoard()')(THREE),ride=new THREE.Group(),spin=new THREE.Group();board.rotation.y=Math.PI/2;board.traverse(o=>{if(o.isMesh&&o.material.metalness>.5){o.material.metalness=.2}});spin.add(board);{const g=board.children[0].children[1].material;g.color.set(0x15151a)}ride.add(spin);
 /* only the board is solid: seen from above and a little behind, so a flip still shows its underside. The road is drawn flat, in front of it */
 const stage=new THREE.Group();stage.rotation.x=64*Math.PI/180;stage.add(ride);scene.add(stage);
-const box=document.createElement('div');box.style.cssText='position:fixed;inset:0;z-index:19;display:none;pointer-events:none;text-align:center;font-family:Unitblock,monospace;color:#f4f2ec;text-shadow:0 2px 8px #000';
+const box=document.createElement('div');box.style.cssText='position:fixed;inset:0;overflow:hidden;z-index:19;display:none;pointer-events:none;text-align:center;font-family:Unitblock,monospace;color:#f4f2ec;text-shadow:0 2px 8px #000';
 box.innerHTML='<div style="position:absolute;left:3%;top:4%;max-width:26vw;font-size:18px;line-height:1.35;text-align:left;white-space:pre-line"></div><div style="position:absolute;left:0;right:0;top:12%;font-size:30px"></div><div style="position:absolute;left:0;right:0;bottom:4%;font-size:16px;opacity:.8"></div>';const [head,big,foot]=box.children,cv=document.createElement('canvas'),g=cv.getContext('2d');cv.style.cssText='position:absolute;top:0;z-index:-1';box.prepend(cv);document.body.appendChild(box);foot.style.cssText='position:absolute;right:3%;bottom:4%;max-width:24vw;font-size:15px;line-height:1.35;text-align:right;opacity:.85';const END='position:absolute;left:0;right:0;top:30%;font-size:40px',SAY='position:absolute;left:3%;bottom:13%;font-size:24px;text-align:left;max-width:24vw;line-height:1.1;opacity:0';
 
 /* ---------------------------------------------------------------- the sound, and the time it is */
@@ -64,11 +67,13 @@ function mood(v){if(S.mood===v)return;S.mood=v;const t=AC.currentTime;if(S.sound
 const lit=[0,0,0,0,0],COLS=[-1,0,1,0],UNIT=.8,X=l=>COLS[l]*UNIT;
 const B={x:0,v:0,t:9,len:.4,trick:null,man:0,wob:0,lean:0,rail:null,grind:0,kick:0};/* struck: a key let go and hit again between two pictures is still a new press */
 const struck=Array(5).fill(false);let hint=0,cur=Array(5).fill(false),first=0,next=0,down=Array(5).fill(false),let_=Array(5).fill(0),was=[],keysDown=Array(5).fill(false),held=null,raf=0;
-function begin(from=-PLAY.LEAD){const N=S.chart.charts[S.part][S.level];S.notes=played(N,S.roll);S.notes.forEach((n,i)=>{const m=S.notes[i+1],e=n.ticks?n.ticks[1]:m?m.t:n.t+1;n.tall=Math.min(LOOK.TALL,Math.max(.03,e-n.t))});S.all=N.length;S.hit=S.run=S.best=0;S.done=false;first=next=0;held=null;S.at=from;B.t=9;big.textContent='';big.style.cssText=SAY;
+function begin(from=-PLAY.LEAD){const N=S.chart.charts[S.part][S.level];S.notes=played(N,S.roll);S.notes.forEach((n,i)=>{const m=S.notes[i+1],e=n.ticks?n.ticks[1]:m?m.t:n.t+1;n.tall=Math.min(LOOK.TALL,Math.max(.03,e-n.t))});
+ {const g=S.notes.slice(1).map((n,i)=>n.t-S.notes[i].t).sort((a,b)=>a-b),q=g.length?g[Math.floor(g.length*.15)]:.2;S.pace=cl(LOOK.QUICK/q,...LOOK.PACE);let was=null;for(const n of S.notes){if(n.l[0]===OPEN)continue;n.again=!!was&&was.l.join()===n.l.join()&&n.t-was.t<=PLAY.AGAIN;was=n}}S.all=N.length;S.hit=S.run=S.best=0;S.done=false;first=next=0;held=null;S.at=from;B.t=9;big.textContent='';big.style.cssText=SAY;
  const e=S.notes[0]?S.notes[0].t:0;if(from===-PLAY.LEAD&&e>PLAY.LEAD)S.at=from=Math.min(0,e-PLAY.LEAD)}
 function trick(n,gap){const k=TRICKS[n.l.join(',')]||TRICKS['1'];B.trick=k;B.t=0;B.len=cl(gap*.85,...PLAY.TRICK);B.rail=n.rail||null;if(n.anchor!==undefined){B.t=9;B.kick=Math.sign(X(n.add)-X(n.anchor));B.open=0;big.textContent='Grind';B.say=1;return}B.say=0;if(n.l[0]===OPEN&&!n.len){big.textContent='';B.open=1}else{B.open=0;big.textContent=k[0]+(n.ticks?' and grind':n.len?' to manual':'')}big.style.opacity=1}
 function press(l,t){lit[l]=1;
- for(let i=first;i<S.notes.length;i++){const n=S.notes[i];if(n.t>t+PLAY.WIN)break;if(n.s||n.t<t-PLAY.WIN||!n.l.includes(l)||n.got[l]!==undefined)continue;n.got[l]=t;for(const q of n.l)if(n.got[q]===undefined&&down[q]&&cur[q])n.got[q]=t;
+ for(let i=first;i<S.notes.length;i++){const n=S.notes[i];if(n.t>t+PLAY.WIN)break;if(n.s||n.t<t-PLAY.WIN)continue;if(l===OPEN&&n.l[0]!==OPEN){if(!n.l.every(q=>down[q]&&cur[q]))continue;for(const q of n.l)n.got[q]=t}
+  else if(!n.l.includes(l)||n.got[l]!==undefined)continue;else n.got[l]=t;for(const q of n.l)if(n.got[q]===undefined&&down[q]&&cur[q])n.got[q]=t;
   const g=n.l.map(q=>n.got[q]);if(g.some(v=>v===undefined))return;if(Math.max(...g)-Math.min(...g)>PLAY.CHORD){for(const q of n.l)if(q!==l)delete n.got[q];return}
   n.s=1;S.hit++;S.run++;S.best=Math.max(S.best,S.run);mood(1);if(held&&held!==n)held=null;const m=S.notes[i+1];trick(n,m?m.t-n.t:1);if(n.len)held=n;PAD.rumble(.1,.25,40);return}}
 function miss(n){B.rail=null;n.s=2;S.run=0;mood(0);B.wob=1}
@@ -83,10 +88,10 @@ function tick(){if(!S.on)return;raf=requestAnimationFrame(tick);const t=now(),dt
 const CSS=COL.map(c=>'#'+c.toString(16).padStart(6,'0')),INK='#101016',ROAD='#1a1a22',CREAM='#f6ecce';
 /* colours are mixed before they are painted, and every piece laps a little under the next: see-through pieces side by side show a line where they meet */
 const mixes={},mix=(c,to,f)=>{const q=Math.round(cl(f,0,1)*24),k=c+to+q;if(mixes[k])return mixes[k];const a=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),b=[1,3,5].map(i=>parseInt(to.slice(i,i+2),16));return mixes[k]='rgb('+a.map((v,i)=>Math.round(b[i]+(v-b[i])*q/24))+')'},LIT=c=>'#'+[1,3,5].map(i=>Math.round(parseInt(c.slice(i,i+2),16)*.7+76).toString(16).padStart(2,'0')).join('');
-function arrow(x,y,d,c,z,line){g.save();g.translate(x,y);g.rotate([Math.PI,Math.PI/2,0,-Math.PI/2][d]);g.beginPath();g.moveTo(30*z,0);g.lineTo(0,-28*z);g.lineTo(0,-11*z);g.lineTo(-28*z,-11*z);g.lineTo(-28*z,11*z);g.lineTo(0,11*z);g.lineTo(0,28*z);g.closePath();if(line){g.strokeStyle=c;g.lineWidth=5;g.stroke()}else{g.fillStyle=c;g.fill()}g.restore()}
+function arrow(x,y,d,c,z,line,flat=1){g.save();g.translate(x,y);g.scale(1,flat);g.rotate([Math.PI,Math.PI/2,0,-Math.PI/2][d]);g.beginPath();g.moveTo(30*z,0);g.lineTo(0,-28*z);g.lineTo(0,-11*z);g.lineTo(-28*z,-11*z);g.lineTo(-28*z,11*z);g.lineTo(0,11*z);g.lineTo(0,28*z);g.closePath();if(line){g.strokeStyle=c;g.lineWidth=5;g.stroke()}else{g.fillStyle=c;g.fill()}g.restore()}
 /* the road. d is how many seconds away something is; y(d) where that is */
-function drawRoad(t,v){const K=LOOK,L0=K.LINE,W=K.WIDE,C=W/3,y=d=>L0-d*v,far=L0/v,x=l=>(COLS[l]+1)*C,mid=l=>x(l)+C/2,al=d=>1-K.DIM*cl((d*v-360)/960,0,1),ah=d=>1-.35*(1-al(d));
- g.globalAlpha=1;g.clearRect(0,0,W,K.HIGH);g.fillStyle=ROAD;g.fillRect(0,0,W,L0);g.save();g.beginPath();g.rect(0,0,W,L0);g.clip();
+function drawRoad(t,v){const K=LOOK,L0=K.LONG,W=K.WIDE,C=W/3,y=d=>L0-d*v,far=L0/v,x=l=>(COLS[l]+1)*C,mid=l=>x(l)+C/2,al=d=>1-K.DIM*cl((d*v-500)/(K.LONG-500),0,1),ah=d=>1-.35*(1-al(d));
+ g.globalAlpha=1;g.clearRect(0,0,W,K.LONG+K.HIGH-K.LINE);g.fillStyle=ROAD;g.fillRect(0,0,W,L0);g.save();g.beginPath();g.rect(0,0,W,L0);g.clip();
  /* a piece of a column from a to b seconds away, fading with distance in steps */
  const piece=(c,px,w,a,b,f)=>{a=Math.max(0,a);b=Math.min(b,far);g.globalAlpha=1;for(let p=a;p<b;p+=.05){const q=Math.min(b,p+.05),y1=Math.floor(y(q)),y0=Math.floor(y(p));g.fillStyle=mix(c,ROAD,f(p));g.fillRect(px,y1,w,y0-y1+(p>a?2:0))}},clear=(px,w,a,b)=>{a=Math.max(0,a);b=Math.min(b,far);if(b>a){g.globalAlpha=1;g.fillStyle=ROAD;const y1=Math.floor(y(b));g.fillRect(px,y1,w,Math.floor(y(a))-y1)}};
  const seam=(px,w,d,f)=>{if(d>=0&&d<far){g.globalAlpha=f;g.fillStyle=INK;g.fillRect(px,Math.floor(y(d))-K.SEAM,w,K.SEAM)}},grey=n=>n.s>1;
@@ -99,13 +104,14 @@ function drawRoad(t,v){const K=LOOK,L0=K.LINE,W=K.WIDE,C=W/3,y=d=>L0-d*v,far=L0/
  for(const n of vis)if(n.l[0]===OPEN){const d=n.t-t,c=grey(n)?'#3c4a52':CSS[OPEN];if(n.len>.2||n.ticks)piece(c,0,W,d,d+n.len,p=>K.HOLD*al(p));piece(n.s===1?LIT(c):c,0,W,d,d+n.tall,al);seam(0,W,d,1);if(n.ticks)for(const k of n.ticks)seam(0,W,k-t,1)}
  for(const [l,a,b,fresh,lost] of H){const c=lost?'#4a4a52':CSS[l],px=x(l);if(b>0)for(const n of vis)if(n.l[0]===OPEN){const d=n.t-t,e=d+Math.max(n.tall,n.len);if(e>a&&d<b){const w=C*K.STRIPE;g.globalAlpha=1;for(const [pad,col,f] of [[6,INK,()=>1],[0,c,p=>ah(p)]])piece(col,px+C/2-w/2-pad,w+pad*2,Math.max(a,d),Math.min(b,e),f)}}
   if(fresh&&!lost&&a>0){const D=K.LEAD,s=a-D,d0=Math.max(0,s),w=q=>C/2*Math.pow(cl((q-s)/D,0,1),1.3),m=px+C/2;g.globalAlpha=1;g.fillStyle=mix(c,ROAD,.8*ah(d0));g.beginPath();g.moveTo(m-w(d0),y(d0));g.lineTo(m+w(d0),y(d0));for(let i=1;i<=10;i++){const q=d0+(a-d0)*i/10;g.lineTo(m+w(q),y(q)-1)}for(let i=10;i>0;i--){const q=d0+(a-d0)*i/10;g.lineTo(m-w(q),y(q)-1)}g.fill();if(s<=0&&(!soon||a<soon[0]))soon=[a,l]}}
- for(const n of vis){if(n.l[0]===OPEN)continue;const d=n.t-t,T=n.tall;if(d+Math.max(T,n.len)<0||d>far)continue;const z=Math.min(K.ARROW,T*v/64,C/66),lost=grey(n);
-  for(const l of n.l){const px=x(l),h=l===n.anchor,c=lost?'#4a4a52':CSS[l];if(!h&&d+T>0){clear(px,C,d,d+T);piece(n.s===1?LIT(c):c,px,C,d,d+T,al)}if(d+T>0){g.globalAlpha=h?ah(d):al(d);arrow(mid(l),y(d)-T*v/2,l,h?CREAM:INK,h?z*.85:z)}if(!h)seam(px,C,d,1);if(n.ticks)for(const k of n.ticks)seam(px,C,k-t,1)}}
- g.restore();g.globalAlpha=1;g.fillStyle=CREAM;g.fillRect(0,L0,W,10);
+ for(const n of vis){if(n.l[0]===OPEN)continue;const d=n.t-t,T=n.tall;if(d+Math.max(T,n.len)<0||d>far)continue;const zy=Math.min(K.ARROW,T*v/64,C/66),z=Math.min(K.ARROW,C/66,zy*2),lost=grey(n);
+  for(const l of n.l){const px=x(l),h=l===n.anchor,c=lost?'#4a4a52':CSS[l];if(!h&&d+T>0){clear(px,C,d,d+T);piece(n.s===1?LIT(c):c,px,C,d,d+T,al)}if(d+T>0){g.globalAlpha=h?ah(d):al(d);arrow(mid(l),y(d)-T*v/2,l,h?CREAM:INK,h?z*.85:z,false,zy/z)}if(n.again&&!lost&&d+T>0&&d<far){const e=Math.min(26,T*v*.24);g.globalAlpha=1;g.fillStyle=mix(CSS[OPEN],ROAD,ah(d));g.fillRect(px,Math.floor(y(d)-e),C,e)}if(!h)seam(px,C,d,1);if(n.ticks)for(const k of n.ticks)seam(px,C,k-t,1)}}
+ {const f=g.createLinearGradient(0,0,0,520);f.addColorStop(0,INK);f.addColorStop(1,'rgba(16,16,22,0)');g.globalAlpha=1;g.fillStyle=f;g.fillRect(0,0,W,520)}
+ g.restore();g.globalAlpha=1;g.fillStyle=CREAM;g.fillRect(0,L0,W,12);
  /* what you press lights the line under its column; a hold keeps it lit */
  for(const l of [0,1,2,3])if(lit[l]>.02){g.globalAlpha=lit[l];g.fillStyle=CSS[l];g.fillRect(x(l),L0,C,16)}if(lit[OPEN]>.02){g.globalAlpha=lit[OPEN];g.fillStyle=CSS[OPEN];g.fillRect(0,L0,W,16)}
  if(soon){g.globalAlpha=.35+.65*(1-soon[0]/K.LEAD);arrow(mid(soon[1]),L0+62,soon[1],CSS[soon[1]],1.1,true)}g.globalAlpha=1}
-function show(t,dt){const v=PLAY.SPEEDS[S.speed],k=r=>1-Math.exp(-dt*r);for(let l=0;l<5;l++)lit[l]=Math.max(down[l]?.85:0,lit[l]-dt*6);drawRoad(t,v);
+function show(t,dt){const v=S.pace*PLAY.SPEEDS[S.speed],k=r=>1-Math.exp(-dt*r);for(let l=0;l<5;l++)lit[l]=Math.max(down[l]?.85:0,lit[l]-dt*6);drawRoad(t,v);
  /* the board: on its way to the next note, over on its edge as it goes, and the trick on top */
  const nx=held&&held.l[0]!==OPEN?held:S.notes.slice(next,next+16).find(n=>!n.s&&n.l[0]!==OPEN),on=B.rail&&t<B.rail.to+.06,mid=n=>n.rail?X(n.rail.l):n.l.length<2?X(n.l[0]):(X(n.l[0])+X(n.l[1]))/2,to=on?X(B.rail.l):nx&&nx.t-t<2.2?mid(nx):B.x,wn=nx&&!held?cl(5/Math.max(.12,nx.t-t),7,26):14;let left=dt;while(left>1e-5){const h=Math.min(left,1/120);left-=h;B.v+=(wn*wn*(to-B.x)-1.8*wn*B.v)*h;B.x+=B.v*h}
  B.t+=dt;B.wob*=Math.exp(-dt*5);B.man+=((held&&!on?1:0)-B.man)*k(14);B.grind+=((on?1:0)-B.grind)*k(20);B.kick*=Math.exp(-dt*9);B.lean+=(cl(B.v*.09,-.35,.35)-B.lean)*k(18);const u=cl(B.t/B.len,0,1),q=B.trick,fly=u<1&&q,up=fly?4*u*(1-u):0,f=soft(cl((u-.1)/.72,0,1));
@@ -116,10 +122,10 @@ function show(t,dt){const v=PLAY.SPEEDS[S.speed],k=r=>1-Math.exp(-dt*r);for(let 
  const c=S.chart.sections;let name='';for(const [a,n] of c){if(a>t)break;name=n}head.textContent=S.name.replace(' · ','\n')+(name?'\n'+name:'')}
 let sized='';
 function size(){const w=innerWidth,h=innerHeight,u=Math.min(h/LOOK.HIGH,w/(LOOK.WIDE+40)),q=Math.min(devicePixelRatio||1,1.5),key=w+'x'+h+'x'+q;
- if(key!==sized){sized=key;cam.left=-w/2;cam.right=w/2;cam.top=h/2;cam.bottom=-h/2;cam.updateProjectionMatrix();cv.width=Math.round(LOOK.WIDE*u*q);cv.height=Math.round(LOOK.HIGH*u*q);cv.style.setProperty('width',LOOK.WIDE*u+'px','important');cv.style.setProperty('height',LOOK.HIGH*u+'px','important');cv.style.left=(w-LOOK.WIDE*u)/2+'px';cv.style.top=h-LOOK.HIGH*u+'px';g.setTransform(u*q,0,0,u*q,0,0)}return [h,u]}
+ if(key!==sized){sized=key;cam.left=-w/2;cam.right=w/2;cam.top=h/2;cam.bottom=-h/2;cam.updateProjectionMatrix();cv.width=Math.round(LOOK.WIDE*u*q);cv.height=Math.round((LOOK.LONG+LOOK.HIGH-LOOK.LINE)*u*q);cv.style.setProperty('width',LOOK.WIDE*u+'px','important');cv.style.setProperty('height',(LOOK.LONG+LOOK.HIGH-LOOK.LINE)*u+'px','important');cv.style.transformOrigin='50% '+LOOK.LONG*u+'px';cv.style.transform='perspective('+LOOK.EYE*u+'px) rotateX('+LOOK.TILT+'deg)';cv.style.left=(w-LOOK.WIDE*u)/2+'px';cv.style.top=h-(LOOK.HIGH-LOOK.LINE+LOOK.LONG)*u+'px';g.setTransform(u*q,0,0,u*q,0,0)}return [h,u]}
 function paintAll(){const [h,u]=size();
  /* the board is posed at the middle and put under its column here */
- const C=LOOK.WIDE/3;ride.position.x=0;stage.scale.setScalar(170*u);stage.position.set(B.x/UNIT*C*u,-h/2+(LOOK.HIGH-LOOK.LINE-LOOK.BOARD)*u,0);const old=R.getRenderTarget(),e=R.toneMappingExposure,ac=R.autoClear;R.toneMappingExposure=1;R.autoClear=true;R.setRenderTarget(null);R.render(scene,cam);R.setRenderTarget(old);R.toneMappingExposure=e;R.autoClear=ac}
+ const C=LOOK.WIDE/3;ride.position.x=0;stage.scale.setScalar(170*u);stage.position.set(B.x/UNIT*C*u*1.07,-h/2+(LOOK.HIGH-LOOK.LINE-LOOK.BOARD)*u,0);const old=R.getRenderTarget(),e=R.toneMappingExposure,ac=R.autoClear;R.toneMappingExposure=1;R.autoClear=true;R.setRenderTarget(null);R.render(scene,cam);R.setRenderTarget(old);R.toneMappingExposure=e;R.autoClear=ac}
 
 /* a browser may hold all sound back until there has been a click or a key (a controller's buttons do not count): say so, and wait for one */
 async function awake(){const go=()=>Promise.race([AC.resume().catch(()=>{}),new Promise(r=>setTimeout(r,500))]);if(AC.state!=='running')await go();if(AC.state==='running')return;
@@ -136,7 +142,7 @@ const api={S,LEVELS,PARTS,PLAY,get on(){return S.on},get ready(){return !!(S.cha
  fit(){const c=S.chart.charts[S.part];if(!c[S.level])S.level=['Expert','Hard','Medium','Easy'].find(l=>c[l])},
  async load(say){AC=audio().AC||AC||new (window.AudioContext||window.webkitAudioContext)();S.sound=await readSound(S.song,S.part,AC,say);S.forPart=S.part;S.at=-PLAY.LEAD;S.notes=[]},
  levels:()=>LEVELS.filter(l=>S.chart.charts[S.part][l]),parts:()=>Object.keys(S.chart.charts),save,
- async go(again){await awake();if(again||!S.notes.length||S.done)begin();else S.at=Math.max(S.at-1.5,-PLAY.LEAD);S.on=true;down=Array(5).fill(true);struck.fill(false);was=[];keysDown=Array(5).fill(false);box.style.display='block';foot.textContent='D-pad or arrows · blue bars: A, B or Space';hint=performance.now();sound(S.at);raf=requestAnimationFrame(tick)},
+ async go(again){await awake();if(again||!S.notes.length||S.done)begin();else S.at=Math.max(S.at-1.5,-PLAY.LEAD);S.on=true;down=Array(5).fill(true);struck.fill(false);was=[];keysDown=Array(5).fill(false);box.style.display='block';foot.textContent='D-pad or arrows · blue: A, B or Space. Hold a chord and they strum it';hint=performance.now();sound(S.at);raf=requestAnimationFrame(tick)},
  stop(){if(!S.on)return;S.on=false;cancelAnimationFrame(raf);quiet();box.style.display='none';api.stopped&&api.stopped()},
  key(e,on){if(on&&(e.code==='Escape')&&!e.repeat){api.stop();return}const l=KEY[e.code];if(l===undefined)return;e.preventDefault();if(on&&!e.repeat)struck[l]=true;keysDown[l]=on},
  now,tick:show,press};
