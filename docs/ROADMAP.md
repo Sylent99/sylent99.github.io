@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 03:37.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 03:56.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1554,6 +1554,18 @@ Her words: "remember there're all supposed to be the same size no small ones". (
 - The cream arrow of a way that is held in a tree was 85% of the size of the others. Now it is the same.
 - Measured in four songs: closest two notes 198 pixels in all of them. The fastest the road gets, for a moment: 3413 pixels a second in the WAP cover, 3993 in When You Were Young, 4150 in Doritos & Fritos, 5307 in Master of Puppets. Its whole length is 2350, so there a note is in sight for well under a second. If that is too fast to read, the block size is the number to lower.
 - Blocks further up the road still LOOK smaller, because the road leans away.
+
+### 1.82 Tidy prep and strum marks (1 January 2027, 03:56)
+
+Her words after playing 1.81: "Yes actually very satisfied / Super playable / just need to improve the aesthetics of the prep and strum lines in the beginning of the song you can see how messy it is / And then we'll set up grinds". The song was Master of Puppets. She was shown two ways in stills of that intro (A: a thin rail into each hold, a blue bar across a strummed note. B: the hold's color fading in, a blue frame). Her answer: "First make the strum bars on the notes thicker / and if it's A then it can go on top of the strum". Read as A, with thicker bars.
+
+- PREP: the wedge that grew into a hold is a rail of one width (`LOOK.RAIL` 30), over the blue bars and under the notes. It is only drawn where its column is open (`bend`, `q.lead`), so there are no stubs between blocks. The outlined arrow under the line that also announced a hold is gone.
+- STRUM: the thin blue edge is a bar 44 tall (`LOOK.BAR`, it was at most 26) across the whole note, both halves of a chord as one. The arrow on such a note sits a little higher to make room, and all arrows are a little smaller (2.45 to 2.05), all still the same size.
+- A bar now only shows when the note repeats the one RIGHT before it. Before, a blue bar in between did not count, so lone notes had blue edges for no reason.
+- The fade up the road is smooth (it was drawn in steps), and the gap under every block is the same.
+- NEXT, her words: "And then we'll set up grinds".
+
+Checked by script: the first 12 seconds of Master of Puppets, 47 of 47 notes. `tools/test/look.mjs` takes stills of the road at given moments.
 
 ## 2. What the game is
 
