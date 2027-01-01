@@ -18,7 +18,7 @@ const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,10,6000),stag
 const SKIN=await import('./skin.js'+new URL(import.meta.url).search);await SKIN.dress(THREE,board);board.rotation.y=Math.PI/2;spin.add(board);ride.add(spin);ride.scale.setScalar(DECK.SIZE);stage.add(ride);scene.add(stage);scene.fog=new THREE.Fog(INK,1,2);stage.rotation.x=(90-K.TILT)*Math.PI/180;
 const dim=SKIN.shade(THREE);stage.add(dim);
 /* the meter stands beside the road in the same scene (gauge.js) */
-const dial=(await import('./gauge.js'+new URL(import.meta.url).search)).default({THREE,stage});let room=true;
+const dial=(await import('./gauge.js'+new URL(import.meta.url).search)).default({THREE,stage,K});let room=true;
 const R=new THREE.WebGLRenderer({alpha:true,antialias:true});R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.setClearColor(0,0);R.domElement.style.cssText='position:absolute;left:0;top:0;z-index:-1;width:100%!important;height:100%!important';after.after(R.domElement);
 const word=document.createElement('div');word.style.cssText='position:absolute;text-align:right;font-size:26px;line-height:1.15;white-space:nowrap';box.append(word);
 let flick=0,long=.44,now=null,next=null,t0=0,on=0,pose=[0,0,0],sway=0,shown='',since=-9,at=0,lean=0,box_=0,bump=0;

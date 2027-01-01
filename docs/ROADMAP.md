@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 18:34.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 18:46.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2302,6 +2302,19 @@ Checked in pictures of Master of Puppets at 1000 x 600 (12 of 12 notes played ri
 - Now: a slim black shell (`#1b1b22`, a little shiny), equally deep all along (`GAUGE.THICK`), bent where the steps are, with round edges (`GAUGE.EDGE`) and round ends.
 
 Checked in pictures of Master of Puppets at 1000 x 600 (14 of 14 notes played right by script). Not checked: Firefox, her computer, other window shapes, whether it costs speed.
+
+### 1.137 The meter: two screens on the edge of the road, the bars between them (1 January 2027)
+
+*"It's not a pinball machine / it's screens facing the viewer attached to the road by the corners with a bar between them"*. This replaces every case of 1.135 and 1.136.
+
+- Two flat screens, square on to the player: the notes a minute just under the line, the multiplier farther up. Each stands with its lower left corner on the road's right edge.
+- The bars lie on the ground along that edge, from the one screen to the other.
+- No case, no housing. Square corners.
+- `GAUGE` in `gauge.js`: where each screen's corner is and how big it is (`NEAR`, `FAR`), and how wide the bars are (`BAR`).
+
+How it came to this, so that it is not tried again. After 1.136 went live: *"redo, I don't want 80s junk"*. One sheet of curved glass with redrawn windows: *"no, I want sleek and you changed my meter again :/"*. Her windows on a thin dark sheet: *"unround the corners"*, then *"of both and that isn't even a case"*. A sharp slim case with depth: *"hmm, it feels like it should be more like angled toward the highway? or maybe the 3d perspective of it isn't right for 90 degree steps"*. That case turned in toward the road, and with true 90 degree steps (which slanted more): *"no. It's not a pinball machine"*. None of these was live.
+
+Checked in pictures of Master of Puppets at 1000 x 600 (12 of 12 notes played right by script). Not checked: Firefox, her computer, other window shapes.
 
 ## 2. What the game is
 
