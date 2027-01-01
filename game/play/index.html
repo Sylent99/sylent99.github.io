@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play a Song — Sylent Interactive</title>
+<!-- Manca: songs by themselves, without the world. Opened from the start menu (index.html at the top). Copyright (c) 2026 Sylent99. MIT License (see LICENSE). -->
+<style>
+@font-face{font-family:Unitblock;src:url('../../assets/ui/fonts/Unitblock-JpJma.ttf')}
+:root{--dia:#c9ced6;--u:min(1vw,1.81vh)}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#000;color:#f6ecce;font-family:Unitblock,monospace;overflow:hidden;touch-action:none}
+canvas{position:fixed;inset:0;width:100%!important;height:100%!important;display:block}
+.m{position:fixed;inset:0;z-index:20;background:#000;display:flex;gap:calc(4*var(--u));align-items:center;padding:calc(3*var(--u)) calc(3.4*var(--u))}
+.m.off{display:none}
+.l{flex:0 1 calc(50*var(--u));min-width:0;max-height:100%}
+h1{margin:0 0 calc(2*var(--u));font:400 calc(7.4*var(--u))/1 Unitblock,monospace;letter-spacing:.02em}
+.rows{display:flex;flex-direction:column;gap:calc(.8*var(--u))}
+.rows button{display:block;width:100%;height:calc(4.5*var(--u));min-height:30px;border:0;padding:0 calc(1.6*var(--u));background:var(--dia);color:#0b0b0b;font:calc(2.5*var(--u))/1 Unitblock,monospace;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.rows button.sel{background:#2ee6a8}.rows button:focus-visible{outline:2px solid #f4f2ec;outline-offset:2px}
+.rows p{margin:0;font-size:calc(1.8*var(--u));line-height:1.3;color:#f6ecce}
+.r{flex:1;min-width:0;text-align:center}.r img{width:calc(32*var(--u));max-width:100%;aspect-ratio:1;object-fit:cover;display:block;margin:0 auto calc(1.6*var(--u))}
+.r b{display:block;font-weight:400;font-size:calc(2.9*var(--u));line-height:1.15}.r span{display:block;margin-top:.5em;font-size:calc(1.8*var(--u));line-height:1.35;color:#a8a8b0}
+@media (max-aspect-ratio:1/1){:root{--u:1.75vw}.m{flex-direction:column;justify-content:center}.l{flex:none;width:100%}.r{flex:none}.r img{width:calc(20*var(--u))}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+<div class="m"><div class="l"><h1>Play a Song</h1><div class="rows" role="menu"></div></div><div class="r"></div></div>
+<script type="module">
+const q=new URLSearchParams(location.search),V='?v='+(q.get('v')||Date.now()),EMBED=q.has('embed');{const c=q.get('dia');if(/^[0-9a-f]{6}$/i.test(c||''))document.documentElement.style.setProperty('--dia','#'+c)}
+const m=document.querySelector('.m'),rows=document.querySelector('.rows'),right=document.querySelector('.r'),home=()=>{if(EMBED)parent.postMessage('manca-quit',location.origin);else location.href='../../'};
+try{
+const [{default:PAD},{default:makeHighway},{default:makeSongs}]=await Promise.all([import('../input/pad.js'+V),import('./highway.js'+V),import('./songs.js'+V)]);
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;document.body.prepend(R.domElement);const fit=()=>R.setSize(innerWidth,innerHeight,false);fit();addEventListener('resize',fit);
+const HW=await makeHighway({THREE,R,PAD,audio:()=>({AC:null})});window.__hw=HW;
+let sel=0,note='',art=null,shown='';
+const mark=n=>{const b=rows.querySelectorAll('button');if(!b.length)return;sel=(n+b.length)%b.length;b.forEach((x,i)=>x.classList.toggle('sel',i===sel));b[sel].focus({preventScroll:true})};
+/* the song that is picked: its cover, and who made what */
+async function side(){const s=SONGS.title,k=s||(HW.S.songs.length?1:0);if(k===shown)return;shown=k;if(art)URL.revokeObjectURL(art);art=null;right.textContent='';const put=(t,x)=>{const e=document.createElement(t);e.textContent=x;right.appendChild(e);return e},plain=x=>(x||'').replace(/<[^>]*>/g,'');
+ if(!s){if(!HW.S.songs.length){put('b','Bring your own songs');put('span','Songs made for Clone Hero: a .sng file, or a folder with notes.chart or notes.mid in it. They stay on your computer.')}else put('span','');return}
+ const c=Object.keys(s.files).find(n=>/^album\.(jpe?g|png|webp)$/.test(n));if(c){const u=URL.createObjectURL(new Blob([await s.files[c].arrayBuffer()]));if(shown!==k){URL.revokeObjectURL(u);return}art=u;const i=new Image();i.src=u;i.alt='';right.appendChild(i)}
+ put('b',s.name);if(s.ini.artist)put('span',plain(s.ini.artist)+(s.ini.year?', '+plain(s.ini.year):''));if(s.ini.charter||s.ini.frets)put('span','Chart by '+plain(s.ini.charter||s.ini.frets))}
+const draw=top=>{if(HW.on)return;if(top)sel=0;const l=SONGS.rows();if(!SONGS.busy)l.push([SONGS.title?'Back to the songs':'Back to the menu',back]);rows.textContent='';if(note){const p=document.createElement('p');p.textContent=note;rows.appendChild(p);note=''}
+ l.forEach(([t,f],i)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=f;b.onpointerenter=()=>mark(i);b.onfocus=()=>{if(sel!==i)mark(i)};rows.appendChild(b)});mark(Math.min(sel,l.length-1));side()};
+const SONGS=makeSongs({HW,alone:true,tell:t=>{note=t},draw,play(again){m.classList.add('off');HW.go(again)}}),back=()=>{if(SONGS.busy)return;if(!SONGS.back())home()};
+HW.stopped=()=>{m.classList.remove('off');draw(true)};draw();
+addEventListener('keydown',e=>{if(HW.on){HW.key(e,true);return}if(m.classList.contains('off'))return;if(e.code==='Escape'){if(!e.repeat)back()}else if(e.code==='ArrowUp'||e.code==='KeyW'){e.preventDefault();mark(sel-1)}else if(e.code==='ArrowDown'||e.code==='KeyS'){e.preventDefault();mark(sel+1)}});
+addEventListener('message',e=>{if(e.source===parent&&e.data==='manca-pause'){if(HW.on)HW.stop();else back()}});
+addEventListener('gamepaddisconnected',()=>{if(HW.on)HW.stop()});
+let was=Array(5).fill(true);(function pad(){const p=PAD.pick();if(HW.on||m.classList.contains('off'))was.fill(true);else if(p){const on=i=>!!(p.buttons[i]&&p.buttons[i].pressed),now=[on(9),on(12)||p.axes[1]<-.6,on(13)||p.axes[1]>.6,on(0),on(1)],hit=i=>now[i]&&!was[i];
+ if(hit(1))mark(sel-1);if(hit(2))mark(sel+1);if(hit(3)||hit(0)){const b=rows.querySelectorAll('button')[sel];b&&b.click()}if(hit(4))back();was=now}requestAnimationFrame(pad)})();
+}catch(e){console.error(e);rows.innerHTML='';const p=document.createElement('p');p.textContent='Could not load: '+e.message;const b=document.createElement('button');b.textContent='Back to the menu';b.onclick=home;rows.append(p,b)}
+if(EMBED)parent.postMessage('manca-drawn',location.origin);
+</script>
+</body>
+</html>

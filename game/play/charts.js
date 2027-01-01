@@ -11,8 +11,8 @@ const words=b=>{const u=new Uint8Array(b);return u[0]===255&&u[1]===254?new Text
 
 /* the songs in what was picked: [{name, ini, files: {lower-case name: a thing with arrayBuffer()}}] */
 export async function findSongs(list){const by=new Map(),out=[];
- for(const f of list){if(/\.sng$/i.test(f.name)){try{out.push(await unpack(f))}catch(e){console.error(f.name,e)}continue}const p=f.webkitRelativePath||f.name,d=p.includes('/')?p.slice(0,p.lastIndexOf('/')):'';if(!by.has(d))by.set(d,{});by.get(d)[f.name.toLowerCase()]=f}
- for(const [d,files] of by)if(files['notes.chart']||files['notes.mid']||Object.keys(files).some(n=>n.endsWith('.chart')))out.push({name:base(d)||'Song',ini:{},files});
+ for(const f of list){if(/\.sng$/i.test(f.name)){try{const s=await unpack(f);s.sng=f;out.push(s)}catch(e){console.error(f.name,e)}continue}const p=f.webkitRelativePath||f.name,d=p.includes('/')?p.slice(0,p.lastIndexOf('/')):'';if(!by.has(d))by.set(d,{});by.get(d)[f.name.toLowerCase()]=f}
+ for(const [d,files] of by)if(files['notes.chart']||files['notes.mid']||Object.keys(files).some(n=>n.endsWith('.chart')))out.push({name:base(d)||'Song',ini:{},files,picked:Object.values(files).every(f=>f instanceof Blob)?Object.values(files).map(f=>[f.name,f,base(d)||'Song']):null});
  for(const s of out){if(s.files['song.ini']){const t=words(await s.files['song.ini'].arrayBuffer());for(const l of t.split(/\r?\n/)){const m=/^\s*([^=;[]+?)\s*=\s*(.*?)\s*$/.exec(l);if(m)s.ini[m[1].toLowerCase()]=m[2]}}if(s.ini.name)s.name=s.ini.name.replace(/<[^>]*>/g,'')}
  return out.sort((a,b)=>a.name.localeCompare(b.name))}
 

@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 31 December 2026, 22:58.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 31 December 2026, 23:50.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1422,6 +1422,22 @@ The doorways let through what they did before (`pass.mjs`), and the races run cl
 | Her words | What was done |
 |---|---|
 | "how to hear it?" (22:56) | It should sound as soon as Play is pressed. What she met is not known. Measured in Chrome: the song does come out. Firefox could not be had here. Every way found for it to be silent or faint was closed: (1) with the game's own sound off the song was silent too; a song always sounds now. (2) A browser can hold sound back until a click or a key, and a controller's buttons do not count; it says so now and waits (`awake`). (3) Missing notes dulled a song without its own guitar to 900 Hz, next to nothing on small speakers; 1800 now. (4) The game's own sounds could still be fading in underneath; they stop. |
+
+### 1.72 The start menu is Play a Song and Sandbox; chords you can read and rock (31 December, 23:50)
+
+All of it from one message, 31 December, 23:44, with a second song (`.sng`) attached. It begins **"I actually had a lot of fun"** and "It went way better than I thought it would": the first time she has said that of something to play in here. Keep this one going.
+
+| Her words | What was done |
+|---|---|
+| "I wish the chart was easier to read though" | **A chord is one tile now**, across both lanes in both colours, with **one diagonal arrow**: the way the thumb goes, instead of two arrows to add up (`pieces`, `duo` in `highway.js`). The view looks down more steeply, so notes are further apart on screen; lanes are a little wider; the board is smaller, jumps lower and rides behind the line, so it never covers a note; the trick's name and the song's are at the left edge, off the road; the line about the buttons goes away after seven seconds. |
+| "And the back and forth / <V V> >^ chords can be hard / but not bad" | **Partly a fault of the game.** Rocking the thumb from left-down to down-right never lets go of down, and the game wanted down pressed afresh, so the natural way was refused. **A direction still held now counts** for the next chord (`press`), and the two halves of a chord may be .1 s apart (was .07). Her second song changes from one chord to another 277 times, 257 of them in under .3 s and the quickest in .09 s. It stays hard; it should not feel unfair. |
+| "I think we can totally redo the Sylent Interactive start menu so you can choose it from there and the stuff that loads the world is Sandbox" | **Done** (`index.html`). The logo, the flower and the bars stay; the choices are **Play a Song** and **Sandbox**. New Game is now called Sandbox. Load is gone: it never did anything. The two colour squares sit beside Sandbox. Up and down and A, Start or Enter choose, on a controller or the keyboard. |
+
+* **Play a Song opens by itself** (`game/play/index.html`), in the same frame, and **never loads the world**. Opening the site still loads neither. Back in the browser, Esc or B leads back to the start menu. The pause menu in the sandbox keeps its "Play a song"; both use the same rows (`game/play/songs.js`).
+* **Songs are remembered** by the browser, the last 30 played (IndexedDB, `manca-songs`), with "Forget this song" on each. They stay on her computer. Her older choice to have to pick them again each time (1.69) is over.
+* The page shows the song's own cover, who it is by and who made the chart, read from the song's file.
+* **A controller cannot open the file picker**: browsers ask for a click or a key. The page says so.
+* Checked (`tools/test/start.mjs PORT song.sng ...`): the site opens without the game; the song page is there in .3 s here; 178 of 178 presses by a script that keeps a shared direction down, as a thumb does; both songs there after a reload; Sandbox still loads the world. **Not checked:** her thumb, her controller, Firefox.
 
 ## 2. What the game is
 
