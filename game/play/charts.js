@@ -34,14 +34,16 @@ export async function readChart(song){const c=song.files['notes.chart']||song.fi
  for(const p in R.charts)for(const l in R.charts[p]){const by=new Map();for(const [k,f,len] of R.charts[p][l]){const n=by.get(k)||{t:sec(k)+d,len:0,frets:[]};if(!n.frets.includes(f))n.frets.push(f);if(len)n.len=Math.max(n.len,sec(k+len)-sec(k));by.set(k,n);last=Math.max(last,k+len)}
   const N=[...by.values()].sort((a,b)=>a.t-b.t);if(p.startsWith('GHL'))for(const n of N)n.frets=six(n.frets);if(N.length)(charts[p]=charts[p]||{})[l]=N}
  const beats=[];for(let k=0,S=R.TS.length?R.TS:[[0,4]],i=0,n=0;k<=last+R.res*4;){while(S[i+1]&&S[i+1][0]<=k){i++;n=0}beats.push([sec(k)+d,n%S[i][1]===0]);n++;k+=R.res}
- return {charts,beats,sections:R.E.map(([k,s])=>[sec(k)+d,s])}}
+ /* solos, in seconds: marked in the track itself, or else the sections that are called one */
+ const secs=R.E.map(([k,s])=>[sec(k)+d,s]),solos=(p,l)=>{const S=(R.solos||{})[p+l];if(S)return S.map(([a,b])=>[sec(a)+d,sec(b)+d]);const o=[];secs.forEach(([a,n],i)=>{if(!/\bsolo\b/i.test(n))return;const b=secs[i+1]?secs[i+1][0]-.001:sec(last)+d;if(o.length&&a-o[o.length-1][1]<.01)o[o.length-1][1]=b;else o.push([a,b])});return o};
+ return {charts,beats,solos,sections:R.E.map(([k,s])=>[sec(k)+d,s])}}
 
 function fromChart(t){const R={res:192,offset:0,B:[],TS:[],E:[],charts:{}},re=/\[([^\]]+)\]\s*\{([^}]*)\}/g;let m;
  while(m=re.exec(t)){const L=m[2].split(/\r?\n/),line=/^(Easy|Medium|Hard|Expert)(Single|DoubleBass|DoubleRhythm|Keyboard|GHLGuitar|GHLBass)$/.exec(m[1]);
   if(m[1]==='Song')for(const l of L){const a=/^\s*(\w+)\s*=\s*"?([^"]*)"?\s*$/.exec(l);if(a&&a[1]==='Resolution')R.res=+a[2]||192;if(a&&a[1]==='Offset')R.offset=+a[2]||0}
   else if(m[1]==='SyncTrack')for(const l of L){const a=/^\s*(\d+)\s*=\s*(B|TS)\s+(\d+)/.exec(l);if(a)a[2]==='B'?R.B.push([+a[1],60000/+a[3]]):R.TS.push([+a[1],+a[3]||4])}
   else if(m[1]==='Events')for(const l of L){const a=/^\s*(\d+)\s*=\s*E\s+"(?:section|prc)[ _]([^"]*)"/.exec(l);if(a)R.E.push([+a[1],a[2].replace(/_/g,' ')])}
-  else if(line){const N=[];for(const l of L){const a=/^\s*(\d+)\s*=\s*N\s+(\d+)\s+(\d+)/.exec(l);if(!a)continue;const f=+a[2];if(line[2].startsWith('GHL')){if(f<5||f===8||f===7)N.push([+a[1],f===7?7:f===8?15:10+f,+a[3]])}else if(f<5||f===7)N.push([+a[1],f,+a[3]])}(R.charts[line[2]]=R.charts[line[2]]||{})[line[1]]=N}}
+  else if(line){const N=[];let so=null;for(const l of L){const e=/^\s*(\d+)\s*=\s*E\s+"?(solo|soloend)"?\s*$/.exec(l);if(e){if(e[2]==='solo')so=+e[1];else if(so!==null){((R.solos=R.solos||{})[line[2]+line[1]]=R.solos[line[2]+line[1]]||[]).push([so,+e[1]]);so=null}continue}const a=/^\s*(\d+)\s*=\s*N\s+(\d+)\s+(\d+)/.exec(l);if(!a)continue;const f=+a[2];if(line[2].startsWith('GHL')){if(f<5||f===8||f===7)N.push([+a[1],f===7?7:f===8?15:10+f,+a[3]])}else if(f<5||f===7)N.push([+a[1],f,+a[3]])}(R.charts[line[2]]=R.charts[line[2]]||{})[line[1]]=N}}
  R.B.sort((a,b)=>a[0]-b[0]);return R}
 
 function fromMidi(v){const R={res:v.getUint16(12)||480,offset:0,B:[],TS:[],E:[],charts:{}},T=new TextDecoder();let o=8+v.getUint32(4);

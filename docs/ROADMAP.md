@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 04:37.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 04:44.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1607,6 +1607,20 @@ Her words after playing 1.85: "Hmm / Make LS work like D pad / and RS it seems i
 - The speed of the notes is therefore no longer in the wheel at all; 1.85's "match the speed to" became "keep it full". That was my change to her idea, to answer the second half of her message, and she was told.
 
 Checked by script, run notes played in 1984: 452 of 462 at 1.1 turns a second, 423 of 433 at 3.5, 367 of 433 at .8. With the ways on the left stick: 38 of 38 in the Puppets intro, 52 of 53 others and 308 of 312 run notes around 60 s of 1000 Eyes.
+
+### 1.87 Solos are all bonus (1 January 2027, 04:44)
+
+Her words: "solos can have no sound mute and be like whatever notes you can hit are bonus and rewards for streaks idk".
+
+- "no sound mute": a miss in a solo, or a hold let go, does not silence the guitar (or dull the song), and one that was already silent comes back as the solo begins. It does not touch the multiplier either: that part was my addition, told to her before building.
+- "whatever notes you can hit are bonus": on top of what each trick pays, every note that was hit pays 100 when the solo is over, and twice that if every one was hit (`SOLO` in highway.js).
+- "rewards for streaks": every ten in a row inside the solo pay 250 more than the ten before (250, 500, 750 ... up to 2,500). A miss only starts that count over.
+- At the right under the score, in gold: how many of the solo's notes were hit, how many in a row, and at the end what it paid.
+- Where a solo is: marked in the note track (`E solo`, `E soloend`, read by charts.js for each part and level) or else every section with "solo" in its name. A notes.mid is only read by section names.
+- In "Skate to it" a miss in a solo does not mute either, but there are no points there.
+- Still not made from 1.78: solos that FLOAT with tricks that keep growing, and streaks that give hang time.
+
+Checked by script, missing on purpose (`tools/test/solo.mjs`): 1000 Eyes 31 hit and 2 missed, paid 3,100, never muted, the streak outside never dropped. When You Were Young has two solos (46 and 62 notes), found by their marks; only hits were tried there.
 
 ## 2. What the game is
 
