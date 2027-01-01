@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 12:33.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 12:43.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1819,6 +1819,34 @@ Her words, after asking *"what would make my game playable and enjoyable for any
 Also open from the same talk, all Claude's suggestions: a song that comes with the game (one of her own riffs, since nothing else may be in the repo), teaching by playing in that song, thinning out charts that only have Expert, the board stumbling on a miss, and the tricks counted on the end screen.
 
 Checked by script, letting go of every chord after .05 s (`tools/test/toggle.mjs`): When You Were Young 36 of 36 from 74 s, Master of Puppets 80 of 80 from 60 s. She also sent Kreator, Riot of Violence (1,675 presses, 143 branches, 203 blue bars, three solos; not in the repo): intro 42 of 42 with the blue bars between the branches, and two pieces of the solos, 90 of 90 and 95 of 95. Holding as before: 35 of 35. Not checked: that whole song, Firefox, by hand, a missed branch.
+
+### 1.104 Fast strings and gallops made for one thumb (1 January 2027)
+
+Her words, about Kreator, Riot of Violence, after 1.103: *"I'd say this song isn't playable still actually"*. She did not say which part. The scripts had played it without a miss, which says nothing about a thumb, so what it asks of one was measured (`tools/test/thumb.mjs`, new): d-pad presses closer together than .125 s.
+
+| | Before | After |
+|---|---|---|
+| Presses for the thumb, whole song (2,025 notes) | 1,472 | 1,093 |
+| Gaps under .125 s | 549 | 26 |
+| Busiest two seconds | 14.5 a second | 6.5 a second |
+| The three solos (Solo 1, 2A, 2B) | 388 | 11 |
+| The two choruses | 64 | 0 |
+
+For comparison, When You Were Young had 10 such gaps and 5 presses a second at most.
+
+Why: a run on **one** fret was already one held press, but a string that **changes** fret (down right down right, twelve a second, up to 37 long) was all single presses. A guitar has four fingers for it.
+
+What was done (`strings()` and `STRING` in `game/play/highway.js`), for every song:
+
+- **Strings** of three or more single notes, each less than .13 s after the last: only the first of every two, four or eight is pressed, so many that presses are at least .24 s apart. The others come after it by themselves, in time, as the notes after a pull-off do (1.90): in the same lane, and not on the road until their arrow hops. Here that is mostly one press for four notes.
+- **Gallops**: the same single note twice that close is one press. In the choruses (chord, left, left, chord): press left once, keep it down, and add the other arrow for the chord.
+- If the first one is missed, the ones after it are missed too. A press never counts for a note that comes by itself.
+- As before: runs on one fret are held; notes the chart marks as taps follow the pull-off rule; chords and blue bars are always pressed.
+- Every note still counts for the score and for "x of y notes".
+
+This changes other songs a little: Master of Puppets 1,824 -> 1,656 thumb presses or fewer, Rapp Snitch Knishes 893 -> 859 or fewer, When You Were Young 546 -> 538. Old best scores are not quite comparable. There is no switch for the old way.
+
+Checked by script: 8 s of the first chorus and 8 s of the first solo, every note played. **Not checked: a real thumb.** What may still be hard: 305 gaps between .125 and .16 s, and blue bars with A between fast arrows.
 
 ## 2. What the game is
 
