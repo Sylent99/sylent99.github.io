@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 04:48.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 05:06.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1629,6 +1629,18 @@ Her words: "Make A, RS and d-pad the only controls for songs".
 - D-PAD: the ways. A: a strum. RIGHT STICK: a flick is a strum, spinning it plays fast runs (1.86), and wiggling it from side to side while a note is held is the vibrato.
 - Taken out: LT, RT and B (strumming, 1.84), and J, K and WASD on the keyboard. The vibrato was on the triggers ("they can also function as vibrato"); moving it to the stick was my choice, because she took the triggers away and did not say the vibrato should go. She was told.
 - Kept, and told to her: the arrows and Space, as the keyboard's d-pad and A; Start and Esc to stop; and "Skate to it", which has its own controls because the left thumb rides there.
+
+### 1.89 Just the d-pad: fast runs are one long block (1 January 2027, 05:06)
+
+Her words: "I think just pressing the d-pad is better without RS, hold for fast runs / But I want it to show where it should be held not so many lines the wheel can stay as an indicator of speed change though".
+
+- CONTROLS: the d-pad for every note, and A for the blue bars, which have no way to press (that A stays was my reading, told to her). The right stick does nothing in a song now: no flick, no spinning (1.85, 1.86) and no vibrato (1.84, 1.88). Repeats can be pressed again on the d-pad, or strummed with A while the way is held, as before.
+- FAST RUNS: three or more of the same note closer than .13 s are one block with one arrow: press, and hold to its end. No lines and no blue bars in it. Every hold, a run or not, has a bright edge where it ends. The notes of a run still count one by one (25 points each, times the multiplier, and each counts in a solo). The choice in the song's menu is gone.
+- SLIPPING OFF a run breaks the streak once, and pressing it again goes on with the rest (`S.slip`). My addition, told to her.
+- Because a run is one block, it no longer forces the road to run at a block for every note, so the road is much calmer in them.
+- THE WHEEL tells speed only (`wheel`, `WH` in highway.js): a tooth for every note of the chart, the rim as full as there are notes in a second (full at 16), and a cream mark on the rim for how many there will be 1.6 seconds later.
+
+Checked by script (`tools/test/hold.mjs`): the first 12 seconds of 1984 are 9 presses for 133 notes, all played. Letting go in the middle of each run and pressing again .3 s later: 71 of 96 played. Kirk's solo 51 presses for 70 notes, all played. `wheel.mjs` and `vib.mjs` tested what is gone and were removed.
 
 ## 2. What the game is
 

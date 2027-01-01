@@ -32,14 +32,13 @@ function solid(x,y,z,l,s,roll,yaw,tilt){const cy=Math.cos(R[l]+yaw),sy=Math.sin(
  g.lineJoin='round';g.strokeStyle='#f6ecce';g.lineWidth=A.RIM*2*u;for(const f of [top,bot]){path(f);g.stroke()}for(let i=0;i<P.length;i++){const j=(i+1)%P.length;path([top[i],top[j],bot[j],bot[i]]);g.stroke()}
  P.map((p,i)=>{const q=P[(i+1)%P.length],w=Math.hypot(q[0]-p[0],q[1]-p[1]);return [i,(i+1)%P.length,tn(-(q[1]-p[1])/w,0,(q[0]-p[0])/w)]}).filter(e=>see(e[2])>0).sort((a,b)=>deep(top[a[0]])-deep(top[b[0]])).forEach(([i,j,n])=>face([top[i],top[j],bot[j],bot[i]],mix('#8f8468','#e9dcc0',n[1]*.6+n[2]*.6+.1)));
  const n=tn(0,1,0);if(see(n)>0)face(top,mix('#0c0c12','#2a2a36',1-n[1]));else face(bot,mix('#f6ecce','#b9ad8e',1+n[1]))}
-/* the strumming wheel, beside the road. It turns as the stick turns it, and its rim fills up with speed: full is fast enough, and it takes the color of the run */
-let seen=0,last=null,fill=0;
-function wheel(dt){const q=api.wheel;if(q)last=q;seen+=((q?1:0)-seen)*(1-Math.exp(-dt*(q?14:8)));if(seen<.02||!last)return;const w=last,[x,y]=pr([W/2+165,0,-165]),r=112*u*(.85+.15*seen),c=CSS[w.l],top=-Math.PI/2,at=(a,k)=>[x+Math.cos(a)*r*k,y+Math.sin(a)*r*k];fill+=(Math.min(1,w.full)-fill)*(1-Math.exp(-dt*18));
- g.globalAlpha=seen;g.lineCap='butt';g.fillStyle='#101016';g.beginPath();g.arc(x,y,r*1.14,0,TAU);g.fill();g.strokeStyle='#33333f';g.lineWidth=24*u;g.beginPath();g.arc(x,y,r,0,TAU);g.stroke();
- if(fill>.01){g.strokeStyle=w.ok?c:mix(c,'#101016',.45);g.beginPath();g.arc(x,y,r,top,top+TAU*(w.ok?1:fill*.97));g.stroke()}
- g.lineCap='round';g.strokeStyle=w.ok?c:'#55555f';g.lineWidth=12*u;for(let i=0;i<w.teeth;i++){const a=top+w.turn+TAU*i/w.teeth;g.beginPath();g.moveTo(...at(a,i?.5:.12));g.lineTo(...at(a,.74));g.stroke()}
- if(w.me!==null){g.fillStyle='#f6ecce';g.beginPath();g.arc(...at(w.me,.62),15*u,0,TAU);g.fill()}
- if(!w.ok){g.fillStyle='#f4f2ec';g.font=32*u+'px Unitblock,monospace';g.textAlign='center';g.fillText(w.full<.15?'spin':'keep going',x,y-r*1.3)}g.globalAlpha=1;g.lineCap='butt'}
+/* the wheel beside the road tells the speed: a tooth for every note, the rim as full as it is fast, and a cream mark on the rim where it is going */
+let seen=0,fill=0,soon=0;
+function wheel(dt){const q=api.wheel;if(!q)return;seen+=(1-seen)*(1-Math.exp(-dt*6));fill+=(q.now-fill)*(1-Math.exp(-dt*9));soon+=(q.next-soon)*(1-Math.exp(-dt*9));const [x,y]=pr([W/2+150,0,-150]),r=92*u,A0=Math.PI*.75,SP=Math.PI*1.5,at=(a,k)=>[x+Math.cos(a)*r*k,y+Math.sin(a)*r*k],c=mix('#8f86c8','#ff7a66',fill*1.1);
+ g.globalAlpha=seen;g.lineCap='round';g.fillStyle='#101016';g.beginPath();g.arc(x,y,r*1.16,0,TAU);g.fill();g.strokeStyle='#2c2c38';g.lineWidth=15*u;g.beginPath();g.arc(x,y,r,A0,A0+SP);g.stroke();
+ if(fill>.01){g.strokeStyle=c;g.beginPath();g.arc(x,y,r,A0,A0+SP*fill);g.stroke()}
+ g.strokeStyle=mix(c,'#101016',.25);g.lineWidth=10*u;for(let i=0;i<q.teeth;i++){const a=q.turn+TAU*i/q.teeth;g.beginPath();g.moveTo(...at(a,i?.45:.14));g.lineTo(...at(a,.7));g.stroke()}
+ g.strokeStyle='#f6ecce';g.lineWidth=9*u;g.beginPath();g.moveTo(...at(A0+SP*soon,.86));g.lineTo(...at(A0+SP*soon,1.15));g.stroke();g.globalAlpha=1;g.lineCap='butt'}
 /* the blade: how hard each third of it is cutting, and in what color */
 function blade(t){const L=(a,b,w,c,al)=>{const p=pr([a,2,5]),q=pr([b,2,5]);g.globalAlpha=Math.min(1,al);g.strokeStyle=c;g.lineWidth=w*u;g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.stroke()},hum=.9+.1*Math.sin(t*140),H=W/2;g.lineCap='round';g.globalCompositeOperation='lighter';
  for(let i=0;i<12;i++){const w=14+i*4.2,al=(.055*Math.pow(1-i/12,1.5)+.004)*A.GLOW;L(-H,H,w*.8*hum,'#cfd6ff',al);cut.forEach((k,c)=>{if(k.on>.01)L((c-1.5)*C+14,(c-.5)*C-14,w*(1+.9*k.on)*hum,k.c,al*1.6*k.on)})}
@@ -48,7 +47,9 @@ const glow=(l,t,to,c)=>{for(const i of l>3?[0,1,2]:[COLS[l]])Object.assign(cut[i
 const earn=(n,p)=>{won.push({name:n,p})},go=(f,t)=>{fly.push({t,z0:0,...f});if(!f.foot){f=fly[fly.length-1];name=f.low?'Flip out':nameOf(f);said=t;f.p=POINTS[name]||0;earn(name,f.p)}};
 /* off the blade when it is over: flipped out of it */
 function release(l,t,quiet){const q=sit[l];if(!q)return;delete sit[l];if(!quiet)go({l,foot:q.foot,two:!q.foot,kick:l===2||l===1,nollie:l===3,side:true,roll:true,s:q.s,k:.85,low:true},t)}
-const api={cv,bend:0,vib:0,wheel:null,get name(){return name},get said(){return said},/* the tricks since the last time it was asked, and the grind that is going on */
+const api={cv,wheel:null,
+ /* a note of a run going by, and a run that is taken up again */
+ hop(l,t){for(const x of l)if(sit[x])sit[x].hop=t},back(n,t){for(const x of n.l)if(x<4)sit[x]={t,to:n.t+n.len,hop:-9,z0:-90,s:2,foot:n.l.length>1&&x%2===1};if(n.l[0]<4){grind=grindOf(n.l);name=grind;said=t}else glow(4,t,n.t+n.len)},get name(){return name},get said(){return said},/* the tricks since the last time it was asked, and the grind that is going on */
  take(){const w=won;won=[];return w},get grind(){return Object.keys(sit).length?grind:''},get sitting(){return Object.keys(sit).map(Number)},
  reset(){won=[];grind='';fly=[];sit={};cut.forEach(k=>{k.on=0;k.to=-9});name='';said=-9},
  size(w,h,q,s){u=s;cw=Math.round(W*1.7*u);ch=Math.round(760*u);cv.width=cw*q;cv.height=ch*q;cv.style.setProperty('width',cw+'px','important');cv.style.setProperty('height',ch+'px','important');cv.style.top=h-ch+'px';g.setTransform(q,0,0,q,0,0);return cw},
@@ -56,11 +57,11 @@ const api={cv,bend:0,vib:0,wheel:null,get name(){return name},get said(){return 
  strike(n,t,T,gap,cutFor){const l=n.l,two=l.length>1,s=cl(T/64,1.75,2.1),z0=-T/2,k=cl(gap*1.5/A.AIR,.55,1);if(l[0]>3){glow(4,t,t+cutFor);name='Pop';said=t;earn(name,POINTS.Pop);for(const q in sit)if(!n.keep)release(+q,t);return}
   l.forEach(x=>glow(x,t,t+cutFor));
   /* what stays on the blade: a hold, every note of a fast run, and the way a tree holds */
-  const stay=x=>n.run?n.run[1]+.13:n.len?n.t+n.len:n.rail&&n.rail.l===x?n.rail.to+.1:0;
+  const stay=x=>n.len?n.t+n.len:n.rail&&n.rail.l===x?n.rail.to+.1:0;
   for(const q of Object.keys(sit).map(Number))if(!l.includes(q)||!stay(q)&&n.anchor!==q)release(q,t);
   const up=l.find(x=>x%2),nollie=up===3,out=[];
   if(l.some(stay)){const was=grind;grind=grindOf(l);if(grind!==was||!Object.keys(sit).length){name=grind;said=t}}
-  for(const x of l){const to=stay(x);if(to){const q=sit[x];if(q){q.to=to;q.hop=t}else{sit[x]={t,to,hop:-9,z0,s,foot:two&&x===up&&!!(n.len||n.run)}}}else if(sit[x])release(x,t);else out.push(x)}
+  for(const x of l){const to=stay(x);if(to){const q=sit[x];if(q){q.to=to;q.hop=t}else{sit[x]={t,to,hop:-9,z0,s,foot:two&&x===up&&!!n.len}}}else if(sit[x])release(x,t);else out.push(x)}
   const big=n.anchor!==undefined&&n.branch;
   if(two)for(const x of out){const other=l.find(q=>q!==x),held=sit[other],trick=held||x!==up;go({l:x,two:trick,foot:!trick,kick:l.includes(2),nollie,side:true,roll:trick,spin:trick&&big?1:0,s,z0,k},t)}
   else if(out.length){const x=out[0];
@@ -69,11 +70,11 @@ const api={cv,bend:0,vib:0,wheel:null,get name(){return name},get said(){return 
    go({l:x,two:false,nollie:x===3,side:!(x%2),s,z0,k},t)}},
  /* a hold that was let go, or a note missed: nothing to ride on */
  drop(l){for(const x of l)delete sit[x]},
- draw(t,dt,lit,fx){g.clearRect(0,0,cw,ch);for(const q in sit)if(t>sit[q].to)release(+q,t);for(const q in sit){const k=cut[COLS[q]];k.on=Math.max(k.on,.62+.1*Math.sin(t*90)+.38*api.vib);k.to=t;k.c=CSS[q]}
+ draw(t,dt,lit,fx){g.clearRect(0,0,cw,ch);for(const q in sit)if(t>sit[q].to)release(+q,t);for(const q in sit){const k=cut[COLS[q]];k.on=Math.max(k.on,.62+.1*Math.sin(t*90));k.to=t;k.c=CSS[q]}
   cut.forEach((k,i)=>{if(t>k.to)k.on*=Math.exp(-dt*13);else k.on=Math.max(.72,k.on-dt*2);if(k.on<.2&&lit[i]>.05){k.on=.2;k.c='#d9d6e4'}});blade(t);if(!fx)return;wheel(dt);
   {const G=GRINDS[grind]||GRINDS['50-50'],k=1-Math.exp(-dt*16);for(let i=0;i<3;i++)pose[i]+=(G[i+1]-pose[i])*k}
   for(const q in sit){const S=sit[q],l=+q,a=t-S.t,s=S.s*.92;if(a<.13){const e=a/.13;solid(mid(l),20*e+70*4*e*(1-e),S.z0*(1-e),l,s,0,0,.3*(1-e));continue}
-   const h=(t-S.hop)/.11,j=h>=0&&h<1?4*h*(1-h):0,r=1-j,y=S.foot?8:20+Math.abs(Math.sin(pose[0]))*30*s,end=pose[2]*(l===1?1:l===3?1:0)*24*s;solid(mid(l)+Math.sin(t*97)*3.5*r,y+62*j+Math.sin(t*131)*3*r,end,l,s,S.foot?0:.1*Math.sin(t*23)*r,S.foot?0:pose[1]*(l===0?-1:1)+(l===0?-1:1)*.75*api.bend+.05*Math.sin(t*31)*r+.16*j,S.foot?-.16:pose[0]+.04*Math.sin(t*41)*r+.25*j)}
+   const h=(t-S.hop)/.11,j=h>=0&&h<1?4*h*(1-h):0,r=1-j,y=S.foot?8:20+Math.abs(Math.sin(pose[0]))*30*s,end=pose[2]*(l===1?1:l===3?1:0)*24*s;solid(mid(l)+Math.sin(t*97)*3.5*r,y+62*j+Math.sin(t*131)*3*r,end,l,s,S.foot?0:.1*Math.sin(t*23)*r,S.foot?0:pose[1]*(l===0?-1:1)+.05*Math.sin(t*31)*r+.16*j,S.foot?-.16:pose[0]+.04*Math.sin(t*41)*r+.25*j)}
   fly=fly.filter(f=>{const a=t-f.t,sl=f.low?0:f.foot?A.SLAP*1.5:A.SLAP*Math.max(.6,f.k),D=(f.foot?.3:A.AIR-.1)*f.k+(f.more||0),p=cl((a-sl)/D,0,1),e=st((p-.04)/.74),top=(f.foot?A.FOOT:f.two?A.HIGH:f.side?A.SHUV:A.POP)*(f.low?.7:.55+.45*f.k),y=p<1?top*Math.pow(4*p*(1-p),.8):0,z=f.z0+(125-f.z0)*p+Math.max(0,a-sl-D)*A.OUT;if(z>560||a<-.5)return false;
    const way=f.kick||!f.two&&f.l===2?1:-1,turn=way*TAU*e,tilt=(f.nollie?-1:1)*A.TILT*(f.low?0:a<sl?st(a/sl):1-st(p/.42)),yaw=(f.two?(f.spin?-turn:0):f.side&&!f.foot?-turn:0)+(f.half?f.half*Math.PI*st((t-f.ht)/f.hd):0);solid(mid(f.l),y+Math.abs(Math.sin(tilt))*28*f.s,z,f.l,f.s*(1+.1*y/A.HIGH),f.two?turn:0,yaw,tilt);return true})}};
 return api}
