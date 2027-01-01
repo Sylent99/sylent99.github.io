@@ -46,7 +46,7 @@ function blade(t){const L=(a,b,w,c,al)=>{const p=pr([a,2,5]),q=pr([b,2,5]);g.glo
  for(let i=0;i<12;i++){const w=14+i*4.2,al=(.055*Math.pow(1-i/12,1.5)+.004)*A.GLOW;L(-H,H,w*.8*hum,'#cfd6ff',al);cut.forEach((k,c)=>{if(k.on>.01)L((c-1.5)*C+14,(c-.5)*C-14,w*(1+.9*k.on)*hum,k.c,al*1.6*k.on)})}
  g.globalCompositeOperation='source-over';L(-H,H,8,'#d9d6e4',1);cut.forEach((k,c)=>{if(k.on>.01)L((c-1.5)*C+9,(c-.5)*C-9,8+5*k.on,mix(k.c,'#fff4e6',.45*A.GLOW),k.on)});g.globalAlpha=1;g.lineCap='butt'}
 const glow=(l,t,to,c)=>{for(const i of l>3?[0,1,2]:[COLS[l]])Object.assign(cut[i],{on:1,to:Math.max(to,t+.08),c:c||CSS[l]})};
-const earn=(n,p)=>{won.push({name:n,p})},go=(f,t)=>{fly.push({t,z0:0,...f});if(!f.foot){f=fly[fly.length-1];name=f.low?'Flip out':nameOf(f);said=t;f.p=POINTS[name]||0;earn(name,f.p)}};
+const earn=(n,p,f)=>{won.push({name:n,p,f})},go=(f,t)=>{fly.push({t,z0:0,...f});if(!f.foot){f=fly[fly.length-1];name=f.low?'Flip out':nameOf(f);said=t;f.p=POINTS[name]||0;earn(name,f.p,f)}};
 /* off the blade when it is over: flipped out of it */
 function release(l,t,quiet){const q=sit[l];if(!q)return;delete sit[l];if(!quiet)go({l,foot:q.foot,two:!q.foot,kick:l===2||l===1,nollie:l===3,side:true,roll:true,s:q.s,k:.85,low:true},t)}
 /* a run in the air */
@@ -56,7 +56,7 @@ function float(n,t,z0,s){const up=n.l.find(x=>x%2),side=n.l.find(x=>!(x%2)),left
 function land(t,paid){if(!air)return;if(paid){name=runName(air.F);said=t;earn(name,FLOAT.PAY*air.F)}go({l:air.l,foot:true,nollie:air.nollie,s:air.s,k:.8},t);if(air.foot!==null)go({l:air.foot,foot:true,nollie:air.nollie,s:air.s,k:.8},t);air=null}
 function drawAir(t){const a=t-air.t,r=Math.min(FLOAT.UP,(air.to-air.t)/3),up=st(a/r)*st((air.to-t)/r),z=air.z0*(1-st(a/r)),p=cl(a/(air.to-air.t),0,1),way=air.kick?1:-1,k=cut[COLS[air.l]];k.on=Math.max(k.on,.6);k.to=t;k.c=CSS[air.l];if(air.foot!==null)solid(mid(air.foot)+Math.sin(t*97)*2,8,0,air.foot,air.s*.92,0,0,air.nollie?.16:-.16);
  solid(mid(air.l),20+FLOAT.HIGH*up+Math.sin(t*9)*7*up,z,air.l,air.s*(1+.12*up),way*TAU*air.F*p,Math.sin(t*5)*.14*up,(air.nollie?-1:1)*.25*(1-up)*(a<r?1:0));name=runName(flipsAt(t))}
-const api={cv,wheel:null,get live(){return air?name:''},
+const api={cv,wheel:null,get live(){return air?name:''},/* the run in the air, for the board beside the road */run(t){return air&&{name,at:t-air.t,left:air.to-t,turns:air.F*cl((t-air.t)/(air.to-air.t),0,1),kick:air.kick,nollie:air.nollie}},
  /* a note of a run going by, and a run that is taken up again */
  hop(l,t){for(const x of l)if(sit[x])sit[x].hop=t},back(n,t){if(n.ticks&&n.l[0]<4){float(n,t,-60,2);return}for(const x of n.l)if(x<4)sit[x]={t,to:n.t+n.len,hop:-9,z0:-90,s:2,foot:n.l.length>1&&x%2===1};if(n.l[0]<4){grind=grindOf(n.l);name=grind;said=t}else glow(4,t,n.t+n.len)},get name(){return name},get said(){return said},/* the tricks since the last time it was asked, and the grind that is going on */
  take(){const w=won;won=[];return w},get grind(){return Object.keys(sit).length?grind:''},get sitting(){return Object.keys(sit).map(Number)},
@@ -76,7 +76,7 @@ const api={cv,wheel:null,get live(){return air?name:''},
   if(two)for(const x of out){const other=l.find(q=>q!==x),held=sit[other],trick=held||x!==up;go({l:x,two:trick,foot:!trick,kick:l.includes(2),nollie,side:true,roll:trick,spin:trick&&big?1:0,s,z0,k},t)}
   else if(out.length){const x=out[0];
    /* a down or up right after a flip turns it half way: varial, hard, inward */
-   if(x%2){const f=fly.filter(f=>f.two&&f.roll&&!f.spin&&!f.half&&!f.low&&t-f.t<A.LATE+A.AIR*f.k*.35).pop();if(f){f.half=x===1?-1:1;f.ht=t;f.hd=.24;f.more=Math.max(0,t-f.t+.26-A.AIR*f.k);name=nameOf(f);said=t;{const p=POINTS[name]||0;earn(name,p-f.p);f.p=p}go({l:x,foot:true,nollie:x===3,s,z0,k},t);return}}
+   if(x%2){const f=fly.filter(f=>f.two&&f.roll&&!f.spin&&!f.half&&!f.low&&t-f.t<A.LATE+A.AIR*f.k*.35).pop();if(f){f.half=x===1?-1:1;f.ht=t;f.hd=.24;f.more=Math.max(0,t-f.t+.26-A.AIR*f.k);name=nameOf(f);said=t;{const p=POINTS[name]||0;earn(name,p-f.p,f);f.p=p}go({l:x,foot:true,nollie:x===3,s,z0,k},t);return}}
    go({l:x,two:false,nollie:x===3,side:!(x%2),s,z0,k},t)}},
  /* a hold that was let go, or a note missed: nothing to ride on */
  drop(l){if(l.length){air=null}for(const x of l)delete sit[x]},
@@ -86,5 +86,5 @@ const api={cv,wheel:null,get live(){return air?name:''},
   for(const q in sit){const S=sit[q],l=+q,a=t-S.t,s=S.s*.92;if(a<.13){const e=a/.13;solid(mid(l),20*e+70*4*e*(1-e),S.z0*(1-e),l,s,0,0,.3*(1-e));continue}
    const h=(t-S.hop)/.11,j=h>=0&&h<1?4*h*(1-h):0,r=1-j,y=S.foot?8:20+Math.abs(Math.sin(pose[0]))*30*s,end=pose[2]*(l===1?1:l===3?1:0)*24*s;solid(mid(l)+Math.sin(t*97)*3.5*r,y+62*j+Math.sin(t*131)*3*r,end,l,s,S.foot?0:.1*Math.sin(t*23)*r,S.foot?0:pose[1]*(l===0?-1:1)+.05*Math.sin(t*31)*r+.16*j,S.foot?-.16:pose[0]+.04*Math.sin(t*41)*r+.25*j)}
   fly=fly.filter(f=>{const a=t-f.t,sl=f.low?0:f.foot?A.SLAP*1.5:A.SLAP*Math.max(.6,f.k),D=(f.foot?.3:A.AIR-.1)*f.k+(f.more||0),p=cl((a-sl)/D,0,1),e=st((p-.04)/.74),top=(f.foot?A.FOOT:f.two?A.HIGH:f.side?A.SHUV:A.POP)*(f.low?.7:.55+.45*f.k),y=p<1?top*Math.pow(4*p*(1-p),.8):0,z=f.z0+(125-f.z0)*p+Math.max(0,a-sl-D)*A.OUT;if(z>560||a<-.5)return false;
-   const way=f.kick||!f.two&&f.l===2?1:-1,turn=way*TAU*e,tilt=(f.nollie?-1:1)*A.TILT*(f.low?0:a<sl?st(a/sl):1-st(p/.42)),yaw=(f.two?(f.spin?-turn:0):f.side&&!f.foot?-turn:0)+(f.half?f.half*Math.PI*st((t-f.ht)/f.hd):0);solid(mid(f.l),y+Math.abs(Math.sin(tilt))*28*f.s,z,f.l,f.s*(1+.1*y/A.HIGH),f.two?turn:0,yaw,tilt);return true})}};
+   const way=f.kick||!f.two&&f.l===2?1:-1,turn=way*TAU*e,tilt=(f.nollie?-1:1)*A.TILT*(f.low?0:a<sl?st(a/sl):1-st(p/.42)),yaw=(f.two?(f.spin?turn:0):f.side&&!f.foot?-turn:0)+(f.half?-f.half*Math.PI*st((t-f.ht)/f.hd):0);solid(mid(f.l),y+Math.abs(Math.sin(tilt))*28*f.s,z,f.l,f.s*(1+.1*y/A.HIGH),f.two?turn:0,yaw,tilt);return true})}};
 return api}

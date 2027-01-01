@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 06:12.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 06:18.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1712,6 +1712,24 @@ Her words: "Make the strummable notes strummable for the whole box". Read as tim
 - So a strummed note that is missed goes quiet a little later, when its box is gone.
 
 Checked by script (`tools/test/box.mjs`), strumming late on purpose: 21 of 21 at 85% of the box in the chorus of When You Were Young, 26 of 26 at 80% in the intro of Master of Puppets.
+
+### 1.97 The skateboard is back, beside the road (1 January 2027)
+
+Her words, in order, and what was done for each:
+
+- *"my girlfriend says she misses the skateboard / Do we put one next to the highway angled the same way that does the tricks named?"* A skateboard lies to the left of the road, in the road's own plane: same lean (`LOOK.TILT`), same eye (`LOOK.EYE`), so it narrows toward the far end exactly as the road does. It does the tricks that are named. New file `game/play/deck.js`, drawn on its own canvas; the board itself is `makeBoard()` from `game/physics/board.js`, the same one as in the rest of the game.
+- *"And the named tricks can go above it"*, then, after the first build: *"put the names underneath it"*. The name is **under** the board, with the points on the next line. The old big name in the middle of the screen is gone. During a solo, where the score text is shown, the points just won are on a line of that text.
+- *"and make it rotate the correct way"*. The first build had every flip and spin backwards. The reasoning, so it can be checked: the nose points away up the road and the skater is goofy (as in the game), so he stands on the board facing **left**; his toes are at the left edge. A **kickflip** therefore rolls to the **right** seen from behind (left edge comes up), a **heelflip** to the **left**. **Backside** is anticlockwise seen from above, **frontside** clockwise. So: shove-it (left arrow) anticlockwise, front shove-it clockwise, tre flip = kickflip + anticlockwise, laser flip = heelflip + clockwise, varial kickflip and inward heelflip (a down after the flip) anticlockwise, hardflip and varial heelflip (an up after it) clockwise. The **arrows** had the spin of tre, laser, varial, hardflip and inward the wrong way too; they were put right in `arrows.js` so arrow and board agree. Their plain flips and shove-its were already right.
+
+My own choices, not asked for:
+
+- **One trick at a time.** The board that was taken out did a trick for every note and mostly twitched. This one finishes a trick (`DECK.TIME` .44 s) before the next. Of what was played meanwhile it does the one worth the most, if that is less than `DECK.WAIT` (.5 s) old. So it does not do every trick, and the name under it is always the trick *it* is doing. Every trick still counts for points.
+- Held arrows: it grinds on a small rail that appears under it, with the grind's name. Held fast runs: it stays up and flips through to the end, with the name counting (Kickflip, Double ...).
+- It is hidden in Skate to it, where there is a real skater.
+
+Places and sizes are in `DECK` at the top of `deck.js` (`X` distance from the road, `Z` along it, `SIZE`, `HIGH`).
+
+Checked by script: `tools/test/deck.mjs` takes four moments of six tricks (kickflip and heelflip roll opposite ways, the left edge up first on the kickflip; tre and laser spin opposite ways). When You Were Young from 74 s: 26 of 26 notes played. Master of Puppets: 16 of 16, a picture every 17 ms, slowest in 50 was 24 ms, no errors. Not checked: Firefox, her own computer, a real controller, a narrow window.
 
 ## 2. What the game is
 
