@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 15:33.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 16:31.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2024,6 +2024,23 @@ Her words, as 1.113 was going up: *"ah, maybe it isn't about fixing the song but
 It makes getting back into a fast solo a little harder than before, when the arrow alone was enough after a miss.
 
 Checked by script, leaving out every fourth hammer-on (`tools/test/fret.mjs ... slip`): in the chorus of Jesus Saves the next ones turned blue, were hit with A, and the rest were free again; seen in pictures too. Not checked: a real thumb, Firefox.
+
+### 1.115 The skateboard and its road look better, the controls are bottom left (1 January 2027)
+
+Her words: *"Can we make the skateboard and road look better and we'll put the controls bottom left / The song was fine actually"*. (The song: a chart folder on her computer. She did not allow the folder to be read, and then said that the song was fine. Nothing to do there.)
+
+She did not say how it should look; these are Claude's choices, to be changed as she likes:
+
+- **The board** (only the one beside the notes; the one in the rest of the game is as it was): black griptape with grain, worn spots, eight bolts and a slanted cut with a red line near the **tail**; maple edges with a red and a green ply; white wheels with lilac cores. Underneath rays in the four colors of the arrows, a red sun at the nose, scuffs, and MANCA in the letters of the game. Her name or logo is not on it.
+- **The road**: slabs of worn dark concrete with cracks and wheel marks, between two stone curbs painted cream and yellow. It goes by at the speed of the notes, as before.
+- **The rails**: a round steel bar on legs with feet.
+- A soft **shadow** under the board that spreads and fades as it goes up. (She had once asked for the shadow under the *arrows* to go; this is the board's.)
+- "Road" was taken to be the board's. The notes' road was not changed.
+- **The controls** (the three lines shown for the first seconds) are at the bottom left, one thing on each line.
+
+All of it is drawn by `game/play/skin.js` (new); no picture is loaded and nothing is from anywhere else. `dress()` the board, `street()` the road, `shade()` the shadow; sizes are in `DECK` in `deck.js` (`SLAB`, `TUBE`, `LEG`).
+
+Checked in pictures, and by script: a picture every 17 ms as before. Not checked: Firefox, her computer, a small window.
 
 ## 2. What the game is
 
