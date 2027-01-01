@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 12:43.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 12:55.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1847,6 +1847,24 @@ What was done (`strings()` and `STRING` in `game/play/highway.js`), for every so
 This changes other songs a little: Master of Puppets 1,824 -> 1,656 thumb presses or fewer, Rapp Snitch Knishes 893 -> 859 or fewer, When You Were Young 546 -> 538. Old best scores are not quite comparable. There is no switch for the old way.
 
 Checked by script: 8 s of the first chorus and 8 s of the first solo, every note played. **Not checked: a real thumb.** What may still be hard: 305 gaps between .125 and .16 s, and blue bars with A between fast arrows.
+
+### 1.105 Root notes are a rail (1 January 2027)
+
+Her words, about Riot of Violence after 1.104: *"not only that but I feel it was like the issue with the pupil taps but different / There's deffinitely a "root note" / But instead of it being open, it's like an adjacent not / Since you can hold a not and alternate pick 2 frets up and that lower note over and over"*.
+
+What she means on a guitar: one finger stays on a low note, another goes on and off above it, and each time it lifts the low note is heard again. 1.104 only thinned such strings out, so that shape was lost. Now (`roots()`, `rooted()` and `ROOT` in `game/play/highway.js`):
+
+- The **root** is pressed once and is a rail from then on, the same switch as a tree's (1.103): held or not, the board grinds on it.
+- The **notes above it** are pressed beside it. The root comes back by itself each time, in time, and is not drawn again; only its arrow hops.
+- With one note above, that is the next way up from the root. With two or more, the root is left, and the lower is down, the higher up: both are next to left on the d-pad, so left can really be kept held.
+- What counts as one: a low note (or a chord with it at the bottom) and single notes above it in turns, less than .2 s apart, the root coming back at least twice and at least two notes above. The same note twice, closer than .13 s, is one. A note above that comes less than .2 s after the last press comes by itself.
+- What is left over goes by the rules of 1.104.
+
+In Riot of Violence: 26 such strings, 236 notes. The longest is 36 notes at 201.8 s: 1 1 3 1 1 2 1 1 3 1 1 2 ..., now left once and then down, up, down, up. The choruses are the same with chords (02 0 0 02 0 0): left stays, down is tapped. Thumb presses 1,093 -> 1,073; Master of Puppets has 5, Rapp Snitch Knishes 12, When You Were Young none.
+
+Checked by script, letting go of everything at once: chorus 41 of 41; the long one 60 of 61 and another piece of the solo 68 of 70, no press missed (the rest had not come yet when the test stopped). Not checked: a real thumb, Firefox.
+
+Then she wrote: *"I wish it was easier to convert expert charts to a d-pad"*. Not built yet. Claude's suggestion to her: one last step after all the rules, that looks at the presses only and lets notes come by themselves wherever a thumb would still have to go faster than a speed the player picks.
 
 ## 2. What the game is
 
