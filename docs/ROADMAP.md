@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 14:17.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 14:40.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1947,6 +1947,29 @@ Against her line: the same, but for two things. The second time, the four 8's ar
 The intro is as it was: open notes come in between there, and she had said that it is good. By the tab its second riff changes string as well (0-1-2).
 
 Other songs change too where a tune leaps: When You Were Young has up, up, right, down in its first lines. Checked by script: Master of Puppets from 88 s, 48 of 48 with 38 presses. Not checked: a real thumb, other songs by eye.
+
+### 1.111 A strums, the arrows fret (1 January 2027)
+
+How it came about, in her words:
+
+- *"Hmm, but how to do / up a string up a note but no chord?"*, *"Hmm, so now going back into automatic clone hero conversion?"* (yes: no tabs are read), *"chord dropping a lot is >^ ?"*, *"but that's not "chord dropping a lot""* (right: down and right is a string down and up the neck; the fall is only the clue the game guesses by), *"Hmm, chord vs non-chord is the issue I guess"*.
+- Claude suggested that a chord is A with the arrows. Her answer: *"Hmm this might actually work? though it might fold into making all of the strummed notes have blue bars on them and the ones that aren't needed / So this is where it comes back to feeling like clone hero is how they're pressed"*. That was built, and not the suggestion.
+
+What it is now: **the d-pad is the left hand and A is the right one.**
+
+- A note that would be picked has the **blue strip**: its arrow held, and A. The arrow may be there long before, or stay from the last note, so the same note again, or a walk down the neck (left, left, left), is one arrow held and A for each.
+- A note that is hammered on, pulled off or tapped has **no blue**: its arrow alone, as before. The chart says which: a tap; or a single note soon after a different one (a third of a beat, as in Clone Hero), unless the charter turned it round.
+- An open note is the blue bar: A alone. One that is pulled off to comes by itself.
+- A may come up to .1 s before its arrow. A blue note counts for its whole box (1.96's rule).
+- Fast runs: strummed once, then the arrow is held. Strings, rails and short chords as before (1.103, 1.104, 1.109).
+- Two arrows are still a chord and one is a single note.
+- A row in the song menu, **Strumming: with A / not needed**. It is **on** to begin with, Claude's choice. Best scores are kept apart.
+
+In `game/play/highway.js`: `n.strum`, `n.blue` and `S.strumAt` in `begin()`, and `press()`; `n.hopo` in `charts.js`. For .mid charts the charter's marks for picked and not picked are not read, only the rule.
+
+In Master of Puppets 1,236 presses are strummed, 206 are the arrow alone and 713 are open. In the intro that is about 7 presses of A a second without a pause, much more than before; if that is too much for a thumb, B as a second strum beside A (like down and up on a guitar) is an idea, not built: she had asked for A and the d-pad only.
+
+Checked by script (`tools/test/fret.mjs`): the intro 48 of 48 with 10 arrows and 50 A; Solo 1 of Riot of Violence 66 of 66; without A nothing with blue counts and everything without does. Not checked: a real thumb, Firefox, .mid songs.
 
 ## 2. What the game is
 
