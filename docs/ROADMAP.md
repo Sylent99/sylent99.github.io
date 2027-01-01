@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 17:30.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 17:31.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2167,6 +2167,22 @@ Her words about 1.123: *"have the whole bars light up for the chords and we're g
 - With "golden" the lights under the line are settled as of now.
 
 Checked in pictures and by script (Master of Puppets, Am I Evil? by Metallica). Not checked: Firefox, her computer.
+
+### 1.125 Plain bars that only say how many notes (1 January 2027)
+
+Her words about 1.124: *"no, not sectioned just the whole bar / ambiguous / the problem was it WAS showing wrong chords / they "looked" like real chord shapes but they weren't"*. Claude had made 1.123 and 1.124 show the chart's own frets and thought that this could not be wrong. It was: five lanes of a chart, set out like strings and frets, read as a chord shape, and that shape is not the one in the song.
+
+What is under the line now (`BARS` and `lights()` in `game/play/highway.js`):
+
+- **One whole, plain bar for each note**: one for a single note, two, three or four for a chord. No sections, no frets, no fret colors, no marks. The number is all it says, and that the chart does know.
+- They have the **color of the arrows** that are pressed, mixed on a diagonal. An open note is one blue bar.
+- They come on at half strength **as the arrows go down**, one bar for one arrow and two for two; the strum makes them bright and drops open the third and fourth.
+- The light up the road when an arrow goes down is as in 1.123.
+- **The strip of four fret colors is gone as well**, as it was sectioned and about frets too. It had been her idea ("the 2 bars underneath are a lane indicator"); she did not say that it should go. Claude told her so.
+
+Do not bring frets back under the line: not as places, not as colors.
+
+Checked in pictures and by script (Master of Puppets; Am I Evil? by Metallica, with chords of three). Not checked: a chord of four, Firefox, her computer.
 
 ## 2. What the game is
 
