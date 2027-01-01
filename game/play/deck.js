@@ -8,8 +8,8 @@
  * A fast run that is held it flips through to the end, a hold it grinds on a rail.
  */
 const TAU=Math.PI*2,cl=(x,a,b)=>Math.max(a,Math.min(b,x)),st=x=>{x=cl(x,0,1);return x*x*(3-2*x)};
-/* Z: where the board is (0 is the line, more is nearer), SIZE: how big, LIFT: how high a grind is, MANNY: how far the nose is up in a manual, TIME: a flip, SMALL: a trick without one */
-export const DECK={Z:88,SIZE:330,LIFT:.05,MANNY:.5,TIME:.44,SMALL:.3,HIGH:.42,WAIT:.5};
+/* Z: where the board is (0 is the line, more is nearer): so that its front truck is seen on the strum line ("have the skateboard line up so the trucks are the strum"), SIZE: how big, LIFT: how high a grind is, MANNY: how far the nose is up in a manual, TIME: a flip, SMALL: a trick without one */
+export const DECK={Z:122,SIZE:330,LIFT:.05,MANNY:.5,TIME:.44,SMALL:.3,HIGH:.42,WAIT:.5};
 /* on the rail: [nose up, turned, how far along the board the rail is] */
 const RAIL={'50-50':[0,0,0],'5-0':[.3,0,0],Smith:[-.16,.34,0],Nosegrind:[-.3,0,0],Crooked:[-.16,-.36,0],Tailslide:[0,Math.PI/2,-.28],Noseslide:[0,Math.PI/2,.28]};
 export default async function makeDeck({THREE,K,INK,box,after}){
@@ -40,7 +40,7 @@ return {reset(){now=next=null;on=0;shown='';word.textContent=''},
   else if(now){const f=now.f,p=cl((t-t0)/long,0,1),q=flick>t0?cl((t-flick)/(t0+long-flick),0,1)*.86+.14:p,e=st((q-.14)/.66),air=cl((p-.06)/.86,0,1);y=DECK.HIGH*4*air*(1-air)*(f.two||f.low?1:.8);rx=(f.nollie?-1:1)*.62*(p<.14?st(p/.14):1-st((p-.14)/.3));const way=f.kick?1:-1;if(f.two)rz=-way*TAU*e;ry=f.two?(f.spin?way*TAU*e:f.half?-f.half*Math.PI*e:0):f.side?(f.l===0?1:-1)*Math.PI*e:0}
   const G=two?[0,Math.PI/2,0]:RAIL[grind]||RAIL['50-50'];for(let i=0;i<3;i++)pose[i]+=((held?G[i]:0)-pose[i])*k(18);sway+=dt;if(held&&grind){shown=grind;since=t}
   /* a manual: on the back wheels, and only while nothing else is done */
-  const man=box_*(now||run?0:1)*(DECK.MANNY+.05*Math.sin(sway*5)-bump*.1),z=DECK.Z+lean*26*(rail?0:1),S_=DECK.SIZE,slide=(to-at)*.0016*(1-on);
+  const man=box_*(now||run?0:1)*(DECK.MANNY+.05*Math.sin(sway*5)-bump*.1),z=DECK.Z,S_=DECK.SIZE,slide=(to-at)*.0016*(1-on);
   ride.position.set(at+pose[2]*Math.sin(pose[1])*S_,(.0814+y+Math.sin(Math.max(0,man))*.19-bump*.012+DECK.LIFT*on+Math.sin(t*120)*.004*(held?1:0))*S_,z);spin.rotation.order='YXZ';spin.rotation.set(rx+pose[0]+man+lean*.1*(1-on)*(1-box_),ry+pose[1]-slide+(held?Math.sin(t*23)*.02:0),rz-slide*.9+Math.sin(sway*1.7)*.03*(1-on));
   {const up=ride.position.y/S_-.0814,g=1+up*.9;dim.position.set(at,1.5,z);dim.rotation.y=ry+pose[1];dim.scale.set(S_*.36*g,1,S_*.98*g);dim.material.opacity=cl(1-up*1.5,.25,1)}for(const o of board.userData.wheels||[])o.rotation.z-=dt*30*(y>.02||on>.5?.3:1);
   word.textContent=shown;word.style.opacity=cl(1.6-(t-since)*1.6+(now?1:0),0,1);R.render(scene,cam)}}}
