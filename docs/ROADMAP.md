@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 13:56.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 14:04.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1912,6 +1912,20 @@ Her words, after 1.107: *"A A > A A < A A< A < A < A < < / Power chords are >^"*
 How a Clone Hero chart becomes this, in full: purple (open) is A; any other note is compared with the one before it, higher is right, lower is left, the same is the same press; two notes at once add up; 2x3 charts go the same way. What the chart can't tell: the real fret and string, what is palm muted, and where five lanes ran out (guessed, see 1.107).
 
 Checked by script: the first 11 s of Master of Puppets; its first four are A, right up, left up, left up. Not checked: where else in other songs green and red begins a phrase.
+
+### 1.109 The pre-chorus of Master of Puppets, for the thumb (1 January 2027)
+
+Her words, with a picture of the guitar tab of the pre-chorus: *"Now pre-chorus felt hard to play though the start was good"*. So 1.107 and 1.108 are good in the intro. She did not say which part of the pre-chorus; these three were found by putting the presses beside her tab:
+
+- **The 8-8-8-8 (and the second one).** The same arrow four times, .143 s apart, with one thumb. In the intro A and the arrows take turns, so no thumb does that. Runs on one fret are held, but only closer than .13 s, and these just missed it. Now four or more of the same note or chord closer than .16 s are **one hold**. Open notes are still A each time.
+- **The short chords** (5-7-9, 10-9) had to be held to their ends, just when the thumb has to move. A note shorter than .5 s that ends as the next one comes is now **only pressed**.
+- **9h10.** The chart marks the 10 as not picked. A note that the charter marked so by hand (N 5 in the chart, where it would otherwise have been picked) now **rings by itself** after the single note before it.
+
+All three are in `thumb()` and `MOVE` in `game/play/highway.js` and only where arrows are moves; `charts.js` now reads the mark (`n.ham`, .chart files only). One round of the pre-chorus is now: right up, A A A, left up, right up, then left right right left left (the last note by itself), left held, right up, left up, right held, right up, left up. Between chords up stays on as the rail.
+
+What the tab shows and the chart does not say, so it is not done: the 9 on the D string is the next string (it could be up alone), and the 8-8-8-8 and the chord after it have the same root.
+
+Checked by script from 88 s: 48 of 48 notes with 36 presses; the notes of the intro were not touched. Not checked: a real thumb, the other songs by eye. Held notes in Master of Puppets are 8% now (1% before).
 
 ## 2. What the game is
 
