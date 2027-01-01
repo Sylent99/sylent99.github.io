@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 17:31.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 17:39.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2183,6 +2183,17 @@ What is under the line now (`BARS` and `lights()` in `game/play/highway.js`):
 Do not bring frets back under the line: not as places, not as colors.
 
 Checked in pictures and by script (Master of Puppets; Am I Evil? by Metallica, with chords of three). Not checked: a chord of four, Firefox, her computer.
+
+### 1.126 The bars are one soft white (1 January 2027)
+
+Her words about 1.125: *"Good but it can get visually busy especially with colors"*.
+
+- The bars under the line are **always the same soft white**, whatever is pressed, open notes too. Color means a note and nothing else. Before they took the colors of the arrows, and the diagonals made mixed ones on top of the four and the blue.
+- They are slimmer (20 high, were 34), flat, without glow, pale edge or shading. Faint when the arrows go down, clear when strummed, a small pulse on every note of a held run.
+- The light up the road from an arrow is white too, shorter and much weaker.
+- Not changed, as she did not name them: the colors of the notes, the blue strips, the flying arrows, the glow on the line, the skateboard and its fretboard. `BARS` in `game/play/highway.js`.
+
+Checked in pictures and by script. Not checked: Firefox, her computer.
 
 ## 2. What the game is
 

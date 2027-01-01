@@ -221,22 +221,21 @@ function drawRoad(t,v){const K=LOOK,ut=U(t),L0=K.LONG,W=K.WIDE,C=W/3,y=d=>L0-d*v
  for(const n of vis)if(n.s===1&&n.u-ut<=0&&n.u-ut+Math.max(n.uh,n.ue-n.u)>0){const h=Math.min(70,(n.u-ut+Math.max(n.uh,n.ue-n.u))*v);if(n.l[0]===OPEN)hot(0,W,h);else for(const l of n.l)hot(x(l),C,h)}
  g.restore();g.globalAlpha=1;
 g.globalAlpha=1}
-/* UNDER THE LINE: PLAIN BARS, one for every note that rings (Beatrice, 1 January). It was the chart's own frets for a moment, each at its place and in its color, and that read as chord shapes that are not the song's: "no, not sectioned just the whole bar / ambiguous / the problem was it WAS showing wrong chords / they "looked" like real chord shapes but they weren't". So: no sections, no frets, no fret colors. Only how many, which the chart does know: one for a note, two, three or four for a chord ("it can drop down further to show 3 or 4 note chords in the chart (no different gameplay wise)").
- * They come on as the arrows go down ("I want something that looks good when pressed too"), one bar for one arrow and two for two, in the color of the arrows, with light up the road; the strum makes them bright and opens the rest.
- * Heights are as they look on the screen. FIRST: where the bars begin, TALL, GAP: each of them, SOFT: how bright before the strum, LET: how fast they are gone, BEAM: how far the light goes up the road */
-const BARS={FIRST:15,TALL:34,GAP:5,SOFT:.5,LET:13,BEAM:430},GL={n:null,at:-9,x:0,c:[0,0,0],on:0,hit:0,was:'',a:0,rows:[],k:0,show:0,blue:false,rang:false},rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
-function lights(t,dt){const K=LOOK,W=K.WIDE,w=W/3,Q=BARS,G=GL,near=r=>1-Math.exp(-dt*r),T=[0,1,2,3].map(l=>!!down[l]||!!S.auto&&lit[l]>.15),thumb=T.some(Boolean),key=T.map(Number).join(''),A=T[LEFT],B=T[RIGHT],way=A===B?0:A?-1:1,str=T[UP]||T[DOWN],a=lit[OPEN],strum=a>G.a+.25;G.a=a;
- const at=q=>K.LONG+q/(.788+q*.00056),css=(k,al)=>'rgba('+k.map(v=>Math.round(v)).join()+','+al+')',pale=(k,f)=>k.map(v=>v+(255-v)*f);
- /* the arrow: light up the road */
- const to=(2+way*(str?1:2))*w/2,side=rgb(CSS[way<0?LEFT:RIGHT]),mid=rgb(CSS[T[DOWN]?DOWN:UP]),c=str&&way?side.map((v,i)=>(v+mid[i])/2):way?side:mid;
- if(thumb){if(G.on<.12){G.x=to;G.c=c}G.x+=(to-G.x)*near(38);G.c=G.c.map((v,i)=>v+(c[i]-v)*near(38))}if(key!==G.was){if(thumb)G.hit=1;/* another press: what rang is over */if(t-G.at>.12)G.rang=false}G.was=key;if(strum)G.hit=Math.max(G.hit,.7);G.hit*=1-near(11);G.on+=((thumb?1:0)-G.on)*(thumb?near(70):near(Q.LET));
- if(G.on>.02){const b=Q.BEAM*(.45+.55*G.hit),q=g.createLinearGradient(0,K.LONG,0,K.LONG-b);q.addColorStop(0,css(G.c,.30+.30*G.hit));q.addColorStop(1,css(G.c,0));g.globalAlpha=G.on;g.globalCompositeOperation='lighter';g.fillStyle=q;g.fillRect(G.x,K.LONG-b,w,b);g.globalCompositeOperation='source-over'}
+/* UNDER THE LINE: PLAIN BARS, one for every note that rings (Beatrice, 1 January). It was the chart's own frets for a moment, each at its place and in its color, and that read as chord shapes that are not the song's: "no, not sectioned just the whole bar / ambiguous / the problem was it WAS showing wrong chords / they "looked" like real chord shapes but they weren't". So: no sections, no frets. Only how many, which the chart does know: one for a note, two, three or four for a chord ("it can drop down further to show 3 or 4 note chords in the chart (no different gameplay wise)").
+ * ONE COLOR, a soft white, whatever is pressed: "Good but it can get visually busy especially with colors". Color belongs to the notes.
+ * They come on as the arrows go down ("I want something that looks good when pressed too"), one bar for one arrow and two for two, with a little light up the road; the strum makes them bright and opens the rest.
+ * Heights are as they look on the screen. FIRST: where the bars begin, TALL, GAP: each of them, SOFT: how bright before the strum, FULL: after it, LET: how fast they are gone, BEAM: how far the light goes up the road */
+const BARS={FIRST:16,TALL:20,GAP:7,SOFT:.28,FULL:.78,LET:13,BEAM:260,INK:'228,224,236'},GL={n:null,at:-9,x:0,on:0,was:'',rows:[],k:0,show:0,rang:false};
+function lights(t,dt){const K=LOOK,W=K.WIDE,w=W/3,Q=BARS,G=GL,near=r=>1-Math.exp(-dt*r),T=[0,1,2,3].map(l=>!!down[l]||!!S.auto&&lit[l]>.15),thumb=T.some(Boolean),key=T.map(Number).join(''),A=T[LEFT],B=T[RIGHT],way=A===B?0:A?-1:1,str=T[UP]||T[DOWN],a=lit[OPEN],at=q=>K.LONG+q/(.788+q*.00056);
+ if(key!==G.was&&t-G.at>.12)G.rang=false;G.was=key;
+ /* the arrow: a little light up the road */
+ const to=(2+way*(str?1:2))*w/2;if(thumb){if(G.on<.12)G.x=to;G.x+=(to-G.x)*near(38)}G.on+=((thumb?1:0)-G.on)*near(thumb?70:Q.LET);
+ if(G.on>.02){const q=g.createLinearGradient(0,K.LONG,0,K.LONG-Q.BEAM);q.addColorStop(0,'rgba('+Q.INK+',.16)');q.addColorStop(1,'rgba('+Q.INK+',0)');g.globalAlpha=G.on;g.fillStyle=q;g.fillRect(G.x,K.LONG-Q.BEAM,w,Q.BEAM)}
  /* the bars */
- const n=G.n,open=!!n&&n.l[0]===OPEN,rings=!!n&&G.rang&&(t-G.at<.16||(open?a>.3:thumb));if(n&&n.ticks&&n.k!==G.k){G.k=n.k;G.show=1}G.show*=1-near(9);
- const many=rings?Math.max(1,n.fr.filter(f=>f<7).length):0,held=thumb?(str&&way?2:1):0,rows=rings?many:held,hue=rings&&open?rgb(CSS[OPEN]):thumb||G.on>.05?G.c:G.last||G.c,bright=rings?1:Q.SOFT;if(rows)G.last=hue;
- for(let r=0;r<Math.max(rows,G.rows.length);r++){const e0=G.rows[r]||0,goal=r<rows?bright:0,e=G.rows[r]=e0+(goal-e0)*near(goal>e0?Math.max(18,52-r*11):Q.LET);if(e<.02)continue;
-  const k=G.last||G.c,o=Math.min(1,e/Q.SOFT),s0=Q.FIRST+r*(Q.TALL+Q.GAP)-(1-o)*(r?Q.TALL*.7:5),ya=at(s0),yb=at(s0+Q.TALL*(.3+.7*o)),q=g.createLinearGradient(0,ya,0,yb),f=G.show*(rings?1:0);q.addColorStop(0,css(pale(k,.08+.6*f),1));q.addColorStop(.4,css(pale(k,.35*f),1));q.addColorStop(1,css(k.map(v=>v*(.55+.45*f)),1));
-  g.globalAlpha=e;g.shadowColor=css(k,1);g.shadowBlur=(rings?20:10)+34*f;g.fillStyle=q;g.fillRect(0,ya,W,yb-ya);g.shadowBlur=0;g.fillStyle=css(pale(k,.7),1);g.fillRect(0,ya,W,3)}g.globalAlpha=1}
+ const n=G.n,rings=!!n&&G.rang&&(t-G.at<.16||(n.l[0]===OPEN?a>.3:thumb));if(n&&n.ticks&&n.k!==G.k){G.k=n.k;G.show=.6}G.show*=1-near(10);
+ const rows=rings?Math.max(1,n.fr.filter(f=>f<7).length):thumb?(str&&way?2:1):0;
+ for(let r=0;r<Math.max(rows,G.rows.length);r++){const e0=G.rows[r]||0,goal=r<rows?rings?Q.FULL:Q.SOFT:0,e=G.rows[r]=e0+(goal-e0)*near(goal>e0?Math.max(18,52-r*11):Q.LET);if(e<.015)continue;
+  const o=Math.min(1,e/Q.SOFT),s0=Q.FIRST+r*(Q.TALL+Q.GAP)-(1-o)*(r?Q.TALL*.7:4),ya=at(s0);g.globalAlpha=Math.min(1,e+(rings?.22*G.show:0));g.fillStyle='rgb('+Q.INK+')';g.fillRect(0,ya,W,at(s0+Q.TALL*(.3+.7*o))-ya)}g.globalAlpha=1}
 function show(t,dt){const v=V();for(let l=0;l<5;l++)lit[l]=Math.max(down[l]?.85:0,lit[l]-dt*6);drawRoad(t,v);if(!S.over)lights(t,dt);
  if(S.over)pts.textContent='';else if(!S.done){const m=times();for(const e of AR.take()){S.did[e.name]=(S.did[e.name]||0)+1;S.score+=e.p*m;S.last=e.p>0?e.name+'  +'+e.p*m:e.name;if(e.f)DK.trick(e.f,e.f.p||e.p,e.name+(e.p>0?'  +'+e.p*m:''),t)}DK.draw(t,dt,AR.run(t),AR.grind,U(t),v,S.rails,S.chart.beats||[],U);if(AR.grind){S.score+=FX.GRINDS[AR.grind][0]*m*dt}AR.meter=S.meter;pts.textContent=Math.round(S.score).toLocaleString('en-US')}
  AR.draw(t,dt,[lit[0],Math.max(lit[1],lit[3]),lit[2]].map(x=>Math.max(x,lit[4])),!S.over);
