@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 02:24.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 02:37.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1514,6 +1514,14 @@ How the skating keeps up with a song: the whole chart is known, so `plan` decide
 Also in this one: a song that starts with a long quiet (87 s of crowd in a live recording) says how long it is and A, B or Space jumps to just before the first note. She did not ask for that.
 
 Checked by script only, never with her controller and never in Firefox: `tools/test/skatesong.mjs` (a pretend controller: 88 of 90, 49 of 50 and 88 of 90 notes hit in three songs; whether every trick finishes turning before it lands was not measured), `start.mjs` (165 of 165 in the normal mode). How it feels to steer and play at once is not known.
+
+### 1.79 A bigger skateboard on the road; what the lined notes are (1 January 2027, 02:37)
+
+Her words, after playing: "Can you show me the smallest notes in master of puppets, it was actually very intuitive and all I was gonna ask for was a bigger board but then there were ones with like dotted lines or sum".
+
+- "a bigger board": read as the skateboard under the line of the d-pad song mode (she calls the road the highway). `LOOK.BIG` 170 to 280, `LOOK.BOARD` 132 to 118 so that it still fits. If she meant the road, this is the wrong thing.
+- "very intuitive": she did not say which of the two song modes.
+- "show me the smallest notes" / "dotted lines": she was sent pictures. The lined ones are fast picking runs: three or more of the same note closer than .13 s are one press, held, and every line is one of its notes. Master of Puppets on Expert has 27 (86 notes), 26 of them of only three or four notes, mostly in Kirk's solo and Interlude 3B. They are also the smallest tiles (83 to 87 road pixels against 124 for the smallest ordinary note), because only the time to the SECOND note of the run sets their height (`bend`), and over a held blue bar the rest of a run shrinks to a narrow stripe. Proposed, not built: draw a run as one solid tile as long as the run, with one big arrow and no lines.
 
 ## 2. What the game is
 

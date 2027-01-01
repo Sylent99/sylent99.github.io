@@ -22,8 +22,8 @@
 import {LEVELS,PARTS,findSongs,readChart,readSound} from './charts.js';
 export const PLAY={WIN:.09,CHORD:.1,LET:.14,SPEEDS:[.7,.85,1,1.2,1.45],AGAIN:.32,TRICK:[.17,.46],HIGH:.4,LEAD:2.2,ROLL:.13,TREE:.75}
 /* the picture is 1100 high; all of it scales. Hers, 1 January: "Hit punch 0%, Seam lines 100%, Blue bars 100%, Lead-in length 50%, Space between 160%, Tile height 100%, Arrow size 220%, Road width 130%, Dim far notes 100%".
-   TALL: the tallest a tile gets, in seconds. LEAD: how long before a hold its wedge begins. SEAM: the dark line at a tile's bottom edge, or two in a row would be one. DIM: how much the far ones fade */
-export const LOOK={HIGH:1100,LINE:880,WIDE:780,LONG:2350,TILT:38,EYE:1100,QUICK:180,PACE:[900,2800],NEAR:.5,EASE:.2,TALL:.34,LEAD:.31,ARROW:2.2,SEAM:4,DIM:.85,HOLD:.62,STRIPE:.34,BOARD:132};
+   TALL: the tallest a tile gets, in seconds. LEAD: how long before a hold its wedge begins. SEAM: the dark line at a tile's bottom edge, or two in a row would be one. DIM: how much the far ones fade. BOARD, BIG: how far up the skateboard is, and how big (170 until she asked for "a bigger board") */
+export const LOOK={HIGH:1100,LINE:880,WIDE:780,LONG:2350,TILT:38,EYE:1100,QUICK:180,PACE:[900,2800],NEAR:.5,EASE:.2,TALL:.34,LEAD:.31,ARROW:2.2,SEAM:4,DIM:.85,HOLD:.62,STRIPE:.34,BOARD:118,BIG:280};
 /* the road over the sandbox: how big, and how much of it you see */
 const OVER={SIZE:.72,SEE:.8},LEFT=0,DOWN=1,RIGHT=2,UP=3,OPEN=4,COL=[0xb8a7ff,0xff7a66,0xffc857,0x2ee6a8,0x5cc4ff],KEY={ArrowLeft:0,ArrowDown:1,ArrowRight:2,ArrowUp:3,KeyA:0,KeyS:1,KeyD:2,KeyW:3,Space:4},PADS=[[14],[13],[15],[12],[0,1]],FACE=[[2],[0],[1],[3],[4,5]];   /* FACE: skating to it (blend.js) the left thumb steers, so the notes are on the face buttons, in the same diamond, and LB or RB strums */   /* the d-pad; A and B are the open notes (Beatrice, 1 January: "make it so open bars are A and B") */
 const cl=(x,a,b)=>Math.max(a,Math.min(b,x)),soft=x=>x<=0?0:x>=1?1:x*x*(3-2*x),TAU=Math.PI*2;
@@ -138,7 +138,7 @@ function size(){const w=innerWidth,h=innerHeight,O=S.over,u=Math.min(h/LOOK.HIGH
  if(key!==sized){sized=key;cam.left=-w/2;cam.right=w/2;cam.top=h/2;cam.bottom=-h/2;cam.updateProjectionMatrix();cv.width=Math.round(LOOK.WIDE*u*q);cv.height=Math.round((LOOK.LONG+LOOK.HIGH-LOOK.LINE)*u*q);cv.style.setProperty('width',LOOK.WIDE*u+'px','important');cv.style.setProperty('height',(LOOK.LONG+LOOK.HIGH-LOOK.LINE)*u+'px','important');cv.style.transformOrigin='50% '+LOOK.LONG*u+'px';cv.style.transform='perspective('+LOOK.EYE*u+'px) rotateX('+LOOK.TILT+'deg)';cv.style.opacity=O?OVER.SEE:1;cv.style.left=(O?(w-LOOK.WIDE*u)*[.03,.5,.97][S.side]:(w-LOOK.WIDE*u)/2)+'px';cv.style.top=h-(LOOK.HIGH-LOOK.LINE+LOOK.LONG)*u+'px';g.setTransform(u*q,0,0,u*q,0,0)}return [h,u]}
 function paintAll(){const [h,u]=size();
  /* the board is posed at the middle and put under its column here */
- const C=LOOK.WIDE/3;ride.position.x=0;stage.scale.setScalar(170*u);stage.position.set(B.x/UNIT*C*u*1.07,-h/2+(LOOK.HIGH-LOOK.LINE-LOOK.BOARD)*u,0);const old=R.getRenderTarget(),e=R.toneMappingExposure,ac=R.autoClear;R.toneMappingExposure=1;R.autoClear=true;R.setRenderTarget(null);R.render(scene,cam);R.setRenderTarget(old);R.toneMappingExposure=e;R.autoClear=ac}
+ const C=LOOK.WIDE/3;ride.position.x=0;stage.scale.setScalar(LOOK.BIG*u);stage.position.set(B.x/UNIT*C*u*1.07,-h/2+(LOOK.HIGH-LOOK.LINE-LOOK.BOARD)*u,0);const old=R.getRenderTarget(),e=R.toneMappingExposure,ac=R.autoClear;R.toneMappingExposure=1;R.autoClear=true;R.setRenderTarget(null);R.render(scene,cam);R.setRenderTarget(old);R.toneMappingExposure=e;R.autoClear=ac}
 
 /* a browser may hold all sound back until there has been a click or a key (a controller's buttons do not count): say so, and wait for one */
 async function awake(){const go=()=>Promise.race([AC.resume().catch(()=>{}),new Promise(r=>setTimeout(r,500))]);if(AC.state!=='running')await go();if(AC.state==='running')return;
