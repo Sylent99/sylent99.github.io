@@ -206,7 +206,7 @@ function drawRoad(t,v){const K=LOOK,ut=U(t),L0=K.LONG,W=K.WIDE,C=W/3,y=d=>L0-d*v
  for(const n of vis)if(n.l[0]===OPEN){const d=n.u-ut,c=grey(n)?'#3c4a52':CSS[OPEN];if(n.len>.2||n.ticks){piece(c,0,W,d,n.ue-ut,p=>K.HOLD*al(p));edge(0,W,n.ue-ut,c,al(n.ue-ut))};piece(c,0,W,d,d+n.uh,al);seam(0,W,d,1);}
  for(const [l,a,b,fresh,lost,D] of H){const c=lost?'#4a4a52':CSS[l],px=x(l);if(b>0)for(const n of vis)if(n.l[0]===OPEN){const d=n.u-ut,e=d+Math.max(n.uh,n.ue-n.u);if(e>a&&d<b){const w=C*K.STRIPE;g.globalAlpha=1;for(const [pad,col,f] of [[6,INK,()=>1],[0,c,p=>ah(p)]])piece(col,px+C/2-w/2-pad,w+pad*2,Math.max(a,d),Math.min(b,e),f)}}}
  /* PREP: a hold is announced by a rail that leads into it. It goes over the blue bars ("it can go on top of the strum") and under the notes */
- for(const [l,a,b,fresh,lost,D] of H)if(fresh&&!lost&&D&&a>0&&a-D<far){const s=a-D,m=x(l)+C/2,y0=y(Math.max(0,s)),y1=y(a);for(const [w,c,f] of [[K.RAIL+14,INK,1],[K.RAIL,CSS[l],ah(a)]]){g.globalAlpha=1;g.fillStyle=mix(c,ROAD,f);g.beginPath();g.roundRect(m-w/2,y1,w,y0-y1,s>0?[0,0,w/2,w/2]:0);g.fill()}}
+ /* no line leads up to a hold any more ("We can remove the prep lines") */
  for(const n of vis){if(n.l[0]===OPEN)continue;const d=n.u-ut,T=n.uh;if(d+Math.max(T,n.ue-n.u)<0||d>far)continue;const zy=Math.min(K.ARROW,T*v/64,C/66),z=Math.min(K.ARROW,C/66,zy*2),lost=grey(n);
   for(const l of n.l){const px=x(l),h=l===n.anchor,c=lost?'#4a4a52':CSS[l];if(!h&&d+T>0){clear(px,C,d,d+T);piece(c,px,C,d,d+T,al);}if(d+T>0&&n.s!==1&&n.s!==3&&!h){g.globalAlpha=h?ah(d):al(d);arrow(mid(l),y(d)-T*v/2-(n.blue?K.BAR*.5:0),l,h?CREAM:INK,z,false,zy/z)}if(!h)seam(px,C,d,1);}
   /* A and B: one blue mark for the whole note, however many ways it has */

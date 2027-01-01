@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 17:45.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 17:47.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2206,6 +2206,12 @@ Claude had named what was still busy after 1.126, the flying arrows first. Her w
 - Put right on the way: at the end of a long flip over a held note the board sank into the guitar string. Now it comes down on it.
 
 Checked in pictures and by script (Master of Puppets, Jesus Saves). Not checked: Firefox, her computer, Skate to it.
+
+### 1.128 No prep lines (1 January 2027)
+
+Her words: *"We can remove the prep lines"*. Prep lines is her word for the thin stem that led up to a held note or a tree before it began (she had used it on the first day: "the prep and strum lines"). They are gone; a hold begins with its block. What stays is the wider strip of a rail that is already on where it crosses open notes, as that is the rail itself.
+
+Checked in pictures and by script. Not checked: Firefox, her computer.
 
 ## 2. What the game is
 
