@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 18:48.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 18:53.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2317,6 +2317,17 @@ Checked in pictures of Master of Puppets at 1000 x 600 (14 of 14 notes played ri
 How it came to this, so that it is not tried again. After 1.136 went live: *"redo, I don't want 80s junk"*. One sheet of curved glass with redrawn windows: *"no, I want sleek and you changed my meter again :/"*. Her windows on a thin dark sheet: *"unround the corners"*, then *"of both and that isn't even a case"*. A sharp slim case with depth: *"hmm, it feels like it should be more like angled toward the highway? or maybe the 3d perspective of it isn't right for 90 degree steps"*. That case turned in toward the road, and with true 90 degree steps (which slanted more): *"no. It's not a pinball machine"*. None of these was live.
 
 Checked in pictures of Master of Puppets at 1000 x 600 (12 of 12 notes played right by script). Not checked: Firefox, her computer, other window shapes.
+
+### 1.138 The meter is a wall: multiplier bars, a needle, one screen (1 January 2027)
+
+*"lower so it lines up / and you can see how it's starting to look like a wall against the highway which is good / gotta remove the bottom box and the meter will line up / We'll have a multiplier meter, and an rpm needle, which the gauge cluster had"*
+
+- *"gotta remove the bottom box and the meter will line up"*: the screen with the notes a minute is gone, and its number with it. The strip came down to the strum line and begins exactly there, right against the road's edge again (`GAUGE.EDGE` 393), up to the multiplier's screen, which came down with it.
+- *"a multiplier meter"*: the bars no longer show the notes a minute. There are ten, one for every note in a row that the next step of the multiplier takes (`STEP`). They light one by one, empty when the multiplier goes up, and are all lit at 4x. A miss empties them.
+- *"an rpm needle"*: an orange needle rides up and down a scale on the same strip, beside the bars. It is the notes a minute (`NPM`, top of the scale 960), red at the top.
+- *"which the gauge cluster had"*: the cluster of the cars (`drawHud()` in `vehicle/cars.js`) has no needle; its revs are a second column of lit bars beside the boost. She was told so. What was kept of it is two meters side by side; the needle has the orange of its map arrow.
+
+Checked in pictures of Master of Puppets at 1000 x 600 (notes played right by script). Not checked: Firefox, her computer, other window shapes, the strip at 4x.
 
 ## 2. What the game is
 
