@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 31 December 2026, 22:30.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 31 December 2026, 22:45.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1404,6 +1404,18 @@ The doorways let through what they did before (`pass.mjs`), and the races run cl
 * **Settings on its page:** level, part (guitar, bass, rhythm, keys), note speed, and timing (if the notes feel early or late against the sound).
 * Checked (`tools/test/highway.mjs`): one made-up song as `.chart`, `.mid` and `.sng` reads the same in all three; played by a script with misses, holds, chords, a stop and a go-on. **Not checked:** a real song, a real controller, how it feels, her frame rate.
 * **Not in it:** drums, open notes as their own thing (they are down), star power, hammer-ons (every note is pressed), lyrics, video.
+
+### 1.70 Expert on the d-pad (31 December, 22:45)
+
+| Her words | What was done |
+|---|---|
+| (a song attached, `.sng`) "I think expert is the only real choice most of the time" (22:35) | **Expert is where it starts**, and the nearest one down if a song has none. Her song shows why: 893 notes on Expert, 461 on Medium, and no chords at all on Medium. It also showed two things 1.69 got wrong for Expert, both changed: open notes and fast picking. |
+
+* **Open notes** (269 of the 893) were played with down and ran into the real downs. They are a blue bar right across the road now, on **any bumper or trigger, or Space**; two hands can take turns. The board gives a small pop and stays in its lane. Read from `.chart` (fret 7) and from `.mid` (`ENHANCED_OPENS`, and the Phase Shift message).
+* **Fast picking.** The chart asks for up to 15 presses a second in one lane. Three or more of the same note closer than .13 s (`PLAY.ROLL`) are **one press, held**, drawn as a ladder: every note in the run counts, letting go loses the rest, and the board grinds. In her song that is 42 runs holding 224 notes, and leaves at most 9 presses a second. "Fast runs: tap them all" on the song page turns it off.
+* **A key let go and hit again between two pictures** was not seen as a new press; it is now (`struck`). The controller is read once a picture, as browsers only allow that.
+* The fifth fret (orange) still shares up with blue: 22 times in the song two different frets follow each other in the same lane because of it.
+* Checked (`tools/test/song.mjs PORT file.sng from seconds`, the song stays outside the repo and `.gitignore` refuses songs): her song opens in 1.5 s here; played by script through a verse with open notes (138 of 138 presses) and through the whole solo (110 of 110). The song has one sound file, so missing makes it dull instead of dropping the guitar. **Not checked:** a thumb, her controller, her frame rate.
 
 ## 2. What the game is
 

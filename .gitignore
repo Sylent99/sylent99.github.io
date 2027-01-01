@@ -2,3 +2,8 @@ cache/
 *.log
 Thumbs.db
 .DS_Store
+
+# songs are the player's own and never go in here
+*.sng
+notes.chart
+notes.mid
