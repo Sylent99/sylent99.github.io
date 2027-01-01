@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 14:04.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 14:17.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1926,6 +1926,27 @@ All three are in `thumb()` and `MOVE` in `game/play/highway.js` and only where a
 What the tab shows and the chart does not say, so it is not done: the 9 on the D string is the next string (it could be up alone), and the 8-8-8-8 and the chord after it have the same root.
 
 Checked by script from 88 s: 48 of 48 notes with 36 presses; the notes of the intro were not touched. Not checked: a real thumb, the other songs by eye. Held notes in Master of Puppets are 8% now (1% before).
+
+### 1.110 Up and down are strings, left and right are the neck (1 January 2027)
+
+Her words, with the tab of the pre-chorus: `>^ AAA <^ >^ >> ^ > <> V >>> >^ <^ >>> <^ V>` *"Idk"*, and a screenshot of it, because the chat turns a line that begins with > into a quotation (*"stupid formatting bullshit"*; the screenshot is the right one). Then, when Claude had called the right arrow after a change of string a fresh start: *"the -> isn't totally fresh / ^< V> / Is actually a chord moving down a string but up the fretboard!"*.
+
+**What the arrows mean**, now complete and her own idea throughout: **left and right are the way the hand goes on the neck; up and down are the string it goes to.** 6/8/8 on the A string to 7/9/9 on the E string is a string down and a fret up: down and right, although it sounds lower. 8 on the E string to 6/8/8 on the A string is a string up and frets down: left and up. In chords up is also simply the next string, the treble note.
+
+What was done (`moves()` in `game/play/highway.js`):
+
+- A single note on the next string is **up** by itself, on the string below **down** by itself.
+- A chord a string lower is **down and right**.
+- After a change of string or a chord, a single note is right, as in her line.
+- `V >>>`: the first 8 is down, the other three are right, **held** (three or more now, was four).
+
+A chart does not say strings or frets, so a string is **guessed**: a leap of two lanes or more from one single note to the next, in a line without open notes; or a fall as big between two chords.
+
+Against her line: the same, but for two things. The second time, the four 8's are one held right (she wrote three), and the chord after them (6/8/8) comes out right and up where she has left and up. That one can't be known: in the chart it looks just like the one before it (root one lane up), which is right and up. A tab would be needed for it.
+
+The intro is as it was: open notes come in between there, and she had said that it is good. By the tab its second riff changes string as well (0-1-2).
+
+Other songs change too where a tune leaps: When You Were Young has up, up, right, down in its first lines. Checked by script: Master of Puppets from 88 s, 48 of 48 with 38 presses. Not checked: a real thumb, other songs by eye.
 
 ## 2. What the game is
 
