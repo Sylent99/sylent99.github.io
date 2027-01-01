@@ -16,7 +16,7 @@
  * FAST PICKING. Three or more of the same note closer than ROLL seconds: the way is held on the d-pad and every note is strummed on A and B ("We can make it buttons per note and have those blue lines"). "Fast runs: press once and hold" in the menu makes each run one held press, for songs with more than a thumb can do.
  * EXPERT is where it starts (Beatrice, 31 Dec: "I think expert is the only real choice most of the time").
  * THE ARROWS do the tricks (arrows.js). There was a skateboard under the line until 1 January ("it doesn't need to be the board right / Then the tiles can have that animation as you press them").
- * NO POINTS (her rule). What tells you how it goes is the song: what you play drops out of it when you miss, or the song goes dull if it has no guitar of its own.
+ * POINTS, since 1 January ("let's do grinds and assign tricks points"; until then her rule was none, and in the house it still is). Every ten notes in a row make them worth one more time, up to four; a miss starts over. Your best for a song stays in this browser. What tells you how it goes is still the song: what you play drops out of it when you miss, or the song goes dull if it has no guitar of its own.
  * Time is the sound's own clock, and nothing else.
  */
 import {LEVELS,PARTS,findSongs,readChart,readSound} from './charts.js';
@@ -42,8 +42,10 @@ try{Object.assign(S,JSON.parse(localStorage.getItem('manca-highway2')||'{}'))}ca
 
 /* ---------------------------------------------------------------- the picture */
 const CSS=COL.map(c=>'#'+c.toString(16).padStart(6,'0'));
+/* how many notes in a row for each step of the multiplier */
+const STEP=10,MOST=4,times=()=>Math.min(MOST,1+Math.floor(S.run/STEP)),bestKey=()=>'manca-best|'+[S.name,S.part,S.level].join('|').toLowerCase();
 const box=document.createElement('div');box.style.cssText='position:fixed;inset:0;overflow:hidden;z-index:19;display:none;pointer-events:none;text-align:center;font-family:Unitblock,monospace;color:#f4f2ec;text-shadow:0 2px 8px #000';
-box.innerHTML='<div style="position:absolute;left:3%;top:4%;max-width:26vw;font-size:18px;line-height:1.35;text-align:left;white-space:pre-line"></div><div style="position:absolute;left:0;right:0;top:12%;font-size:30px"></div><div style="position:absolute;left:0;right:0;bottom:4%;font-size:16px;opacity:.8"></div>';const [head,big,foot]=box.children,cv=document.createElement('canvas'),g=cv.getContext('2d');cv.style.cssText='position:absolute;top:0;z-index:-1';box.prepend(cv);document.body.appendChild(box);const FX=(await import('./arrows.js'+new URL(import.meta.url).search)),AR=FX.default({K:LOOK,CSS,box,after:cv});foot.style.cssText='position:absolute;right:3%;bottom:4%;max-width:24vw;font-size:15px;line-height:1.35;text-align:right;opacity:.85';const END='white-space:pre-line;position:absolute;left:0;right:0;top:30%;font-size:40px',SAY='position:absolute;left:3%;bottom:13%;font-size:24px;text-align:left;max-width:24vw;line-height:1.1;opacity:0';
+box.innerHTML='<div style="position:absolute;left:3%;top:4%;max-width:26vw;font-size:18px;line-height:1.35;text-align:left;white-space:pre-line"></div><div style="position:absolute;left:0;right:0;top:12%;font-size:30px"></div><div style="position:absolute;left:0;right:0;bottom:4%;font-size:16px;opacity:.8"></div>';const [head,big,foot]=box.children,cv=document.createElement('canvas'),g=cv.getContext('2d');cv.style.cssText='position:absolute;top:0;z-index:-1';box.prepend(cv);document.body.appendChild(box);const pts=document.createElement('div');pts.style.cssText='position:absolute;right:3%;top:4%;text-align:right;font-size:34px;line-height:1.1;white-space:pre-line;font-variant-numeric:tabular-nums';box.append(pts);const FX=(await import('./arrows.js'+new URL(import.meta.url).search)),AR=FX.default({K:LOOK,CSS,box,after:cv});foot.style.cssText='position:absolute;right:3%;bottom:4%;max-width:24vw;font-size:15px;line-height:1.35;text-align:right;opacity:.85';const END='white-space:pre-line;position:absolute;left:0;right:0;top:30%;font-size:40px',SAY='position:absolute;left:3%;bottom:13%;font-size:24px;text-align:left;max-width:24vw;line-height:1.1;opacity:0';
 
 /* ---------------------------------------------------------------- the sound, and the time it is */
 let AC=null,src1=[],gMine=null,fRest=null,t0=0,clock=0,wall=0;
@@ -69,9 +71,9 @@ function bend(){const N=S.notes,x=[(N[0]?N[0].t:0)-3],y=[0];for(const q of N)if(
  /* lead: how long the rail into it is, by way. Only as far as its column is open, and none at all in a small gap */
  const end=[-9,-9,-9];for(const q of N){q.u=U(q.t);q.ue=U(q.t+q.len);q.uh=LOOK.TALL;q.lead={};if(q.l[0]===OPEN)continue;for(const l of q.l){const c=COLS[l]+1,a=Math.min((q.u-U(q.t-LOOK.LEAD))*1.15,q.u-end[c]);q.lead[l]=a>LOOK.TALL*.7?a:0;end[c]=Math.max(end[c],q.u+q.uh,q.ue)}}}
 function begin(from=-PLAY.LEAD){const N=S.chart.charts[S.part][S.level];S.notes=played(N,S.roll);S.notes.forEach((n,i)=>{const m=S.notes[i+1],e=n.ticks?n.ticks[1]:m?m.t:n.t+1;n.tall=Math.min(LOOK.TALL,Math.max(.03,e-n.t))});
- bend();{let was=null;for(const n of S.notes){if(n.l[0]===OPEN){was=null;continue}n.again=!!was&&was.l.join()===n.l.join()&&n.t-was.t<=PLAY.AGAIN;was=n}}S.all=N.length;S.hit=S.run=S.best=0;S.done=false;first=next=0;held=null;S.at=from;AR.reset();big.textContent='';big.style.cssText=SAY;if(S.over)S.over.plan(S.notes);
+ bend();{let was=null;for(const n of S.notes){if(n.l[0]===OPEN){was=null;continue}n.again=!!was&&was.l.join()===n.l.join()&&n.t-was.t<=PLAY.AGAIN;was=n}}S.all=N.length;S.hit=S.run=S.best=0;S.done=false;first=next=0;held=null;S.at=from;AR.reset();S.score=0;S.last='';S.flash=0;S.old=0;try{S.old=+localStorage.getItem(bestKey())||0}catch(_){}big.textContent='';big.style.cssText=SAY;if(S.over)S.over.plan(S.notes);
  const e=S.notes[0]?S.notes[0].t:0;if(from===-PLAY.LEAD&&e>PLAY.LEAD)S.at=from=Math.min(0,e-PLAY.LEAD)}
-function trick(n,gap){if(S.over){S.over.hit(n,S.at);return}AR.strike(n,S.at,n.uh*V(),gap,Math.min(.4,n.tall));big.textContent=AR.name}
+function trick(n,gap){if(S.over){S.over.hit(n,S.at);return}AR.strike(n,S.at,n.uh*V(),gap,Math.min(.4,n.tall))}
 const V=()=>LOOK.PACE*PLAY.SPEEDS[S.speed];
 /* a long start with nothing to play (a live recording began with 87 seconds of crowd): A, B or Space goes to just before the first note */
 const waiting=t=>S.notes.length&&S.notes[0].t-t>10;
@@ -88,7 +90,7 @@ function tick(){if(!S.on)return;raf=requestAnimationFrame(tick);const t=now(),dt
  while(first<S.notes.length&&S.notes[first].t+S.notes[first].len<t-1)first++;
  if(held){if(t>=held.t+held.len&&!(held.ticks&&held.k<held.of&&t<held.t+held.len+.15))held=null;else if(held.ticks){const h=held;while(h.k<h.of&&h.ticks[h.k]<=t&&h.ticks[h.k]<=t-Math.max(...h.l.map(l=>let_[l]))+.02){h.k++;S.hit++;S.run++;S.best=Math.max(S.best,S.run);PAD.rumble(.05,.12,25)}if(h.k<h.of&&h.l.some(l=>let_[l]>PLAY.LET)){h.s=3;held=null;S.run=0;mood(0);AR.drop(h.l)}}
   else if(held.l.some(l=>let_[l]>PLAY.LET)){held.s=3;AR.drop(held.l);held=null;mood(0)}}
- const end=S.notes.length?S.notes[S.notes.length-1]:null;if(!S.done&&end&&t>end.t+end.len+1.5){S.done=true;big.style.cssText=END;big.textContent=S.hit+' of '+S.all+' notes';foot.textContent='Longest run: '+S.best+' notes. Start or Esc: back'}
+ const end=S.notes.length?S.notes[S.notes.length-1]:null;if(!S.done&&end&&t>end.t+end.len+1.5){S.done=true;big.style.cssText=END;const sc=Math.round(S.score||0);if(!S.over&&sc>S.old)try{localStorage.setItem(bestKey(),sc)}catch(_){}big.textContent=(S.over?'':sc.toLocaleString('en-US')+(sc>S.old?S.old?'\nYour best yet':'':'\nBest: '+S.old.toLocaleString('en-US'))+'\n')+S.hit+' of '+S.all+' notes';pts.textContent='';foot.textContent='Longest run: '+S.best+' notes. Start or Esc: back'}
  if(S.over)S.over.tick(t,held);size();show(t,dt)}
 const INK='#101016',ROAD='#1a1a22',CREAM='#f6ecce';
 /* colours are mixed before they are painted, and every piece laps a little under the next: see-through pieces side by side show a line where they meet */
@@ -120,8 +122,10 @@ function drawRoad(t,v){const K=LOOK,ut=U(t),L0=K.LONG,W=K.WIDE,C=W/3,y=d=>L0-d*v
  for(const n of vis)if(n.s===1&&n.u-ut<=0&&n.u-ut+Math.max(n.uh,n.ue-n.u)>0){const h=Math.min(70,(n.u-ut+Math.max(n.uh,n.ue-n.u))*v);if(n.l[0]===OPEN)hot(0,W,h);else for(const l of n.l)hot(x(l),C,h)}
  g.restore();g.globalAlpha=1;
 g.globalAlpha=1}
-function show(t,dt){const v=V();for(let l=0;l<5;l++)lit[l]=Math.max(down[l]?.85:0,lit[l]-dt*6);drawRoad(t,v);AR.draw(t,dt,[lit[0],Math.max(lit[1],lit[3]),lit[2]].map(x=>Math.max(x,lit[4])),!S.over);
- if(!S.done){big.textContent=AR.name;big.style.opacity=S.over?0:cl(1.5-(t-AR.said)*1.8,0,1)}const wait=waiting(t);if(wait)big.style.cssText=END;else if(big.style.top)big.style.cssText=SAY;if(wait){big.style.opacity=1;big.textContent='First note in '+Math.ceil(S.notes[0].t-t)+(S.over?' s\nAny note button: skip':' s\nA, B or Space: skip')}foot.style.opacity=S.done?.9:cl(7-(performance.now()-hint)/1000,0,.85);
+function show(t,dt){const v=V();for(let l=0;l<5;l++)lit[l]=Math.max(down[l]?.85:0,lit[l]-dt*6);drawRoad(t,v);
+ if(S.over)pts.textContent='';else if(!S.done){const m=times();for(const e of AR.take()){S.score+=e.p*m;S.last=e.p>0?e.name+'  +'+e.p*m:e.name}if(AR.grind){S.score+=FX.GRINDS[AR.grind][0]*m*dt}pts.textContent=Math.round(S.score).toLocaleString('en-US')+(m>1?'\n'+m+'x':'')}
+ AR.draw(t,dt,[lit[0],Math.max(lit[1],lit[3]),lit[2]].map(x=>Math.max(x,lit[4])),!S.over);
+ if(!S.done){const g=AR.grind;big.textContent=g&&t-AR.said>.3?g:(AR.name===g?g:S.last);big.style.opacity=S.over?0:g?1:cl(1.5-(t-AR.said)*1.8,0,1)}const wait=waiting(t);if(wait)big.style.cssText=END;else if(big.style.top)big.style.cssText=SAY;if(wait){big.style.opacity=1;big.textContent='First note in '+Math.ceil(S.notes[0].t-t)+(S.over?' s\nAny note button: skip':' s\nA, B or Space: skip')}foot.style.opacity=S.done?.9:cl(7-(performance.now()-hint)/1000,0,.85);
  const c=S.chart.sections;let name='';for(const [a,n] of c){if(a>t)break;name=n}head.textContent=S.name.replace(' · ','\n')+(name?'\n'+name:'')}
 let sized='';
 function size(){const w=innerWidth,h=innerHeight,O=S.over,u=Math.min(h/LOOK.HIGH,w/(LOOK.WIDE+40))*(O?OVER.SIZE:1),q=Math.min(devicePixelRatio||1,1.5),key=w+'x'+h+'x'+q+(O?'o'+S.side:'');

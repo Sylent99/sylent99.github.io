@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 03:56.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 04:02.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1566,6 +1566,16 @@ Her words after playing 1.81: "Yes actually very satisfied / Super playable / ju
 - NEXT, her words: "And then we'll set up grinds".
 
 Checked by script: the first 12 seconds of Master of Puppets, 47 of 47 notes. `tools/test/look.mjs` takes stills of the road at given moments.
+
+### 1.83 Trees in one piece, named grinds, and points in songs (1 January 2027, 04:02)
+
+- "how to make the strum look better during the tree note though?": the way that is held in a tree is one unbroken rail with its arrow once, where it is first pressed, and the blue bar only marks the block that branches off it. She was shown before and after: "looks great let's do grinds and assign tricks points".
+- GRINDS. Which grind is which was my choice, told to her before building, from her own trigger rule in `controls.js` (back foot the tail, front foot the nose): left or right held 50-50, down tailslide, up noseslide, down+right 5-0, down+left smith, up+right nosegrind, up+left crooked. In a tree a branch to the other side is another chord, so the grind changes with it. Each leans its arrow differently on the blade (`GRINDS` in arrows.js). Letting go at the end flips out.
+- POINTS. This ENDS her earlier rule "no points" for songs, in her own words above. The house and the sandbox still have none, "Skate to it" included. What each trick is worth was my choice and is one list, `POINTS` in arrows.js: open note 25, ollie 50, nollie 75, shove-its 100, kick and heel 200, varials 300, hardflip and inward 400, tre 500, laser 600, nollie versions 50 to 100 more, flipping out of a grind 150. Grinds pay 100 (50-50), 200 or 300 (smith, crooked) a second. Every ten notes in a row add one to the multiplier, up to 4x; a miss starts it over.
+- The score is at the top right, and what a trick paid stands by its name. At the end: the score and your best for that song, part and level, kept in this browser (`manca-best|...`).
+- Not built: solos that float, streaks that give hang time (1.78), and points for skating in the sandbox.
+
+Checked by script: Master of Puppets from 1.5 to 13.5 s, 51 of 51 notes and 13,060 points; the chorus of When You Were Young 63 of 63; the end screen's first score, new best and not a best. Smith, crooked and the slides were not looked at in a picture.
 
 ## 2. What the game is
 
