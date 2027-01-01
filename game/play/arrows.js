@@ -38,13 +38,16 @@ function solid(x,y,z,l,s,roll,yaw,tilt){const cy=Math.cos(R[l]+yaw),sy=Math.sin(
  g.lineJoin='round';g.strokeStyle='#f6ecce';g.lineWidth=A.RIM*2*u;for(const f of [top,bot]){path(f);g.stroke()}for(let i=0;i<P.length;i++){const j=(i+1)%P.length;path([top[i],top[j],bot[j],bot[i]]);g.stroke()}
  P.map((p,i)=>{const q=P[(i+1)%P.length],w=Math.hypot(q[0]-p[0],q[1]-p[1]);return [i,(i+1)%P.length,tn(-(q[1]-p[1])/w,0,(q[0]-p[0])/w)]}).filter(e=>see(e[2])>0).sort((a,b)=>deep(top[a[0]])-deep(top[b[0]])).forEach(([i,j,n])=>face([top[i],top[j],bot[j],bot[i]],mix('#8f8468','#e9dcc0',n[1]*.6+n[2]*.6+.1)));
  const n=tn(0,1,0);if(see(n)>0)face(top,mix('#0c0c12','#2a2a36',1-n[1]));else face(bot,mix('#f6ecce','#b9ad8e',1+n[1]))}
-/* the wheel beside the road tells the speed: a tooth for every note, the rim as full as it is fast, and a cream mark on the rim where it is going */
-let seen=0,fill=0,soon=0;
-function wheel(dt){const q=api.wheel;if(!q)return;seen+=(1-seen)*(1-Math.exp(-dt*6));fill+=(q.now-fill)*(1-Math.exp(-dt*9));soon+=(q.next-soon)*(1-Math.exp(-dt*9));const [x,y]=pr([(api.two?-1:1)*(W/2+150),0,-150]),r=92*u,A0=Math.PI*.75,SP=Math.PI*1.5,at=(a,k)=>[x+Math.cos(a)*r*k,y+Math.sin(a)*r*k],c=mix('#8f86c8','#ff7a66',fill*1.1);
- g.globalAlpha=seen;g.lineCap='round';g.fillStyle='#101016';g.beginPath();g.arc(x,y,r*1.16,0,TAU);g.fill();g.strokeStyle='#2c2c38';g.lineWidth=15*u;g.beginPath();g.arc(x,y,r,A0,A0+SP);g.stroke();
- if(fill>.01){g.strokeStyle=c;g.beginPath();g.arc(x,y,r,A0,A0+SP*fill);g.stroke()}
- g.strokeStyle=mix(c,'#101016',.25);g.lineWidth=10*u;for(let i=0;i<q.teeth;i++){const a=q.turn+TAU*i/q.teeth;g.beginPath();g.moveTo(...at(a,i?.45:.14));g.lineTo(...at(a,.7));g.stroke()}
- g.strokeStyle='#f6ecce';g.lineWidth=9*u;g.beginPath();g.moveTo(...at(A0+SP*soon,.86));g.lineTo(...at(A0+SP*soon,1.15));g.stroke();g.globalAlpha=1;g.lineCap='butt'}
+/* THE METER beside the road (Beatrice, 1 January: "Have the meter less busy on the left / Just more like notes per minute scale with a multiplier idk use the right side of the GPS gauge cluster, flip it, and yeah"). The column beside the GPS box of her cars (vehicle/cars.js), mirrored: notes a minute where the speed was, one scale of bars, the multiplier in the window of the gear */
+let fill=0,mult=1,shownAt=-9,shownN=0;
+function meter(t,dt){const q=api.meter;if(!q)return;fill+=(q.npm-fill)*(1-Math.exp(-dt*6));mult+=(q.times-mult)*(1-Math.exp(-dt*14));if(t-shownAt>.12||t<shownAt){shownAt=t;shownN=Math.round(fill/10)*10}
+ const s=2.15*u,flip=api.two,X=x=>flip?66-x:x,x0=cw/2+(flip?-(W/2+62)*u-66*s:(W/2+62)*u),y0=ch-(K.HIGH-K.LINE)*u-205*s;g.save();g.translate(x0,y0);g.scale(s,s);
+ const shape=(P,c,r=3)=>{P=P.map(([x,y])=>[X(x),y]);g.beginPath();P.forEach((b,i)=>{const a=P[(i+P.length-1)%P.length],n=P[(i+1)%P.length];if(!i)g.moveTo((a[0]+b[0])/2,(a[1]+b[1])/2);g.arcTo(b[0],b[1],n[0],n[1],r)});g.closePath();if(c){g.fillStyle=c;g.fill()}},pane=(a,b,c,d)=>{shape([[a,b],[c,b],[c,d],[a,d]],'#a8abb2');shape([[a+2,b+2],[c-2,b+2],[c-2,d-2],[a+2,d-2]],'#050506',2)},say=(w,x,y,z,c)=>{g.fillStyle=c;g.font=z+'px Unitblock,monospace';g.fillText(w,X(x),y)};
+ const k=g.createLinearGradient(0,0,0,205);k.addColorStop(0,'#6d7078');k.addColorStop(.08,'#4a4c52');k.addColorStop(1,'#2e3035');shape([[0,0],[66,0],[66,60],[52,176],[52,205],[0,205]],k,6);g.textAlign='center';g.textBaseline='middle';
+ pane(3,4,63,47);say(shownN,33,21,24,'#ebebe0');say('NOTES / MIN',33,38.5,8.5,'#a5a598');
+ shape([[3,51],[63,51],[63,62],[49.5,168],[3,168]],'#a8abb2');shape([[5,53],[61,53],[61,62],[47.7,166],[5,166]],'#050506',2);
+ for(let i=0;i<11;i++){const y=155.5-i*9.7,r=Math.min(58.5,58.5-(y+3.6-62)/104*13.3),on=fill>(i+.35)*q.most/11,hot=i>8,a=X(8),b=X(r);g.fillStyle=on?(hot?'#f22e1f':'#ffd980'):(hot?'#3a100c':'#26241c');g.fillRect(Math.min(a,b),y,Math.abs(b-a),7.2)}
+ pane(3,172,49,202);g.save();shape([[5,174],[47,174],[47,200],[5,200]],null,2);g.clip();for(let i=1;i<=4;i++)say(i+'x',26,187.5+(mult-i)*26,20,'#ffd980');g.restore();g.restore()}
 /* the blade: how hard each third of it is cutting, and in what color */
 function blade(t){const L=(a,b,w,c,al)=>{const p=pr([a,2,5]),q=pr([b,2,5]);g.globalAlpha=Math.min(1,al);g.strokeStyle=c;g.lineWidth=w*u;g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.stroke()},hum=.9+.1*Math.sin(t*140),H=W/2;g.lineCap='round';g.globalCompositeOperation='lighter';
  for(let i=0;i<12;i++){const w=14+i*4.2,al=(.055*Math.pow(1-i/12,1.5)+.004)*A.GLOW;L(-H,H,w*.8*hum,'#cfd6ff',al);cut.forEach((k,c)=>{if(k.on>.01)L((c-1.5)*C+14,(c-.5)*C-14,w*(1+.9*k.on)*hum,k.c,al*1.6*k.on)})}
@@ -60,7 +63,7 @@ function float(n,t,z0,s){const up=n.l.find(x=>x%2),side=n.l.find(x=>!(x%2)),left
 function land(t,paid){if(!air)return;if(paid){name=runName(air.F);said=t;earn(name,FLOAT.PAY*air.F)}go({l:air.l,foot:true,nollie:air.nollie,s:air.s,k:.8},t);if(air.foot!==null)go({l:air.foot,foot:true,nollie:air.nollie,s:air.s,k:.8},t);air=null}
 function drawAir(t){const a=t-air.t,r=Math.min(FLOAT.UP,(air.to-air.t)/3),up=st(a/r)*st((air.to-t)/r),z=air.z0*(1-st(a/r)),p=cl(a/(air.to-air.t),0,1),way=air.kick?1:-1,k=cut[COLS[air.l]];k.on=Math.max(k.on,.6);k.to=t;k.c=CSS[air.l];if(air.foot!==null)solid(mid(air.foot)+Math.sin(t*97)*2,8,0,air.foot,air.s*.92,0,0,air.nollie?.16:-.16);
  solid(mid(air.l),20+FLOAT.HIGH*up+Math.sin(t*9)*7*up,z,air.l,air.s*(1+.12*up),way*TAU*air.F*p,Math.sin(t*5)*.14*up,(air.nollie?-1:1)*.25*(1-up)*(a<r?1:0));name=runName(flipsAt(t))}
-const api={cv,wheel:null,two:false,get live(){return air?name:''},/* the run in the air, for the board beside the road */run(t){return air&&{name,at:t-air.t,left:air.to-t,turns:air.F*cl((t-air.t)/(air.to-air.t),0,1),kick:air.kick,nollie:air.nollie}},
+const api={cv,meter:null,two:false,get live(){return air?name:''},/* the run in the air, for the board beside the road */run(t){return air&&{name,at:t-air.t,left:air.to-t,turns:air.F*cl((t-air.t)/(air.to-air.t),0,1),kick:air.kick,nollie:air.nollie}},
  /* a note of a run going by, and a run that is taken up again */
  hop(l,t){for(const x of l)if(sit[x])sit[x].hop=t},back(n,t){if(n.ticks&&n.l[0]<4){float(n,t,-60,2);return}for(const x of n.l)if(x<4)sit[x]={t,to:n.t+n.len,hop:-9,z0:-90,s:2,foot:n.l.length>1&&x%2===1};if(n.l[0]<4){grind=grindOf(n.l);name=grind;said=t}else glow(4,t,n.t+n.len)},get name(){return name},get said(){return said},/* the tricks since the last time it was asked, and the grind that is going on */
  take(){const w=won;won=[];return w},get grind(){return Object.keys(sit).length?grind:''},get sitting(){return Object.keys(sit).map(Number)},
@@ -86,7 +89,7 @@ const api={cv,wheel:null,two:false,get live(){return air?name:''},/* the run in 
  /* a hold that was let go, or a note missed: nothing to ride on */
  drop(l){if(l.length){air=null}for(const x of l)delete sit[x]},
  draw(t,dt,lit,fx){g.clearRect(0,0,cw,ch);for(const q in sit)if(t>sit[q].to)release(+q,t);for(const q in sit){const k=cut[COLS[q]];k.on=Math.max(k.on,.62+.1*Math.sin(t*90));k.to=t;k.c=CSS[q]}
-  cut.forEach((k,i)=>{if(t>k.to)k.on*=Math.exp(-dt*13);else k.on=Math.max(.72,k.on-dt*2);if(k.on<.2&&lit[i]>.05){k.on=.2;k.c='#d9d6e4'}});if(air&&t>air.to)land(t,true);blade(t);if(!fx)return;if(air)drawAir(t);wheel(dt);
+  cut.forEach((k,i)=>{if(t>k.to)k.on*=Math.exp(-dt*13);else k.on=Math.max(.72,k.on-dt*2);if(k.on<.2&&lit[i]>.05){k.on=.2;k.c='#d9d6e4'}});if(air&&t>air.to)land(t,true);blade(t);if(!fx)return;if(air)drawAir(t);meter(t,dt);
   {const G=GRINDS[grind]||GRINDS['50-50'],k=1-Math.exp(-dt*16);for(let i=0;i<3;i++)pose[i]+=(G[i+1]-pose[i])*k}
   for(const q in sit){const S=sit[q],l=+q,a=t-S.t,s=S.s*.92;if(a<.13){const e=a/.13;solid(mid(l),20*e+70*4*e*(1-e),S.z0*(1-e),l,s,0,0,.3*(1-e));continue}
    const h=(t-S.hop)/.11,j=h>=0&&h<1?4*h*(1-h):0,r=1-j,y=S.foot?8:20+Math.abs(Math.sin(pose[0]))*30*s,end=pose[2]*(l===1?1:l===3?1:0)*24*s;solid(mid(l)+Math.sin(t*97)*3.5*r,y+62*j+Math.sin(t*131)*3*r,end,l,s,S.foot?0:.1*Math.sin(t*23)*r,S.foot?0:pose[1]*(l===0?-1:1)+.05*Math.sin(t*31)*r+.16*j,S.foot?-.16:pose[0]+.04*Math.sin(t*41)*r+.25*j)}

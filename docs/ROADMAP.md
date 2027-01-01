@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 06:34.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 06:40.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1781,6 +1781,18 @@ Her words: *"Hmm, recenter the highway and put the skateboard next to it, thus m
 - Put right on the way: the board moved aside before every rail, as if the hold had been missed. Now it does so only when the hold has begun and is not held.
 
 Checked by script: When You Were Young from 74 s, no missed press, looked at in pictures at 1280 x 720. Not checked: a missed hold in a picture, Firefox, her computer, a real controller.
+
+### 1.101 A calmer meter: the gauge column of the cars, flipped (1 January 2027)
+
+Her words: *"Have the meter less busy on the left / Just more like notes per minute scale with a multiplier idk use the right side of the GPS gauge cluster, flip it, and yeah"*.
+
+- The spinning wheel with its teeth, rim and cream mark is gone. In its place is the column that stands to the right of the GPS box in her cars (`drawHud` in `game/vehicle/cars.js`: speed on top, revs, boost, gear at the foot), **mirrored**, so the slanted side faces away from the road. It is drawn again in `meter()` in `game/play/arrows.js`, with the same steel, panes and colors.
+- Top window, where the speed was: **notes a minute**, in tens, changing at most eight times a second so it can be read. It counts the notes half a second to either side of now.
+- Under it **one** scale of 11 bars, the top two red, in the tapered window the boost had. It ends at 960 notes a minute (`NPM.MOST` in `highway.js`), 16 a second, as the wheel did. The separate bar for the revs is left out, to have less.
+- Foot window, where the gear was: the **multiplier**, 1x to 4x, and it rolls as the gear does. It is no longer written under the score at the top right.
+- My choices: the letters are the ones of the song screen (Unitblock) and not the Coustard of the cars; nothing shows what speed is coming any more (the cream mark did), because that was part of the busyness and the notes on the road show it.
+
+Checked by script, in pictures: When You Were Young (260 to 300 notes a minute, 1x to 3x) and 1000 Eyes from 92 s (880, in the red, 4x); no missed press. Not checked: Firefox, her computer.
 
 ## 2. What the game is
 
