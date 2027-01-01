@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 31 December 2026, 20:40.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 31 December 2026, 20:41.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1372,13 +1372,22 @@ None has been downloaded or tried on him.
 * **Still a stand-in:** vaulting, climbing, hanging and wall running use the falling pose, sliding uses the crouch. This pack has no clips for them. **Second half:** pose those by hand like the car's (`skate.js`), or take them from Library 2 if it has them.
 * Checked (`tools/test/foot.mjs`, `foot2.mjs`): 4,800 steps of wandering in the kitchen, the camera was in or behind a wall in 1; into the car, out, both views, onto the board and off. Not tried at full size outdoors.
 
-### 1.67 Door frames stop cars too (31 December, 20:40)
+### 1.67 Door frames stop cars too (31 December, 20:33)
 
 | Her words | What was done |
 |---|---|
 | "door frames still no collision when vehicle" (20:10) | **She was right, and the check in 1.65 was too narrow:** it drove only the little car, straight on, at doorways with a door. Driven properly (`tools/test/jambs.mjs`: every car, every frame, from both rooms, square and at angles, flat out), the 1:10 Cruiser went over 2 cm into the wood in 69 of 211 drives, 6 cm at worst, and right through in 4. Two causes, both fixed: (1) a car felt for walls at twelve spots around its body, and a post fits between two of them: now **its whole outline is run against the posts, every step** (`frames` in `cars.js`); (2) the downstairs doorway that has a frame and no door had no posts at all: posts are now also found by where a frame stands on the floor (`posts` in `index.html`). Now none goes through; 2 of 211 still press 2 to 3 cm in, in tight closets upstairs. |
 
 The doorways let through what they did before (`pass.mjs`), and the races run clean (`laps.mjs`, no hits).
+
+### 1.68 Third person on foot, second half (31 December, 20:41)
+
+| Her words | What was done |
+|---|---|
+| (Library 2 attached, 20:10, asked for in the reply to "3rd person on-foot? / Or do we need mixamo") | **Done** (`walk.js`; `walk.bin` is 118 KB now). From the second pack (Quaternius, CC0): **sliding** (down, along, up again) and **climbing over** (vaults and mantles, stretched to the time `move.js` takes). It has nothing for the rest, so those are **posed by hand**, limb by limb (`hanging`, `climbing`): hanging by the hands with the legs loose, and going up a wall hand over hand. **Wall running** is the sprint, tipped away from the wall (`WALL.TIP`). |
+
+* At 1:10 the game keeps you further from a wall, and lower under a ledge, than his arms are long (`move.js` uses the reach of a 35 cm person). So **he is drawn over to the wall and his hands are put on the edge** (`WALL.NEAR`, `S.off`, `S.lift`). Only the picture: where you are, and what you can reach, did not change.
+* Looked at move by move (`foot.mjs PORT hang,climb,wallrun,slide,over`) and wandered about with (`foot2.mjs`): no errors. The moves were set off directly for the pictures, not played by hand.
 
 ## 2. What the game is
 
