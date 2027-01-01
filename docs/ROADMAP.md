@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 05:37.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 05:45.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1680,6 +1680,17 @@ Her words: "Can you allow me to watch an FC run?" (FC: full combo, every note).
 - Not made: jumping to a section. To see a late part the song has to play up to it.
 
 Checked by script (`tools/test/watch.mjs`), whole songs on Expert: 1000 Eyes 1,919 of 1,919, Master of Puppets 2,572 of 2,572, When You Were Young 564 of 564.
+
+### 1.94 Up is up and down is down (1 January 2027, 05:45)
+
+- "are all of the ups and downs correct, some sound off?" Counted in five songs: no press went the wrong way, but 345 of 3,016 changes were the same press again, mostly because blue and orange were both up. Also, fast blue and orange notes were joined into one held run although they change (11 of 27 runs in Master of Puppets): a fault.
+- She was offered sliding the four ways up the neck for a whole part. "nah it should just match whether the note goes up or down from the last". So that is the rule, and nothing else: `contour` in highway.js. From one note to the next, higher on the neck is a higher way (left, down, right, up), lower is a lower one, the same is the same. A fret has no fixed way any more.
+- It is worked out for the whole song at once (the cheapest path through all the ways each note could be), so that it does not run out of room at the top or the bottom. What a press is stays near where its fret is on the neck.
+- "The last" is the last note that is seen: pull-offs are in the lane of their tap (1.91) and do not count. After 2 s without a note it starts afresh. Blue bars in between do not.
+- Runs are only joined when the frets are the same.
+- This takes the place of the "own reading" that was previewed earlier (`reading.js`, never in the repo).
+
+Counted after (`tools/test/updown.mjs`): 65 flat and 1 wrong way left in the five songs, and the same note is always the same press. They are where a scale or a row of chords climbs more steps than there are ways. When You Were Young plays perfectly by itself (564 of 564), Pupil Taps and Kirk's solo with nothing missed.
 
 ## 2. What the game is
 
