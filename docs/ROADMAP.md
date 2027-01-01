@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 05:51.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 06:12.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1702,6 +1702,16 @@ Her words: "okay so for those held super fast notes need to continue the animati
 - Before, the arrow of a run sat on the blade and hopped. So a run is no longer a grind and no longer pays by the second. It pays 25 a note as before, and 50 for every flip when it lands. Real holds, and the way held in a tree, are still grinds.
 
 Checked by script: 1984 and Kirk's solo, no press missed. Chord runs were not looked at in a picture.
+
+### 1.96 A strum counts for the whole box (1 January 2027, 06:12)
+
+Her words: "Make the strummable notes strummable for the whole box". Read as timing: a strum counts for as long as the box is on the line.
+
+- Blue bars, and notes with a blue strip (the same as the one before), can be hit from 90 ms before their box reaches the line until it has gone through (`n.late` in highway.js). That is 140 to 240 ms after, in the parts measured. It was 90 ms. It goes for A and for pressing the way again.
+- Every other note is as strict as it was: 90 ms either side.
+- So a strummed note that is missed goes quiet a little later, when its box is gone.
+
+Checked by script (`tools/test/box.mjs`), strumming late on purpose: 21 of 21 at 85% of the box in the chorus of When You Were Young, 26 of 26 at 80% in the intro of Master of Puppets.
 
 ## 2. What the game is
 
