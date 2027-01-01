@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 04:44.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 04:48.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1621,6 +1621,14 @@ Her words: "solos can have no sound mute and be like whatever notes you can hit 
 - Still not made from 1.78: solos that FLOAT with tricks that keep growing, and streaks that give hang time.
 
 Checked by script, missing on purpose (`tools/test/solo.mjs`): 1000 Eyes 31 hit and 2 missed, paid 3,100, never muted, the streak outside never dropped. When You Were Young has two solos (46 and 62 notes), found by their marks; only hits were tried there.
+
+### 1.88 The controls for songs, settled (1 January 2027, 04:48)
+
+Her words: "Make A, RS and d-pad the only controls for songs".
+
+- D-PAD: the ways. A: a strum. RIGHT STICK: a flick is a strum, spinning it plays fast runs (1.86), and wiggling it from side to side while a note is held is the vibrato.
+- Taken out: LT, RT and B (strumming, 1.84), and J, K and WASD on the keyboard. The vibrato was on the triggers ("they can also function as vibrato"); moving it to the stick was my choice, because she took the triggers away and did not say the vibrato should go. She was told.
+- Kept, and told to her: the arrows and Space, as the keyboard's d-pad and A; Start and Esc to stop; and "Skate to it", which has its own controls because the left thumb rides there.
 
 ## 2. What the game is
 
