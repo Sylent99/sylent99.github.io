@@ -37,7 +37,7 @@ return {reset(){now=next=null;on=0;shown='';word.textContent=''},
  trick(f,p,text,t){if(f.line&&now&&!now.f.two&&!now.f.side&&t-t0<.25){now={f,p,text,t};shown=text;since=t;flick=t;long=t-t0+DECK.TIME*.85;if(next&&next.p<=p)next=null;return}if(!next||p>=next.p||t-next.t>DECK.WAIT)next={f,p,text,t}},
  /* run: {name, turns so far, kick, nollie} while a fast run is held; grind: its name while there is one */
  draw(t,dt,run,grind,ut,v,list,beats=[],U=x=>x){const here=lay(ut,v,list,t,on,beats,U);const k=r=>1-Math.exp(-dt*r);if(next&&t-next.t>DECK.WAIT)next=null;if(now&&t-t0>=long)now=null;if(!now&&next&&!run){now=next;next=null;t0=flick=t;long=now.f.two||now.f.low?DECK.TIME:DECK.SMALL;shown=now.text;since=t}
-  let y=0,rx=0,ry=0,rz=0;const held=!run&&!now&&grind;on+=((held||now&&grind?1:0)-on)*k(16);
+  let y=0,rx=0,ry=0,rz=0;const held=!run&&!now&&grind;/* over a string it comes down on it, not through it */on+=((held||(now||run)&&(grind||here)?1:0)-on)*k(16);
   if(run){now=null;shown=run.name;since=t;const a=run.at,up=st(a/.14)*st(run.left/.12);y=DECK.HIGH*.8*up;rz=(run.kick?-1:1)*TAU*run.turns;rx=(run.nollie?-1:1)*.3*(a<.14?st(a/.07)*(1-st((a-.07)/.07)):0)}
   else if(now){const f=now.f,p=cl((t-t0)/long,0,1),q=flick>t0?cl((t-flick)/(t0+long-flick),0,1)*.86+.14:p,e=st((q-.14)/.66),air=cl((p-.06)/.86,0,1);y=DECK.HIGH*4*air*(1-air)*(f.two||f.low?1:.8);rx=(f.nollie?-1:1)*.62*(p<.14?st(p/.14):1-st((p-.14)/.3));const way=f.kick?1:-1;if(f.two)rz=-way*TAU*e;ry=f.two?(f.spin?way*TAU*e:f.half?-f.half*Math.PI*e:0):f.side?(f.l===0?1:-1)*Math.PI*e:0}
   const G=RAIL[grind]||RAIL['50-50'];for(let i=0;i<3;i++)pose[i]+=((held?G[i]:0)-pose[i])*k(18);sway+=dt;if(held){shown=grind;since=t}

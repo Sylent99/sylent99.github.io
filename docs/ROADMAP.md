@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 17:39.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 17:45.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2194,6 +2194,18 @@ Her words about 1.125: *"Good but it can get visually busy especially with color
 - Not changed, as she did not name them: the colors of the notes, the blue strips, the flying arrows, the glow on the line, the skateboard and its fretboard. `BARS` in `game/play/highway.js`.
 
 Checked in pictures and by script. Not checked: Firefox, her computer.
+
+### 1.127 No flying arrows, a black and cream skateboard, white strums (1 January 2027)
+
+Claude had named what was still busy after 1.126, the flying arrows first. Her words: *"Yeah I tink we were able to use the flying arrows to get the logic right / And also demonstates colors that are easily visible, you can make the skateboard like that / and you can change the strums to look white"*.
+
+- **The arrows that did the tricks are not drawn any more** (`ARROWS.SEEN` in `game/play/arrows.js`). All their logic is still worked out there: which trick it is, its name, the points, the grinds, and what the skateboard does. The arrows on the notes stay. The white line still glows where a note is cut.
+- **The skateboard has their look**: black on top, cream underneath, round the edge and on the wheels, and a cream line round the whole board, so that it can be seen in every position. The cut near the tail stays, to tell the ends apart; under it MANCA in black. The rays in four colors, the worn grip and the colored plies of 1.115 are gone. `dress()` in `game/play/skin.js`.
+- **Strums are white**: the strip on a note that is picked, the strip that rides on a held run, and the open notes (A alone). They were blue. Where earlier sections say blue strip or blue bar, it is white now. The hint says white strip and no strip.
+- So the only colors on the road are those of the notes: violet, red, yellow and green.
+- Put right on the way: at the end of a long flip over a held note the board sank into the guitar string. Now it comes down on it.
+
+Checked in pictures and by script (Master of Puppets, Jesus Saves). Not checked: Firefox, her computer, Skate to it.
 
 ## 2. What the game is
 

@@ -2,28 +2,21 @@
  * Manca: what the skateboard beside the road in a song and its road look like. Copyright (c) 2026 Sylent99. MIT License (see LICENSE). Loaded by deck.js.
  *
  * Beatrice, 1 January 2027: "Can we make the skateboard and road look better". Everything is drawn here, no picture is loaded. The shape of the board is physics/board.js as it is; only this copy of it is dressed.
- * The graphic under the board is the four colors of the arrows, as rays from the tail to the nose, so that it can be told how far a flip has come.
  */
-const INKS=['#8e80d8','#d9604c','#e0a83e','#2bb389'],CREAM='#efe3c6',NIGHT='#16161d';
 const rnd=(()=>{let s=7;return()=>(s=(s*16807)%2147483647)/2147483647})();
 function paint(THREE,w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t}
 const specks=(g,w,h,n,a,b,z)=>{for(let i=0;i<n;i++){g.globalAlpha=rnd()*a;g.fillStyle=rnd()<.5?'#000':b;const s=z*(.5+rnd());g.fillRect(rnd()*w,rnd()*h,s,s)}g.globalAlpha=1};
 
 export async function dress(THREE,board){try{await document.fonts.load('40px Unitblock')}catch(_){}
  const L=.8,W=.205,lin=c=>new THREE.Color(c).convertSRGBToLinear(),fit=t=>{t.repeat.set(1/L,1/W);t.offset.set(.5,.5);return t},X=x=>(x/L+.5)*1600,Y=y=>(.5-y/W)*410;
- const grip=fit(paint(THREE,1600,410,(g,w,h)=>{g.fillStyle='#1b1b20';g.fillRect(0,0,w,h);specks(g,w,h,26000,.5,'#6c6c7c',2.2);
-  /* worn where the feet are, and a cut in the tape that shows the wood: that end is the tail */
-  for(const [x,r] of [[-.29,190],[.2,170]]){const q=g.createRadialGradient(X(x),h/2,10,X(x),h/2,r);q.addColorStop(0,'rgba(150,146,160,.20)');q.addColorStop(1,'rgba(150,146,160,0)');g.fillStyle=q;g.fillRect(0,0,w,h)}
-  g.save();g.translate(X(-.155),h/2);g.rotate(.32);g.fillStyle='#c79a66';g.fillRect(-9,-300,18,600);g.fillStyle=INKS[1];g.fillRect(16,-300,6,600);g.restore();
-  for(const s of [-1,1])for(const dx of [-.026,.026])for(const y of [-.021,.021]){const x=X(s*.235+dx),z=Y(y);g.fillStyle='#0a0a0c';g.beginPath();g.arc(x,z,13,0,7);g.fill();g.fillStyle='#b9bac4';g.beginPath();g.arc(x,z,9,0,7);g.fill();g.fillStyle='#33333a';g.fillRect(x-6,z-1.5,12,3);g.fillRect(x-1.5,z-6,3,12)}}));
- const under=fit(paint(THREE,1600,410,(g,w,h)=>{g.translate(w,0);g.scale(-1,1);g.fillStyle=CREAM;g.fillRect(0,0,w,h);const o=[w*.13,h/2];
-  const N=26;for(let i=0;i<N;i++){const a=(i-N/2)/N*Math.PI*2,b=a+Math.PI/N*1.1;g.fillStyle=INKS[i%4];g.beginPath();g.moveTo(...o);g.lineTo(o[0]+Math.cos(a)*2400,o[1]+Math.sin(a)*2400);g.lineTo(o[0]+Math.cos(b)*2400,o[1]+Math.sin(b)*2400);g.fill()}
-  for(const [r,c] of [[128,NIGHT],[112,CREAM],[84,INKS[1]]]){g.fillStyle=c;g.beginPath();g.arc(...o,r,0,7);g.fill()}
-  g.fillStyle=NIGHT;g.fillRect(w*.34,h*.2,w*.5,h*.6);g.fillStyle=CREAM;g.fillRect(w*.34+10,h*.2+10,w*.5-20,h*.6-20);g.fillStyle=NIGHT;g.fillRect(w*.34+18,h*.2+18,w*.5-36,h*.6-36);g.fillStyle=CREAM;g.font='190px Unitblock, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('MANCA',w*.59,h*.52);
-  /* slid on */g.setTransform(1,0,0,1,0,0);for(let i=0;i<90;i++){g.globalAlpha=.10+rnd()*.25;g.fillStyle=rnd()<.5?'#c79a66':CREAM;g.fillRect(w*.42+rnd()*w*.16,rnd()*h,2+rnd()*3,40+rnd()*130)}}));
- const ply=paint(THREE,8,64,(g,w,h)=>{const C=['#d9b27c','#b98a55',INKS[1],'#d9b27c','#a87a48','#d9b27c',INKS[3],'#c79a66'];C.forEach((c,i)=>{g.fillStyle=c;g.fillRect(0,i*8,w,8)})});ply.repeat.set(1,1/.016);ply.offset.set(0,.12);
- const M=(o)=>new THREE.MeshStandardMaterial(o),cap=M({map:under,color:lin('#c4c4c4'),roughness:.6}),edge=M({map:ply,roughness:.7}),tape=M({map:grip,roughness:.95}),steel=M({color:lin('#b4b7c2'),roughness:.38,metalness:.15}),ure=M({color:lin('#d9cfb8'),roughness:.5}),core=M({color:lin(INKS[0]),roughness:.5}),bush=M({color:lin(INKS[1]),roughness:.7});
- const gone=[];board.traverse(o=>{if(!o.isMesh)return;const t=o.geometry.type;if(t==='PlaneGeometry')gone.push(o);else if(t==='ExtrudeGeometry'||t==='ExtrudeBufferGeometry')o.material=[cap,edge];else if(t.startsWith('Shape'))o.material=tape;else{const c=o.material.color.getHex();o.material=c===0xb9bcc2?steel:c===0xf1ead8?ure:c===0xd8a24a?bush:core}});gone.forEach(o=>o.parent.remove(o))}
+ /* BLACK AND CREAM, as the flying arrows were ("demonstates colors that are easily visible, you can make the skateboard like that"): black on top, cream underneath and round the edge, and a cream line round all of it. The cut near the tail stays, so that the ends can be told apart */
+ const BLACK='#101016',PALE='#f2e8ca',grip=fit(paint(THREE,1600,410,(g,w,h)=>{g.fillStyle=BLACK;g.fillRect(0,0,w,h);specks(g,w,h,9000,.35,'#3a3a46',2);g.save();g.translate(X(-.155),h/2);g.rotate(.32);g.fillStyle=PALE;g.fillRect(-10,-300,20,600);g.restore();
+  for(const s of [-1,1])for(const dx of [-.026,.026])for(const y of [-.021,.021]){g.fillStyle='#8d8878';g.beginPath();g.arc(X(s*.235+dx),Y(y),8,0,7);g.fill()}}));
+ const under=fit(paint(THREE,1600,410,(g,w,h)=>{g.translate(w,0);g.scale(-1,1);g.fillStyle=PALE;g.fillRect(0,0,w,h);g.fillStyle=BLACK;g.font='230px Unitblock, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('MANCA',w/2,h*.52)}));
+ const M=(o)=>new THREE.MeshStandardMaterial(o),cap=M({map:under,roughness:.7}),edge=M({color:lin(PALE),roughness:.7}),tape=M({map:grip,roughness:.95}),steel=M({color:lin('#4a4a55'),roughness:.5}),ure=M({color:lin(PALE),roughness:.6}),core=M({color:lin(BLACK),roughness:.6}),bush=steel;
+ /* the line: the board once more, a little larger and inside out */
+ const line=new THREE.MeshBasicMaterial({color:lin(PALE),side:THREE.BackSide,toneMapped:false});line.onBeforeCompile=q=>{q.vertexShader=q.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position+normalize(normal)*.0095;')};
+ const gone=[];board.traverse(o=>{if(!o.isMesh)return;const t=o.geometry.type;if(t==='PlaneGeometry')gone.push(o);else if(t==='ExtrudeGeometry'||t==='ExtrudeBufferGeometry')o.material=[cap,edge];else if(t.startsWith('Shape'))o.material=tape;else{const c=o.material.color.getHex();o.material=c===0xb9bcc2?steel:c===0xf1ead8?ure:c===0xd8a24a?bush:core}});gone.forEach(o=>o.parent.remove(o));const all=[];board.traverse(o=>{if(o.isMesh&&o.material instanceof Array)all.push(o)});for(const o of all){const q=new THREE.Mesh(o.geometry,line);o.parent.add(q);q.position.copy(o.position);q.rotation.copy(o.rotation);q.scale.copy(o.scale)}}
 
 /* THE BOARD'S ROAD IS A FRETBOARD (Beatrice, 1 January: "Too much going on, I want the highway how it used to be and make the skateboard on the fretboard"; for an hour the notes had it). Dark wood with cream binding, six strings along it, a fret on every beat of the song, and dots where a guitar has them: 3, 5, 7, 9 and two at 12, counted in beats. Drawn from scratch */
 export function fretboard(THREE,stage,WIDE,LONG){const T=512,lin=c=>new THREE.Color(c).convertSRGBToLinear(),flat=(c,o)=>new THREE.MeshBasicMaterial({color:lin(c),toneMapped:false,...o}),unit=new THREE.BoxGeometry(1,1,1),B=11;

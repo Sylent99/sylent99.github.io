@@ -14,7 +14,8 @@
  * POINTS ("let's do grinds and assign tricks points", which ended her rule of no points, for songs): what a trick is worth is in POINTS, a grind pays by the second. highway.js multiplies them by the streak.
  * THE BLADE: "Like the white bar is a light saber", "not so bright". No sand, no shadow under the arrows ("remove the shadow under the arrow").
  */
-export const ARROWS={AIR:.46,HIGH:200,FOOT:85,SHUV:160,POP:185,TILT:.62,SLAP:.06,LATE:.24,CUT:.85,GLOW:1,RIM:5};
+/* SEEN: whether the arrows are drawn. They are not (Beatrice, 1 January: "I tink we were able to use the flying arrows to get the logic right"): what they do is still worked out here, for the names, the points and the skateboard, which has their black and cream now */
+export const ARROWS={SEEN:false,AIR:.46,HIGH:200,FOOT:85,SHUV:160,POP:185,TILT:.62,SLAP:.06,LATE:.24,CUT:.85,GLOW:1,RIM:5};
 export const FLOAT={FLIPS:8,HIGH:105,UP:.14,PAY:50},TIMES=['','','Double ','Triple ','Quadruple ','Quintuple '];
 export const POINTS={Pop:25,Ollie:50,Nollie:75,'Shove-it':100,'Front shove-it':100,Kickflip:200,Heelflip:200,'Nollie kickflip':250,'Nollie heelflip':250,'Varial kickflip':300,'Varial heelflip':300,Hardflip:400,'Inward heelflip':400,'Nollie varial kickflip':350,'Nollie varial heelflip':350,'Nollie hardflip':450,'Nollie inward heelflip':450,'Tre flip':500,'Laser flip':600,'Nollie tre flip':600,'Nollie laser flip':700,'Flip out':150};
 /* name: [points a second, its point up (+) or down (-), turned out, which end is on the blade (1 the flat one, -1 the point)] */
@@ -34,7 +35,7 @@ let last=null,pop=null,bigAt=-9,u=1,cw=0,ch=0,won=[],grind='',pose=[0,0,0],fly=[
 const pr=([x,y,z])=>{const d=K.EYE/(K.EYE-(y*cT+z*sT));return [cw/2+x*u*d,ch-(K.HIGH-K.LINE)*u+(z*cT-y*sT)*u*d]},deep=([x,y,z])=>y*cT+z*sT,see=n=>n[1]*cT+n[2]*sT;
 const path=p=>{g.beginPath();p.map(pr).forEach((q,i)=>g[i?'lineTo':'moveTo'](q[0],q[1]));g.closePath()},face=(p,c)=>{g.fillStyle=c;path(p);g.fill();g.strokeStyle=c;g.lineWidth=.7;g.stroke()},mid=l=>(COLS[l]-1)*C;
 /* a solid arrow: black on top, light underneath, with an edge. roll about its own shaft, tilt its point up (+) or down (-), yaw round */
-function solid(x,y,z,l,s,roll,yaw,tilt){const cy=Math.cos(R[l]+yaw),sy=Math.sin(R[l]+yaw),cr=Math.cos(roll),sr=Math.sin(roll),ct=Math.cos(tilt),sn=Math.sin(tilt),h=7,P=SHAPE,tn=(a,k,b)=>{const Y=k*cr-b*sr,Z=k*sr+b*cr,x1=a*ct-Y*sn;return [x1*cy+Z*sy,a*sn+Y*ct,-x1*sy+Z*cy]},at=(a,k,b)=>{const q=tn(a*s,k*s,b*s);return [q[0]+x,q[1]+y+h*s,q[2]+z]},top=P.map(([a,b])=>at(a,h,b)),bot=P.map(([a,b])=>at(a,-h,b));
+function solid(x,y,z,l,s,roll,yaw,tilt){if(!A.SEEN)return;const cy=Math.cos(R[l]+yaw),sy=Math.sin(R[l]+yaw),cr=Math.cos(roll),sr=Math.sin(roll),ct=Math.cos(tilt),sn=Math.sin(tilt),h=7,P=SHAPE,tn=(a,k,b)=>{const Y=k*cr-b*sr,Z=k*sr+b*cr,x1=a*ct-Y*sn;return [x1*cy+Z*sy,a*sn+Y*ct,-x1*sy+Z*cy]},at=(a,k,b)=>{const q=tn(a*s,k*s,b*s);return [q[0]+x,q[1]+y+h*s,q[2]+z]},top=P.map(([a,b])=>at(a,h,b)),bot=P.map(([a,b])=>at(a,-h,b));
  g.lineJoin='round';g.strokeStyle='#f6ecce';g.lineWidth=A.RIM*2*u;for(const f of [top,bot]){path(f);g.stroke()}for(let i=0;i<P.length;i++){const j=(i+1)%P.length;path([top[i],top[j],bot[j],bot[i]]);g.stroke()}
  P.map((p,i)=>{const q=P[(i+1)%P.length],w=Math.hypot(q[0]-p[0],q[1]-p[1]);return [i,(i+1)%P.length,tn(-(q[1]-p[1])/w,0,(q[0]-p[0])/w)]}).filter(e=>see(e[2])>0).sort((a,b)=>deep(top[a[0]])-deep(top[b[0]])).forEach(([i,j,n])=>face([top[i],top[j],bot[j],bot[i]],mix('#8f8468','#e9dcc0',n[1]*.6+n[2]*.6+.1)));
  const n=tn(0,1,0);if(see(n)>0)face(top,mix('#0c0c12','#2a2a36',1-n[1]));else face(bot,mix('#f6ecce','#b9ad8e',1+n[1]))}
