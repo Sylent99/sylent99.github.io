@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 05:23.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 05:31.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1660,6 +1660,16 @@ Her words: "I just want them on one lane". Read as: a pull-off is in the lane of
 - What is lost: pressing the pull-off's own way, rocking between two ways as before 1.90, no longer plays it. Pressing the tap's way a second time does.
 
 Checked by script, Pupil Taps 1: 53 presses, nothing missed, letting go on the note or at once.
+
+### 1.92 Pull-offs are not on the road (1 January 2027, 05:31)
+
+Her words: "It's so fast through that part / Just don't show the ghost notes until they play / dykwim? they're invisible until their arrow hops".
+
+- A pull-off (and what falls after it) is not drawn and takes no room (`n.hide` in highway.js). Its arrow hops out at the line when it plays. The hollow blocks of 1.90 are gone. A missed one is not seen either.
+- "so fast": the road only has to fit the taps now. Pupil Taps 1, on average: 2930 road pixels a second before, 1386 now.
+- Playing it is as before: tap and let go.
+
+Checked by script: 53 presses, nothing missed.
 
 ## 2. What the game is
 
