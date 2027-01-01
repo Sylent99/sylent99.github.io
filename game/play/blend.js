@@ -55,5 +55,5 @@ function tick(t,now){held=now&&now.len>.2?now:null;if(cur&&(!S.air||S.trick!==cu
  if(S.manual&&S.manual.ours){if(!held&&!S.air)S.manual=null;else{S.manual.bal=.02*Math.sin(t*5);S.manual.bv=0;S.manual.d0=0}}
  if(held&&!S.air&&!S.manual&&S.vel.length()>.2){G.startManual(held.l.includes(UP)?'nose':'manual');S.manual.ours=true}}
 /* the skating's own buttons are the song's now; the sticks stay hers */
-const input=i=>({...i,A:false,B:false,X:false,Y:false,fA:false,fB:false,fX:false,fY:false,LB:false,RB:false,V:false,stepBtn:false,rx:i.pad?i.rx:0,ry:i.pad?i.ry:0,...(S.manual&&S.manual.ours?{LT:.6,RT:.6}:{})});
+const input=i=>({...i,A:false,B:false,X:false,Y:false,fA:false,fB:false,fX:false,fY:false,LB:false,RB:false,LT:0,RT:0,V:false,stepBtn:false,rx:i.pad?i.rx:0,ry:i.pad?i.ry:0,...(S.manual&&S.manual.ours?{LT:.6,RT:.6}:{})});
 return {hit,tick,plan,start(){cur=held=late=null;SKATE.song=input},stop(){SKATE.song=null;cur=held=late=null},get trick(){return cur&&{parts:cur.parts,name:say(cur.parts,cur.nollie)}}}}

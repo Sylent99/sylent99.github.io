@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 04:02.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 04:15.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1576,6 +1576,14 @@ Checked by script: the first 12 seconds of Master of Puppets, 47 of 47 notes. `t
 - Not built: solos that float, streaks that give hang time (1.78), and points for skating in the sandbox.
 
 Checked by script: Master of Puppets from 1.5 to 13.5 s, 51 of 51 notes and 13,060 points; the chorus of When You Were Young 63 of 63; the end screen's first score, new best and not a best. Smith, crooked and the slides were not looked at in a picture.
+
+### 1.84 Strumming and vibrato on the triggers (1 January 2027, 04:15)
+
+- "Make strumming the triggers": LT and RT strum, for blue bars, repeats and fast runs. A and B still do too (they were her own earlier choice, "make it so open bars are A and B"), and Space, J and K on the keyboard. Triggers travel, so it is the movement that counts (`pull`, `TUG` .15): a strum is pulling .15 further in than the trigger was last let out to, and letting it out by .15 makes it ready again. A run can be fluttered without full pulls. In "Skate to it" the triggers strum as well as LB and RB, and there they no longer reach the skating (manuals, nollie prep) while a song plays.
+- "yes, and they can also function as vibrato" (sent while the strumming was being built): while a note is held, moving either trigger bends the guitar and turns the grinding arrow with it, the blade flares, and the grind pays up to twice as much (`shake`, `VIB`). The sound goes through a delay of 0 to 6 ms set by the trigger, so the pitch only moves while the trigger does and can never drift from the song. Measured on a plain tone at five wiggles a second: -191 to +183 cents, 0 when it rests.
+- LIMIT: it can only be HEARD in songs that have the guitar as a file of its own. Of her five-fret songs that is only When You Were Young. Master of Puppets, Doritos & Fritos and the WAP cover are one mixed file, and bending that would bend the drums and the voice too, so there it only shows and pays.
+
+Checked by script with half pulls (.25 to .55): Kirk's solo 90 of 90 with 27 of 27 in fast runs, the intro 40 of 40, a shaken hold in the intro with nothing missed. Skating to a song, strummed with RB there, not the triggers: 47 of 50. Not tried with a real controller's triggers, and the vibrato was not listened to.
 
 ## 2. What the game is
 
