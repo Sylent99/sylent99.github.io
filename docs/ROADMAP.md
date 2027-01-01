@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 18:00.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 18:18.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2247,6 +2247,25 @@ Checked in close-up pictures of Master of Puppets and Riot of Violence. Not chec
 - The hint at the bottom left has one more line: "Blue: just A".
 
 Nothing about playing changed. Checked in close-up pictures. Not checked: Firefox, her computer.
+
+### 1.133 The board at the line shows what is pressed (1 January 2027)
+
+*"I think the skateboard can be the press indicator / if it's on a tree, then it's grinding / then we don't need the wooden fretboard there / and you said you can add real fret markers? How? / and I'm starting to see it / the play highway will be the wood fretboard / And the open strums are manny pads"*
+
+**A first try was thrown away before it was live.** It did all of it at once: a wooden neck under the notes with a fret wire on every beat and dots at 3, 5, 7, 9 and 12, a standing round rail in every hold, and open notes as raised blue boxes. Her answer: *"WAY too busy and changed the whole look"*. Do not build that again unless she asks. The road, the notes and the holds look as they did in 1.132.
+
+**What is in the game** (she saw a picture first, and said *"yes"*):
+
+- *"the skateboard can be the press indicator"*: the board is at the line, in place of the white bars of 1.126 to 1.131. It slides to the arrow that is down, and between the two of a chord. Nose a little down for up, tail for down. It stays where it was when the thumb lets go. The soft light up the road is kept. How many notes ring is not shown any more. `lights()`, `under()` in `highway.js`; `DECK` in `deck.js`.
+- *"if it's on a tree, then it's grinding"*: while a tree or a held note is on, the board stays on that lane in the pose of the grind that `arrows.js` names. Two lanes held at once: it lies across both.
+- *"then we don't need the wooden fretboard there"*: the board's own road beside the notes is gone, and its drawing code with it.
+- *"the open strums are manny pads"*: over an open note that was played the board goes onto its back wheels, and gives a little at every A. The bars stay flat and blue.
+- The trick's name is now to the right of the line, since the board is where it was. On a narrow (upright) screen the board is shown and the name is not.
+- *"real fret markers? How?"*: a chart has times and five colors, no fret numbers. So a marker cannot show the fret that is played; it can only mark the beat.
+
+**A missed tree note.** *"if you fail a tree note, then what's next to the branch"*. Before: if the first note of a tree was missed the tree was never switched on, so the next branch needed both arrows, but only the branch's own arrow was on the screen. Now the missing arrow is shown on that next branch and the white strip goes across both (`tree()`, `whole_()`, `n.full`). Hit it and the tree is on again; miss it and the branch after it shows both. A branch missed while the tree is already on changes nothing: the tree stays on.
+
+Checked by script: Master of Puppets 13 of 13 and Riot of Violence 21 of 21 played right; with the first note of every tree left out on purpose (`fret.mjs ... tree`) every next branch could be hit with both arrows, and one picture shows both arrows. Not checked: by hand, Firefox, her computer. In still pictures the grind and the manual are hard to tell apart from riding, as tricks often cover them.
 
 ## 2. What the game is
 
