@@ -40,3 +40,20 @@ export function street(THREE,stage,WIDE,LONG,SLAB,near){const B=18,basic=t=>new 
 
 /* a soft dark spot under the board, wider and fainter the higher it is */
 export function shade(THREE){const t=paint(THREE,128,128,(g,w,h)=>{const q=g.createRadialGradient(64,64,4,64,64,62);q.addColorStop(0,'rgba(0,0,0,.75)');q.addColorStop(.55,'rgba(0,0,0,.38)');q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(0,0,w,h)});return new THREE.Mesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,toneMapped:false}))}
+
+/* THE NECK: what the notes' road is made of (Beatrice, 1 January: "we can use the neck", with a model of a guitar; drawn here from scratch, nothing of the model is in the game). Dark wood with cream binding. A fret for every beat of the song, so they roll in time, heavier on the first of a bar; dots where a guitar has them (3, 5, 7, 9 and two at 12), counting beats; six strings that lie still and shake under a way that is played.
+ * It is all kept darker than the notes. W: how wide, H: how long, px in the flat drawing of the road */
+export function neck(W,H){const T=1024,wood=document.createElement('canvas');wood.width=W;wood.height=T;{const g=wood.getContext('2d');g.fillStyle='#2a1a17';g.fillRect(0,0,W,T);
+  for(let i=0;i<520;i++){const x=rnd()*W,a=rnd()*9,p=rnd()*7,k=1+Math.floor(rnd()*2),c=rnd();g.strokeStyle=c<.55?'#140b0a':c<.85?'#4a2c22':'#6b4030';g.globalAlpha=.06+rnd()*.20;g.lineWidth=.8+rnd()*3.2;g.beginPath();for(let y=0;y<=T;y+=32){const q=x+Math.sin(y/T*Math.PI*2*k+p)*a;y?g.lineTo(q,y):g.moveTo(q,y)}g.stroke()}
+  for(let i=0;i<900;i++){g.globalAlpha=.25+rnd()*.35;g.fillStyle='#0c0605';g.fillRect(rnd()*W,rnd()*T,1.4,8+rnd()*34)}g.globalAlpha=1}
+ const shadeIt=document.createElement('canvas');shadeIt.width=W;shadeIt.height=8;{const g=shadeIt.getContext('2d'),q=g.createLinearGradient(0,0,W,0);/* it is a little round */q.addColorStop(0,'rgba(0,0,0,.5)');q.addColorStop(.18,'rgba(0,0,0,.08)');q.addColorStop(.5,'rgba(255,210,180,.05)');q.addColorStop(.82,'rgba(0,0,0,.08)');q.addColorStop(1,'rgba(0,0,0,.5)');g.fillStyle=q;g.fillRect(0,0,W,8)}
+ const DOT=[0,0,1,0,1,0,1,0,1,0,0,2];
+ /* y(d): where d seconds away is, beats: [when, whether a bar begins], U: the road's clock, shake(x): how hard the string at x shakes */
+ return (g,t,ut,v,far,y,beats,U,shake,back)=>{const off=(ut*v)%T;g.globalAlpha=1;for(let q=H-T+off;q>-T;q-=T)g.drawImage(wood,0,Math.round(q),W,T+1);if(off>0)g.drawImage(wood,0,Math.round(H+off),W,T);
+  let a=0,b=beats.length;while(a<b){const m=a+b>>1;if(beats[m][0]<t-2)a=m+1;else b=m}let was=null;
+  for(let i=Math.max(0,a-1);i<beats.length;i++){const d=U(beats[i][0])-ut,Y=y(d);if(was!==null&&was<=far&&d>-.2){const n=DOT[(i-1)%12],c=y((d+was)/2),r=Math.min(24,(was-d)*-v*.2);if(n&&r>5){g.fillStyle='#d8cfba';g.globalAlpha=.42;for(const x of n>1?[W*.3,W*.7]:[W/2]){g.beginPath();g.arc(x,c,r,0,7);g.fill()}}}
+   if(d>far)break;was=d;if(d<-.05)continue;const h=beats[i][1]?11:7;g.globalAlpha=1;g.fillStyle='rgba(0,0,0,.45)';g.fillRect(0,Y+h*.5,W,7);g.fillStyle=beats[i][1]?'#8f8a86':'#6a6562';g.fillRect(0,Y-h/2,W,h);g.fillStyle=beats[i][1]?'#c9c4bd':'#98928c';g.fillRect(0,Y-h/2+1.5,W,2)}
+  g.globalAlpha=1;g.drawImage(shadeIt,0,0,W,H);
+  for(let i=0;i<6;i++){const x=W*(i+.5)/6,w=6.5-i*.75,s=shake(x);g.fillStyle='#000';g.globalAlpha=.4;g.fillRect(x+4,0,w,H);if(s>.03){g.fillStyle='#e9d9b4';g.globalAlpha=.30*s;const m=2+s*7*(1+.3*Math.sin(t*70+i));g.fillRect(x-w/2-m,0,w+m*2,H)}g.globalAlpha=.8;g.fillStyle=i<3?'#8a7350':'#8b8d94';g.fillRect(x-w/2,0,w,H);g.globalAlpha=.7;g.fillStyle=i<3?'#c9ad7c':'#c6c8d0';g.fillRect(x-w/2+w*.3,0,Math.max(1,w*.25),H)}
+  for(const x of [0,W-11]){g.globalAlpha=.85;g.fillStyle='#b9ab8c';g.fillRect(x,0,11,H);g.globalAlpha=.6;g.fillStyle='#17100e';g.fillRect(x?x-3:11,0,3,H)}
+  const q=g.createLinearGradient(0,0,0,H);q.addColorStop(0,back);q.addColorStop(.30,back+'b0');q.addColorStop(.75,back+'00');g.globalAlpha=1;g.fillStyle=q;g.fillRect(0,0,W,H)}}

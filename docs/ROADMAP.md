@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 16:31.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 16:46.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2041,6 +2041,19 @@ She did not say how it should look; these are Claude's choices, to be changed as
 All of it is drawn by `game/play/skin.js` (new); no picture is loaded and nothing is from anywhere else. `dress()` the board, `street()` the road, `shade()` the shadow; sizes are in `DECK` in `deck.js` (`SLAB`, `TUBE`, `LEG`).
 
 Checked in pictures, and by script: a picture every 17 ms as before. Not checked: Firefox, her computer, a small window.
+
+### 1.116 The notes' road is a guitar neck (1 January 2027)
+
+Her words, with a Blender file of an acoustic guitar: *"we can use the neck"*. Taken as the answer to Claude's question whether the notes' road should look better too (1.115): the neck is that road.
+
+- **Nothing of the file is in the game.** It was opened to see what is in it. It names no maker, its pictures come from a commercial library of materials (Materialiq) and from others, and she wants no licensed things in the game. A neck is simple, so it was drawn from scratch: `neck()` in `game/play/skin.js`. If it turns out that the model is her own or free, it still would not be needed here.
+- **Dark wood** with grain that goes by with the song, cream binding at both edges, a little rounder to the sides.
+- **Frets on the beats** of the song (from the chart's tempo), the first of each bar brighter. They come nearer or further apart as the road's speed changes.
+- **Dots** between the frets where a guitar has them, 3, 5, 7, 9 and two at 12, over and over, counted in beats.
+- **Six strings** that lie still while the frets go by, wound ones on the left, thinner to the right, two under each column. They shake under an arrow that is pressed, all of them under A.
+- All of it is darker than the notes. The color the far notes fade into (`ROAD`) is a dark brown now.
+
+Checked in pictures of When You Were Young and Master of Puppets. Not checked: Firefox, her computer, Skate to it (its road over the world is the neck too).
 
 ## 2. What the game is
 
