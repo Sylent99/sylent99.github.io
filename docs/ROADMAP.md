@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 31 December 2026, 20:41.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 31 December 2026, 22:30.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1388,6 +1388,22 @@ The doorways let through what they did before (`pass.mjs`), and the races run cl
 
 * At 1:10 the game keeps you further from a wall, and lower under a ledge, than his arms are long (`move.js` uses the reach of a 35 cm person). So **he is drawn over to the wall and his hands are put on the edge** (`WALL.NEAR`, `S.off`, `S.lift`). Only the picture: where you are, and what you can reach, did not change.
 * Looked at move by move (`foot.mjs PORT hang,climb,wallrun,slide,over`) and wandered about with (`foot2.mjs`): no errors. The moves were set off directly for the pictures, not played by hand.
+
+### 1.69 Clone Hero songs on the d-pad, with a skateboard on the highway (31 December, 22:30)
+
+| Her words | What was done |
+|---|---|
+| "maybe we can add support for clonehero charts" (22:20) | Talked over. Claude offered two ways: a guitar game in the music room, or the chart as the timing for skating in the house. |
+| "D-pad support for charts so it shows a skateboard on the highway" (22:23) | **First version built** (`game/play/highway.js`, songs read by `game/play/charts.js`). Pause menu, **Play a song**. Claude took this to mean a note highway played on the d-pad with a board riding it; she has not confirmed that reading yet. |
+| "okay, what can we do to add more challenges? and maybe we can work on on-foot movement and skating / and we can open the house in blender to use polyhaven to furnish it" (21:46) | **Talked over, nothing built.** Claude's order: furnish one route from the kitchen to the front door first (heights, gaps and edges are what challenges and grinding need), then challenges on it (a timed run to the door, your own best run as a second figure, a tape gap that grows, something up high to reach, a skater who does a line for you to copy), then the boards on the cars' tyre rule with truck lean, then grinding. She has not answered. Her Blender was reachable with an empty scene; Poly Haven is switched off in it and its add-on is old (2.2; 2.12 is out). |
+
+* **Songs:** a folder (one song, or her whole songs folder: it lists them), or `.sng` files. Reads `notes.chart` and `notes.mid`, `song.ini`, and the sound files. **Nothing leaves her computer and no song may ever be put in this repo.** The songs have to be picked again each time the game is opened.
+* **Four lanes: left, down, right, up**, the way round the d-pad, so two frets side by side are a diagonal a thumb can press. A chord needing opposite ways is moved over by one; three notes become two. Medium has exactly four frets; on Hard and Expert the fifth (orange) is played with up. The four face buttons and the arrow keys or WASD work too.
+* **The board** is the game's own model. It slides to the lane of the next note. Down is an ollie, up a nollie, left and right shove-its, two at once a flip (left and down: kickflip, right and down: heelflip), a held note a manual. These are drawn for the music's timing; **they are not the real board physics or her trick book**, which are slower than a fast chart.
+* **No points.** When you miss, the guitar drops out of the song until you hit again. A song with no guitar of its own goes dull instead. At the end it says how many notes and the longest run.
+* **Settings on its page:** level, part (guitar, bass, rhythm, keys), note speed, and timing (if the notes feel early or late against the sound).
+* Checked (`tools/test/highway.mjs`): one made-up song as `.chart`, `.mid` and `.sng` reads the same in all three; played by a script with misses, holds, chords, a stop and a go-on. **Not checked:** a real song, a real controller, how it feels, her frame rate.
+* **Not in it:** drums, open notes as their own thing (they are down), star power, hammer-ons (every note is pressed), lyrics, video.
 
 ## 2. What the game is
 
