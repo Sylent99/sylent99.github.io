@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 17:01.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 17:06.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2081,6 +2081,28 @@ Her words, with a small sketch: *"Too much going on, I want the highway how it u
 - The notes themselves still come in three columns, a chord as two tiles.
 
 Checked in pictures of When You Were Young and Master of Puppets. Not checked: Firefox, her computer, a watched run's lights by eye.
+
+### 1.119 Ten lights: two rows of five (1 January 2027)
+
+Her words, after the six lights of 1.118: *"and make the up and side fill both slots not"* (broken off), then to Claude's reading of it (both lights of that side) *"hmm that isn't right either / what to do"*. Claude suggested that the lights show where the hand is and not the buttons. She had a better one: *"Maybe it can be more lights / So / ----- / ----- / x----x the Xs fill in when strumming chords / ----- / So basically, the slots 2 and 4 fill in when doing diags"*. That was built.
+
+The trouble with six: there are eight ways to press the d-pad, so two always shared a light. With five in a row none do:
+
+| Pressed | Lit |
+|---|---|
+| Left | slot 1, both rows |
+| Right | slot 5, both rows |
+| Up | slot 3, upper row |
+| Down | slot 3, lower row |
+| Up and left, up and right | slots 1 2 3, or 3 4 5, upper row |
+| Down and left, down and right | the same, lower row |
+| A by itself | all, blue |
+
+- Slots 1, 3 and 5 are wide and lie under the three columns, 2 and 4 are narrow and lie between them, in a mix of both colors (`PADSIZE.AT` in `highway.js`).
+- Left and right by themselves are in both rows, since they do not say a string. That was Claude's choice, and so are the white line for A and the colors.
+- Her small drawing has the Xs at the ends and not at 2 and 4; her last line was followed.
+
+Checked in pictures and by script. Not checked: Firefox, her computer.
 
 ## 2. What the game is
 

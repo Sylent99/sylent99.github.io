@@ -221,14 +221,15 @@ function drawRoad(t,v){const K=LOOK,ut=U(t),L0=K.LONG,W=K.WIDE,C=W/3,y=d=>L0-d*v
  for(const n of vis)if(n.s===1&&n.u-ut<=0&&n.u-ut+Math.max(n.uh,n.ue-n.u)>0){const h=Math.min(70,(n.u-ut+Math.max(n.uh,n.ue-n.u))*v);if(n.l[0]===OPEN)hot(0,W,h);else for(const l of n.l)hot(x(l),C,h)}
  g.restore();g.globalAlpha=1;
 g.globalAlpha=1}
-/* SIX LIGHTS under the line (Beatrice, 1 January: "I want the bottom of the play highway to be 3 x 2 So, there's a row of 3 lights, and underneath is 3 more lights / and which one lights up depends on the combo", with a sketch: up and left, up, up and right; below them down and left, down, down and right, or left, down, right). One is on at a time: what the thumb holds, together with a rail that is on. A makes it flash, and by itself all six */
-const PADSIZE={TOP:22,TALL:50,GAP:5},glow6=[0,0,0,0,0,0];
-function lights(dt){const K=LOOK,W=K.WIDE,C=W/3,P=PADSIZE,L=[0,1,2,3].map(l=>down[l]||S.auto&&lit[l]>.15);if(!S.auto||held)for(const l of AR.sitting)L[l]=true;
- const side=L[LEFT]===L[RIGHT]?0:L[LEFT]?-1:1,any=L[0]||L[1]||L[2]||L[3],on=!any?-1:(L[UP]?0:3)+side+1,a=lit[OPEN];
- /* sleek ("don't round them like that / I want something sleek and the arrows on them aren't necessary"): flat bars with square ends, nearly black until they are lit; a lit one shines a little on what is round it */
- for(let i=0;i<6;i++){const to=i===on?1:0;glow6[i]+=(to-glow6[i])*(to?1:1-Math.exp(-dt*14));const e=glow6[i],c=i%3-1,x=(c+1)*C+(c>-1?P.GAP/2:0),w=C-(c?P.GAP/2:P.GAP),y=K.LONG+P.TOP+(i>2?P.TALL+P.GAP:0),h=P.TALL,col=c<0?CSS[LEFT]:c>0?CSS[RIGHT]:i<3?CSS[UP]:CSS[DOWN],open=on<0?a:0;
-  g.globalAlpha=1;g.fillStyle=mix(col,'#1b1b23',.07+.93*e);if(open>.02)g.fillStyle=mix(CSS[OPEN],'#1b1b23',.07+.8*open);g.shadowColor=col;g.shadowBlur=e>.05?34*e:0;g.fillRect(x,y,w,h);g.shadowBlur=0;
-  /* the strum: a white line along the front of the lit one */if(e*a>.03){g.globalAlpha=e*a;g.fillStyle='#fff';g.fillRect(x,y+h-7,w,7);g.globalAlpha=1}}}
+/* THE LIGHTS under the line: two rows of five (Beatrice, 1 January: "I want the bottom of the play highway to be 3 x 2", "I want something sleek and the arrows on them aren't necessary", and then "Maybe it can be more lights ... So basically, the slots 2 and 4 fill in when doing diags"). 1 is left, 3 up or down, 5 right, each under its column; the upper row is up, the lower one down. Left or right by itself has no string, so it is both rows. 2 and 4 are between, and fill in when the thumb is on a corner, so that a chord is one wide bar. It shows what the thumb holds, together with a rail that is on.
+ * Flat bars with square ends, nearly black until they are lit. AT: where the slots begin and end, as parts of the road */
+const PADSIZE={TOP:22,TALL:50,GAP:5,AT:[0,.262,.392,.608,.738,1]},glow10=Array(10).fill(0),half=(a,b)=>'#'+[1,3,5].map(i=>(parseInt(a.slice(i,i+2),16)+parseInt(b.slice(i,i+2),16)>>1).toString(16).padStart(2,'0')).join('');
+function lights(dt){const K=LOOK,W=K.WIDE,P=PADSIZE,L=[0,1,2,3].map(l=>down[l]||S.auto&&lit[l]>.15);if(!S.auto||held)for(const l of AR.sitting)L[l]=true;
+ const A=L[LEFT],B=L[RIGHT],any=L[0]||L[1]||L[2]||L[3],a=lit[OPEN],open=any?0:a;
+ for(const row of [0,1]){const str=L[row?DOWN:UP],none=!L[UP]&&!L[DOWN],on=[A&&(str||none),A&&str,str,B&&str,B&&(str||none)],mine=CSS[row?DOWN:UP],col=[CSS[LEFT],half(CSS[LEFT],mine),mine,half(CSS[RIGHT],mine),CSS[RIGHT]],y=K.LONG+P.TOP+row*(P.TALL+P.GAP);
+  for(let i=0;i<5;i++){const k=row*5+i,to=on[i]?1:0;glow10[k]+=(to-glow10[k])*(to?1:1-Math.exp(-dt*14));const e=glow10[k],x=P.AT[i]*W+(i?P.GAP/2:0),w=(P.AT[i+1]-P.AT[i])*W-(i%4?P.GAP:P.GAP/2);
+   g.globalAlpha=1;g.fillStyle=open>.02?mix(CSS[OPEN],'#1b1b23',.07+.8*open):mix(col[i],'#1b1b23',(i%2?.03:.07)+.93*e);g.shadowColor=col[i];g.shadowBlur=e>.05?30*e:0;g.fillRect(x,y,w,P.TALL);g.shadowBlur=0;
+   /* the strum: a white line along the front of what is lit */if(e*a>.03){g.globalAlpha=e*a;g.fillStyle='#fff';g.fillRect(x,y+P.TALL-7,w,7);g.globalAlpha=1}}}}
 function show(t,dt){const v=V();for(let l=0;l<5;l++)lit[l]=Math.max(down[l]?.85:0,lit[l]-dt*6);drawRoad(t,v);if(!S.over)lights(dt);
  if(S.over)pts.textContent='';else if(!S.done){const m=times();for(const e of AR.take()){S.did[e.name]=(S.did[e.name]||0)+1;S.score+=e.p*m;S.last=e.p>0?e.name+'  +'+e.p*m:e.name;if(e.f)DK.trick(e.f,e.f.p||e.p,e.name+(e.p>0?'  +'+e.p*m:''),t)}DK.draw(t,dt,AR.run(t),AR.grind,U(t),v,S.rails,S.chart.beats||[],U);if(AR.grind){S.score+=FX.GRINDS[AR.grind][0]*m*dt}AR.meter=S.meter;pts.textContent=Math.round(S.score).toLocaleString('en-US')}
  AR.draw(t,dt,[lit[0],Math.max(lit[1],lit[3]),lit[2]].map(x=>Math.max(x,lit[4])),!S.over);
