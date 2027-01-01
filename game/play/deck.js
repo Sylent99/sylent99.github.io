@@ -3,13 +3,14 @@
  *
  * Beatrice, 1 January 2027: "my girlfriend says she misses the skateboard / Do we put one next to the highway angled the same way that does the tricks named? / And the named tricks can go above it".
  * Then: "I have better idea / Make it 2 highways / But the one on the right is the board". So it has a road of its own, as wide and as long as the road of the notes, with the same lean and eye, going by at the same speed. Every hold of the song is a rail on it, as long as the hold, and it is under the board exactly while the hold lasts. Not held: the board rolls past beside the rail.
+ * Then: "recenter the highway and put the skateboard next to it, thus making the skateboard slightly angled to the left". One picture, one vanishing point: the notes' road is in the middle and the board's strip, narrower, runs beside it on the right toward the same point.
  * ONE TRICK AT A TIME. The one it had before did a trick for every note and only twitched. This one finishes what it is doing (TIME seconds, SMALL for one without a flip; a flip that is flicked out of an ollie or nollie goes on from that pop); of what was played meanwhile it does the one that is worth the most next. The name under it is always what IT is doing ("put the names underneath it").
  * WHICH WAY IT TURNS ("make it rotate the correct way"): the nose points away up the road and the skater is goofy, as in the game, so he stands facing left. A kickflip rolls to the right, its left edge coming up; a heelflip the other way. Backside is against the clock seen from above, frontside with it: a tre flip goes round backside, a laser flip frontside, a down after a flip backside, an up frontside.
  * A fast run that is held it flips through to the end, a hold it grinds on a rail.
  */
 const TAU=Math.PI*2,cl=(x,a,b)=>Math.max(a,Math.min(b,x)),st=x=>{x=cl(x,0,1);return x*x*(3-2*x)};
-/* Z: where on its road the board is (0 is the near end), SIZE: how big, PANEL: a joint in the road every so many seconds, RAIL: how wide and high a rail is, BESIDE: how far from a rail it rolls */
-export const DECK={Z:-410,SIZE:680,PANEL:.5,RAIL:[34,62],BESIDE:.3,TIME:.44,SMALL:.3,HIGH:.42,WAIT:.5};
+/* X: the middle of its strip, from the middle of the notes' road, WIDE: how wide the strip is, Z: where on its road the board is (0 is the near end), SIZE: how big, PANEL: a joint in the road every so many seconds, RAIL: how wide and high a rail is, BESIDE: how far from a rail it rolls */
+export const DECK={X:680,WIDE:360,Z:-410,SIZE:520,PANEL:.5,RAIL:[28,48],BESIDE:.3,TIME:.44,SMALL:.3,HIGH:.42,WAIT:.5};
 /* on the rail: [nose up, turned, how far along the board the rail is] */
 const RAIL={'50-50':[0,0,0],'5-0':[.3,0,0],Smith:[-.16,.34,0],Nosegrind:[-.3,0,0],Crooked:[-.16,-.36,0],Tailslide:[0,Math.PI/2,-.28],Noseslide:[0,Math.PI/2,.28]};
 export default async function makeDeck({THREE,K,INK,box,after}){
@@ -17,19 +18,18 @@ const src=await fetch(new URL('../physics/board.js'+new URL(import.meta.url).sea
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,10,6000),stage=new THREE.Group(),ride=new THREE.Group(),spin=new THREE.Group();scene.add(new THREE.HemisphereLight(0xfff3df,0x3a3550,.85));{const d=new THREE.DirectionalLight(0xfff0dd,1.1);d.position.set(-2,3,3);scene.add(d)}
 board.rotation.y=Math.PI/2;board.traverse(o=>{if(o.isMesh&&o.material.metalness>.5)o.material.metalness=.2});spin.add(board);ride.add(spin);ride.scale.setScalar(DECK.SIZE);stage.add(ride);scene.add(stage);scene.fog=new THREE.Fog(INK,1,2);stage.rotation.x=(90-K.TILT)*Math.PI/180;
 const flat=c=>new THREE.MeshBasicMaterial({color:new THREE.Color(c).convertSRGBToLinear(),toneMapped:false}),unit=new THREE.BoxGeometry(1,1,1),many=(n,m)=>{const a=[...Array(n)].map(()=>{const o=new THREE.Mesh(unit,m);o.visible=false;stage.add(o);return o});return a};
-const ground=new THREE.Mesh(unit,flat('#24242e'));ground.scale.set(K.WIDE,2,K.LONG);ground.position.set(0,-1,-K.LONG/2);stage.add(ground);
+const ground=new THREE.Mesh(unit,flat('#24242e'));ground.scale.set(DECK.WIDE,2,K.LONG);ground.position.set(0,-1,-K.LONG/2);stage.add(ground);
 const joints=many(14,flat('#15151c')),steel=flat('#c9c6d6'),side=flat('#77748a'),rails=many(24,[side,side,steel,side,side,side]);
 /* lay: what is on the road now. ut: how far the song has come, v: how long a second is */
-function lay(ut,v,list){const P=DECK.PANEL;joints.forEach((o,i)=>{const z=DECK.Z-((Math.floor(ut/P)+i-1)*P-ut)*v;o.visible=z<-6&&z>-K.LONG;o.scale.set(K.WIDE,1,10);o.position.set(0,.6,z)});
- let k=0,here=false;for(const [a,b] of list){const z0=Math.min(0,DECK.Z-(a-ut)*v),z1=Math.max(-K.LONG,DECK.Z-(b-ut)*v);if(z0<-K.LONG)break;if(z1>=0)continue;if(a-ut<.25&&b>ut)here=true;const o=rails[k++];if(!o)break;o.visible=true;o.scale.set(DECK.RAIL[0],DECK.RAIL[1],Math.max(1,z0-z1));o.position.set(0,DECK.RAIL[1]/2,(z0+z1)/2)}for(;k<rails.length;k++)rails[k].visible=false;return here}
+function lay(ut,v,list){const P=DECK.PANEL;joints.forEach((o,i)=>{const z=DECK.Z-((Math.floor(ut/P)+i-1)*P-ut)*v;o.visible=z<-6&&z>-K.LONG;o.scale.set(DECK.WIDE,1,10);o.position.set(0,.6,z)});
+ let k=0,here=false;for(const [a,b] of list){const z0=Math.min(0,DECK.Z-(a-ut)*v),z1=Math.max(-K.LONG,DECK.Z-(b-ut)*v);if(z0<-K.LONG)break;if(z1>=0)continue;if(ut-a>.1&&b>ut)here=true;const o=rails[k++];if(!o)break;o.visible=true;o.scale.set(DECK.RAIL[0],DECK.RAIL[1],Math.max(1,z0-z1));o.position.set(0,DECK.RAIL[1]/2,(z0+z1)/2)}for(;k<rails.length;k++)rails[k].visible=false;return here}
 const R=new THREE.WebGLRenderer({alpha:true,antialias:true});R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.setClearColor(0,0);R.domElement.style.cssText='position:absolute;left:0;top:0;z-index:-1;width:100%!important;height:100%!important';after.after(R.domElement);
 const word=document.createElement('div');word.style.cssText='position:absolute;transform:translateX(-50%);text-align:center;font-size:26px;line-height:1.15;white-space:nowrap';box.append(word);
 let flick=0,long=.44,off=0,now=null,next=null,t0=0,on=0,pose=[0,0,0],sway=0,shown='',since=-9;
 return {reset(){now=next=null;on=0;shown='';word.textContent=''},
  hide(v){R.domElement.style.display=word.style.display=v?'none':'block'},
- /* cx: where the middle of its road is on the screen */
- size(w,h,u,q,cx){const line=h-(K.HIGH-K.LINE)*u;R.setPixelRatio(q);R.setSize(w,h,false);cam.aspect=w/(2*line);cam.fov=2*Math.atan(line/(K.EYE*u))*180/Math.PI;cam.position.z=K.EYE*u;cam.setViewOffset(w,2*line,w/2-cx,0,w,h);cam.updateProjectionMatrix();
-  stage.scale.setScalar(u);scene.fog.near=(K.EYE+K.LONG*.45)*u;scene.fog.far=(K.EYE+K.LONG*.615)*u;word.style.left=cx+'px';word.style.top=line+26*u+'px'},
+ size(w,h,u,q){const line=h-(K.HIGH-K.LINE)*u;R.setPixelRatio(q);R.setSize(w,h,false);cam.aspect=w/(2*line);cam.fov=2*Math.atan(line/(K.EYE*u))*180/Math.PI;cam.position.z=K.EYE*u;cam.setViewOffset(w,2*line,0,0,w,h);cam.updateProjectionMatrix();
+  stage.scale.setScalar(u);stage.position.x=DECK.X*u;scene.fog.near=(K.EYE+K.LONG*.45)*u;scene.fog.far=(K.EYE+K.LONG*.615)*u;word.style.left=w/2+DECK.X*u+'px';word.style.top=line+26*u+'px'},
  /* f: what the trick is (arrows.js), p: what it is worth, text: how it is written */
  trick(f,p,text,t){if(f.line&&now&&!now.f.two&&!now.f.side&&t-t0<.25){now={f,p,text,t};shown=text;since=t;flick=t;long=t-t0+DECK.TIME*.85;if(next&&next.p<=p)next=null;return}if(!next||p>=next.p||t-next.t>DECK.WAIT)next={f,p,text,t}},
  /* run: {name, turns so far, kick, nollie} while a fast run is held; grind: its name while there is one */

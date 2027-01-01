@@ -40,7 +40,7 @@ function solid(x,y,z,l,s,roll,yaw,tilt){const cy=Math.cos(R[l]+yaw),sy=Math.sin(
  const n=tn(0,1,0);if(see(n)>0)face(top,mix('#0c0c12','#2a2a36',1-n[1]));else face(bot,mix('#f6ecce','#b9ad8e',1+n[1]))}
 /* the wheel beside the road tells the speed: a tooth for every note, the rim as full as it is fast, and a cream mark on the rim where it is going */
 let seen=0,fill=0,soon=0;
-function wheel(dt){const q=api.wheel;if(!q)return;seen+=(1-seen)*(1-Math.exp(-dt*6));fill+=(q.now-fill)*(1-Math.exp(-dt*9));soon+=(q.next-soon)*(1-Math.exp(-dt*9));const [x,y]=pr(api.two?[(W+K.GAP)/2/.74,0,-620]:[W/2+150,0,-150]),r=92*u,A0=Math.PI*.75,SP=Math.PI*1.5,at=(a,k)=>[x+Math.cos(a)*r*k,y+Math.sin(a)*r*k],c=mix('#8f86c8','#ff7a66',fill*1.1);
+function wheel(dt){const q=api.wheel;if(!q)return;seen+=(1-seen)*(1-Math.exp(-dt*6));fill+=(q.now-fill)*(1-Math.exp(-dt*9));soon+=(q.next-soon)*(1-Math.exp(-dt*9));const [x,y]=pr([(api.two?-1:1)*(W/2+150),0,-150]),r=92*u,A0=Math.PI*.75,SP=Math.PI*1.5,at=(a,k)=>[x+Math.cos(a)*r*k,y+Math.sin(a)*r*k],c=mix('#8f86c8','#ff7a66',fill*1.1);
  g.globalAlpha=seen;g.lineCap='round';g.fillStyle='#101016';g.beginPath();g.arc(x,y,r*1.16,0,TAU);g.fill();g.strokeStyle='#2c2c38';g.lineWidth=15*u;g.beginPath();g.arc(x,y,r,A0,A0+SP);g.stroke();
  if(fill>.01){g.strokeStyle=c;g.beginPath();g.arc(x,y,r,A0,A0+SP*fill);g.stroke()}
  g.strokeStyle=mix(c,'#101016',.25);g.lineWidth=10*u;for(let i=0;i<q.teeth;i++){const a=q.turn+TAU*i/q.teeth;g.beginPath();g.moveTo(...at(a,i?.45:.14));g.lineTo(...at(a,.7));g.stroke()}

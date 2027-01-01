@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 06:32.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 06:34.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1768,6 +1768,19 @@ What was done: the order of single notes now picks flips, the way feet would do 
 - `S.did` counts every trick of the song by name; `tools/test/watch.mjs` prints it. Nothing in the game shows it yet.
 
 The whole song, played perfectly by script: 893 of 893; 61 tre flips, 1 nollie tre flip, 16 laser flips, 102 kickflips, 53 heelflips, 151 front shove-its, 33 shove-its, 281 ollies, 100 nollies; 515,118 points. When You Were Young: 564 of 564, 573,427 points (575,260 before), 18 tre flips, 7 nollie tre flips, 6 laser flips. 1000 Eyes, Master of Puppets and the others were not counted again; their scores will be somewhat different from before, so best scores kept from earlier are not quite comparable. Not checked: Firefox, by hand.
+
+### 1.100 The road back in the middle, the board beside it (1 January 2027)
+
+Her words: *"Hmm, recenter the highway and put the skateboard next to it, thus making the skateboard slightly angled to the left"*.
+
+- The notes' road is in the middle of the screen again. This replaces the two equal roads of 1.98.
+- The board is to the right of it in **the same picture with the same vanishing point**, so it leans to the left, toward the notes. The lean is not a turn that was added: it is what a thing beside the road looks like from the middle.
+- My reading, since she did not mention them: the board keeps a road to run on, as a narrower strip (`DECK.WIDE` 360, its middle `DECK.X` 680 from the middle of the notes' road), and the rails for the holds stay on it. The board is a little smaller than in 1.98 (`DECK.SIZE` 520) so that it does not reach over the notes when it turns sideways.
+- The speed wheel went to the left of the road, because the board is now where it used to be.
+- `LOOK.SIDE` (880): how much room there has to be on either side of the middle. A screen narrower than 16:10 makes everything smaller to fit. A window that is not wider than high has no board, as before.
+- Put right on the way: the board moved aside before every rail, as if the hold had been missed. Now it does so only when the hold has begun and is not held.
+
+Checked by script: When You Were Young from 74 s, no missed press, looked at in pictures at 1280 x 720. Not checked: a missed hold in a picture, Firefox, her computer, a real controller.
 
 ## 2. What the game is
 
