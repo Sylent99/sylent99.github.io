@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 31 December 2026, 15:32.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 31 December 2026, 20:40.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1371,6 +1371,14 @@ None has been downloaded or tried on him.
 * **Stop motion:** a stride always gets the same whole number of poses, 4 to 12, about 12 a second, so each step lands on the same poses, as an animator would set them (`GAIT.POSES`; `pose` in `holder`). Everything else goes by 1.65.
 * **Still a stand-in:** vaulting, climbing, hanging and wall running use the falling pose, sliding uses the crouch. This pack has no clips for them. **Second half:** pose those by hand like the car's (`skate.js`), or take them from Library 2 if it has them.
 * Checked (`tools/test/foot.mjs`, `foot2.mjs`): 4,800 steps of wandering in the kitchen, the camera was in or behind a wall in 1; into the car, out, both views, onto the board and off. Not tried at full size outdoors.
+
+### 1.67 Door frames stop cars too (31 December, 20:40)
+
+| Her words | What was done |
+|---|---|
+| "door frames still no collision when vehicle" (20:10) | **She was right, and the check in 1.65 was too narrow:** it drove only the little car, straight on, at doorways with a door. Driven properly (`tools/test/jambs.mjs`: every car, every frame, from both rooms, square and at angles, flat out), the 1:10 Cruiser went over 2 cm into the wood in 69 of 211 drives, 6 cm at worst, and right through in 4. Two causes, both fixed: (1) a car felt for walls at twelve spots around its body, and a post fits between two of them: now **its whole outline is run against the posts, every step** (`frames` in `cars.js`); (2) the downstairs doorway that has a frame and no door had no posts at all: posts are now also found by where a frame stands on the floor (`posts` in `index.html`). Now none goes through; 2 of 211 still press 2 to 3 cm in, in tight closets upstairs. |
+
+The doorways let through what they did before (`pass.mjs`), and the races run clean (`laps.mjs`, no hits).
 
 ## 2. What the game is
 

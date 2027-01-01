@@ -79,6 +79,7 @@ export default function makeCars(X0){const {THREE,scene,cam,R,me,keys,U,SUN,PAD}
 let K=1;const toy=()=>K<.6,gv=()=>K<.6?G/K:G;const SC=new THREE.Group();SC.userData.indoor=true;scene.add(SC);
 const hgt=(x,z)=>X0.hgt(x*K,z*K)/K,bodyK=(m=1)=>K>.6?undefined:{r:.2*K*m,step:.3*K*Math.sqrt(m),top:1.7*K*m,hs:[.5*K*Math.sqrt(m),.85*K*Math.sqrt(m),1.2*K*m]};
 const X={...X0,inHouse:(x,z,m)=>X0.inHouse(x*K,z*K,m*K),TG:X0.TG,treeAt:(i,j)=>{const t=X0.treeAt(i,j);return t&&{...t,x:t.x/K,z:t.z/K,sc:t.sc/K}},pathAt:(x,z)=>X0.pathAt(x*K,z*K),coverAt:(x,z)=>X0.coverAt(x*K,z*K),
+ posts:(x,z,far)=>X0.HOUSE_COLL.posts?X0.HOUSE_COLL.posts(x*K,z*K,far*K).map(q=>({...q,x:q.x/K,z:q.z/K,a:q.a/K,b:q.b/K,y0:q.y0/K,y1:q.y1/K})):null,
  wall:(x,z,feet,m=1)=>X0.wall(x*K,z*K,feet*K,bodyK(m)),eyeWall:(x,z,feet)=>X0.wall(x*K,z*K,feet*K,K>.6?undefined:{r:1.5*Math.max(.04,Math.min(.1,K)),step:.02,top:.3,hs:[.12]}),floor:(x,z,feet)=>{const f=X0.HOUSE_COLL.floor(x*K,z*K,feet*K,K>.6?.45:.3*K);return f===null?null:f/K}};
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Q=()=>new THREE.Quaternion(),cl=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*t;
 const LAYER=2;cam.layers.enable(LAYER);   /* the cars live on their own layer: the baked sun shadows and room mirrors never see them, so a moving car leaves no stale shadow behind */
@@ -272,8 +273,15 @@ class Car{constructor(s,x,z,yaw,feet){this.s=s;this.of=s.of||s;this.z=s.mini||1;
   /* the body on the ground */
   const [hx,hz]=s.half;for(const a of [1,-1])for(const b of [1,-1])for(const yy of [.42*this.z-this.h,s.top-this.h]){const top=yy>0,r=V(a*hx*(top?.72:.95),yy,b*hz*(top?.42:.96)-this.cz).applyQuaternion(this.q),t=hgt(this.p.x+r.x,this.p.z+r.z),g=up.y<.85&&plotNear(this.p.x,this.p.z)?ground(this.p.x+r.x,this.p.z+r.z,this.p.y):t,d=g-(this.p.y+r.y);
    if(d>0){const e=.6,x=this.p.x+r.x,z=this.p.z+r.z,n=g>t+.02?V(0,1,0):V(g-hgt(x+e,z),e,g-hgt(x,z+e)).normalize();const v=this.touch(r,n,.08,top?.5:.22);this.p.addScaledVector(n,d*.35);if(v>2)this.bang(v)}}
-  this.odo+=flat*dt}
+  this.odo+=flat*dt;this.frames()}
  bang(v){this.hit=Math.max(this.hit,v);if(api.car===this&&v>1)PAD.rumble(v/9,v/6,60+Math.min(240,v*28));if(v>1.6)thud(Math.min(1,v/12))}
+ /* DOOR FRAMES, the whole outline of the body against them, every step (Beatrice, 31 Dec: "door frames still no collision when vehicle"). solid() feels for walls at twelve spots, and a post fits between two of them.
+    The two shapes are looked at along the four ways they can be apart; if they are not, the shortest way out is the one it is pushed */
+ frames(){if(!X.posts)return;const p=this.p,[hx,hz]=this.s.half,far=Math.hypot(hx,hz);if(!this.pn||Math.abs(p.x-this.pn.x)+Math.abs(p.z-this.pn.z)>1)this.pn={x:p.x,z:p.z,l:X.inHouse(p.x,p.z,hz+1)?X.posts(p.x,p.z,far+2.5)||[]:[]};if(!this.pn.l.length)return;
+  const fw=this.fwd,n0=Math.hypot(fw.x,fw.z)||1,fx=fw.x/n0,fz=fw.z/n0,sx=fz,sz=-fx,feet=p.y-this.h;
+  for(const q of this.pn.l){if(q.y1<feet+.1||q.y0>feet+this.s.top)continue;const dx=p.x-fx*this.cz-q.x,dz=p.z-fz*this.cz-q.z;if(Math.hypot(dx,dz)>far+q.a+q.b)continue;let best=1e9,nx=0,nz=0;
+   for(const [x,z] of [[sx,sz],[fx,fz],[q.dx,q.dz],[-q.dz,q.dx]]){const d=dx*x+dz*z,o=hx*Math.abs(sx*x+sz*z)+hz*Math.abs(fx*x+fz*z)+q.a*Math.abs(q.dx*x+q.dz*z)+q.b*Math.abs(-q.dz*x+q.dx*z)-Math.abs(d);if(o<=0){best=-1;break}if(o<best){best=o;const s=d<0?-1:1;nx=x*s;nz=z*s}}
+   if(best<0)continue;const n=V(nx,0,nz),a=cl(-(dx*sx+dz*sz),-hx,hx),b=cl(-(dx*fx+dz*fz),-hz,hz);p.addScaledVector(n,best+.002);const v=this.touch(V(sx*a+fx*(b-this.cz),-.05,sz*a+fz*(b-this.cz)),n,.18,.35);if(v>.5)this.bang(v)}}
  /* walls, trees and other cars: circles and points round the body */
  solid(){const s=this.s,[hx,hz]=s.half,fw=this.fwd,lf=this.left;if(this.v.lengthSq()<.0004)return;
   if(X.inHouse(this.p.x,this.p.z,hz+1)||plotNear(this.p.x,this.p.z)){for(const [a,b] of [[1,1],[-1,1],[1,-1],[-1,-1],[0,1],[0,-1],[1,.45],[-1,.45],[1,-.45],[-1,-.45],[1,0],[-1,0]]){const x=this.p.x+lf.x*a*hx+fw.x*(b*hz-this.cz),z=this.p.z+lf.z*a*hx+fw.z*(b*hz-this.cz),feet=this.p.y-this.h;
@@ -294,7 +302,7 @@ class Little extends Car{constructor(s,...a){super(s,...a);this.I.y*=RCX.P.SHELL
  get holds(){return RCX.holds(this.rc,this.z,K)}   /* sideways, m/s every second, in the room */
  moves(dt){this.t+=dt;RCX.hands(this.rc,this.in,dt);this.stuck=this.up.y<.45&&this.v.length()<1.2?this.stuck+dt:0;if(this.stuck>2){this.place(this.p.x,this.p.z,this.yaw);this.stuck=0}}
  /* walls are thin, and at speed a little car would be through one between two looks sixty times a second: moving fast (over half a metre a second in the room) it looks at every step */
- step(dt){RCX.step(this,this.rc,dt,K);if(this.v.length()*K>.5)this.solid()}
+ step(dt){RCX.step(this,this.rc,dt,K);if(this.v.length()*K>.5)this.solid();this.frames()}
  place(...a){super.place(...a);RCX.still(this.rc)}}
 const gees=c=>c.gee||gv();   /* one g of the car's own, for the camera and the one lying on it */
 
@@ -368,7 +376,7 @@ function spot(s){const on=api.car,y0=on?on.yaw+Math.PI:me.yaw,x0=on?on.p.x:me.x/
 api.spawn=id=>{const mine=id==='mine',s1=mine?api.mine.s:CARS.find(c=>c.id===id);if(!s1)return;const little=toy()&&!desk()&&X.inHouse(me.x/K,me.z/K,0),s=little?mini(s1):s1,q=spot(s);   /* in the house the little one, outside the one you get into */if(!q){tip(K>.6?'No room for a car in here. Z changes the size':'No room here, try a clearer bit of floor',3);return}const [x,z,y,f]=q;if(mine)return add(new (s.mini?Little:Car)(s,x,z,y,f),api.mine.model);return put0(id,x,z,y,undefined,f,little)};
 /* you changed size: the cars change with you, each staying on the spot it stands on */
 api.scale=k=>{if(k===K)return;if(Math.abs(k-.1)>.02&&K<.12)for(const c of [...list])if(c.s.mini){if(api.car===c)leave();drop(c)}   /* the little cars belong to a 1:10 you */
- const q=K/k;for(const c of list){const f=c.p.y-c.h;c.p.multiplyScalar(q);c.p.y=f*q+c.h;c.dry={...c.dry,x:c.dry.x*q,z:c.dry.z*q,y:c.dry.y*q};c.asleep=0;c.shadeAt=null}K=k;SC.scale.setScalar(K);mpAt=null;if(CAM)CAM=null;
+ const q=K/k;for(const c of list){const f=c.p.y-c.h;c.p.multiplyScalar(q);c.p.y=f*q+c.h;c.dry={...c.dry,x:c.dry.x*q,z:c.dry.z*q,y:c.dry.y*q};c.asleep=0;c.pn=null;c.shadeAt=null}K=k;SC.scale.setScalar(K);mpAt=null;if(CAM)CAM=null;
  if(K>.6)for(const c of [...list]){if(c===api.car||!X.inHouse(c.p.x,c.p.z,0))continue;const f=c.fwd,l=c.left,[hx,hz]=c.s.half;if([[0,0],[1,1],[-1,1],[1,-1],[-1,-1],[1,0],[-1,0]].some(([u,v])=>X.wall(c.p.x+l.x*u*hx+f.x*v*hz,c.p.z+l.z*u*hx+f.z*v*hz,c.p.y-c.h)))drop(c)}   /* full size again: a car that no longer fits the room it was in is put away */
  for(const c of list)pose(c)};
 api.indoors=(m=0)=>list.some(c=>c.ready&&X.inHouse(c.p.x,c.p.z,m));

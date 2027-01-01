@@ -2373,7 +2373,12 @@ function buildHouse(H){const {meta,bytes}=H;const lo=meta.lo,hi=meta.hi,grp=new 
     as wide and as deep as its frame's own points say. A side with no frame (where two leaves meet) gets none. [along the doorway from, to, across it from, to] */
  let POSTS=null;const posts=()=>{if(POSTS)return POSTS;POSTS=[];const V=[];for(const e of H.direct||[])if(/door.?frame/i.test((e.name||'')+' '+(e.part||'')))for(let i=0;i<e.P.length;i+=3)V.push(e.P[i],e.P[i+1],e.P[i+2]);
   for(const d of HOUSE_DOORS){if(d.H!==H||d.garage)continue;const [dx,dz]=d.dir;for(const side of [0,1]){let a0=9,a1=-9,b0=9,b1=-9,n=0;for(let i=0;i<V.length;i+=3){if(V[i+1]<d.y0-.1||V[i+1]>d.y1+.25)continue;const x=V[i]-d.hinge[0],z=V[i+2]-d.hinge[1],a=x*dx+z*dz,b=-x*dz+z*dx,u=side?a-d.w:-a;if(Math.abs(b)>.3||u<-.04||u>.22)continue;n++;a0=Math.min(a0,a);a1=Math.max(a1,a);b0=Math.min(b0,b);b1=Math.max(b1,b)}
-   if(n>5&&a1-a0>.02&&b1-b0>.02)POSTS.push({x:d.hinge[0],z:d.hinge[1],dx,dz,a0,a1,b0,b1,y0:d.y0-.02,y1:d.y1})}}return POSTS};
+   if(n>5&&a1-a0>.02&&b1-b0>.02)POSTS.push({x:d.hinge[0],z:d.hinge[1],dx,dz,a0,a1,b0,b1,y0:d.y0-.02,y1:d.y1})}}
+  /* a doorway with a frame and no door in it: its posts are found by where the frame stands on the floor */
+  const fl=[];for(const d of HOUSE_DOORS)if(d.H===H&&!d.garage&&!fl.some(f=>Math.abs(f.y0-d.y0)<.3))fl.push(d);
+  for(const f of fl){const G=[];for(let i=0;i<V.length;i+=3){const x=V[i],y=V[i+1],z=V[i+2];if(y<f.y0-.15||y>f.y0+.5)continue;let g=null;for(let k=G.length-1;k>=0;k--){const o=G[k];if(x<o[0]-.1||x>o[1]+.1||z<o[2]-.1||z>o[3]+.1)continue;if(!g){g=o;g[0]=Math.min(g[0],x);g[1]=Math.max(g[1],x);g[2]=Math.min(g[2],z);g[3]=Math.max(g[3],z)}else{g[0]=Math.min(g[0],o[0]);g[1]=Math.max(g[1],o[1]);g[2]=Math.min(g[2],o[2]);g[3]=Math.max(g[3],o[3]);G.splice(k,1)}}if(!g)G.push([x,x,z,z])}
+   for(const [x0,x1,z0,z1] of G){const x=(x0+x1)/2,z=(z0+z1)/2,w=(x1-x0)/2,l=(z1-z0)/2;if(w<.01||l<.01||w>.25||l>.25||post(x,z,f.y0+.1,f.y0+1)<.03)continue;POSTS.push({x,z,dx:1,dz:0,a0:-w,a1:w,b0:-l,b1:l,y0:f.y0-.02,y1:f.y1})}}
+  return POSTS};
  /* the nearest post: how far its side is (less than nothing inside it) and which way is out */
  const post=(lx,lz,lo,hi,out)=>{let best=1e9;for(const q of posts()){if(hi<q.y0||lo>q.y1)continue;const x=lx-q.x,z=lz-q.z,a=x*q.dx+z*q.dz,b=-x*q.dz+z*q.dx,ca=(q.a0+q.a1)/2,cb=(q.b0+q.b1)/2,ea=Math.abs(a-ca)-(q.a1-q.a0)/2,eb=Math.abs(b-cb)-(q.b1-q.b0)/2;if(ea>.5||eb>.5)continue;
    let na=0,nb=0,d;if(ea>0||eb>0){na=Math.max(ea,0);nb=Math.max(eb,0);d=Math.hypot(na,nb);na/=d;nb/=d}else if(ea>eb){d=ea;na=1}else{d=eb;nb=1}if(d<best){best=d;if(out){na*=Math.sign(a-ca)||1;nb*=Math.sign(b-cb)||1;out.x=na*q.dx-nb*q.dz;out.z=na*q.dz+nb*q.dx}}}return best},_po={x:0,z:0};
@@ -2416,6 +2421,8 @@ function buildHouse(H){const {meta,bytes}=H;const lo=meta.lo,hi=meta.hi,grp=new 
    {const l=post(lx,lz,ly-r,ly+r,_po);if(l<d){d=Math.max(1e-4,l);fx=_po.x;fz=_po.z;got=true}}
    if(got){const c=Math.cos(H.rot),s=Math.sin(H.rot);out.n.set(c*fx+s*fz,0,-s*fx+c*fz);out.d=d}return got},
   /* is this spot inside a wall, post or door leaf? (for cars: `blocked` below also asks where you stand) */
+  /* the door posts near a spot, in the world: middle, the way along the doorway, half sizes, foot and top (the cars run their whole outline against them) */
+  postsBy(x,z,far){const [lx,lz]=toLocal(H,x,z);if(lx<X0-far||lz<Z0-far||lx>X0+NX*C+far||lz>Z0+NZ*C+far)return [];const c=Math.cos(H.rot),s=Math.sin(H.rot),out=[];for(const q of posts()){const a=(q.a0+q.a1)/2,b=(q.b0+q.b1)/2,px=q.x+q.dx*a-q.dz*b,pz=q.z+q.dz*a+q.dx*b;if(Math.hypot(px-lx,pz-lz)>far)continue;out.push({x:H.x+c*px+s*pz,z:H.z-s*px+c*pz,dx:c*q.dx+s*q.dz,dz:-s*q.dx+c*q.dz,a:(q.a1-q.a0)/2,b:(q.b1-q.b0)/2,y0:base+q.y0,y1:base+q.y1})}return out},
   solid(x,z,feet,b){const rr=b?b.r:BODY.r();const [lx,lz]=toLocal(H,x,z);if(lx<X0-R||lz<Z0-R||lx>X0+NX*C+R||lz>Z0+NZ*C+R)return false;
    for(const d of HOUSE_DOORS){if(d.H!==H||base+d.y1<feet+(b?b.step:BODY.step())||base+d.y0>feet+(b?b.top:BODY.tall()))continue;const ang=Math.abs(d.open)<=.7?0:d.open;if(d.garage&&ang)continue;
     const c=Math.cos(ang),sn=Math.sin(ang),dir=d.garage?d.dir:[d.dir[0]*c+d.dir[1]*sn,-d.dir[0]*sn+d.dir[1]*c];if(doorDist({...d,dir,w:d.fold&&ang?d.w/2:d.w},lx,lz)<rr)return true}
@@ -2538,7 +2545,7 @@ function doorsTick(dt){yardTick();const k=Math.min(1,dt*6);for(const d of HOUSE_
  else{d.open+=(d.want-d.open)*k;d.m.rotation.y=d.open;if(d.fold)d.fold.rotation.y=-2*d.open}}}
 addEventListener('keydown',e=>{if(e.code==='KeyE'&&!e.repeat)aimUse()});   /* E: use what the crosshair is on */
 addEventListener('mousedown',e=>{if(e.button===0&&document.pointerLockElement&&!PAUSED&&!RIDING())aimUse()});   /* so does a left click, once the mouse is steering the view (the click that catches the mouse does nothing else) */
-const HOUSE_COLL={floor(x,z,feet,step){let b=null;for(const h of HOUSE_BUILT){const f=h.floor(x,z,feet,step);if(f!==null&&(b===null||f>b))b=f}return b},blocked(x,z,feet){return HOUSE_BUILT.some(h=>h.blocked(x,z,feet))},solid(x,z,feet,b){return HOUSE_BUILT.some(h=>h.solid(x,z,feet,b))}};
+const HOUSE_COLL={floor(x,z,feet,step){let b=null;for(const h of HOUSE_BUILT){const f=h.floor(x,z,feet,step);if(f!==null&&(b===null||f>b))b=f}return b},blocked(x,z,feet){return HOUSE_BUILT.some(h=>h.blocked(x,z,feet))},solid(x,z,feet,b){return HOUSE_BUILT.some(h=>h.solid(x,z,feet,b))},posts(x,z,far){return HOUSE_BUILT.flatMap(h=>h.postsBy?h.postsBy(x,z,far):[])}};
 const _hn={n:new THREE.Vector3(),d:0};
 const BODY_WORLD={floor:(x,z,feet,step)=>{const f=HOUSE_COLL.floor(x,z,feet,step),g=hgt(x,z);return f===null||f<g?g:f},cast:(o,v,max,hit)=>{let b=max;for(const h of HOUSE_BUILT){const d=h.cast(o,v,b,_hn);if(d<b){b=d;hit.n.copy(_hn.n)}}return b},
  touch:(x,y,z,r,out)=>{let got=false;for(const h of HOUSE_BUILT)if(h.touch(x,y,z,got?out.d:r,_hn)){out.n.copy(_hn.n);out.d=_hn.d;got=true}return got},wet:(x,z)=>hgt(x,z)<=-.4&&!keys.KeyG};
