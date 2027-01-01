@@ -24,9 +24,9 @@ let fill=0,mult=1;
 return {
  /* q: {npm, most: the top of the scale, times: the multiplier, steps: how many bars the meter has, run: how many of them are lit} or nothing */
  draw(q,t,dt){all.visible=!!q;if(!q)return;fill+=(q.npm-fill)*(1-Math.exp(-dt*6));mult+=(q.times-mult)*(1-Math.exp(-dt*14));if(Math.abs(mult-q.times)<.004)mult=q.times;
-  const F_=bar,N=q.steps,lo=F_.l-9,hi=8,rev=Math.min(1,fill/q.most),at=Math.round((lo-6-(lo-hi-12)*rev)*2)/2;face(0,q.run+'|'+at,(g,F)=>{const h=(lo-hi)/N,w=F.w-G.SCALE-12,x=F.w-G.SCALE+2;
+  const F_=bar,N=q.steps,lo=F_.l-9,hi=8,rev=Math.min(1,fill/q.most),at=Math.round((lo-6-(lo-hi-12)*rev)*2)/2;face(0,q.run+'|'+at,(g,F)=>{const h=(lo-hi)/N,w=F.w-G.SCALE-12,x=F.w-G.SCALE+2;/* "mirror them": the needle is at the road, the bars outside */g.save();g.translate(F.w,0);g.scale(-1,1);
    for(let i=0;i<N;i++){g.fillStyle=i<q.run?'#ffd980':'#26241c';g.fillRect(9,lo-(i+1)*h+3,w-4,h-6)}
    /* the scale: ten marks, the last two red, and the needle */
    for(let i=0;i<=20;i++){const y=lo-6-(lo-hi-12)*i/20,big=i%2===0;g.fillStyle=i>=17?'#f22e1f':'#8d8f96';g.fillRect(big?x+10:x+18,y-1.2,big?20:12,2.8)}
-   g.fillStyle='#ff732e';g.beginPath();g.moveTo(x-5,at);g.lineTo(x+30,at-12);g.lineTo(x+30,at+12);g.closePath();g.fill()});
+   g.fillStyle='#ff732e';g.beginPath();g.moveTo(x-5,at);g.lineTo(x+30,at-12);g.lineTo(x+30,at+12);g.closePath();g.fill();g.restore()});
   face(1,mult.toFixed(3),(g,F)=>{g.save();pane(F,6,null,0);g.clip();for(let i=1;i<=4;i++)say(g,i+'x',F.b/2,F.l/2+3+(mult-i)*F.l*.84,86,'#ffd980');g.restore()})}}}
