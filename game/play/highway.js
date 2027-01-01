@@ -199,6 +199,8 @@ function drawRoad(t,v){const K=LOOK,ut=U(t),L0=K.LONG,W=K.WIDE,C=W/3,y=d=>L0-d*v
  const vis=[];for(let i=first;i<S.notes.length;i++){const n=S.notes[i];if(n.u-ut>far+1.5)break;if(!n.hide)vis.push(n)}
  /* holds: {way, from, to, whether it only now begins, whether it was lost} */
  const H=[];for(const n of vis){if(n.l[0]===OPEN)continue;const lost=grey(n);if(n.rail)H.push([n.rail.l,n.u-ut,U(n.rail.to)-ut,n.anchor!==n.rail.l,lost,n.lead[n.rail.l]]);if(n.anchor!==undefined)H.push([n.anchor,n.u-ut,n.u-ut+n.uh,false,lost]);if(n.len)for(const l of n.l)H.push([l,n.u-ut,n.ue-ut,l!==n.anchor,lost,n.lead[l],1])}
+ /* pieces of one hold that follow each other are one piece, or the joints are seen as thin lines across it */
+ for(let i=0;i<H.length;i++){const p=H[i];for(let j=i+1;j<H.length;j++){const q=H[j];if(q[0]!==p[0])continue;if(q[4]!==p[4]||q[1]>p[2]+.03||q[3]&&p[6]&&q[1]>p[2]-.03)break;/* an end inside a hold that goes on is no end */if(q[2]>p[2]+.01){p[2]=q[2];p[6]=q[6]}H.splice(j--,1)}}
  const edge=(px,w,b,c,f)=>{if(b>0&&b<far){g.globalAlpha=1;g.fillStyle=mix(c,ROAD,f);g.fillRect(px,Math.floor(y(b)),w,18)}};
  for(const [l,a,b,fresh,lost,,end] of H){if(b<0)continue;const c=lost?'#4a4a52':CSS[l],px=x(l);
   clear(px,C,a,b);piece(c,px,C,a,b,p=>K.HOLD*ah(p));if(end)edge(px,C,b,c,ah(b))}
@@ -230,7 +232,8 @@ function lights(t,dt){const K=LOOK,W=K.WIDE,w=W/3,Q=BARS,G=GL,near=r=>1-Math.exp
  if(key!==G.was&&t-G.at>.12)G.rang=false;G.was=key;
  /* the arrow: a little light up the road */
  const to=(2+way*(str?1:2))*w/2;if(thumb){if(G.on<.12)G.x=to;G.x+=(to-G.x)*near(38)}G.on+=((thumb?1:0)-G.on)*near(thumb?70:Q.LET);
- if(G.on>.02){const q=g.createLinearGradient(0,K.LONG,0,K.LONG-Q.BEAM);q.addColorStop(0,'rgba('+Q.INK+',.16)');q.addColorStop(1,'rgba('+Q.INK+',0)');g.globalAlpha=G.on;g.fillStyle=q;g.fillRect(G.x,K.LONG-Q.BEAM,w,Q.BEAM)}
+ if(!G.beam){/* soft to both sides and upward */const b=G.beam=document.createElement('canvas');b.width=64;b.height=64;const h=b.getContext('2d'),d=h.createImageData(64,64),I=Q.INK.split(',').map(Number);for(let y=0;y<64;y++)for(let x=0;x<64;x++){const k=(y*64+x)*4,m=Math.sin((x+.5)/64*Math.PI);d.data[k]=I[0];d.data[k+1]=I[1];d.data[k+2]=I[2];d.data[k+3]=255*.2*m*m*Math.pow((y+.5)/64,1.6)}h.putImageData(d,0,0)}
+ if(G.on>.02){g.globalAlpha=G.on;g.drawImage(G.beam,G.x-w*.25,K.LONG-Q.BEAM,w*1.5,Q.BEAM)}
  /* the bars */
  const n=G.n,rings=!!n&&G.rang&&(t-G.at<.16||(n.l[0]===OPEN?a>.3:thumb));if(n&&n.ticks&&n.k!==G.k){G.k=n.k;G.show=.6}G.show*=1-near(10);
  const rows=rings?Math.max(1,n.fr.filter(f=>f<7).length):thumb?(str&&way?2:1):0;

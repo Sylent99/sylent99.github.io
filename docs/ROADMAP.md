@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 17:50.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 17:53.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2218,6 +2218,16 @@ Checked in pictures and by script. Not checked: Firefox, her computer.
 Her words: *"Can you fix the arrows, they get cut off by the strum"*. The arrow was as high as the whole block, and the white strip covered its lower end. Now it stands in the middle of the colored part above the strip and takes seven tenths of that height, at every note speed. It is the same size on notes without a strip, where it is in the middle of the block.
 
 Checked in pictures and by script, at the slowest and the fastest note speed too. Not checked: Firefox, her computer.
+
+### 1.130 No lines across a hold (1 January 2027)
+
+She sent a close-up of a held note with thin dark lines across it and a hard edge down one side, and *"?"*. All of it was faults:
+
+- The lines were the joints between the pieces a rail is drawn in, one for each chord of the tree. Pieces that follow each other are now drawn as one (`drawRoad` in `game/play/highway.js`).
+- A bright line in the middle of some holds was the end of a long note inside a rail that goes on. It shows only at the real end now.
+- The edge was the light up the road from a pressed arrow, which ended sharply. It is soft to both sides now.
+
+Checked in close-up pictures. Not checked: Firefox, her computer, where lines like these can look different.
 
 ## 2. What the game is
 
