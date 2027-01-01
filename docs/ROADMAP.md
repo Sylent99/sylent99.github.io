@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 17:10.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 17:15.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2116,6 +2116,17 @@ Her words about 1.119: *"nah you just changed the look of the segments without c
 - Left and right are in the lower row, as in her first sketch (`v<  v  >v / < v >`). So two of the ten never light; that is a result of this, and she has not said anything about it.
 - All five are the same width now, as each is a light of its own. 2 and 4 are a mix of both colors.
 - As before: a rail that is on counts as held, A alone lights all blue, A draws a white line on the lit one.
+
+Checked in pictures and by script. Not checked: Firefox, her computer.
+
+### 1.121 The lights can't be seen until they are lit (1 January 2027)
+
+Her words: *"MAke the segments not show, and have them all take even space when lit"*.
+
+- Nothing is drawn under the line until something is pressed: no dark bars, no gaps.
+- Each light is exactly a fifth of the road, edge to edge. The two rows also look equally high (the lower one is nearer, so it is drawn a little shorter).
+- An open note is one solid blue bar over all of it.
+- Which one lights is as in 1.120.
 
 Checked in pictures and by script. Not checked: Firefox, her computer.
 
