@@ -24,7 +24,7 @@ export function say(parts,nollie){const s=parts.map(a=>nameOf(a[0],a[1])).join('
 export function blend(parts,f,p){let a=parts[parts.length-1];if(a[0]*f<0||a[1]*p<0){a=[0,0];parts.push(a)}a[0]+=f;a[1]+=p;return parts}
 
 /* which notes pop, which add to the one before, which are only a pump; land: when the wheels should be down again */
-export function plan(N){const B=BLEND;let pumps=0,was=-9,down=-9;for(let i=0;i<N.length;){const n=N[i];if(n.len>.2){n.does='hold';pumps=0;was=n.t;i++;continue}
+export function plan(N){const B=BLEND;let pumps=0,was=-9,down=-9;for(let i=0;i<N.length;){const n=N[i];if(n.len>.2){n.does='hold';pumps=0;was=n.t;i++;continue}if(n.run){n.does='pump';was=n.t;i++;continue}
   /* time on the wheels after every trick, or fast metal never touches the ground and cannot be steered */
   if(n.t<down+B.REST||n.again&&pumps<B.PUMPS&&n.t-was<1){n.does='pump';pumps++;was=n.t;i++;continue}
   let j=i;while(N[j+1]&&N[j+1].t-n.t<=B.SPAN&&N[j+1].t-N[j].t<=B.GAP&&!(N[j+1].len>.2)&&j-i+1<B.MOST)j++;const z=N[j],m=N[j+1];let land=z.t+B.TURN;if(m&&m.t<land+.05)land=Math.max(z.t+.2,m.t-.05);

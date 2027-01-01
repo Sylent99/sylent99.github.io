@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 02:37.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 03:29.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1522,6 +1522,29 @@ Her words, after playing: "Can you show me the smallest notes in master of puppe
 - "a bigger board": read as the skateboard under the line of the d-pad song mode (she calls the road the highway). `LOOK.BIG` 170 to 280, `LOOK.BOARD` 132 to 118 so that it still fits. If she meant the road, this is the wrong thing.
 - "very intuitive": she did not say which of the two song modes.
 - "show me the smallest notes" / "dotted lines": she was sent pictures. The lined ones are fast picking runs: three or more of the same note closer than .13 s are one press, held, and every line is one of its notes. Master of Puppets on Expert has 27 (86 notes), 26 of them of only three or four notes, mostly in Kirk's solo and Interlude 3B. They are also the smallest tiles (83 to 87 road pixels against 124 for the smallest ordinary note), because only the time to the SECOND note of the run sets their height (`bend`), and over a held blue bar the rest of a run shrinks to a narrow stripe. Proposed, not built: draw a run as one solid tile as long as the run, with one big arrow and no lines.
+
+### 1.80 The blade: notes do their own tricks, and no more skateboard in the song mode (1 January 2027, 03:29)
+
+Settled over about fourteen moving previews in chat. Her words in order, and what was done with each:
+
+- "I want the skateboard to not be under the road" / "I meant literally" / "no.", and of two places for it: "A or B", then "hmm I want the grind for the large strum of notes / We can make it buttons per note and have those blue lines / Let's do B" (B: beside the road). Then, before B was built: "I just had an idea / it doesn't need to be the board right / Then the tiles can have that animation as you press them". So the skateboard is GONE from the d-pad song mode. Nothing of A or B was kept.
+- Blue lines: fast runs (three or more of the same note closer than .13 s) are now a tile each with a blue edge, the way held on the d-pad and every note strummed on A, B or Space (J and K too). This is the default; "Fast runs: press once, hold" in the song's menu is the old way, for songs faster than a thumb. Every button's own press counts now, so A can roll into B (before, B pressed while A was still down was lost).
+- First tries she turned down: tiles sliding off as they flipped ("they don't quite read as tricks / and guitar hero has a more satisfying way of making them disappear so maybe they should idk / I like that they actually pop though"); "Why would I want to drop the flips" (she does not); little boards with flames ("it goes sorta back to the skateboard beneath the line ... looks like a mobile game"); colored solid arrows with shattering blocks ("nah that ain't it"); six small arrow shapes ("you can't really tell what any of these are doing").
+- "it's not the arrows split, it's the down one bobs down then the yellow one does the trick / And the arrows remain black, they pop up": a chord is two feet, one pops and the other does the trick. Arrows are black on top, light underneath, with an edge and a thin light rim, because black alone vanished on the dark road.
+- "no, the trick arrow is supposed to have the shuv rotation too": tre flips and laser flips.
+- "now, if it's a grind, then what", answered with: the line is the rail, the arrow lands on it and stays while the block runs under it, and flips out at the end. "hmm yes just gotta change how the arrows look so they're easier to look at".
+- "make the blocks burn and the arrows jump the line": the arrows jump the line toward you (kept). The burning was replaced by her next words: "Make the blocks actually just desintegrate into the line so I guess that's the guitar hero strike", then "not like sand lol / Like the white bar is a light saber": the line is a blade of light and the block is gone where it goes through, hot at the edge. "not so bright": glow about halved, and a hit block keeps its own color (it used to turn pale).
+- "And I wanna see some side to pop too / < ^", explained as "Oh, make it based on ollie vs nollie / And I meant stuff like shuvs And not just chords": down pops everything as an ollie, up as a nollie; left and right by themselves are shove-its.
+- "ollie should be based on the flat part not pointy part and vice versa": the arrow is the board, flat end the tail, point the nose. An ollie slaps the flat end down, a nollie the point, whichever way the arrow faces.
+- "remove the shadow under the arrow also where's kicks and heels": no shadow; down+right is a kickflip, down+left a heelflip, with up their nollie versions.
+- Which chord is a kick and which a tre: "make it based on the held tree I think". Built as: a way held from chord to chord stays on the blade and grinds; the same chord again beside it is a kick or heel; a branch to another chord is a tre or laser. Outside a tree: plain kicks and heels. This reading of "held tree" is mine and was told to her before building; she did not correct it, nor confirm it.
+- "and I know how to make varials, hards, inwards / those are based on the following note pressed right after idk up/down": a down or up by itself while a plain flip is still in the air gives it half a turn. Kick then down varial kickflip, kick then up hardflip, heel then up varial heelflip, heel then down inward heelflip. The same sums as blend.js.
+
+Where: `game/play/arrows.js` (new: blade, arrows, which trick), `highway.js` (the road; runs, strumming, hot edge). "Skate to it" in the sandbox has the blade but no flying arrows, because there the skater does the tricks. In "press once, hold" the thin lines are still there.
+
+Never picked by her: the arrow shape (the chunky one is in; triangle and chevron were offered) and the brightness slider's setting (100% of the dimmed one).
+
+Checked by script only, in Chrome, with a pretend controller (`tools/test/tricks.mjs`): Kirk's solo 90 of 90 notes with 27 of 27 strummed run notes, the chorus of When You Were Young 67 of 67, the WAP cover 16 of 16, pictures every 17 ms on a computer without a graphics card. Not tried in Firefox or by hand.
 
 ## 2. What the game is
 
