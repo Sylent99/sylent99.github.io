@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 18:25.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 18:30.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2278,6 +2278,20 @@ Checked by script: Master of Puppets 13 of 13 and Riot of Violence 21 of 21 play
 - On a narrow (upright) screen there is no room beside the road, so the meter is not shown.
 
 Checked in pictures of Master of Puppets at 1000 x 600. Not checked: Firefox, her computer, other window shapes.
+
+### 1.135 The meter is a solid case with three steps (1 January 2027)
+
+*"Give it a 3d housing or make it more aesticically pleasing idk / or maybe fix the bottom box too so it looks like it's angled more downward toward the screen, like stairs"*
+
+Both were done, as they are one shape: a dark case standing beside the road, like stairs from the player's side.
+
+- Far end: the multiplier, folded up to face the player (44 degrees; 38 is flat to the screen).
+- Middle: the bars, nearly flat along the road (5 degrees).
+- Near end: the notes a minute, going down toward the player (62 degrees).
+- It is a real 3D shape in the board's scene (`gauge.js`, new), lit by the same lamps, with rounded edges, and a little wider at the far end. `GAUGE.STEPS` has the length and steepness of each step. The flat meter of 1.134 is gone from `arrows.js`.
+- A face is drawn again only when what it shows has changed.
+
+Checked in pictures of Master of Puppets at 1000 x 600 (12 of 12 notes played right by script). Not checked: Firefox, her computer, other window shapes, whether it costs speed.
 
 ## 2. What the game is
 

@@ -17,19 +17,21 @@ const src=await fetch(new URL('../physics/board.js'+new URL(import.meta.url).sea
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,10,6000),stage=new THREE.Group(),ride=new THREE.Group(),spin=new THREE.Group();scene.add(new THREE.HemisphereLight(0xfff3df,0x5a5278,1.15));{const d=new THREE.DirectionalLight(0xfff0dd,1.9);d.position.set(-2,3,3);scene.add(d)}
 const SKIN=await import('./skin.js'+new URL(import.meta.url).search);await SKIN.dress(THREE,board);board.rotation.y=Math.PI/2;spin.add(board);ride.add(spin);ride.scale.setScalar(DECK.SIZE);stage.add(ride);scene.add(stage);scene.fog=new THREE.Fog(INK,1,2);stage.rotation.x=(90-K.TILT)*Math.PI/180;
 const dim=SKIN.shade(THREE);stage.add(dim);
+/* the meter stands beside the road in the same scene (gauge.js) */
+const dial=(await import('./gauge.js'+new URL(import.meta.url).search)).default({THREE,stage});let room=true;
 const R=new THREE.WebGLRenderer({alpha:true,antialias:true});R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.setClearColor(0,0);R.domElement.style.cssText='position:absolute;left:0;top:0;z-index:-1;width:100%!important;height:100%!important';after.after(R.domElement);
 const word=document.createElement('div');word.style.cssText='position:absolute;text-align:right;font-size:26px;line-height:1.15;white-space:nowrap';box.append(word);
 let flick=0,long=.44,now=null,next=null,t0=0,on=0,pose=[0,0,0],sway=0,shown='',since=-9,at=0,lean=0,box_=0,bump=0;
 return {reset(){now=next=null;on=0;shown='';word.textContent=''},
  hide(v){R.domElement.style.display=v?'none':'block'},
  size(w,h,u,q,two){const line=h-(K.HIGH-K.LINE)*u;R.setPixelRatio(q);R.setSize(w,h,false);cam.aspect=w/(2*line);cam.fov=2*Math.atan(line/(K.EYE*u))*180/Math.PI;cam.position.z=K.EYE*u;cam.setViewOffset(w,2*line,0,0,w,h);cam.updateProjectionMatrix();
-  stage.scale.setScalar(u);scene.fog.near=(K.EYE+K.LONG*.45)*u;scene.fog.far=(K.EYE+K.LONG*.615)*u;word.style.display=two?'block':'none';word.style.right=w/2+(K.WIDE/2+95)*u+'px';word.style.top=line-70*u+'px'},
+  stage.scale.setScalar(u);scene.fog.near=(K.EYE+K.LONG*.45)*u;scene.fog.far=(K.EYE+K.LONG*.615)*u;room=two;word.style.display=two?'block':'none';word.style.right=w/2+(K.WIDE/2+95)*u+'px';word.style.top=line-70*u+'px'},
  /* f: what the trick is (arrows.js), p: what it is worth, text: how it is written */
  trick(f,p,text,t){if(f.line&&now&&!now.f.two&&!now.f.side&&t-t0<.25){now={f,p,text,t};shown=text;since=t;flick=t;long=t-t0+DECK.TIME*.85;if(next&&next.p<=p)next=null;return}if(!next||p>=next.p||t-next.t>DECK.WAIT)next={f,p,text,t}},
  /* A, or a chug on the pad: the board gives a little under it */
  bump(){bump=1},
  /* run: {name, turns so far, kick, nollie} while a fast run is held; grind: its name while there is one; w: {rails: the middle of every lane whose hold is on, pad: on an open note, x: where the pressed arrows are, lean: -1 up, 1 down} */
- draw(t,dt,run,grind,w){const k=r=>1-Math.exp(-dt*r),R_=w.rails,two=R_.length>1,rail=R_.length>0,pad=w.pad;
+ draw(t,dt,run,grind,w,meter){dial.draw(room?meter:null,t,dt);const k=r=>1-Math.exp(-dt*r),R_=w.rails,two=R_.length>1,rail=R_.length>0,pad=w.pad;
   if(next&&t-next.t>DECK.WAIT)next=null;if(now&&t-t0>=long)now=null;if(!now&&next&&!run){now=next;next=null;t0=flick=t;long=now.f.two||now.f.low?DECK.TIME:DECK.SMALL;shown=now.text;since=t}
   /* a rail holds it; otherwise it is where the thumb is. Two at once: across both */
   const to=rail?R_.reduce((a,x)=>a+x,0)/R_.length:w.x;at+=(to-at)*k(rail?20:26);lean+=(w.lean-lean)*k(22);box_+=((pad?1:0)-box_)*k(pad?34:16);bump*=1-k(14);
