@@ -4,7 +4,7 @@
  *
  * Songs you have played are remembered by this browser, on this computer (IndexedDB), so they need not be picked again. Nothing is sent anywhere.
  */
-import {findSongs} from './charts.js';
+const {findSongs}=await import('./charts.js'+new URL(import.meta.url).search);   /* the page's own ?v=, so never an old copy from the browser's cache beside a new game */
 const KEEP=30,idb=f=>new Promise((ok,no)=>{const q=indexedDB.open('manca-songs',1);q.onupgradeneeded=()=>q.result.createObjectStore('songs',{keyPath:'id'});q.onerror=()=>no(q.error);q.onsuccess=()=>{const d=q.result,t=d.transaction('songs','readwrite'),r=f(t.objectStore('songs'));t.oncomplete=()=>{d.close();ok(r&&r.result)};t.onerror=t.onabort=()=>{d.close();no(t.error)}}});
 const idOf=s=>(s.name+'|'+(s.ini.artist||'')+'|'+(s.ini.charter||'')).toLowerCase();
 async function remembered(){try{const l=(await idb(s=>s.getAll())||[]).sort((a,b)=>b.at-a.at),out=[];for(const k of l){try{const s=(await findSongs(k.sng?[k.sng]:k.files.map(([name,f,dir])=>({name,webkitRelativePath:dir+'/'+name,arrayBuffer:()=>f.arrayBuffer()}))))[0];if(s){s.kept=k.id;out.push(s)}}catch(e){console.error('a remembered song',e)}}return out}catch(e){console.error('songs are not remembered here',e);return []}}

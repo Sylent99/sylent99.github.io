@@ -20,7 +20,7 @@
  * POINTS, since 1 January ("let's do grinds and assign tricks points"; until then her rule was none, and in the house it still is). Every ten notes in a row make them worth one more time, up to four; a miss starts over. Your best for a song stays in this browser. What tells you how it goes is still the song: what you play drops out of it when you miss, or the song goes dull if it has no guitar of its own.
  * Time is the sound's own clock, and nothing else.
  */
-import {LEVELS,PARTS,findSongs,readChart,readSound} from './charts.js';
+const {LEVELS,PARTS,findSongs,readChart,readSound}=await import('./charts.js'+new URL(import.meta.url).search);   /* the page's own ?v=, so never an old copy from the browser's cache beside a new game */
 export const PLAY={WIN:.09,CHORD:.1,LET:.14,SPEEDS:[.7,.85,1,1.2,1.45],AGAIN:.32,TRICK:[.17,.46],HIGH:.4,LEAD:2.2,ROLL:.13,TREE:.75}
 /* the picture is 1100 high; all of it scales. Hers, 1 January: "Hit punch 0%, Seam lines 100%, Blue bars 100%, Lead-in length 50%, Space between 160%, Tile height 100%, Arrow size 220%, Road width 130%, Dim far notes 100%".
    TALL: how tall every tile is, in seconds at PACE, the slowest the road goes (pixels a second). LEAD: how long before a hold its wedge begins. SEAM: the gap under every tile. RAIL: how wide the rail into a hold is. BAR: how tall the blue bar on a note that is strummed again ("make the strum bars on the notes thicker"). DIM: how much the far ones fade. */
