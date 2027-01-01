@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 01:03.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 01:09.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1492,6 +1492,10 @@ After playing the tiles of 1.74 and 1.75 she said "almost", and these three (01:
 | "and it should be an angled highway" | The same flat drawing, **leaned back 38 degrees** (`LOOK.TILT`, in `size`), 2350 long, its far end in the dark. Not the lanes of 1.69 to 1.73: the tiles, their columns and colours are the ones she settled on. |
 
 Checked (`tools/test/strum.mjs`): Bridge 2 of Master of Puppets with the chord held and 28 repeats strummed, 34 of 34; the intro, 57 of 57; a verse of the other song, 32 of 32. **Not checked:** her hands, her controller, Firefox (the tilt is the browser's own).
+
+### 1.77 Up is green, down is red (1 January 2027, 01:09)
+
+"swap up and down colors / They're the opposite of what they're assoxiated with typically" (01:09). Swapped (`COL` in `highway.js`): left lavender, down red, right yellow, up green, open notes blue. Nothing else changed.
 
 ## 2. What the game is
 
