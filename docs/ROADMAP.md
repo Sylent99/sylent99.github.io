@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 31 December 2026, 23:58.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 00:47.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1449,6 +1449,28 @@ All of it from one message, 31 December, 23:44, with a second song (`.sng`) atta
 * **How much of a song this is:** in Master of Puppets 402 of 611 chords are branches, the longest tree has 22 of them; in the other song 100 of 254.
 * What 1.72 changed underneath stays and is what makes a rail work: a way that is still held counts. Letting the anchor go is not punished, it can be pressed again with the branch.
 * Checked (`tools/test/tree.mjs PORT song.sng from`): two back-and-forth passages played by a script that never lets the anchor go, and looked at. **Not checked:** her thumb.
+
+### 1.74 The song road is piano tiles (1 January 2027, 00:47)
+
+The lanes of 1.73 could not be read either. **Three blind guesses in a row missed (1.72, 1.73 and the joined tiles), so nothing more was pushed until she had chosen by eye.** Moving previews in the chat, then a bench with knobs, as with the RC car. That is how to work on anything she has to look at: show it moving, let her turn it, build what she settles on.
+
+| Her words | What came of it |
+|---|---|
+| "this isn't readable either :/" (00:02) | Three ways shown side by side: Clone Hero lanes, little d-pads, notes from four sides. |
+| "the d-pad ones work best / But both have caveats"; then, of the next two, "both have their own caveats agaiin"; "The zigzag is too busy"; "Can't see what stays held"; "Closer, but not there yet" | Kept: notes standing on their own side, arms as one d-pad shape, the rail for held ways, the board weaving. Gone: the zigzag. |
+| "answer to skipped question: piano tiles!" (00:16) | **The idea that worked.** Flat, tiles that fill their column, a long tile is a hold. |
+| (her settings) "I tried to copy it and send it to you so you knew what I liked while revising the piano tiles" | Claude had taken them as an order to build and was stopped; nothing of that was kept. They went into the tiles: a colour for each way, big arrows, far notes dimmed. |
+| "The held notes prepare you only once one has happened" | A hold is announced: a wedge grows into it in its own column, and its arrow lights up under the line as it comes. |
+| "and the blue bars aren't thick enough" | They are as tall as any other tile. |
+| "hmm, now make it all connect satisfyingly / The layout is 90% there", "the width don't connect each other" | No gaps: a tile fills its column, a tap is joined to the hold beside it, the bars are exactly as wide as the road, a wedge ends as wide as its hold. A dark seam at each tile's bottom edge keeps two in a row apart. |
+| (settings) "idk what's off still but I might try it" (00:43) | **Built with exactly those numbers** (`LOOK` and `SPEEDS` in `highway.js`), to be tried on a real song. Hit punch was 0%: no shaking line, no sparks. |
+
+* **Three columns:** left, the middle for up and down, right. Two halves of a chord always touch. Up and down tell apart by colour and arrow.
+* **A tile is as tall as the time until the next note**, up to .34 s, so a fast part is a stack of short tiles. Its bottom edge is when to press. Hit, it turns lighter and runs into the line; missed, it turns grey.
+* The road is drawn flat on its own canvas (`drawRoad`); only the board is still solid, seen from above under the line. The song's name, the trick and the hint are beside the road.
+* Underneath nothing changed: trees, held ways that count, fast runs held, open notes on the bumpers, timing.
+* **She said something is still off and does not know what.** Ask after she has played, with a real song, before changing anything.
+* Checked (`tools/test/tree.mjs`): three passages of her two songs, 121 of 121 presses by a script, and pictures. **Not checked:** her eyes on a real song, her controller, Firefox.
 
 ## 2. What the game is
 
