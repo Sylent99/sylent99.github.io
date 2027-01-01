@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 18:54.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 18:55.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2329,6 +2329,12 @@ Checked in pictures of Master of Puppets at 1000 x 600 (12 of 12 notes played ri
 - *"which the gauge cluster had"*: the cluster of the cars (`drawHud()` in `vehicle/cars.js`) has no needle; its revs are a second column of lit bars beside the boost. She was told so. What was kept of it is two meters side by side; the needle has the orange of its map arrow.
 
 Checked in pictures of Master of Puppets at 1000 x 600 (notes played right by script). Not checked: Firefox, her computer, other window shapes, the strip at 4x.
+
+### 1.139 A faint line down each side of the highway (1 January 2027)
+
+*"put lines on both sides of the highway lke a guitar neck / Faint"*. Read as the binding, the pale line along both edges of a neck. One cream line on each side, the whole length of the road and on below the strum line, over the notes so that it is never broken, and gone in the dark at the far end like everything else. `LOOK.BIND`: how wide, how strong (.3). Nothing else of the look was changed: no wood, no frets (see 1.133).
+
+Checked in pictures of Master of Puppets at 1000 x 600. Not checked: Firefox, her computer.
 
 ## 2. What the game is
 

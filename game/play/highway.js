@@ -25,7 +25,7 @@ export const PLAY={EARLY:.1,WIN:.09,CHORD:.1,LET:.14,SPEEDS:[.7,.85,1,1.2,1.45],
 /* the picture is 1100 high; all of it scales. Hers, 1 January: "Hit punch 0%, Seam lines 100%, Blue bars 100%, Lead-in length 50%, Space between 160%, Tile height 100%, Arrow size 220%, Road width 130%, Dim far notes 100%".
    TALL: how tall every tile is, in seconds at PACE, the slowest the road goes (pixels a second). LEAD: how long before a hold its wedge begins. SEAM: the gap under every tile. RAIL: how wide the rail into a hold is. BAR: how tall the blue bar on a note that is strummed again ("make the strum bars on the notes thicker"). DIM: how much the far ones fade. */
 /* SIDE: how much room there has to be from the middle to either side for the board beside the road */
-export const LOOK={SIDE:880,HIGH:1100,LINE:880,WIDE:780,LONG:2350,TILT:38,EYE:1100,PACE:900,TALL:.22,LEAD:.31,ARROW:2.05,SEAM:9,RAIL:30,BAR:44,DIM:.85,HOLD:.62,STRIPE:.34};
+export const LOOK={SIDE:880,HIGH:1100,LINE:880,WIDE:780,LONG:2350,TILT:38,EYE:1100,PACE:900,TALL:.22,LEAD:.31,ARROW:2.05,SEAM:9,RAIL:30,BAR:44,DIM:.85,HOLD:.62,STRIPE:.34,BIND:[6,.3]};
 /* the road over the sandbox: how big, and how much of it you see */
 const OVER={SIZE:.72,SEE:.8},LEFT=0,DOWN=1,RIGHT=2,UP=3,OPEN=4,COL=[0xb8a7ff,0xff7a66,0xffc857,0x2ee6a8,0x4ab0ff],KEY={ArrowLeft:0,ArrowDown:1,ArrowRight:2,ArrowUp:3,Space:4},PADS=[[14],[13],[15],[12],[0]],FACE=[[2],[0],[1],[3],[6,7,4,5]];   /* FACE: skating to it (blend.js) the left thumb steers, so the notes are on the face buttons, in the same diamond, and LB or RB strums */   /* the d-pad; A and B are the open notes (Beatrice, 1 January: "make it so open bars are A and B") */
 const cl=(x,a,b)=>Math.max(a,Math.min(b,x)),soft=x=>x<=0?0:x>=1?1:x*x*(3-2*x),TAU=Math.PI*2;
@@ -221,11 +221,13 @@ function drawRoad(t,v){const K=LOOK,ut=U(t),L0=K.LONG,W=K.WIDE,C=W/3,y=d=>L0-d*v
  if(S.strum&&!S.over)for(const n of vis){const open=n.l[0]===OPEN,off=(n.strum||open)&&n.s===0||n===S.slip;if(!n.len||!open&&!n.strum&&!off||n.u>ut||(n.ue-ut)*v<K.BAR+K.SEAM||!off&&(n!==held||!n.ticks))continue;
   let k=.5+.5*Math.sin(t*14);if(n.ticks){let at=-9;for(const q of n.ticks)if(q<=t)at=q;k=Math.exp(-(t-at)/.07)}
   const X=n.l.filter(l=>l!==n.anchor||off).map(x),x0=open?0:Math.min(...X),x1=open?W:Math.max(...X)+C,h=K.BAR*(1+.3*k),Y=L0-K.SEAM;g.globalAlpha=1;g.fillStyle=INK;g.fillRect(x0,Y-h-8,x1-x0,h+8);g.fillStyle=mix(off?'#ffffff':STRIP,ROAD,off?.8+.2*k:.38+.5*k);g.fillRect(x0,Y-h,x1-x0,h)}
+ /* a faint line down each side, like the binding of a guitar neck (Beatrice, 1 January: "put lines on both sides of the highway lke a guitar neck / Faint") */
+ const bind=(a,b)=>{g.globalAlpha=K.BIND[1];g.fillStyle='#f2e8ca';g.fillRect(0,a,K.BIND[0],b-a);g.fillRect(W-K.BIND[0],a,K.BIND[0],b-a);g.globalAlpha=1};if(!S.over)bind(0,L0);
  {const f=g.createLinearGradient(0,0,0,520);f.addColorStop(0,INK);f.addColorStop(1,'rgba(16,16,22,0)');g.globalAlpha=1;if(S.over){const q=g.createLinearGradient(0,0,0,900);q.addColorStop(0,'rgba(0,0,0,1)');q.addColorStop(1,'rgba(0,0,0,0)');g.globalCompositeOperation='destination-out';g.fillStyle=q;g.fillRect(0,0,W,900);g.globalCompositeOperation='source-over'}else{g.fillStyle=f;g.fillRect(0,0,W,520)}}
  /* what the blade is going through is hot there */
  const hot=(px,w,h)=>{const q=g.createLinearGradient(0,L0-h,0,L0);q.addColorStop(0,'rgba(255,244,230,0)');q.addColorStop(1,'rgba(255,244,230,.42)');g.globalAlpha=1;g.fillStyle=q;g.fillRect(px,L0-h,w,h)};
  for(const n of vis)if(n.s===1&&n.u-ut<=0&&n.u-ut+Math.max(n.uh,n.ue-n.u)>0){const h=Math.min(70,(n.u-ut+Math.max(n.uh,n.ue-n.u))*v);if(n.l[0]===OPEN)hot(0,W,h);else for(const l of n.l)hot(x(l),C,h)}
- g.restore();g.globalAlpha=1;
+ g.restore();g.globalAlpha=1;if(!S.over)bind(L0,K.LONG+K.HIGH-K.LINE);
 g.globalAlpha=1}
 /* what the board is on: the lanes whose hold is on, and whether it is over an open note that was played */
 function under(t){const ut=U(t),C=LOOK.WIDE/3,on=new Set();let pad=false;for(let i=first;i<S.notes.length;i++){const n=S.notes[i];if(n.u>ut+.05)break;if(n.rail&&n.rail.chain&&n.rail.chain.on&&U(n.rail.to)>ut)on.add(n.rail.l);if(n===held&&n.len)for(const l of n.l)if(l!==OPEN)on.add(l);if(n.l[0]===OPEN)pad=n===held||n.s===1&&n.u+n.uh+.06>ut;else if(!n.hide&&n.s===1)pad=false}return {rails:[...new Set([...on].map(l=>COLS[l]*C))],pad,x:GL.to,lean:GL.lean}}
