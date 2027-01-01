@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 15:08.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 15:31.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1996,6 +1996,21 @@ Found with them and put right:
 - Black Magic, solo: an arrow let go of in the same moment as A was pressed did not count. An arrow counts for the strum if it was down in this picture or the last one, or was tapped between them.
 
 Checked by script: every held note begun in its middle, When You Were Young 6 of 6, Master of Puppets 2 of 2, 1000 Eyes 2 of 2. Jesus Saves from the chorus 32 of 32, Black Magic's solo three times without a miss, Chemical Warfare from 297 s 26 of 26. Not checked: whole songs, Firefox, a real thumb. Black Magic and Chemical Warfare are .mid charts: the charter's own marks for picked and not picked are not read there, so some notes may have a blue strip that should not, or the other way round.
+
+### 1.113 The blue strip rides along on a held chug (1 January 2027)
+
+Her words: *"As for chug riffs that you hold, should there be a moving blue bar to show it can be restrummed?"*. Yes, built:
+
+- On a held run the blue strip stays at the line while the block goes by under it. While it is held the strip is **dim and beats with every note** of the run.
+- When it is not held (let go of, or its beginning was missed) the strip is **bright**: the arrow and A there, and one is on it again (1.112). A block that can be taken up keeps its color and no longer turns grey. Long single notes have the bright strip too while they wait.
+- A while it is already held does nothing more; there are no extra points for strumming along. That was not asked for.
+- In `drawRoad` in `game/play/highway.js`, only when A strums.
+
+**Am I Evil?, two charts of the same song** (neither in the repo). Her words: *"Same riff on differerent string played the same exact way / Good or bad?"*, and after she sent the second chart: *"Ah it must be a charting thing"*. It is. Diamond Head's (Neversoft) has the chug on green, Metallica's cover (GHX) has it open. So with GHX the verse is A with the chords, and when the riff moves up a string the chug is right and A: the change is felt. With Neversoft both are right and A and it can't be told. Claude had suggested one up arrow when a whole riff comes back a lane higher; with the better chart it is not needed, and it was **not built**. Older official charts have no open notes for guitar; fan charts such as GHX and Stargazer do, and suit these controls better.
+
+Claude had also said that Verse 1B in the GHX chart is a hold the first time and single strums after because of the game. That was wrong: the chart has a faster burst there the first time (.095 s apart). Nothing was changed for it.
+
+Checked by script and in pictures: Chemical Warfare from 186 s, every held run begun in its middle, 17 of 17. Not checked: Firefox, a real thumb.
 
 ## 2. What the game is
 
