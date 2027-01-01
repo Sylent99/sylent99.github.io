@@ -6,8 +6,8 @@
  * It was built as a case several times (a gray block, a round black one, a thin sheet, a sharp slim one), and none was it. What she means: "It's not a pinball machine / it's screens facing the viewer attached to the road by the corners with a bar between them". So there is no case:
  * two flat screens, square on to the player, each held to the edge of the road by one corner, the far one by its lower left, the near one by its upper left ("just gotta fix the bottom box"); and the bars lying along that edge from the one to the other.
  */
-/* EDGE: the edge of the road, from its middle; NEAR, FAR: the two screens, [where its corner is up the road (0 is the line, more is nearer), how wide, how high]; BAR: how wide the bars are, GAP: between them and the screens, DEEP: how thick a screen is */
-export const GAUGE={EDGE:390,NEAR:[2,166,96],FAR:[-400,196,132],BAR:74,GAP:10,DEEP:9};
+/* "align the bottom with the line for the strum so, move them up": the near screen hangs so far up that its lower edge is level with the line (height / cos of the road's tilt). EDGE: where the meter's left side is, from the middle of the road: a little outside the road (390), so that the near screen's lower corner meets the end of the line and covers no note; NEAR, FAR: the two screens, [where its corner is up the road (0 is the line, more is nearer), how wide, how high]; BAR: how wide the bars are, GAP: between them and the screens, DEEP: how thick a screen is */
+export const GAUGE={EDGE:420,NEAR:[-122,166,96],FAR:[-524,196,132],BAR:74,GAP:10,DEEP:9};
 export default function makeGauge({THREE,stage,K}){
 const G=GAUGE,all=new THREE.Group();all.visible=false;stage.add(all);const lean=K.TILT*Math.PI/180;
 /* a face: a flat picture, three points to a unit of the road */

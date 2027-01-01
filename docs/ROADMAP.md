@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 18:47.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 18:48.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2309,6 +2309,7 @@ Checked in pictures of Master of Puppets at 1000 x 600 (14 of 14 notes played ri
 
 - Two flat screens, square on to the player: the notes a minute just under the line, the multiplier farther up. The multiplier stands with its lower left corner on the road's right edge.
 - *"just gotta fix the bottom box"*: the notes a minute stood on its lower left corner too, which put it off to the side of the bars. It now hangs from its upper left corner, on the road's edge where the bars end, so the two mirror each other.
+- *"yes but align the bottom with the line for the strum so, move them up"*: both screens and the bars moved up the road together, so that the lower edge of the near screen is level with the strum line and its lower corner meets the line's end. For that the meter stands a little outside the road's edge (`GAUGE.EDGE` 420, the road ends at 390); on the edge itself the screen would cover part of the right lane's notes.
 - The bars lie on the ground along that edge, from the one screen to the other.
 - No case, no housing. Square corners.
 - `GAUGE` in `gauge.js`: where each screen's corner is and how big it is (`NEAR`, `FAR`), and how wide the bars are (`BAR`).
