@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 18:18.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 18:25.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2266,6 +2266,18 @@ Nothing about playing changed. Checked in close-up pictures. Not checked: Firefo
 **A missed tree note.** *"if you fail a tree note, then what's next to the branch"*. Before: if the first note of a tree was missed the tree was never switched on, so the next branch needed both arrows, but only the branch's own arrow was on the screen. Now the missing arrow is shown on that next branch and the white strip goes across both (`tree()`, `whole_()`, `n.full`). Hit it and the tree is on again; miss it and the branch after it shows both. A branch missed while the tree is already on changes nothing: the tree stays on.
 
 Checked by script: Master of Puppets 13 of 13 and Riot of Violence 21 of 21 played right; with the first note of every tree left out on purpose (`fret.mjs ... tree`) every next branch could be hit with both arrows, and one picture shows both arrows. Not checked: by hand, Firefox, her computer. In still pictures the grind and the manual are hard to tell apart from riding, as tricks often cover them.
+
+### 1.134 The meter on the right, folded (1 January 2027)
+
+*"We'll switch the bar on the left to the right side and angle it with the highwat / Or we can mirror it, enlarge it anf have it hang off the side of the screen"*. She was shown a picture of both and chose: *"top one but angle the multiplier upward"* (the top one was the first of the two).
+
+- The bars and the notes a minute lie on the ground at the right of the road, with the road's own lean and vanishing point. Not mirrored.
+- The multiplier's window is hinged at its lower edge and folded up, so that it faces the player flat on. `GAUGE.RISE` is how far, in degrees: 38 is the road's own tilt taken back; more leans it toward the player.
+- The meter is two small canvases of its own now (`seat()` and `meter()` in `arrows.js`), leaned by the page in the same way as the road.
+- The trick's name moved to the left of the line, over the controls, where the meter was.
+- On a narrow (upright) screen there is no room beside the road, so the meter is not shown.
+
+Checked in pictures of Master of Puppets at 1000 x 600. Not checked: Firefox, her computer, other window shapes.
 
 ## 2. What the game is
 
