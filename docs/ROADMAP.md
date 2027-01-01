@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 12:55.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 12:58.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1865,6 +1865,16 @@ In Riot of Violence: 26 such strings, 236 notes. The longest is 36 notes at 201.
 Checked by script, letting go of everything at once: chorus 41 of 41; the long one 60 of 61 and another piece of the solo 68 of 70, no press missed (the rest had not come yet when the test stopped). Not checked: a real thumb, Firefox.
 
 Then she wrote: *"I wish it was easier to convert expert charts to a d-pad"*. Not built yet. Claude's suggestion to her: one last step after all the rules, that looks at the presses only and lets notes come by themselves wherever a thumb would still have to go faster than a speed the player picks.
+
+### 1.106 The open string can be the root (1 January 2027)
+
+Her words: *"Hey so if open note trills are like on off on off / Then maybe it can be d-pad left then down on off on off / Is that the mechanism?"* Yes: that is what 1.105 does, but only with a fretted root. An open note still ended the string and was a blue bar. Now (`roots()` in `game/play/highway.js`):
+
+- In a string as fast as `PLAY.ROLL` (less than .13 s between notes) the open note is a root: **left** once, a rail from then on, and the note above is **down** beside it, on and off. With two or more notes above, the lower is down and the higher up. The open note comes back by itself. If the trill begins on the note above, the two are pressed together.
+- Presses are at least .2 s apart (`ROOT.EVERY`), so at the fastest trills down is pressed for every second time it sounds and the other times come by themselves.
+- Slower open notes are blue bars on A as before, so the riffs she likes (Master of Puppets) are not changed.
+
+Checked with made-up strings (`tools/test/open.mjs`): open 1 open 1 ... at .08 and .1 s, with two notes above, beginning above, and at .15 s (not changed). None of the eight songs here has a fast open trill, so it was not seen in a real one. The 26 root strings of Riot of Violence are as they were. The thumb speed step suggested in 1.105 is still not answered.
 
 ## 2. What the game is
 
