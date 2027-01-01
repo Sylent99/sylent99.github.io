@@ -25,42 +25,22 @@ export async function dress(THREE,board){try{await document.fonts.load('40px Uni
  const M=(o)=>new THREE.MeshStandardMaterial(o),cap=M({map:under,color:lin('#c4c4c4'),roughness:.6}),edge=M({map:ply,roughness:.7}),tape=M({map:grip,roughness:.95}),steel=M({color:lin('#b4b7c2'),roughness:.38,metalness:.15}),ure=M({color:lin('#d9cfb8'),roughness:.5}),core=M({color:lin(INKS[0]),roughness:.5}),bush=M({color:lin(INKS[1]),roughness:.7});
  const gone=[];board.traverse(o=>{if(!o.isMesh)return;const t=o.geometry.type;if(t==='PlaneGeometry')gone.push(o);else if(t==='ExtrudeGeometry'||t==='ExtrudeBufferGeometry')o.material=[cap,edge];else if(t.startsWith('Shape'))o.material=tape;else{const c=o.material.color.getHex();o.material=c===0xb9bcc2?steel:c===0xf1ead8?ure:c===0xd8a24a?bush:core}});gone.forEach(o=>o.parent.remove(o))}
 
-/* the road: slabs of old concrete between two curbs. WIDE across, SLAB long. go(d): how far it has come */
-export function street(THREE,stage,WIDE,LONG,SLAB,near){const B=18,basic=t=>new THREE.MeshBasicMaterial({map:t,toneMapped:false});
- const slab=paint(THREE,512,512,(g,w,h)=>{g.fillStyle='#34343d';g.fillRect(0,0,w,h);for(let i=0;i<26;i++){const x=rnd()*w,y=rnd()*h,r=40+rnd()*120,a=rnd()<.5?'0,0,0':'150,146,170';for(const dx of [-w,0,w])for(const dy of [-h,0,h]){const q=g.createRadialGradient(x+dx,y+dy,0,x+dx,y+dy,r);q.addColorStop(0,`rgba(${a},.10)`);q.addColorStop(1,`rgba(${a},0)`);g.fillStyle=q;g.fillRect(0,0,w,h)}}
-  specks(g,w,h,15000,.28,'#a8a4ba',2);
-  /* cracks, and the black lines wheels leave */g.lineCap='round';for(let k=0;k<3;k++){let x=rnd()*w,y=rnd()*h,a=rnd()*7;g.strokeStyle='rgba(12,12,16,.55)';g.lineWidth=1.6;g.beginPath();g.moveTo(x,y);for(let i=0;i<16;i++){a+=(rnd()-.5)*1.1;x+=Math.cos(a)*13;y+=Math.sin(a)*13;g.lineTo(x,y)}g.stroke()}
-  for(const x of [.42,.58]){g.fillStyle='rgba(8,8,12,.16)';g.fillRect(w*x-7,0,14,h)}
-  /* the joint, with light on its edge */g.fillStyle='#121218';g.fillRect(0,0,w,9);g.fillStyle='rgba(190,186,206,.30)';g.fillRect(0,9,w,3)});
- const stone=paint(THREE,64,512,(g,w,h)=>{g.fillStyle='#6b6876';g.fillRect(0,0,w,h);specks(g,w,h,3000,.3,'#d8d4e6',2);for(let i=0;i<2;i++){g.fillStyle=i?INKS[2]:CREAM;g.globalAlpha=.5;g.fillRect(0,i*h/2+6,w,h/2-6);g.globalAlpha=1}specks(g,w,h,1500,.5,'#6b6876',4);g.fillStyle='#1a1a20';g.fillRect(0,0,w,6);g.fillRect(0,h/2,w,6)});
- const dark=new THREE.MeshBasicMaterial({color:new THREE.Color('#25242d').convertSRGBToLinear(),toneMapped:false}),maps=[slab,stone];
- const top=new THREE.Mesh(new THREE.PlaneGeometry(WIDE-B*2,LONG).rotateX(-Math.PI/2),basic(slab));top.position.set(0,0,-LONG/2);stage.add(top);slab.repeat.set(1,LONG/SLAB);stone.repeat.set(1,LONG/SLAB);
- const box=new THREE.BoxGeometry(B,20,LONG);for(const s of [-1,1]){const c=new THREE.Mesh(box,[dark,dark,basic(stone),dark,dark,dark]);c.position.set(s*(WIDE-B)/2,0,-LONG/2);stage.add(c)}
- return {go(d){for(const t of maps)t.offset.y=(d/SLAB)%1}}}
+/* THE BOARD'S ROAD IS A FRETBOARD (Beatrice, 1 January: "Too much going on, I want the highway how it used to be and make the skateboard on the fretboard"; for an hour the notes had it). Dark wood with cream binding, six strings along it, a fret on every beat of the song, and dots where a guitar has them: 3, 5, 7, 9 and two at 12, counted in beats. Drawn from scratch */
+export function fretboard(THREE,stage,WIDE,LONG){const T=512,lin=c=>new THREE.Color(c).convertSRGBToLinear(),flat=(c,o)=>new THREE.MeshBasicMaterial({color:lin(c),toneMapped:false,...o}),unit=new THREE.BoxGeometry(1,1,1),B=11;
+ const wood=paint(THREE,512,T,(g,w,h)=>{g.fillStyle='#35201a';g.fillRect(0,0,w,h);for(let i=0;i<520;i++){const x=rnd()*w,a=rnd()*6,p=rnd()*7,k=1+Math.floor(rnd()*2),c=rnd();g.strokeStyle=c<.55?'#180d0a':c<.85?'#5a3628':'#7c4b37';g.globalAlpha=.06+rnd()*.2;g.lineWidth=.8+rnd()*2.6;g.beginPath();for(let y=0;y<=h;y+=16){const q=x+Math.sin(y/h*Math.PI*2*k+p)*a;y?g.lineTo(q,y):g.moveTo(q,y)}g.stroke()}
+  for(let i=0;i<700;i++){g.globalAlpha=.2+rnd()*.35;g.fillStyle='#0c0605';g.fillRect(rnd()*w,rnd()*h,1.3,6+rnd()*26)}g.globalAlpha=1;const q=g.createLinearGradient(0,0,w,0);q.addColorStop(0,'rgba(0,0,0,.45)');q.addColorStop(.2,'rgba(0,0,0,.05)');q.addColorStop(.8,'rgba(0,0,0,.05)');q.addColorStop(1,'rgba(0,0,0,.45)');g.fillStyle=q;g.fillRect(0,0,w,h)});
+ const top=new THREE.Mesh(new THREE.PlaneGeometry(WIDE,LONG).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:wood,toneMapped:false}));top.position.set(0,0,-LONG/2);stage.add(top);wood.repeat.set(1,LONG/WIDE);
+ const put=(m,x,y,z,a,b,c)=>{const o=new THREE.Mesh(unit,m);o.position.set(x,y,z);o.scale.set(a,b,c);stage.add(o);return o};
+ for(const s of [-1,1])put(flat('#b3a485'),s*(WIDE-B)/2,1,-LONG/2,B,4,LONG);
+ for(let i=0;i<6;i++){const w=6.5-i*.7,x=WIDE*((i+.5)/6-.5)*.9;put(flat('#0d0706'),x+4,1.2,-LONG/2,w,1,LONG);put(flat(i<3?'#8f7650':'#8f9199'),x,7,-LONG/2,w,3,LONG)}
+ const pool=(n,m,f)=>[...Array(n)].map(()=>{const o=f?new THREE.Mesh(f,m):new THREE.Mesh(unit,m);o.visible=false;stage.add(o);return o}),fr=pool(30,flat('#8b8782')),dots=pool(24,flat('#a89f8b'),new THREE.CircleGeometry(1,24).rotateX(-Math.PI/2)),DOT=[0,0,1,0,1,0,1,0,1,0,0,2];let from=0;
+ /* go: how far the song has come, z0: where now is on the road, beats: [when, ...], U: the road's clock */
+ return {go(ut,v,z0,beats,U){wood.offset.y=(ut*v/WIDE)%1;const Z=i=>z0-(U(beats[i][0])-ut)*v;if(from>=beats.length||from&&Z(from-1)<60)from=0;while(from<beats.length&&Z(from)>60)from++;let k=0,m=0;
+  for(let i=Math.max(0,from-1);i<beats.length&&k<fr.length;i++){const z=Z(i);if(i){const was=Z(i-1),c=(z+was)/2,n=DOT[(i-1)%12],r=Math.min(15,(was-z)*.2);if(n&&c<-r&&c>-LONG&&r>3)for(const x of n>1?[-.3,.3]:[0]){const o=dots[m++];if(!o)break;o.visible=true;o.scale.set(r,1,r);o.position.set(x*WIDE,1.6,c)}}if(z<-LONG)break;if(z>-4)continue;const o=fr[k++];o.visible=true;o.scale.set(WIDE-B*2,5,7);o.position.set(0,2,z)}
+  for(;k<fr.length;k++)fr[k].visible=false;for(;m<dots.length;m++)dots[m].visible=false}}}
 
 /* a soft dark spot under the board, wider and fainter the higher it is */
 export function shade(THREE){const t=paint(THREE,128,128,(g,w,h)=>{const q=g.createRadialGradient(64,64,4,64,64,62);q.addColorStop(0,'rgba(0,0,0,.75)');q.addColorStop(.55,'rgba(0,0,0,.38)');q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(0,0,w,h)});return new THREE.Mesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,toneMapped:false}))}
-
-/* THE NECK: what the notes' road is made of (Beatrice, 1 January: "we can use the neck", with a model of a guitar; drawn here from scratch, nothing of the model is in the game).
- * It lies ACROSS the road: "the strings on the play highway don't match design philosophy since they're technically supposed to be turned 90 degrees ... Because it's related to what strings they're on". Left and right are along the neck, so the frets run down the road between the columns; up and down are strings, so the strings go across it. They roll in on the beats of the song, the thick wound one on the first of a bar and thinner ones after it, and shake as they are played at the line.
- * It is all kept darker than the notes. W: how wide, H: how long, px in the flat drawing of the road */
-export function neck(W,H){const T=1024,C=W/3,wood=document.createElement('canvas');wood.width=W;wood.height=T;{const g=wood.getContext('2d');g.fillStyle='#2a1a17';g.fillRect(0,0,W,T);
-  /* the grain goes along the neck, so across the road; what leaves at the top comes in at the bottom */
-  for(let i=0;i<640;i++){const y=rnd()*T,a=rnd()*9,p=rnd()*7,k=.5+rnd()*1.5,c=rnd();g.strokeStyle=c<.55?'#140b0a':c<.85?'#4a2c22':'#6b4030';g.globalAlpha=.06+rnd()*.20;g.lineWidth=.8+rnd()*3.2;for(const o of [0,-T,T]){if(y+o<-20||y+o>T+20)continue;g.beginPath();for(let x=0;x<=W;x+=30){const q=y+o+Math.sin(x/W*Math.PI*2*k+p)*a;x?g.lineTo(x,q):g.moveTo(x,q)}g.stroke()}}
-  for(let i=0;i<900;i++){g.globalAlpha=.25+rnd()*.35;g.fillStyle='#0c0605';g.fillRect(rnd()*W,rnd()*T,8+rnd()*34,1.4)}g.globalAlpha=1}
- const GA=[21,16,12.5,10,8.5,7.5];
- /* y(d): where d seconds away is, beats: [when, whether a bar begins], U: the road's clock, hit: how hard is played now, 0 to 1 */
- return (g,t,ut,v,far,y,beats,U,hit,back)=>{const off=(ut*v)%T;g.globalAlpha=1;for(let q=H-T+off;q>-T;q-=T)g.drawImage(wood,0,Math.round(q),W,T+1);if(off>0)g.drawImage(wood,0,Math.round(H+off),W,T);
-  /* frets, between the columns and at both edges */
-  for(let i=0;i<4;i++){const w=i%3?10:13,x=i===0?0:i===3?W-w:C*i-w/2;g.globalAlpha=.45;g.fillStyle='#000';g.fillRect(x+w,0,7,H);g.globalAlpha=1;g.fillStyle='#6f6a66';g.fillRect(x,0,w,H);g.fillStyle='#b5afa8';g.fillRect(x+w*.3,0,w*.28,H)}
-  let a=0,b=beats.length;while(a<b){const m=a+b>>1;if(beats[m][0]<t-3)a=m+1;else b=m}let k=0,bar=0,was=null;const from=Math.max(0,a-8);for(let i=from;i>=0&&!beats[i][1];i--)k++;
-  for(let i=from;i<beats.length;i++){if(beats[i][1]){k=0;bar=i}const d=U(beats[i][0])-ut,Y=y(d);
-   /* a dot in the middle of every bar, in the middle fret */
-   if(k===2&&was!==null&&d>-.3&&was<far){const r=Math.min(26,(d-was)*v*.2);if(r>5){g.globalAlpha=.42;g.fillStyle='#d8cfba';g.beginPath();g.arc(W/2,(Y+y(was))/2,r,0,7);g.fill()}}
-   if(d>far)break;was=d;const w=GA[Math.min(5,k++)];if(d<-.06)continue;
-   const s=hit*Math.max(0,1-Math.abs(d)*3.2);g.globalAlpha=.5;g.fillStyle='#000';g.fillRect(0,Y+w*.5+3,W,w*.8);if(s>.04){const m=2+s*9*(1+.3*Math.sin(t*70+i));g.globalAlpha=.34*s;g.fillStyle='#f0e0bb';g.fillRect(0,Y-w/2-m,W,w+m*2)}
-   const wound=w>9;g.globalAlpha=1;g.fillStyle=wound?'#7d6644':'#85878f';g.fillRect(0,Y-w/2,W,w);g.fillStyle=wound?'#c6a874':'#c9cbd3';g.fillRect(0,Y-w/2+w*.18,W,Math.max(1.5,w*.28));if(wound&&d<far*.45){g.globalAlpha=.35;g.fillStyle='#1d140c';for(let x=0;x<W;x+=7)g.fillRect(x,Y-w/2,2,w)}}
-  const q=g.createLinearGradient(0,0,0,H);q.addColorStop(0,back);q.addColorStop(.30,back+'b0');q.addColorStop(.75,back+'00');g.globalAlpha=1;g.fillStyle=q;g.fillRect(0,0,W,H)}}
 
 /* A RAIL IS A GUITAR STRING ("we'll make rails guitar strings"): wound bronze. Each has its own copy, so that the windings stay where they are on the road. len: how long it is, at: its far end, go: how far the road has come */
 export function strung(THREE,n){const WIND=8,base=paint(THREE,8,32,(g,w,h)=>{const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'#5a4120');q.addColorStop(.25,'#9c7740');q.addColorStop(.5,'#c9a25c');q.addColorStop(.75,'#946f3a');q.addColorStop(1,'#553c1c');g.fillStyle=q;g.fillRect(0,0,w,h)});

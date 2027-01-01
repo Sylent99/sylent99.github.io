@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 16:52.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 17:01.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2068,6 +2068,19 @@ She is right by her own rule (1.110): left and right are the way along the neck,
 Not decided: up and down are still drawn in the same, middle column, one fret wide, as they were.
 
 Checked in pictures of When You Were Young and Jesus Saves. Not checked: Firefox, her computer.
+
+### 1.118 Plain highway, the skateboard on the fretboard, six lights (1 January 2027)
+
+Her words, with a small sketch: *"Too much going on, I want the highway how it used to be and make the skateboard on the fretboard / and I want the bottom of the play highway to be 3 x 2 So, there's a row of 3 lights, and underneath is 3 more lights / and which one lights up depends on the combo"*. The sketch: two rows, `^<  ^  >^` above and `v<  v  >v / < v >` below.
+
+- **The notes' highway** is the plain dark one again. The neck of 1.116 and 1.117 is gone from it.
+- **The skateboard's road is the fretboard** (`fretboard()` in `game/play/skin.js`): dark wood with cream edges, six strings along it, a fret on every beat, dots where a guitar has them (3, 5, 7, 9, two at 12, counted in beats). The concrete of 1.115 is gone. The holds are still a thick wound string on two saddles in the middle.
+- **Six lights** under the line (`lights()` in `highway.js`), two rows of three. Upper row: up with left, up, up with right. Lower row: left or down with left, down, right or down with right. One is lit at a time: what the thumb holds, together with a rail that is switched on (1.103), so a chord on a rail lights its corner though only one arrow is pressed. The sides have the color of left and right, the middle ones of up and down. Her words on the first try, which had round corners, outlines and a small arrow on each: *"don't round them like that / I want something sleek and the arrows on them aren't necessary"*. So now they are slim flat bars with square ends, nearly black until one is lit, with a soft shine round the lit one.
+- **A** draws a white line along the front of the lit one; A by itself, an open note, lights all six blue. That part was not asked for.
+- The **flying arrows** land at the line and fade as they do, as they covered the lights. Before, they flew on and out of the picture.
+- The notes themselves still come in three columns, a chord as two tiles.
+
+Checked in pictures of When You Were Young and Master of Puppets. Not checked: Firefox, her computer, a watched run's lights by eye.
 
 ## 2. What the game is
 

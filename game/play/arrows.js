@@ -14,7 +14,7 @@
  * POINTS ("let's do grinds and assign tricks points", which ended her rule of no points, for songs): what a trick is worth is in POINTS, a grind pays by the second. highway.js multiplies them by the streak.
  * THE BLADE: "Like the white bar is a light saber", "not so bright". No sand, no shadow under the arrows ("remove the shadow under the arrow").
  */
-export const ARROWS={AIR:.46,HIGH:200,FOOT:85,SHUV:160,POP:185,OUT:1380,TILT:.62,SLAP:.06,LATE:.24,CUT:.85,GLOW:1,RIM:5};
+export const ARROWS={AIR:.46,HIGH:200,FOOT:85,SHUV:160,POP:185,TILT:.62,SLAP:.06,LATE:.24,CUT:.85,GLOW:1,RIM:5};
 export const FLOAT={FLIPS:8,HIGH:105,UP:.14,PAY:50},TIMES=['','','Double ','Triple ','Quadruple ','Quintuple '];
 export const POINTS={Pop:25,Ollie:50,Nollie:75,'Shove-it':100,'Front shove-it':100,Kickflip:200,Heelflip:200,'Nollie kickflip':250,'Nollie heelflip':250,'Varial kickflip':300,'Varial heelflip':300,Hardflip:400,'Inward heelflip':400,'Nollie varial kickflip':350,'Nollie varial heelflip':350,'Nollie hardflip':450,'Nollie inward heelflip':450,'Tre flip':500,'Laser flip':600,'Nollie tre flip':600,'Nollie laser flip':700,'Flip out':150};
 /* name: [points a second, its point up (+) or down (-), turned out, which end is on the blade (1 the flat one, -1 the point)] */
@@ -93,6 +93,6 @@ const api={cv,meter:null,two:false,get live(){return air?name:''},/* the run in 
   {const G=GRINDS[grind]||GRINDS['50-50'],k=1-Math.exp(-dt*16);for(let i=0;i<3;i++)pose[i]+=(G[i+1]-pose[i])*k}
   for(const q in sit){const S=sit[q],l=+q,a=t-S.t,s=S.s*.92;if(a<.13){const e=a/.13;solid(mid(l),20*e+70*4*e*(1-e),S.z0*(1-e),l,s,0,0,.3*(1-e));continue}
    const h=(t-S.hop)/.11,j=h>=0&&h<1?4*h*(1-h):0,r=1-j,y=S.foot?8:20+Math.abs(Math.sin(pose[0]))*30*s,end=pose[2]*(l===1?1:l===3?1:0)*24*s;solid(mid(l)+Math.sin(t*97)*3.5*r,y+62*j+Math.sin(t*131)*3*r,end,l,s,S.foot?0:.1*Math.sin(t*23)*r,S.foot?0:pose[1]*(l===0?-1:1)+.05*Math.sin(t*31)*r+.16*j,S.foot?-.16:pose[0]+.04*Math.sin(t*41)*r+.25*j)}
-  fly=fly.filter(f=>{const a=t-f.t,sl=f.low?0:f.foot?A.SLAP*1.5:A.SLAP*Math.max(.6,f.k),D=(f.foot?.3:A.AIR-.1)*f.k+(f.more||0),p=cl((a-sl)/D,0,1),e=st((p-.04)/.74),top=(f.foot?A.FOOT:f.two?A.HIGH:f.side?A.SHUV:A.POP)*(f.low?.7:.55+.45*f.k),y=p<1?top*Math.pow(4*p*(1-p),.8):0,z=f.z0+(125-f.z0)*p+Math.max(0,a-sl-D)*A.OUT;if(z>560||a<-.5)return false;
-   const way=f.kick||!f.two&&f.l===2?1:-1,turn=way*TAU*e,tilt=(f.nollie?-1:1)*A.TILT*(f.low?0:a<sl?st(a/sl):1-st(p/.42)),yaw=(f.two?(f.spin?turn:0):f.side&&!f.foot?-turn:0)+(f.half?-f.half*Math.PI*st((t-f.ht)/f.hd):0);solid(mid(f.l),y+Math.abs(Math.sin(tilt))*28*f.s,z,f.l,f.s*(1+.1*y/A.HIGH),f.two?turn:0,yaw,tilt);return true})}};
+  fly=fly.filter(f=>{const a=t-f.t,sl=f.low?0:f.foot?A.SLAP*1.5:A.SLAP*Math.max(.6,f.k),D=(f.foot?.3:A.AIR-.1)*f.k+(f.more||0),p=cl((a-sl)/D,0,1),e=st((p-.04)/.74),top=(f.foot?A.FOOT:f.two?A.HIGH:f.side?A.SHUV:A.POP)*(f.low?.7:.55+.45*f.k),y=p<1?top*Math.pow(4*p*(1-p),.8):0,z=f.z0+(45-f.z0)*p;/* it is gone as it lands, so that it does not lie on the lights under the line */if(p>=1||a<-.5)return false;g.globalAlpha=cl((1-p)/.24,0,1);
+   const way=f.kick||!f.two&&f.l===2?1:-1,turn=way*TAU*e,tilt=(f.nollie?-1:1)*A.TILT*(f.low?0:a<sl?st(a/sl):1-st(p/.42)),yaw=(f.two?(f.spin?turn:0):f.side&&!f.foot?-turn:0)+(f.half?-f.half*Math.PI*st((t-f.ht)/f.hd):0);solid(mid(f.l),y+Math.abs(Math.sin(tilt))*28*f.s,z,f.l,f.s*(1+.1*y/A.HIGH),f.two?turn:0,yaw,tilt);g.globalAlpha=1;return true})}};
 return api}
