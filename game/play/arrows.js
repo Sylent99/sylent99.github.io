@@ -70,7 +70,7 @@ const api={cv,meter:null,two:false,get live(){return air?name:''},/* the run in 
  reset(){last=pop=null;bigAt=-9;air=null;won=[];grind='';fly=[];sit={};cut.forEach(k=>{k.on=0;k.to=-9});name='';said=-9},
  size(w,h,q,s){u=s;cw=Math.round(W*1.7*u);ch=Math.round(760*u);cv.width=cw*q;cv.height=ch*q;cv.style.setProperty('width',cw+'px','important');cv.style.setProperty('height',ch+'px','important');cv.style.top=h-ch+'px';g.setTransform(q,0,0,q,0,0);return cw},
  /* n: the note that was hit, T: how tall its block is on the road, gap: until the next one, cutFor: how long the block takes to go through */
- strike(n,t,T,gap,cutFor){const l=n.l,two=l.length>1,s=cl(T/64,1.75,2.1),z0=n.hide?-30:-T/2,k=cl(gap*1.5/A.AIR,.55,1);if(l[0]>3){if(air)land(t,t>air.to-.12);glow(4,t,t+cutFor);name='Pop';said=t;earn(name,POINTS.Pop);for(const q in sit)if(!n.keep)release(+q,t);return}
+ strike(n,t,T,gap,cutFor){const l=n.l,two=l.length>1,s=cl(T/64,1.75,2.1),z0=n.hide?-30:-T/2,k=cl(gap*1.5/A.AIR,.55,1);if(l[0]>3){if(air)land(t,t>air.to-.12);glow(4,t,t+cutFor);/* where arrows are moves, A is the ollie that the next one is flicked from */if(n.steps)pop=n;name='Pop';said=t;earn(name,POINTS.Pop);for(const q in sit)if(!n.keep)release(+q,t);return}
   if(air)land(t,t>air.to-.12);if(n.ticks){for(const q of Object.keys(sit).map(Number))release(q,t);l.forEach(x=>glow(x,t,n.t+n.len));float(n,t,z0,s);return}
   l.forEach(x=>glow(x,t,t+cutFor));
   /* what stays on the blade: a hold, every note of a fast run, and the way a tree holds */

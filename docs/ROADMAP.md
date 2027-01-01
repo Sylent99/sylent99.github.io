@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 12:58.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 13:52.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1875,6 +1875,32 @@ Her words: *"Hey so if open note trills are like on off on off / Then maybe it c
 - Slower open notes are blue bars on A as before, so the riffs she likes (Master of Puppets) are not changed.
 
 Checked with made-up strings (`tools/test/open.mjs`): open 1 open 1 ... at .08 and .1 s, with two notes above, beginning above, and at .15 s (not changed). None of the eight songs here has a fast open trill, so it was not seen in a real one. The 26 root strings of Riot of Violence are as they were. The thumb speed step suggested in 1.105 is still not answered.
+
+### 1.107 Arrows are moves: which way the hand goes (1 January 2027)
+
+How it came about, in her words and in order:
+
+- *"how far have we deviated from the clone hero charts? This translates to every song? / also check out master of puppets intro it's just idk / It makes me want to scrap the whole rhythm game idea :/"*. Counted: notes she does not press herself are 4% in When You Were Young, 8% in Master of Puppets and Rapp Snitch Knishes, 37% in Riot of Violence, 56% in 1000 Eyes.
+- *"How would lanes fix this?"*, then a picture of the guitar tab of the intro. Claude suggested that the open string is a lane that rings by itself. **Turned down:** *"hmm idk about that one either / clone hero charts don't have that / I was trying to show how it was actually played on guitar and how the charts work / So now you know / 5 lane / 2x3 / and real guitar"*. Do not build that one.
+- *"Hmm, I guess when I imagine it on controller disregarding the conventions / it's like / maybe based on where the strings are adjacently? / Bum, bum bum bum / A >^ <^ <^ / A A > A < A <^ <^ <^ / A A > A < A < A < A < <<"*.
+
+How that was read, told to her before it was built: A is the open string; **right** is higher than the last note, **left** is lower; **up with it** is the next string as well, a chord. An arrow is a move and not a note. The run 7 6 5 4 3 2 1 is left, left, left ... and cannot run out of lanes.
+
+What was done (`moves()` and `MOVE` in `game/play/highway.js`), for every song, 5-lane and 2x3:
+
+- It is a row in the song menu: **Arrows: which way it goes** / **a place for each note** (the way it was, 1.94 and 1.103 to 1.106). **The new one is on to begin with**; that was Claude's choice, so that she meets it. Best scores are kept apart.
+- The same note again is the same press again, with the blue strip if it comes soon.
+- A phrase begins with right, as in her lines: after an open note that follows a rest of .4 s, or after 2 s without notes.
+- Chords: higher or lower by the middle of the two, else by the lowest note.
+- The chart starts over at the top when its five lanes run out in the middle of a run. Such a jump from end to end, in a run that goes one way before and after it, counts as going on. Only once in a run; the second one is the riff beginning again.
+- Up is the same in every chord, so between chords it is the tree's rail (1.103), and only left and right are pressed.
+- **Down is not used.** She did not say what it is.
+- Root rails (1.105, 1.106) are not used here, because they give places to notes. Fast strings are still thinned (1.104), fast runs held, pull-offs as before.
+- Tricks: A is the ollie that the next arrow is flicked from, so right after A is a kickflip, left a heelflip, twice the same way a tre or laser flip. Otherwise this way of playing would have had shove-its only.
+
+Against her lines: the second and the third come out exactly as she wrote them, with the two A's each time that the tab has. The first differs in one place: she begins with A for the open power chord, the chart has a green and red chord there and does not say that it is open, so it is right and up.
+
+Checked by script: the first 14 s of Master of Puppets, 62 of 62. Not checked: whether it feels right, other songs by eye, Firefox, a real thumb.
 
 ## 2. What the game is
 
