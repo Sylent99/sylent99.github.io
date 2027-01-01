@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 04:15.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 04:25.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1584,6 +1584,19 @@ Checked by script: Master of Puppets from 1.5 to 13.5 s, 51 of 51 notes and 13,0
 - LIMIT: it can only be HEARD in songs that have the guitar as a file of its own. Of her five-fret songs that is only When You Were Young. Master of Puppets, Doritos & Fritos and the WAP cover are one mixed file, and bending that would bend the drums and the voice too, so there it only shows and pays.
 
 Checked by script with half pulls (.25 to .55): Kirk's solo 90 of 90 with 27 of 27 in fast runs, the intro 40 of 40, a shaken hold in the intro with nothing missed. Skating to a song, strummed with RB there, not the triggers: 47 of 50. Not tried with a real controller's triggers, and the vibrato was not listened to.
+
+### 1.85 The strumming wheel (1 January 2027, 04:25)
+
+- "hmm triggers isn't right either this song feels impossible", with the chart of 1000 Eyes (Death). Measured: up to 15 strums and 15 d-pad presses a second over 4 seconds, with runs of 32 of the same note (the two "1984" sections). Tremolo and trill lanes as in Rock Band 3 were proposed.
+- "oh the pupil taps? actually not that bad": the fast taps on the d-pad are fine for her. So NO trill lanes; they stay note for note. Only the strumming was the trouble.
+- "hmm, maybe it can be about spinning the right stick in circles / Strumming becomes a wheel / And we can have a spinning wheel on screen to match the speed to". Made (`stick`, `WH` in highway.js; `wheel` in arrows.js):
+  - A fast run (three or more of the same note closer than .13 s) is a SPEED. While the way is held and the stick goes round, either way, at .6 to 1.9 times the wheel's speed, every note of the run is played as it comes. A note waits .2 s for the stick to get going.
+  - The wheel has as many teeth as make it about two turns a second (1984: 8 teeth, 1.9 turns), and a tooth passes the top on every note. It is there a second before a run of six or more, already turning. The colored handle is the run, the cream one is her stick. It says "spin", "faster" or "too fast", and its ring takes the run's color when the speed is right.
+  - Anywhere else a flick of the stick, whichever way, is one strum, and every quarter turn is another.
+  - The triggers, A, B and the keys still strum, and the triggers still bend held notes. She did not say whether they should go.
+  - Not in "Skate to it": there the right stick turns the skater.
+
+Checked by script with a pretend stick (`tools/test/wheel.mjs`), 1984 1A: 494 of 504 run notes at 2 turns a second, the same at 1.3, 369 at 1. How it feels to spin for eleven seconds is not known.
 
 ## 2. What the game is
 

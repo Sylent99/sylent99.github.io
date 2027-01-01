@@ -31,7 +31,7 @@ export const lanes=frets=>{const held=frets.filter(f=>f<7);if(!held.length)retur
 
 /* the chart as it is played: lanes, and the fast runs as one note with ticks (when each of its notes is) */
 export function played(N,roll){const A=N.map(n=>({t:n.t,len:n.len>.2?n.len:0,l:lanes(n.frets),got:{},s:0,ticks:null,of:1})),out=[],same=(a,b)=>a.l.join()===b.l.join();for(let i=0;i<A.length;){let j=i;if(roll)while(j+1<A.length&&same(A[i],A[j+1])&&A[j+1].t-A[j].t<PLAY.ROLL)j++;
-  if(j-i>=2){const n=A[i],z=A[j];n.ticks=A.slice(i,j+1).map(a=>a.t);n.of=n.ticks.length;n.len=z.t+Math.max(z.len,.02)-n.t;n.k=1;out.push(n);i=j+1}else{if(!roll){while(j+1<A.length&&same(A[i],A[j+1])&&A[j+1].t-A[j].t<PLAY.ROLL)j++;if(j-i>=2)for(let k=i;k<=j;k++){A[k].run=[A[i].t,A[j].t];A[k].len=0}}for(;i<=j;i++)out.push(A[i])}}return trees(out)}
+  if(j-i>=2){const n=A[i],z=A[j];n.ticks=A.slice(i,j+1).map(a=>a.t);n.of=n.ticks.length;n.len=z.t+Math.max(z.len,.02)-n.t;n.k=1;out.push(n);i=j+1}else{if(!roll){while(j+1<A.length&&same(A[i],A[j+1])&&A[j+1].t-A[j].t<PLAY.ROLL)j++;if(j-i>=2)for(let k=i;k<=j;k++){A[k].run=[A[i].t,A[j].t,j-i+1];A[k].len=0}}for(;i<=j;i++)out.push(A[i])}}return trees(out)}
 /* rail: {l, to} on a chord whose way l is kept for the next one; anchor: the way a chord did not have to press; add: the one it did */
 function trees(N){const C=[];let run=[];const end=()=>{if(run.length>1)C.push(run);run=[]};for(const n of N){if(n.l[0]===OPEN)continue;if(n.l.length<2){end();continue}if(run.length&&n.t-run[run.length-1].t>PLAY.TREE)end();run.push(n)}end();
  const both=(a,b)=>a.l.filter(x=>b.l.includes(x));for(const r of C)for(let i=1;i<r.length;i++){const a=r[i-1],b=r[i],s=both(a,b);let l;if(s.length===1)l=s[0];else if(s.length===2){l=a.anchor;if(l===undefined)for(let k=i+1;k<r.length&&l===undefined;k++){const q=both(b,r[k]);if(q.length===1)l=q[0];else if(!q.length)break}}if(l===undefined)continue;a.rail={l,to:b.t};b.anchor=l;b.add=b.l.find(x=>x!==l);b.branch=a.l.join()!==b.l.join()}return N}
@@ -81,7 +81,8 @@ function press(l,t){if((l===OPEN||S.over)&&waiting(t)){S.at=S.notes[0].t-4;sound
  for(let i=first;i<S.notes.length;i++){const n=S.notes[i];if(n.t>t+PLAY.WIN)break;if(n.s||n.t<t-PLAY.WIN)continue;if(S.over&&n.l[0]===OPEN)n.got[OPEN]=t;else if(l===OPEN&&n.l[0]!==OPEN){if(!n.l.every(q=>down[q]&&cur[q]))continue;for(const q of n.l)n.got[q]=t}
   else if(!n.l.includes(l)||n.got[l]!==undefined)continue;else n.got[l]=t;for(const q of n.l)if(n.got[q]===undefined&&down[q]&&cur[q])n.got[q]=t;
   const g=n.l.map(q=>n.got[q]);if(g.some(v=>v===undefined))return;if(Math.max(...g)-Math.min(...g)>PLAY.CHORD){for(const q of n.l)if(q!==l)delete n.got[q];return}
-  n.s=1;S.hit++;S.run++;S.best=Math.max(S.best,S.run);mood(1);if(held&&held!==n)held=null;const m=S.notes[i+1];trick(n,m?m.t-n.t:1);if(n.len)held=n;PAD.rumble(.1,.25,40);return}}
+  land(n,i);return}}
+function land(n,i){n.s=1;S.hit++;S.run++;S.best=Math.max(S.best,S.run);mood(1);if(held&&held!==n)held=null;const m=S.notes[i+1];trick(n,m?m.t-n.t:1);if(n.len)held=n;PAD.rumble(.1,.25,40)}
 function miss(n){n.s=2;S.run=0;mood(0);AR.drop(AR.sitting)}
 let padWas=null;
 /* THE TRIGGERS STRUM (Beatrice, 1 January: "Make strumming the triggers"). They travel, so it is the way they move that counts: pulled by TUG from the furthest they were let out is a strum, let out by TUG from the furthest they were pulled is ready for the next. Quick runs need no full pull and no full release */
@@ -92,9 +93,22 @@ function pull(b,v){const q=TR[b];if(q.on){q.far=Math.max(q.far,v);if(v<q.far-TUG
    DEEP: seconds of delay at a full pull. vib: how much it is being shaken, 0 to 1, which also pays (up to twice the grind) */
 const VIB={DEEP:.006,FULL:3.2};let was67=0;S.vib=0;S.bend=0;
 function shake(p,dt){const v=p?Math.max(...[6,7].map(b=>p.buttons[b]?p.buttons[b].value||+p.buttons[b].pressed:0)):0,on=!!held&&!S.over,fast=dt>0?Math.abs(v-was67)/dt:0;was67=v;S.bend+=((on?v:0)-S.bend)*(1-Math.exp(-dt*45));S.vib+=((on?cl(fast/VIB.FULL,0,1):0)-S.vib)*(1-Math.exp(-dt*(fast/VIB.FULL>S.vib?14:5)));if(bendy)bendy.delayTime.setTargetAtTime(S.bend*VIB.DEEP,AC.currentTime,.008)}
-function hands(t,dt){const p=PAD.pick(),on=b=>!!p&&!!p.buttons[b]&&(b===6||b===7?pull(b,p.buttons[b].value||+p.buttons[b].pressed):b>5?p.buttons[b].value>.35:p.buttons[b].pressed),M=S.over?FACE:PADS,pn=M.map(a=>a.map(on)),now=down.map((_,l)=>keysDown[l]||pn[l].some(Boolean)),hits=M.map((a,l)=>struck[l]+(padWas?pn[l].filter((v,i)=>v&&!padWas[l][i]).length:0));struck.fill(0);padWas=pn;cur=now;now.forEach((v,l)=>{for(let i=0;i<hits[l];i++)press(l,t);let_[l]=v?0:let_[l]+dt});down=now;shake(p,dt);if(p){const st=!!(p.buttons[9]&&p.buttons[9].pressed);if(st&&was[0]===false)api.stop();was=[st]}}
+/* THE WHEEL (Beatrice, 1 January, of a chart with 32 strums in a row at 15 a second: "maybe it can be about spinning the right stick in circles / Strumming becomes a wheel / And we can have a spinning wheel on screen to match the speed to").
+   A fast run is a speed, not a press for every note: while the stick goes round about as fast as the wheel, and the way is held, its notes are played as they come. TURN: how many turns a second a run should be about; the wheel has as many teeth as that takes, always an even number.
+   SLOW, FAST: how far off still counts. LATE: how long a note waits for the stick to get going. SEEN: how long before a run its wheel is there. LONG: runs shorter than this have none (they can still be spun).
+   Anywhere else one flick of the stick, whichever way, is one strum, and every quarter of a turn is another */
+const WH={TURN:2,SLOW:.6,FAST:1.9,LATE:.2,SEEN:1,LONG:6},W0={a:null,out:false,sp:0,q:0,way:1};S.wheel=null;
+function wheelRun(t){for(let i=next;i<S.notes.length;i++){const n=S.notes[i];if(n.t-t>WH.SEEN)return null;if(n.run&&n.run[1]>=t-.05)return n}return null}
+function stick(p,t,dt){let ticks=0;const x=p&&!S.over?p.axes[2]||0:0,y=p&&!S.over?p.axes[3]||0:0,m=Math.hypot(x,y),w=W0;
+ if(m>.45){const a=Math.atan2(y,x);if(w.a===null){w.a=a;w.q=0}else{let d=a-w.a;d=Math.atan2(Math.sin(d),Math.cos(d));w.a=a;w.q+=Math.abs(d);if(Math.abs(d)>.01)w.way=Math.sign(d);if(dt>0)w.sp+=(Math.abs(d)/dt-w.sp)*(1-Math.exp(-dt*14));while(w.q>=Math.PI/2){w.q-=Math.PI/2;ticks++}}if(!w.out){w.out=true;ticks=1}}
+ else{w.sp*=Math.exp(-dt*9);if(m<.3){w.a=null;w.out=false}}
+ const n=wheelRun(t);if(!n){S.wheel=null;return ticks}
+ const rate=(n.run[2]-1)/(n.run[1]-n.run[0]),teeth=Math.max(2,2*Math.round(rate/WH.TURN/2)),want=Math.PI*2*rate/teeth,r=w.sp/want,ok=r>WH.SLOW&&r<WH.FAST,now=t>=n.run[0]-.02;
+ if(now&&ok)for(let i=next;i<S.notes.length;i++){const k=S.notes[i];if(k.t>t+.005)break;if(!k.s&&k.run&&(k.l[0]===OPEN||k.l.every(q=>cur[q]))&&t-k.t<WH.LATE)land(k,i)}
+ S.wheel=n.run[2]<WH.LONG?null:{l:n.l[0],teeth,to:w.way*(t-n.run[0])*want,me:w.a,r,ok,now};return now&&w.sp>1?0:ticks}
+function hands(t,dt){const p=PAD.pick(),on=b=>!!p&&!!p.buttons[b]&&(b===6||b===7?pull(b,p.buttons[b].value||+p.buttons[b].pressed):b>5?p.buttons[b].value>.35:p.buttons[b].pressed),M=S.over?FACE:PADS,pn=M.map(a=>a.map(on)),now=down.map((_,l)=>keysDown[l]||pn[l].some(Boolean)),hits=M.map((a,l)=>struck[l]+(padWas?pn[l].filter((v,i)=>v&&!padWas[l][i]).length:0));struck.fill(0);padWas=pn;cur=now;const spun=stick(p,t,dt);now.forEach((v,l)=>{for(let i=0;i<hits[l]+(l===OPEN?spun:0);i++)press(l,t);let_[l]=v?0:let_[l]+dt});down=now;shake(p,dt);if(p){const st=!!(p.buttons[9]&&p.buttons[9].pressed);if(st&&was[0]===false)api.stop();was=[st]}}
 function tick(){if(!S.on)return;raf=requestAnimationFrame(tick);const t=now(),dt=cl(t-S.at,0,.1);S.at=t;hands(t,dt);if(!S.on)return;
- while(next<S.notes.length&&S.notes[next].t<t-PLAY.WIN){if(!S.notes[next].s)miss(S.notes[next]);next++}
+ while(next<S.notes.length&&S.notes[next].t<t-(S.notes[next].run?WH.LATE:PLAY.WIN)){if(!S.notes[next].s)miss(S.notes[next]);next++}
  while(first<S.notes.length&&S.notes[first].t+S.notes[first].len<t-1)first++;
  if(held){if(t>=held.t+held.len&&!(held.ticks&&held.k<held.of&&t<held.t+held.len+.15))held=null;else if(held.ticks){const h=held;while(h.k<h.of&&h.ticks[h.k]<=t&&h.ticks[h.k]<=t-Math.max(...h.l.map(l=>let_[l]))+.02){h.k++;S.hit++;S.run++;S.best=Math.max(S.best,S.run);PAD.rumble(.05,.12,25)}if(h.k<h.of&&h.l.some(l=>let_[l]>PLAY.LET)){h.s=3;held=null;S.run=0;mood(0);AR.drop(h.l)}}
   else if(held.l.some(l=>let_[l]>PLAY.LET)){held.s=3;AR.drop(held.l);held=null;mood(0)}}
@@ -131,7 +145,7 @@ function drawRoad(t,v){const K=LOOK,ut=U(t),L0=K.LONG,W=K.WIDE,C=W/3,y=d=>L0-d*v
  g.restore();g.globalAlpha=1;
 g.globalAlpha=1}
 function show(t,dt){const v=V();for(let l=0;l<5;l++)lit[l]=Math.max(down[l]?.85:0,lit[l]-dt*6);drawRoad(t,v);
- if(S.over)pts.textContent='';else if(!S.done){const m=times();for(const e of AR.take()){S.score+=e.p*m;S.last=e.p>0?e.name+'  +'+e.p*m:e.name}if(AR.grind){S.score+=FX.GRINDS[AR.grind][0]*m*dt*(1+S.vib)}AR.bend=S.bend;AR.vib=S.vib;pts.textContent=Math.round(S.score).toLocaleString('en-US')+(m>1?'\n'+m+'x':'')}
+ if(S.over)pts.textContent='';else if(!S.done){const m=times();for(const e of AR.take()){S.score+=e.p*m;S.last=e.p>0?e.name+'  +'+e.p*m:e.name}if(AR.grind){S.score+=FX.GRINDS[AR.grind][0]*m*dt*(1+S.vib)}AR.bend=S.bend;AR.vib=S.vib;AR.wheel=S.wheel;pts.textContent=Math.round(S.score).toLocaleString('en-US')+(m>1?'\n'+m+'x':'')}
  AR.draw(t,dt,[lit[0],Math.max(lit[1],lit[3]),lit[2]].map(x=>Math.max(x,lit[4])),!S.over);
  if(!S.done){const g=AR.grind;big.textContent=g&&t-AR.said>.3?g+(S.vib>.25?' vibrato':''):(AR.name===g?g:S.last);big.style.opacity=S.over?0:g?1:cl(1.5-(t-AR.said)*1.8,0,1)}const wait=waiting(t);if(wait)big.style.cssText=END;else if(big.style.top)big.style.cssText=SAY;if(wait){big.style.opacity=1;big.textContent='First note in '+Math.ceil(S.notes[0].t-t)+(S.over?' s\nAny note button: skip':' s\nLT, RT or Space: skip')}foot.style.opacity=S.done?.9:cl(7-(performance.now()-hint)/1000,0,.85);
  const c=S.chart.sections;let name='';for(const [a,n] of c){if(a>t)break;name=n}head.textContent=S.name.replace(' · ','\n')+(name?'\n'+name:'')}
@@ -153,7 +167,7 @@ const api={S,LEVELS,PARTS,PLAY,get on(){return S.on},get ready(){return !!(S.cha
  fit(){const c=S.chart.charts[S.part];if(!c[S.level])S.level=['Expert','Hard','Medium','Easy'].find(l=>c[l])},
  async load(say){AC=audio().AC||AC||new (window.AudioContext||window.webkitAudioContext)();S.sound=await readSound(S.song,S.part,AC,say);S.forPart=S.part;S.at=-PLAY.LEAD;S.notes=[]},
  levels:()=>LEVELS.filter(l=>S.chart.charts[S.part][l]),parts:()=>Object.keys(S.chart.charts),save,
- async go(again){await awake();if(again||!S.notes.length||S.done)begin();else S.at=Math.max(S.at-1.5,-PLAY.LEAD);S.on=true;if(S.over)S.over.start();down=Array(5).fill(true);padWas=null;struck.fill(0);was=[];keysDown=Array(5).fill(false);box.style.display='block';box.style.background=S.over?'none':INK;foot.textContent=S.over?'Left stick rides. Notes on X A B Y, LT or RT strums. Keys: WASD, arrows, Space':'D-pad or arrows · blue: strum with LT, RT or Space. Hold the way and strum';hint=performance.now();sound(S.at);raf=requestAnimationFrame(tick)},
+ async go(again){await awake();if(again||!S.notes.length||S.done)begin();else S.at=Math.max(S.at-1.5,-PLAY.LEAD);S.on=true;if(S.over)S.over.start();down=Array(5).fill(true);padWas=null;struck.fill(0);was=[];keysDown=Array(5).fill(false);box.style.display='block';box.style.background=S.over?'none':INK;foot.textContent=S.over?'Left stick rides. Notes on X A B Y, LT or RT strums. Keys: WASD, arrows, Space':'D-pad or arrows · blue: flick the right stick (or LT, RT, Space). Fast runs: hold the way and spin it';hint=performance.now();sound(S.at);raf=requestAnimationFrame(tick)},
  stop(){if(!S.on)return;S.on=false;cancelAnimationFrame(raf);quiet();if(S.over)S.over.stop();box.style.display='none';api.stopped&&api.stopped()},
  key(e,on){if(on&&(e.code==='Escape')&&!e.repeat){api.stop();return}const l=KEY[e.code];if(l===undefined||S.over&&/^Key[WASD]/.test(e.code))return;e.preventDefault();if(on&&!e.repeat)struck[l]++;keysDown[l]=on},
  now,tick:show,press};
