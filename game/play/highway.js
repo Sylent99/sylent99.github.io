@@ -4,7 +4,7 @@
  *
  * LANES. Four, in the order the d-pad goes round: left, down, right, up. So the chords charts use most (two frets side by side) are a diagonal, which a thumb can press. A chord that would need two opposite
  *   ways at once is moved over by one, and three or more become two. Medium has exactly four frets; on Hard and Expert the fifth (orange) is played with up, like blue.
- * OPEN NOTES (no fret: a third of a metal chart) are a bar right across the road, on a bumper, a trigger or Space, so they never get in the way of the four.
+ * OPEN NOTES (no fret: a third of a metal chart) are a bar right across the road, on A, B or Space, so they never get in the way of the four.
  * FROM CHORD TO CHORD the thumb rocks and the direction they share never lets go, so one that is still held counts (Beatrice, 31 Dec: "<V V> >^ chords can be hard").
  * THE ROAD IS TILES (Beatrice, 1 January: "piano tiles!"). Flat, nothing in perspective. Three columns: left, the middle for up and down, right, so the two halves of a chord always touch. A tile fills its column and the time until the next note, edge to edge with
  *   everything round it; its bottom edge is when. Open notes are a tile right across. She chose every number in LOOK on a bench with knobs, after four roads with lanes she could not read. Do not go back to lanes.
@@ -20,8 +20,8 @@ import {LEVELS,PARTS,findSongs,readChart,readSound} from './charts.js';
 export const PLAY={WIN:.09,CHORD:.1,LET:.14,SPEEDS:[380,500,640,850,1150],TRICK:[.17,.46],HIGH:.4,LEAD:2.2,ROLL:.13,TREE:.75}
 /* the picture is 1100 high; all of it scales. Hers, 1 January: "Hit punch 0%, Seam lines 100%, Blue bars 100%, Lead-in length 50%, Space between 160%, Tile height 100%, Arrow size 220%, Road width 130%, Dim far notes 100%".
    TALL: the tallest a tile gets, in seconds. LEAD: how long before a hold its wedge begins. SEAM: the dark line at a tile's bottom edge, or two in a row would be one. DIM: how much the far ones fade */
-export const LOOK={HIGH:1100,LINE:880,WIDE:780,TALL:.34,LEAD:.31,ARROW:2.2,SEAM:4,DIM:.85,HOLD:.62,BOARD:132};
-const LEFT=0,DOWN=1,RIGHT=2,UP=3,OPEN=4,COL=[0xb8a7ff,0x2ee6a8,0xffc857,0xff7a66,0x5cc4ff],KEY={ArrowLeft:0,ArrowDown:1,ArrowRight:2,ArrowUp:3,KeyA:0,KeyS:1,KeyD:2,KeyW:3,Space:4},PADS=[[14,2],[13,0],[15,1],[12,3],[4,5,6,7]];   /* the d-pad, or the four face buttons, which sit the same way */
+export const LOOK={HIGH:1100,LINE:880,WIDE:780,TALL:.34,LEAD:.31,ARROW:2.2,SEAM:4,DIM:.85,HOLD:.62,STRIPE:.34,BOARD:132};
+const LEFT=0,DOWN=1,RIGHT=2,UP=3,OPEN=4,COL=[0xb8a7ff,0x2ee6a8,0xffc857,0xff7a66,0x5cc4ff],KEY={ArrowLeft:0,ArrowDown:1,ArrowRight:2,ArrowUp:3,KeyA:0,KeyS:1,KeyD:2,KeyW:3,Space:4},PADS=[[14],[13],[15],[12],[0,1]];   /* the d-pad; A and B are the open notes (Beatrice, 1 January: "make it so open bars are A and B") */
 const cl=(x,a,b)=>Math.max(a,Math.min(b,x)),soft=x=>x<=0?0:x>=1?1:x*x*(3-2*x),TAU=Math.PI*2;
 /* what a note looks like in tricks: [name, turns of the flip, turns of the shove-it, tail or nose down first]. Her book has A (down) pop, X (left) and B (right) for the flips */
 const TRICKS={'1':['Ollie',0,0,1],'3':['Nollie',0,0,-1],'0':['Shove-it',0,.5,1],'2':['Front shove-it',0,-.5,1],'0,1':['Kickflip',1,0,1],'1,2':['Heelflip',-1,0,1],'2,3':['Varial heelflip',-1,-.5,1],'0,3':['Varial kickflip',1,.5,1],'4':['Pop',0,0,.45]};
@@ -91,12 +91,14 @@ function drawRoad(t,v){const K=LOOK,L0=K.LINE,W=K.WIDE,C=W/3,y=d=>L0-d*v,far=L0/
  const piece=(c,px,w,a,b,f)=>{a=Math.max(0,a);b=Math.min(b,far);g.globalAlpha=1;for(let p=a;p<b;p+=.05){const q=Math.min(b,p+.05),y1=Math.floor(y(q)),y0=Math.floor(y(p));g.fillStyle=mix(c,ROAD,f(p));g.fillRect(px,y1,w,y0-y1+(p>a?2:0))}},clear=(px,w,a,b)=>{a=Math.max(0,a);b=Math.min(b,far);if(b>a){g.globalAlpha=1;g.fillStyle=ROAD;const y1=Math.floor(y(b));g.fillRect(px,y1,w,Math.floor(y(a))-y1)}};
  const seam=(px,w,d,f)=>{if(d>=0&&d<far){g.globalAlpha=f;g.fillStyle=INK;g.fillRect(px,Math.floor(y(d))-K.SEAM,w,K.SEAM)}},grey=n=>n.s>1;
  const vis=[];for(let i=first;i<S.notes.length;i++){const n=S.notes[i];if(n.t-t>far+K.LEAD)break;vis.push(n)}let soon=null;
- for(const n of vis)if(n.l[0]===OPEN){const d=n.t-t,c=grey(n)?'#3c4a52':CSS[OPEN];if(n.len>.2||n.ticks)piece(c,0,W,d,d+n.len,p=>K.HOLD*al(p));piece(n.s===1?LIT(c):c,0,W,d,d+n.tall,al);seam(0,W,d,1);if(n.ticks)for(const k of n.ticks)seam(0,W,k-t,1)}
  /* holds: {way, from, to, whether it only now begins, whether it was lost} */
  const H=[];for(const n of vis){if(n.l[0]===OPEN)continue;const lost=grey(n);if(n.rail)H.push([n.rail.l,n.t-t,n.rail.to-t,n.anchor!==n.rail.l,lost]);if(n.anchor!==undefined)H.push([n.anchor,n.t-t,n.t-t+n.tall,false,lost]);if(n.len)for(const l of n.l)H.push([l,n.t-t,n.t-t+n.len,l!==n.anchor,lost])}
  for(const [l,a,b,fresh,lost] of H){if(b<0)continue;const c=lost?'#4a4a52':CSS[l],px=x(l);
-  if(fresh&&!lost&&a>0){const D=K.LEAD,s=a-D,d0=Math.max(0,s),w=q=>C/2*Math.pow(cl((q-s)/D,0,1),1.3),m=px+C/2;g.globalAlpha=1;g.fillStyle=mix(c,ROAD,.8*ah(d0));g.beginPath();g.moveTo(m-w(d0),y(d0));g.lineTo(m+w(d0),y(d0));for(let i=1;i<=10;i++){const q=d0+(a-d0)*i/10;g.lineTo(m+w(q),y(q)-1)}for(let i=10;i>0;i--){const q=d0+(a-d0)*i/10;g.lineTo(m-w(q),y(q)-1)}g.fill();if(s<=0&&(!soon||a<soon[0]))soon=[a,l]}
   clear(px,C,a,b);piece(c,px,C,a,b,p=>K.HOLD*ah(p))}
+ /* an open note goes right across, over the holds too, and the hold runs on through it as a stripe ("I don't like how the held notes cover the blue bar / but it does serve a good purpose") */
+ for(const n of vis)if(n.l[0]===OPEN){const d=n.t-t,c=grey(n)?'#3c4a52':CSS[OPEN];if(n.len>.2||n.ticks)piece(c,0,W,d,d+n.len,p=>K.HOLD*al(p));piece(n.s===1?LIT(c):c,0,W,d,d+n.tall,al);seam(0,W,d,1);if(n.ticks)for(const k of n.ticks)seam(0,W,k-t,1)}
+ for(const [l,a,b,fresh,lost] of H){const c=lost?'#4a4a52':CSS[l],px=x(l);if(b>0)for(const n of vis)if(n.l[0]===OPEN){const d=n.t-t,e=d+Math.max(n.tall,n.len);if(e>a&&d<b){const w=C*K.STRIPE;g.globalAlpha=1;for(const [pad,col,f] of [[6,INK,()=>1],[0,c,p=>ah(p)]])piece(col,px+C/2-w/2-pad,w+pad*2,Math.max(a,d),Math.min(b,e),f)}}
+  if(fresh&&!lost&&a>0){const D=K.LEAD,s=a-D,d0=Math.max(0,s),w=q=>C/2*Math.pow(cl((q-s)/D,0,1),1.3),m=px+C/2;g.globalAlpha=1;g.fillStyle=mix(c,ROAD,.8*ah(d0));g.beginPath();g.moveTo(m-w(d0),y(d0));g.lineTo(m+w(d0),y(d0));for(let i=1;i<=10;i++){const q=d0+(a-d0)*i/10;g.lineTo(m+w(q),y(q)-1)}for(let i=10;i>0;i--){const q=d0+(a-d0)*i/10;g.lineTo(m-w(q),y(q)-1)}g.fill();if(s<=0&&(!soon||a<soon[0]))soon=[a,l]}}
  for(const n of vis){if(n.l[0]===OPEN)continue;const d=n.t-t,T=n.tall;if(d+Math.max(T,n.len)<0||d>far)continue;const z=Math.min(K.ARROW,T*v/64,C/66),lost=grey(n);
   for(const l of n.l){const px=x(l),h=l===n.anchor,c=lost?'#4a4a52':CSS[l];if(!h&&d+T>0){clear(px,C,d,d+T);piece(n.s===1?LIT(c):c,px,C,d,d+T,al)}if(d+T>0){g.globalAlpha=h?ah(d):al(d);arrow(mid(l),y(d)-T*v/2,l,h?CREAM:INK,h?z*.85:z)}if(!h)seam(px,C,d,1);if(n.ticks)for(const k of n.ticks)seam(px,C,k-t,1)}}
  g.restore();g.globalAlpha=1;g.fillStyle=CREAM;g.fillRect(0,L0,W,10);
@@ -134,7 +136,7 @@ const api={S,LEVELS,PARTS,PLAY,get on(){return S.on},get ready(){return !!(S.cha
  fit(){const c=S.chart.charts[S.part];if(!c[S.level])S.level=['Expert','Hard','Medium','Easy'].find(l=>c[l])},
  async load(say){AC=audio().AC||AC||new (window.AudioContext||window.webkitAudioContext)();S.sound=await readSound(S.song,S.part,AC,say);S.forPart=S.part;S.at=-PLAY.LEAD;S.notes=[]},
  levels:()=>LEVELS.filter(l=>S.chart.charts[S.part][l]),parts:()=>Object.keys(S.chart.charts),save,
- async go(again){await awake();if(again||!S.notes.length||S.done)begin();else S.at=Math.max(S.at-1.5,-PLAY.LEAD);S.on=true;down=Array(5).fill(true);struck.fill(false);was=[];keysDown=Array(5).fill(false);box.style.display='block';foot.textContent='D-pad or arrows · wide bars: a bumper, trigger or Space';hint=performance.now();sound(S.at);raf=requestAnimationFrame(tick)},
+ async go(again){await awake();if(again||!S.notes.length||S.done)begin();else S.at=Math.max(S.at-1.5,-PLAY.LEAD);S.on=true;down=Array(5).fill(true);struck.fill(false);was=[];keysDown=Array(5).fill(false);box.style.display='block';foot.textContent='D-pad or arrows · blue bars: A, B or Space';hint=performance.now();sound(S.at);raf=requestAnimationFrame(tick)},
  stop(){if(!S.on)return;S.on=false;cancelAnimationFrame(raf);quiet();box.style.display='none';api.stopped&&api.stopped()},
  key(e,on){if(on&&(e.code==='Escape')&&!e.repeat){api.stop();return}const l=KEY[e.code];if(l===undefined)return;e.preventDefault();if(on&&!e.repeat)struck[l]=true;keysDown[l]=on},
  now,tick:show,press};

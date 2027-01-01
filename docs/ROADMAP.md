@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 00:47.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 00:51.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1471,6 +1471,15 @@ The lanes of 1.73 could not be read either. **Three blind guesses in a row misse
 * Underneath nothing changed: trees, held ways that count, fast runs held, open notes on the bumpers, timing.
 * **She said something is still off and does not know what.** Ask after she has played, with a real song, before changing anything.
 * Checked (`tools/test/tree.mjs`): three passages of her two songs, 121 of 121 presses by a script, and pictures. **Not checked:** her eyes on a real song, her controller, Firefox.
+
+### 1.75 Open notes on A and B, and holds no longer hide them (1 January 2027, 00:51)
+
+| Her words (00:50) | What was done |
+|---|---|
+| "also I don't like how the held notes cover the blue bar / but it does serve a good purpose..." | The blue bar goes right across again, over the hold, and **the hold runs on through it as a stripe** down the middle of its column (`LOOK.STRIPE`), so both can be seen: a note to hit, and a hold that has not ended. |
+| "Also make it so open bars are A and B" | **A and B, and only those, on the controller** (Space on the keyboard). The bumpers and triggers no longer play them, and the four face buttons no longer stand in for the d-pad, which A and B were part of. |
+
+Checked with a pretend controller and by pictures (`tools/test/tree.mjs`), not with hers.
 
 ## 2. What the game is
 
