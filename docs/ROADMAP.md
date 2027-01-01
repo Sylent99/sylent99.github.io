@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 16:46.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 16:52.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2054,6 +2054,20 @@ Her words, with a Blender file of an acoustic guitar: *"we can use the neck"*. T
 - All of it is darker than the notes. The color the far notes fade into (`ROAD`) is a dark brown now.
 
 Checked in pictures of When You Were Young and Master of Puppets. Not checked: Firefox, her computer, Skate to it (its road over the world is the neck too).
+
+### 1.117 The neck lies across the road, and the rails are guitar strings (1 January 2027)
+
+Her words: *"we'll make rails guitar strings, and um, the strings on the play highway don't match design philosophy since they're technically supposed to be turned 90 degrees / the / Or the highway would run left to right / Because it's related to what strings they're on"*.
+
+She is right by her own rule (1.110): left and right are the way along the neck, up and down change string. In 1.116 the strings ran down the road, so left and right would have changed string.
+
+- **The neck is turned 90 degrees** (`neck()` in `game/play/skin.js`). The frets run down the road, between the columns and at both edges: from left to the middle to right is up the neck. The strings go across and roll in on the beats: the thick wound one on the first of a bar, then thinner ones. The one at the line shakes when something is played. The grain goes across too. One dot in the middle of every bar, in the middle fret; the real dot pattern of 1.116 is gone, as it would lie across the road now.
+- **The rails are guitar strings** (`strung()`): wound bronze, stretched over a bone saddle on a dark foot at each end. The windings go by with the road. The string shakes while the board grinds on it. The legs of 1.115 are gone.
+- **Her other idea, a road that runs from left to right, is not built.** It would be like a tab: six lines, time going sideways. Then left and right, which are the neck, would point along time, and the board's road would have to lie otherwise too. It is a different screen and not a change to this one.
+
+Not decided: up and down are still drawn in the same, middle column, one fret wide, as they were.
+
+Checked in pictures of When You Were Young and Jesus Saves. Not checked: Firefox, her computer.
 
 ## 2. What the game is
 

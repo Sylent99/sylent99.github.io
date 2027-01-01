@@ -9,8 +9,8 @@
  * A fast run that is held it flips through to the end, a hold it grinds on a rail.
  */
 const TAU=Math.PI*2,cl=(x,a,b)=>Math.max(a,Math.min(b,x)),st=x=>{x=cl(x,0,1);return x*x*(3-2*x)};
-/* X: the middle of its strip, from the middle of the notes' road, WIDE: how wide the strip is, Z: where on its road the board is (0 is the near end), SIZE: how big, SLAB: how long a slab of the road is, TUBE: how thick a rail is, LEG: how far apart its legs are, RAIL: [_, how high a rail is], BESIDE: how far from a rail it rolls */
-export const DECK={X:680,WIDE:360,Z:-410,SIZE:520,SLAB:340,TUBE:22,LEG:330,RAIL:[28,54],BESIDE:.3,TIME:.44,SMALL:.3,HIGH:.42,WAIT:.5};
+/* X: the middle of its strip, from the middle of the notes' road, WIDE: how wide the strip is, Z: where on its road the board is (0 is the near end), SIZE: how big, SLAB: how long a slab of the road is, TUBE: how thick a rail is, RAIL: [_, how high a rail is], BESIDE: how far from a rail it rolls */
+export const DECK={X:680,WIDE:360,Z:-410,SIZE:520,SLAB:340,TUBE:17,RAIL:[28,54],BESIDE:.3,TIME:.44,SMALL:.3,HIGH:.42,WAIT:.5};
 /* on the rail: [nose up, turned, how far along the board the rail is] */
 const RAIL={'50-50':[0,0,0],'5-0':[.3,0,0],Smith:[-.16,.34,0],Nosegrind:[-.3,0,0],Crooked:[-.16,-.36,0],Tailslide:[0,Math.PI/2,-.28],Noseslide:[0,Math.PI/2,.28]};
 export default async function makeDeck({THREE,K,INK,box,after}){
@@ -19,13 +19,13 @@ const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,10,6000),stag
 const SKIN=await import('./skin.js'+new URL(import.meta.url).search);await SKIN.dress(THREE,board);board.rotation.y=Math.PI/2;spin.add(board);ride.add(spin);ride.scale.setScalar(DECK.SIZE);stage.add(ride);scene.add(stage);scene.fog=new THREE.Fog(INK,1,2);stage.rotation.x=(90-K.TILT)*Math.PI/180;
 const unit=new THREE.BoxGeometry(1,1,1);
 const road=SKIN.street(THREE,stage,DECK.WIDE,K.LONG,DECK.SLAB,0),dim=SKIN.shade(THREE);stage.add(dim);
-/* a rail is a round bar on legs: TUBE thick, a leg every LEG */
-const pipe=new THREE.CylinderGeometry(.5,.5,1,16).rotateX(Math.PI/2),post=new THREE.CylinderGeometry(.5,.5,1,10),mat=(c,r)=>new THREE.MeshStandardMaterial({color:new THREE.Color(c).convertSRGBToLinear(),roughness:r}),pool=(n,g,m)=>[...Array(n)].map(()=>{const o=new THREE.Mesh(g,m);o.visible=false;stage.add(o);return o}),bar=mat('#8d8a9c',.5),rails=pool(24,pipe,bar),legs=pool(70,post,mat('#5c596b',.7)),feet=pool(70,unit,mat('#4b4958',.8));
+/* a rail is a guitar string (skin.js), TUBE thick, stretched over a saddle of bone at each end */
+const pipe=new THREE.CylinderGeometry(.5,.5,1,16).rotateX(Math.PI/2),mat=(c,r)=>new THREE.MeshStandardMaterial({color:new THREE.Color(c).convertSRGBToLinear(),roughness:r}),pool=(n,g,m)=>[...Array(n)].map(()=>{const o=new THREE.Mesh(g,m);o.visible=false;stage.add(o);return o}),strings=SKIN.strung(THREE,24),rails=pool(24,pipe,strings[0]),saddles=pool(48,unit,mat('#d9cfb4',.6)),feet=pool(48,unit,mat('#3a2620',.8));rails.forEach((o,i)=>{o.material=strings[i]});
 /* lay: what is on the road now. ut: how far the song has come, v: how long a second is */
-function lay(ut,v,list){road.go(ut*v);const T=DECK.TUBE,H=DECK.RAIL[1];let k=0,m=0,here=false;for(const [a,b] of list){const z0=Math.min(0,DECK.Z-(a-ut)*v),z1=Math.max(-K.LONG,DECK.Z-(b-ut)*v);if(z0<-K.LONG)break;if(z1>=0)continue;if(ut-a>.1&&b>ut)here=true;const o=rails[k++];if(!o)break;o.visible=true;o.scale.set(T,T,Math.max(1,z0-z1));o.position.set(0,H-T/2,(z0+z1)/2);
-  /* the legs stand where they stand on the road, one near each end */
-  const long=(b-a)*v,n=Math.max(1,Math.round(long/DECK.LEG)),in_=Math.min(26,long*.2);for(let i=0;i<=n;i++){const z=DECK.Z-(a-ut)*v-in_-(long-in_*2)*i/n;if(z>-4||z<-K.LONG||m>=legs.length)continue;const p=legs[m],q=feet[m++];p.visible=q.visible=true;p.scale.set(9,H-T*.6,9);p.position.set(0,(H-T*.6)/2,z);q.scale.set(38,4,24);q.position.set(0,2,z)}}
- for(;k<rails.length;k++)rails[k].visible=false;for(;m<legs.length;m++)legs[m].visible=feet[m].visible=false;return here}
+function lay(ut,v,list,t,hum){road.go(ut*v);const T=DECK.TUBE,H=DECK.RAIL[1];let k=0,m=0,here=false;for(const [a,b] of list){const z0=Math.min(0,DECK.Z-(a-ut)*v),z1=Math.max(-K.LONG,DECK.Z-(b-ut)*v);if(z0<-K.LONG)break;if(z1>=0)continue;if(ut-a>.1&&b>ut)here=true;const o=rails[k++];if(!o)break;o.visible=true;o.scale.set(T,T,Math.max(1,z0-z1));o.position.set(here&&ut>=a&&ut<b&&hum?Math.sin(t*95)*hum*3.2:0,H-T/2+(ut>=a&&ut<b?Math.sin(t*131)*hum*1.6:0),(z0+z1)/2);o.material.userData.lay(Math.max(1,z0-z1),z1,ut*v);
+  /* the saddles stand where they stand on the road */
+  const inn=Math.min(20,(b-a)*v*.2);for(const z of [DECK.Z-(a-ut)*v-inn,DECK.Z-(b-ut)*v+inn]){if(z>-10||z<-K.LONG||m>=saddles.length)continue;const p=saddles[m],q=feet[m++];p.visible=q.visible=true;p.scale.set(64,H-T*.55,13);p.position.set(0,(H-T*.55)/2,z);q.scale.set(104,11,34);q.position.set(0,5,z)}}
+ for(;k<rails.length;k++)rails[k].visible=false;for(;m<saddles.length;m++)saddles[m].visible=feet[m].visible=false;return here}
 const R=new THREE.WebGLRenderer({alpha:true,antialias:true});R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.setClearColor(0,0);R.domElement.style.cssText='position:absolute;left:0;top:0;z-index:-1;width:100%!important;height:100%!important';after.after(R.domElement);
 const word=document.createElement('div');word.style.cssText='position:absolute;transform:translateX(-50%);text-align:center;font-size:26px;line-height:1.15;white-space:nowrap';box.append(word);
 let flick=0,long=.44,off=0,now=null,next=null,t0=0,on=0,pose=[0,0,0],sway=0,shown='',since=-9;
@@ -36,7 +36,7 @@ return {reset(){now=next=null;on=0;shown='';word.textContent=''},
  /* f: what the trick is (arrows.js), p: what it is worth, text: how it is written */
  trick(f,p,text,t){if(f.line&&now&&!now.f.two&&!now.f.side&&t-t0<.25){now={f,p,text,t};shown=text;since=t;flick=t;long=t-t0+DECK.TIME*.85;if(next&&next.p<=p)next=null;return}if(!next||p>=next.p||t-next.t>DECK.WAIT)next={f,p,text,t}},
  /* run: {name, turns so far, kick, nollie} while a fast run is held; grind: its name while there is one */
- draw(t,dt,run,grind,ut,v,list){const here=lay(ut,v,list);const k=r=>1-Math.exp(-dt*r);if(next&&t-next.t>DECK.WAIT)next=null;if(now&&t-t0>=long)now=null;if(!now&&next&&!run){now=next;next=null;t0=flick=t;long=now.f.two||now.f.low?DECK.TIME:DECK.SMALL;shown=now.text;since=t}
+ draw(t,dt,run,grind,ut,v,list){const here=lay(ut,v,list,t,on);const k=r=>1-Math.exp(-dt*r);if(next&&t-next.t>DECK.WAIT)next=null;if(now&&t-t0>=long)now=null;if(!now&&next&&!run){now=next;next=null;t0=flick=t;long=now.f.two||now.f.low?DECK.TIME:DECK.SMALL;shown=now.text;since=t}
   let y=0,rx=0,ry=0,rz=0;const held=!run&&!now&&grind;on+=((held||now&&grind?1:0)-on)*k(16);
   if(run){now=null;shown=run.name;since=t;const a=run.at,up=st(a/.14)*st(run.left/.12);y=DECK.HIGH*.8*up;rz=(run.kick?-1:1)*TAU*run.turns;rx=(run.nollie?-1:1)*.3*(a<.14?st(a/.07)*(1-st((a-.07)/.07)):0)}
   else if(now){const f=now.f,p=cl((t-t0)/long,0,1),q=flick>t0?cl((t-flick)/(t0+long-flick),0,1)*.86+.14:p,e=st((q-.14)/.66),air=cl((p-.06)/.86,0,1);y=DECK.HIGH*4*air*(1-air)*(f.two||f.low?1:.8);rx=(f.nollie?-1:1)*.62*(p<.14?st(p/.14):1-st((p-.14)/.3));const way=f.kick?1:-1;if(f.two)rz=-way*TAU*e;ry=f.two?(f.spin?way*TAU*e:f.half?-f.half*Math.PI*e:0):f.side?(f.l===0?1:-1)*Math.PI*e:0}
