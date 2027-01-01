@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 15:31.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 15:33.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2011,6 +2011,19 @@ Her words: *"As for chug riffs that you hold, should there be a moving blue bar 
 Claude had also said that Verse 1B in the GHX chart is a hold the first time and single strums after because of the game. That was wrong: the chart has a faster burst there the first time (.095 s apart). Nothing was changed for it.
 
 Checked by script and in pictures: Chemical Warfare from 186 s, every held run begun in its middle, 17 of 17. Not checked: Firefox, a real thumb.
+
+### 1.114 A hammer-on that was missed has to be picked (1 January 2027)
+
+Her words, as 1.113 was going up: *"ah, maybe it isn't about fixing the song but if you miss the hammeron, then it shows the blue bar"*. So blue always says the same: strum here.
+
+- A hammer-on or pull-off has no blue and needs its arrow alone, **as long as the one before it was hit**. After a miss the hammer-ons that follow it in the same line get the blue strip and need A too. The first one that is hit frees the rest: their blue goes away again. This is how Clone Hero does it.
+- It goes as far as the next note that is picked anyway, or a second without notes. Notes marked as taps never need A.
+- A **held run that begins with a hammer-on** has no strip while it is held or coming. If its beginning was missed it gets the bright one, and is begun with its arrow and A. In 1.113 every held run had the strip; that is put right here. Runs that are picked keep the dim strip that beats along.
+- In `game/play/highway.js`: `need()`, `free_()`, `whole()`, and `n.need`.
+
+It makes getting back into a fast solo a little harder than before, when the arrow alone was enough after a miss.
+
+Checked by script, leaving out every fourth hammer-on (`tools/test/fret.mjs ... slip`): in the chorus of Jesus Saves the next ones turned blue, were hit with A, and the rest were free again; seen in pictures too. Not checked: a real thumb, Firefox.
 
 ## 2. What the game is
 
