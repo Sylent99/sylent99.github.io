@@ -10,10 +10,12 @@
  * RIGHT AFTER: "I know how to make varials, hards, inwards / those are based on the following note pressed right after idk up/down". A down or up by itself while the flip is still in the air gives it half a turn: down backside, up frontside.
  * GRINDS are on the blade, and the same rule as her triggers (controls.js): the back foot is the tail, the front foot the nose. Down is the tail: 5-0 with right, smith with left, tailslide by itself. Up is the nose: nosegrind, crooked, noseslide. Left or right by itself is a 50-50.
  *   In a tree a branch switches the grind, because the chord is another one.
+ * FAST RUNS float: "for those held super fast notes need to continue the animation (single, double, triple, kickflip etc)" (Beatrice, 1 January). While the run is held its arrow stays up over the blade and goes on flipping, the name counts the flips, and it lands when the run is over (`float`). FLIPS is the most turns a second that can still be seen; quicker runs give a flip for every two notes.
  * POINTS ("let's do grinds and assign tricks points", which ended her rule of no points, for songs): what a trick is worth is in POINTS, a grind pays by the second. highway.js multiplies them by the streak.
  * THE BLADE: "Like the white bar is a light saber", "not so bright". No sand, no shadow under the arrows ("remove the shadow under the arrow").
  */
 export const ARROWS={AIR:.46,HIGH:200,FOOT:85,SHUV:160,POP:185,OUT:1380,TILT:.62,SLAP:.06,LATE:.24,CUT:.85,GLOW:1,RIM:5};
+export const FLOAT={FLIPS:8,HIGH:105,UP:.14,PAY:50},TIMES=['','','Double ','Triple ','Quadruple ','Quintuple '];
 export const POINTS={Pop:25,Ollie:50,Nollie:75,'Shove-it':100,'Front shove-it':100,Kickflip:200,Heelflip:200,'Nollie kickflip':250,'Nollie heelflip':250,'Varial kickflip':300,'Varial heelflip':300,Hardflip:400,'Inward heelflip':400,'Nollie varial kickflip':350,'Nollie varial heelflip':350,'Nollie hardflip':450,'Nollie inward heelflip':450,'Tre flip':500,'Laser flip':600,'Nollie tre flip':600,'Nollie laser flip':700,'Flip out':150};
 /* name: [points a second, its point up (+) or down (-), turned out, which end is on the blade (1 the flat one, -1 the point)] */
 export const GRINDS={'50-50':[100,.06,0,0],'5-0':[200,.42,0,0],Smith:[300,-.3,.3,0],Nosegrind:[200,-.42,0,0],Crooked:[300,-.3,-.38,0],Tailslide:[200,.14,0,1],Noseslide:[200,-.14,0,-1]};
@@ -47,14 +49,22 @@ const glow=(l,t,to,c)=>{for(const i of l>3?[0,1,2]:[COLS[l]])Object.assign(cut[i
 const earn=(n,p)=>{won.push({name:n,p})},go=(f,t)=>{fly.push({t,z0:0,...f});if(!f.foot){f=fly[fly.length-1];name=f.low?'Flip out':nameOf(f);said=t;f.p=POINTS[name]||0;earn(name,f.p)}};
 /* off the blade when it is over: flipped out of it */
 function release(l,t,quiet){const q=sit[l];if(!q)return;delete sit[l];if(!quiet)go({l,foot:q.foot,two:!q.foot,kick:l===2||l===1,nollie:l===3,side:true,roll:true,s:q.s,k:.85,low:true},t)}
-const api={cv,wheel:null,
+/* a run in the air */
+let air=null;
+const flipsAt=t=>cl(Math.ceil(air.F*(t-air.t)/Math.max(.01,air.to-air.t)),1,air.F),runName=c=>{const b=(air.nollie?'nollie ':'')+(air.kick?'kickflip':'heelflip'),w=c<6?TIMES[c]:c+'x ';return w?w+b:b[0].toUpperCase()+b.slice(1)};
+function float(n,t,z0,s){const up=n.l.find(x=>x%2),side=n.l.find(x=>!(x%2)),left=n.ticks.filter(k=>k>t-.01).length,len=Math.max(.05,n.t+n.len-t),per=Math.ceil(left/len/FLOAT.FLIPS);air={l:side===undefined?up:side,foot:side===undefined||up===undefined?null:up,t,to:n.t+n.len,F:Math.max(1,Math.round(left/per)),kick:side!==0,nollie:up===3,z0,s};said=t}
+function land(t,paid){if(!air)return;if(paid){name=runName(air.F);said=t;earn(name,FLOAT.PAY*air.F)}go({l:air.l,foot:true,nollie:air.nollie,s:air.s,k:.8},t);if(air.foot!==null)go({l:air.foot,foot:true,nollie:air.nollie,s:air.s,k:.8},t);air=null}
+function drawAir(t){const a=t-air.t,r=Math.min(FLOAT.UP,(air.to-air.t)/3),up=st(a/r)*st((air.to-t)/r),z=air.z0*(1-st(a/r)),p=cl(a/(air.to-air.t),0,1),way=air.kick?1:-1,k=cut[COLS[air.l]];k.on=Math.max(k.on,.6);k.to=t;k.c=CSS[air.l];if(air.foot!==null)solid(mid(air.foot)+Math.sin(t*97)*2,8,0,air.foot,air.s*.92,0,0,air.nollie?.16:-.16);
+ solid(mid(air.l),20+FLOAT.HIGH*up+Math.sin(t*9)*7*up,z,air.l,air.s*(1+.12*up),way*TAU*air.F*p,Math.sin(t*5)*.14*up,(air.nollie?-1:1)*.25*(1-up)*(a<r?1:0));name=runName(flipsAt(t))}
+const api={cv,wheel:null,get live(){return air?name:''},
  /* a note of a run going by, and a run that is taken up again */
- hop(l,t){for(const x of l)if(sit[x])sit[x].hop=t},back(n,t){for(const x of n.l)if(x<4)sit[x]={t,to:n.t+n.len,hop:-9,z0:-90,s:2,foot:n.l.length>1&&x%2===1};if(n.l[0]<4){grind=grindOf(n.l);name=grind;said=t}else glow(4,t,n.t+n.len)},get name(){return name},get said(){return said},/* the tricks since the last time it was asked, and the grind that is going on */
+ hop(l,t){for(const x of l)if(sit[x])sit[x].hop=t},back(n,t){if(n.ticks&&n.l[0]<4){float(n,t,-60,2);return}for(const x of n.l)if(x<4)sit[x]={t,to:n.t+n.len,hop:-9,z0:-90,s:2,foot:n.l.length>1&&x%2===1};if(n.l[0]<4){grind=grindOf(n.l);name=grind;said=t}else glow(4,t,n.t+n.len)},get name(){return name},get said(){return said},/* the tricks since the last time it was asked, and the grind that is going on */
  take(){const w=won;won=[];return w},get grind(){return Object.keys(sit).length?grind:''},get sitting(){return Object.keys(sit).map(Number)},
- reset(){won=[];grind='';fly=[];sit={};cut.forEach(k=>{k.on=0;k.to=-9});name='';said=-9},
+ reset(){air=null;won=[];grind='';fly=[];sit={};cut.forEach(k=>{k.on=0;k.to=-9});name='';said=-9},
  size(w,h,q,s){u=s;cw=Math.round(W*1.7*u);ch=Math.round(760*u);cv.width=cw*q;cv.height=ch*q;cv.style.setProperty('width',cw+'px','important');cv.style.setProperty('height',ch+'px','important');cv.style.top=h-ch+'px';g.setTransform(q,0,0,q,0,0);return cw},
  /* n: the note that was hit, T: how tall its block is on the road, gap: until the next one, cutFor: how long the block takes to go through */
- strike(n,t,T,gap,cutFor){const l=n.l,two=l.length>1,s=cl(T/64,1.75,2.1),z0=n.hide?-30:-T/2,k=cl(gap*1.5/A.AIR,.55,1);if(l[0]>3){glow(4,t,t+cutFor);name='Pop';said=t;earn(name,POINTS.Pop);for(const q in sit)if(!n.keep)release(+q,t);return}
+ strike(n,t,T,gap,cutFor){const l=n.l,two=l.length>1,s=cl(T/64,1.75,2.1),z0=n.hide?-30:-T/2,k=cl(gap*1.5/A.AIR,.55,1);if(l[0]>3){if(air)land(t,t>air.to-.12);glow(4,t,t+cutFor);name='Pop';said=t;earn(name,POINTS.Pop);for(const q in sit)if(!n.keep)release(+q,t);return}
+  if(air)land(t,t>air.to-.12);if(n.ticks){for(const q of Object.keys(sit).map(Number))release(q,t);l.forEach(x=>glow(x,t,n.t+n.len));float(n,t,z0,s);return}
   l.forEach(x=>glow(x,t,t+cutFor));
   /* what stays on the blade: a hold, every note of a fast run, and the way a tree holds */
   const stay=x=>n.len?n.t+n.len:n.rail&&n.rail.l===x?n.rail.to+.1:0;
@@ -69,9 +79,9 @@ const api={cv,wheel:null,
    if(x%2){const f=fly.filter(f=>f.two&&f.roll&&!f.spin&&!f.half&&!f.low&&t-f.t<A.LATE+A.AIR*f.k*.35).pop();if(f){f.half=x===1?-1:1;f.ht=t;f.hd=.24;f.more=Math.max(0,t-f.t+.26-A.AIR*f.k);name=nameOf(f);said=t;{const p=POINTS[name]||0;earn(name,p-f.p);f.p=p}go({l:x,foot:true,nollie:x===3,s,z0,k},t);return}}
    go({l:x,two:false,nollie:x===3,side:!(x%2),s,z0,k},t)}},
  /* a hold that was let go, or a note missed: nothing to ride on */
- drop(l){for(const x of l)delete sit[x]},
+ drop(l){if(l.length){air=null}for(const x of l)delete sit[x]},
  draw(t,dt,lit,fx){g.clearRect(0,0,cw,ch);for(const q in sit)if(t>sit[q].to)release(+q,t);for(const q in sit){const k=cut[COLS[q]];k.on=Math.max(k.on,.62+.1*Math.sin(t*90));k.to=t;k.c=CSS[q]}
-  cut.forEach((k,i)=>{if(t>k.to)k.on*=Math.exp(-dt*13);else k.on=Math.max(.72,k.on-dt*2);if(k.on<.2&&lit[i]>.05){k.on=.2;k.c='#d9d6e4'}});blade(t);if(!fx)return;wheel(dt);
+  cut.forEach((k,i)=>{if(t>k.to)k.on*=Math.exp(-dt*13);else k.on=Math.max(.72,k.on-dt*2);if(k.on<.2&&lit[i]>.05){k.on=.2;k.c='#d9d6e4'}});if(air&&t>air.to)land(t,true);blade(t);if(!fx)return;if(air)drawAir(t);wheel(dt);
   {const G=GRINDS[grind]||GRINDS['50-50'],k=1-Math.exp(-dt*16);for(let i=0;i<3;i++)pose[i]+=(G[i+1]-pose[i])*k}
   for(const q in sit){const S=sit[q],l=+q,a=t-S.t,s=S.s*.92;if(a<.13){const e=a/.13;solid(mid(l),20*e+70*4*e*(1-e),S.z0*(1-e),l,s,0,0,.3*(1-e));continue}
    const h=(t-S.hop)/.11,j=h>=0&&h<1?4*h*(1-h):0,r=1-j,y=S.foot?8:20+Math.abs(Math.sin(pose[0]))*30*s,end=pose[2]*(l===1?1:l===3?1:0)*24*s;solid(mid(l)+Math.sin(t*97)*3.5*r,y+62*j+Math.sin(t*131)*3*r,end,l,s,S.foot?0:.1*Math.sin(t*23)*r,S.foot?0:pose[1]*(l===0?-1:1)+.05*Math.sin(t*31)*r+.16*j,S.foot?-.16:pose[0]+.04*Math.sin(t*41)*r+.25*j)}

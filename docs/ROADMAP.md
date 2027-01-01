@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 05:45.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 05:51.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1691,6 +1691,17 @@ Checked by script (`tools/test/watch.mjs`), whole songs on Expert: 1000 Eyes 1,9
 - This takes the place of the "own reading" that was previewed earlier (`reading.js`, never in the repo).
 
 Counted after (`tools/test/updown.mjs`): 65 flat and 1 wrong way left in the five songs, and the same note is always the same press. They are where a scale or a row of chords climbs more steps than there are ways. When You Were Young plays perfectly by itself (564 of 564), Pupil Taps and Kirk's solo with nothing missed.
+
+### 1.95 Fast runs float and keep flipping (1 January 2027, 05:51)
+
+Her words: "okay so for those held super fast notes need to continue the animation (single, double, triple, kickflip etc)".
+
+- While a fast run is held, its arrow stays up over the blade and goes on flipping, and the name at the left counts: Kickflip, Double, Triple, Quadruple, Quintuple, then "6x kickflip" and up (`float`, `drawAir` in arrows.js). It lands when the run is over, and a run taken up again after slipping off starts its count again.
+- Which flip: right and down a kickflip, left a heelflip, up a nollie kickflip. In a chord the one that pops stays stomped on the blade and the other flips.
+- One flip for every note up to 8 a second, and for every two notes above that (`FLOAT.FLIPS`), or it is a blur: 32 notes at 15 a second are 16 flips.
+- Before, the arrow of a run sat on the blade and hopped. So a run is no longer a grind and no longer pays by the second. It pays 25 a note as before, and 50 for every flip when it lands. Real holds, and the way held in a tree, are still grinds.
+
+Checked by script: 1984 and Kirk's solo, no press missed. Chord runs were not looked at in a picture.
 
 ## 2. What the game is
 
