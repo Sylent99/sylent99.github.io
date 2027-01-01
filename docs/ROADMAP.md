@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 17:56.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 18:00.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2236,6 +2236,17 @@ She sent a close-up of the green stripe of a hold that ran on through a row of o
 Nothing about playing changes: a rail that is switched on stays on through open notes (1.103). Not checked: whether any chart has a long note that must really be held (not a rail) under open notes. If one does, the hold is hidden behind them while it still counts.
 
 Checked in close-up pictures of Master of Puppets and Riot of Violence. Not checked: Firefox, her computer.
+
+### 1.132 Open notes are blue with a white strip (1 January 2027)
+
+*"Make the open strums blue with white lines to match the rest of the buttons"*
+
+- The open note is blue (`COL[4]`, `0x4ab0ff`, a little deeper than the blue strums had before they went white). Every note is now made the same way: a colored body, and a white strip at its front when A is needed.
+- The strip has its own color, `STRIP`, and no longer borrows the open note's. It rides at the line on held chugs as before.
+- An open note that falls by itself (a single pulled-off one, 1.111) is blue without a strip, by the same rule: no strip, no A.
+- The hint at the bottom left has one more line: "Blue: just A".
+
+Nothing about playing changed. Checked in close-up pictures. Not checked: Firefox, her computer.
 
 ## 2. What the game is
 
