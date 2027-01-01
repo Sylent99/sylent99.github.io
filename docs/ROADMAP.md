@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 17:06.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 17:10.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2101,6 +2101,21 @@ The trouble with six: there are eight ways to press the d-pad, so two always sha
 - Slots 1, 3 and 5 are wide and lie under the three columns, 2 and 4 are narrow and lie between them, in a mix of both colors (`PADSIZE.AT` in `highway.js`).
 - Left and right by themselves are in both rows, since they do not say a string. That was Claude's choice, and so are the white line for A and the colors.
 - Her small drawing has the Xs at the ends and not at 2 and 4; her last line was followed.
+
+Checked in pictures and by script. Not checked: Firefox, her computer.
+
+### 1.120 One light for each way to press (1 January 2027)
+
+Her words about 1.119: *"nah you just changed the look of the segments without changing how the lights function"*. Asked what up and right together should do, with three answers to choose from, she chose: *"Only slot 4 lights"* (one light at a time; 1 is left, 3 up or down, 5 right, 2 and 4 are only for the diagonals). The table of 1.119 no longer holds; it is now:
+
+| | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Upper row | never | up and left | up | up and right | never |
+| Lower row | left | down and left | down | down and right | right |
+
+- Left and right are in the lower row, as in her first sketch (`v<  v  >v / < v >`). So two of the ten never light; that is a result of this, and she has not said anything about it.
+- All five are the same width now, as each is a light of its own. 2 and 4 are a mix of both colors.
+- As before: a rail that is on counts as held, A alone lights all blue, A draws a white line on the lit one.
 
 Checked in pictures and by script. Not checked: Firefox, her computer.
 
