@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 31 December 2026, 23:50.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 31 December 2026, 23:58.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1438,6 +1438,17 @@ All of it from one message, 31 December, 23:44, with a second song (`.sng`) atta
 * The page shows the song's own cover, who it is by and who made the chart, read from the song's file.
 * **A controller cannot open the file picker**: browsers ask for a click or a key. The page says so.
 * Checked (`tools/test/start.mjs PORT song.sng ...`): the site opens without the game; the song page is there in .3 s here; 178 of 178 presses by a script that keeps a shared direction down, as a thumb does; both songs there after a reload; Sandbox still loads the world. **Not checked:** her thumb, her controller, Firefox.
+
+### 1.73 Lanes in the d-pad's order, and trees (31 December 2026, 23:58)
+
+| Her words (31 December, 23:55) | What was done |
+|---|---|
+| "didn't make it easier to read / it's that up is furthest to the right but the d pad is like yk" | **The joined tiles with a diagonal arrow from 1.72 are gone.** They answered the wrong thing. The lanes stand **left, down, up, right** now (`PLACE` in `highway.js`), so the outer lanes are the outer ways of the d-pad. Only where they are drawn: which fret is which way did not change, because fret pairs side by side have to stay diagonals a thumb can press. |
+| "and for back and forth chords, make them little trees / Have the anchor show up as a grind and the presses split off like branches" | **Done** (`trees` in `highway.js`). When two chords in a row share a way, what they share is **a rail** from one to the next, and the next chord is **only its new press, on a branch** off that rail. The board grinds along the rail and swings toward each branch. A rail goes on for as long as the chords keep sharing it, also through the same chord again (held and tapped), and where the shared way changes, the next rail starts at that branch. Open notes may come in between, they belong to another finger. Chords more than .75 s apart (`PLAY.TREE`), or with a single note between, start fresh. |
+
+* **How much of a song this is:** in Master of Puppets 402 of 611 chords are branches, the longest tree has 22 of them; in the other song 100 of 254.
+* What 1.72 changed underneath stays and is what makes a rail work: a way that is still held counts. Letting the anchor go is not punished, it can be pressed again with the branch.
+* Checked (`tools/test/tree.mjs PORT song.sng from`): two back-and-forth passages played by a script that never lets the anchor go, and looked at. **Not checked:** her thumb.
 
 ## 2. What the game is
 
