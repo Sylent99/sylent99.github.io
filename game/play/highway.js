@@ -47,7 +47,7 @@ export function played(N,roll){const A=N.map(n=>({t:n.t,len:n.len>.2?n.len:0,l:l
  return trees(out)}
 /* rail: {l, to} on a chord whose way l is kept for the next one; anchor: the way a chord did not have to press; add: the one it did */
 function trees(N){const C=[];let run=[];const end=()=>{if(run.length>1)C.push(run);run=[]};for(const n of N){if(n.l[0]===OPEN)continue;if(n.l.length<2){end();continue}if(run.length&&n.t-run[run.length-1].t>PLAY.TREE)end();run.push(n)}end();
- const both=(a,b)=>a.l.filter(x=>b.l.includes(x));for(const r of C)for(let i=1;i<r.length;i++){const a=r[i-1],b=r[i],s=both(a,b);let l;if(s.length===1)l=s[0];else if(s.length===2){l=a.anchor;if(l===undefined)for(let k=i+1;k<r.length&&l===undefined;k++){const q=both(b,r[k]);if(q.length===1)l=q[0];else if(!q.length)break}}if(l===undefined)continue;a.rail={l,to:b.t};b.anchor=l;b.add=b.l.find(x=>x!==l);b.branch=a.l.join()!==b.l.join()}return N}
+ const both=(a,b)=>a.l.filter(x=>b.l.includes(x));for(const r of C)for(let i=1;i<r.length;i++){const a=r[i-1],b=r[i],s=both(a,b);let l;if(s.length===1)l=s[0];else if(s.length===2){l=a.anchor;if(l===undefined)for(let k=i+1;k<r.length&&l===undefined;k++){const q=both(b,r[k]);if(q.length===1)l=q[0];else if(!q.length)break}}if(l===undefined)continue;a.rail={l,to:b.t};/* the switch of this rail, one for as long as it runs */b.chain=a.rail.chain=a.chain&&a.anchor===l?a.chain:{on:false};b.anchor=l;b.add=b.l.find(x=>x!==l);b.branch=a.l.join()!==b.l.join()}return N}
 
 export default async function makeHighway({THREE,R,PAD,audio}){
 const S={on:false,songs:[],song:null,chart:null,sound:null,part:'Single',level:'Expert',speed:2,late:0,roll:false,hold:false,name:'',at:0,notes:[],done:false,run:0,best:0,hit:0,mood:1,over:null,side:2};
@@ -94,9 +94,12 @@ const V=()=>LOOK.PACE*PLAY.SPEEDS[S.speed];
 const waiting=t=>S.notes.length&&S.notes[0].t-t>10;
 /* letting go of l: the note that is pulled off it, if it is time for one */
 function lift(l,t){for(let i=first;i<S.notes.length;i++){const n=S.notes[i],a=S.notes[i-1];if(n.t>t+PLAY.WIN)break;if(n.s||n.t<t-PLAY.WIN||!n.pull)continue;if(a&&a.s===1&&a.l.includes(l)){land(n,i);return}}}
+/* THE TREE IS A SWITCH (Beatrice, 1 January: "should tree notes allow you to not hold the tree note once you get the first one?", "So, tree notes are more like a toggle"): the first chord that is played turns its rail on, and it stays on to the end of the tree, held or not. Only the branches have to be pressed. Holding it is as good */
+const isOn=(q,n)=>!S.over&&n.anchor===q&&!!n.chain&&n.chain.on,
+ /* a way of the note that is held that may be let go */free=(h,l)=>!S.over&&(h.anchor===l&&h.chain.on||!!h.rail&&h.rail.l===l);
 function press(l,t){{const h=S.slip;if(h&&t<h.t+h.len&&h.l.every(q=>down[q]&&cur[q]||q===l)){while(h.k<h.of&&h.ticks[h.k]<t)h.k++;S.slip=null;h.s=1;held=h;mood(1);if(!S.over)AR.back(h,t);lit[l]=1;return}}if((l===OPEN||S.over)&&waiting(t)){S.at=S.notes[0].t-4;sound(S.at);return}lit[l]=1;
- for(let i=first;i<S.notes.length;i++){const n=S.notes[i];if(n.t>t+PLAY.WIN)break;if(n.s||n.t<t-n.late)continue;if(S.over&&n.l[0]===OPEN)n.got[OPEN]=t;else if(l===OPEN&&n.l[0]!==OPEN){if(!n.l.every(q=>down[q]&&cur[q]))continue;for(const q of n.l)n.got[q]=t}
-  else if(!n.l.includes(l)||n.got[l]!==undefined)continue;else n.got[l]=t;for(const q of n.l)if(n.got[q]===undefined&&down[q]&&cur[q])n.got[q]=t;
+ for(let i=first;i<S.notes.length;i++){const n=S.notes[i];if(n.t>t+PLAY.WIN)break;if(n.s||n.t<t-n.late)continue;if(S.over&&n.l[0]===OPEN)n.got[OPEN]=t;else if(l===OPEN&&n.l[0]!==OPEN){if(!n.l.every(q=>down[q]&&cur[q]||isOn(q,n)))continue;for(const q of n.l)n.got[q]=t}
+  else if(!n.l.includes(l)||n.got[l]!==undefined)continue;else n.got[l]=t;for(const q of n.l)if(isOn(q,n)||n.got[q]===undefined&&down[q]&&cur[q])n.got[q]=t;
   const g=n.l.map(q=>n.got[q]);if(g.some(v=>v===undefined))return;if(Math.max(...g)-Math.min(...g)>PLAY.CHORD){for(const q of n.l)if(q!==l)delete n.got[q];return}
   land(n,i);return}}
 /* A SOLO IS ALL BONUS (Beatrice, 1 January: "solos can have no sound mute and be like whatever notes you can hit are bonus and rewards for streaks idk"). A miss in one does not mute the song and does not touch the multiplier.
@@ -106,7 +109,7 @@ const sour=n=>{if(n.solo){n.solo.run=0;return}S.run=0;mood(0)};
 function solos(t){for(const q of S.solos){if(t>=q.a-.1&&t<=q.b&&S.mood===0)mood(1);if(!q.paid&&t>q.b+.25&&t>=q.a){q.paid=t;q.won=q.hit*SOLO.NOTE*(q.hit===q.all?2:1);if(!S.over)S.score+=q.won}}
  const q=S.solos.find(q=>t>=q.a-1&&(!q.paid||t<q.paid+SOLO.SHOW));so.textContent=!q||S.done||S.over?'':q.paid?'Solo  '+q.hit+' of '+q.all+'\n+'+q.won.toLocaleString('en-US')+(q.hit===q.all?'\nEvery note':''):'Solo  '+q.hit+' of '+q.all+(q.run>=5?'\n'+q.run+' in a row':'')+(S.tell&&t>=S.toldAt&&t-S.toldAt<1.2?'\n'+S.tell.replace(/^.*?\+/,'+'):'')}
 function bonus(n){if(n.solo){const q=n.solo;q.hit++;q.run++;q.best=Math.max(q.best,q.run);if(q.run%SOLO.TEN===0&&!S.over){const w=Math.min(SOLO.MOST,q.run/SOLO.TEN*SOLO.STREAK);S.score+=w;S.tell=q.run+' in a row  +'+w.toLocaleString('en-US');S.toldAt=S.at}}}
-function land(n,i){bonus(n);S.slip=null;n.s=1;S.hit++;S.run++;S.best=Math.max(S.best,S.run);mood(1);if(held&&held!==n)held=null;const m=S.notes[i+1];trick(n,m?m.t-n.t:1);if(n.len)held=n;if(!S.auto)PAD.rumble(.1,.25,40)}
+function land(n,i){if(n.rail)n.rail.chain.on=true;if(n.chain)n.chain.on=true;bonus(n);S.slip=null;n.s=1;S.hit++;S.run++;S.best=Math.max(S.best,S.run);mood(1);if(held&&held!==n)held=null;const m=S.notes[i+1];trick(n,m?m.t-n.t:1);if(n.len)held=n;if(!S.auto)PAD.rumble(.1,.25,40)}
 function miss(n){n.s=2;sour(n);AR.drop(AR.sitting)}
 let padWas=null;
 /* THE CONTROLS of a song are the d-pad and A, and nothing else (Beatrice, 1 January: "Make A, RS and d-pad the only controls for songs", and then "just pressing the d-pad is better without RS"). On a keyboard the arrows and Space stand in for the d-pad and A. Only skating to a song (FACE) has others, the triggers among them. They travel, so it is the way they move that counts: pulled by TUG from the furthest they were let out is a strum, let out by TUG from the furthest they were pulled is ready for the next. Quick runs need no full pull and no full release */
@@ -125,8 +128,8 @@ function tick(){if(!S.on)return;raf=requestAnimationFrame(tick);step(now())}
 function step(t){const dt=cl(t-S.at,0,.1);S.at=t;hands(t,dt);if(!S.on)return;
  while(next<S.notes.length&&S.notes[next].t<t-S.notes[next].late){if(!S.notes[next].s)miss(S.notes[next]);next++}
  while(first<S.notes.length&&S.notes[first].t+S.notes[first].len<t-1)first++;
- if(held){if(t>=held.t+held.len&&!(held.ticks&&held.k<held.of&&t<held.t+held.len+.15))held=null;else if(held.ticks){const h=held;while(h.k<h.of&&h.ticks[h.k]<=t&&h.ticks[h.k]<=t-Math.max(...h.l.map(l=>let_[l]))+.02){h.k++;S.hit++;S.run++;bonus(h);if(!S.over){S.score+=25*times();AR.hop(h.l,t)}S.best=Math.max(S.best,S.run);PAD.rumble(.05,.12,25)}if(h.k<h.of&&h.l.some(l=>let_[l]>PLAY.LET)){h.s=3;held=null;S.slip=h;sour(h);AR.drop(h.l)}}
-  else if(held.l.some(l=>let_[l]>PLAY.LET)){held.s=3;AR.drop(held.l);if(!held.solo)mood(0);held=null}}
+ if(held){if(t>=held.t+held.len&&!(held.ticks&&held.k<held.of&&t<held.t+held.len+.15))held=null;else if(held.ticks){const h=held;while(h.k<h.of&&h.ticks[h.k]<=t&&h.ticks[h.k]<=t-Math.max(...h.l.map(l=>free(h,l)?0:let_[l]))+.02){h.k++;S.hit++;S.run++;bonus(h);if(!S.over){S.score+=25*times();AR.hop(h.l,t)}S.best=Math.max(S.best,S.run);PAD.rumble(.05,.12,25)}if(h.k<h.of&&h.l.some(l=>let_[l]>PLAY.LET&&!free(h,l))){h.s=3;held=null;S.slip=h;sour(h);AR.drop(h.l)}}
+  else if(held.l.some(l=>let_[l]>PLAY.LET&&!free(held,l))){held.s=3;AR.drop(held.l);if(!held.solo)mood(0);held=null}}
  const end=S.notes.length?S.notes[S.notes.length-1]:null;if(!S.done&&end&&t>end.t+end.len+1.5){S.done=true;big.style.cssText=END;const sc=Math.round(S.score||0);if(!S.over&&!S.auto&&sc>S.old)try{localStorage.setItem(bestKey(),sc)}catch(_){}big.textContent=(S.over?'':sc.toLocaleString('en-US')+(S.auto?'\nA perfect run':sc>S.old?S.old?'\nYour best yet':'':'\nBest: '+S.old.toLocaleString('en-US'))+'\n')+S.hit+' of '+S.all+' notes';pts.textContent='';foot.textContent='Longest run: '+S.best+' notes. Start or Esc: back'}
  if(S.over)S.over.tick(t,held);size();show(t,dt)}
 const INK='#101016',ROAD='#1a1a22',CREAM='#f6ecce';

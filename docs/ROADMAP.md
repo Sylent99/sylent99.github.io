@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 06:46.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 12:33.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -1803,6 +1803,22 @@ Her words: *"Swap npm with the multiplier and unmirrpr it"* ("unmirror it").
 - The scale of bars between them is as in 1.101 and still shows the notes a minute.
 
 Checked by script and in a picture: When You Were Young from 74 s, no missed press. Not checked: Firefox, her computer.
+
+### 1.103 The tree note is a switch (1 January 2027)
+
+Her words, after asking *"what would make my game playable and enjoyable for anyone?"*: *"Hmm, should tree notes allow you to not hold the tree note once you get the first one? / Or what about solos"*. Claude suggested: branches count without holding, but letting go drops the board off the rail and stops the grind points. Her answer: *"So, tree notes are more like a toggle"*. That is what was built, and it is simpler than the suggestion:
+
+- The first chord of a tree that is played turns its rail **on**. It stays on to the end of the tree, held or not, and the board grinds and earns points all the way. Only the branches have to be pressed. Keeping it held works as before.
+- It goes for strums with A, for blue bars in between, and for fast chord runs in a tree (there the other arrow of the chord still has to be held, the tree one not).
+- A missed branch does not turn it off; the board drops off the rail and is back on with the next branch that is hit. When the rail moves to another way, the branch that is played turns the new one on.
+- Long notes that are not the tree note are still held to their end.
+- In `game/play/highway.js`: `n.chain` (one switch for each rail, made in `trees()`), `isOn` and `free` above `press()`. Skate to it is not changed.
+
+**Not built, open:** the solo part of her question. Claude's suggestion, not answered yet: in a solo, either arrow of a chord counts, with full points only for both.
+
+Also open from the same talk, all Claude's suggestions: a song that comes with the game (one of her own riffs, since nothing else may be in the repo), teaching by playing in that song, thinning out charts that only have Expert, the board stumbling on a miss, and the tricks counted on the end screen.
+
+Checked by script, letting go of every chord after .05 s (`tools/test/toggle.mjs`): When You Were Young 36 of 36 from 74 s, Master of Puppets 80 of 80 from 60 s. She also sent Kreator, Riot of Violence (1,675 presses, 143 branches, 203 blue bars, three solos; not in the repo): intro 42 of 42 with the blue bars between the branches, and two pieces of the solos, 90 of 90 and 95 of 95. Holding as before: 35 of 35. Not checked: that whole song, Firefox, by hand, a missed branch.
 
 ## 2. What the game is
 
