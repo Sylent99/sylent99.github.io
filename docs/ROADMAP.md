@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 17:16.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 17:28.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2139,6 +2139,24 @@ Her words about 1.121: *"No, like 3 segment / But with in-betweens"*. So "even s
 - So the five places overlap; only one is lit at a time, and the one before fades. Rows, colors and the rest are as in 1.120 and 1.121.
 
 Checked in pictures and by script. Not checked: Firefox, her computer.
+
+### 1.123 The hand and its chord under the line (1 January 2027)
+
+Her words, in order:
+
+- *"do they light up when pressed like guitar hero frets? and how can we change how the lights work so they're chords on strings without demonstrating a wrong chord?"* and *"I like it but I want something that looks good when pressed too"*. A light that slides with the thumb was begun for this and never went live.
+- *"OH / the 2 bars underneath are a lane indicator / Green red yellow blue / slides down / Red yellow blue orange / Green red yellow blue"*. Read as: four fingers on five frets, so the hand is in one of two places, as on a Guitar Hero neck.
+- *"Hmm, does this mean it can drop down further to show 3 or 4 note chords in the chart (no different gameplay wise)"*. Yes.
+
+What it is now, in place of the lights of 1.118 to 1.122:
+
+- **The hand**: a slim strip under the line in the colors of its four frets, green to blue or red to orange. It slides over up to .7 s before a note it can't reach, and stays otherwise. No chord in the five songs counted needs green and orange together; if one does, the strip stands halfway.
+- **The chord**: what was hit drops open under the strip in **the chart's own frets and colors**, one bar for each note, the highest on top. So it can't show a wrong chord. It stays while the arrows are held. An open note is one thin blue bar from side to side. Notes that come by themselves (strings, pull-offs) show their frets too.
+- **Pressing** throws light up the road at once, before the strum, in the color of the arrow: a third of the road wide, halfway between two columns on a diagonal. That is the in-between of 1.122, kept for what the thumb does.
+- **Nothing about playing is different.** The arrows are moves (1.107, 1.110) and a chord of any size is two of them. Claude advised against making the four arrows the four frets: green with yellow and red with blue would be left with right and up with down, which a d-pad can't press.
+- One strip that slides instead of two bars, one above the other, was Claude's choice, so that the bars below have room.
+
+`HAND` and `lights()` in `game/play/highway.js`. Checked in pictures and by script: Master of Puppets, and Am I Evil? by Metallica, whose intro has chords of three. Not checked: a chord of four, how it feels in motion, 2x3 charts, Firefox, her computer.
 
 ## 2. What the game is
 
