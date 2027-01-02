@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 22:08.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 22:14.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2569,6 +2569,10 @@ Checked by script: every line of the 11 songs for order, length and leftover mar
 - *"and lower the lyrics a bit"*: 4 hundredths from the top instead of 1.6. They lie over the far end of the road now, where the notes are still faded.
 
 Checked by script at 1280 x 720 and in a recorded video.
+
+### 1.164 The two lower corners swapped (1 January 2027)
+
+*"hmm, swap the 2 bottom sides"*: the tip (White strip = strum / No strip = tap notes), and the longest run at the end of a song, are in the lower left corner; the part of the song is in the lower right one. Checked by script at 1280 x 720 and in a recorded video.
 
 ## 2. What the game is
 
