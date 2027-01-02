@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 22:45.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 22:58.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2614,6 +2614,12 @@ Checked by script at 1280 x 720, 1000 x 600 and 700 x 700, with made-up words, a
 **Where everything is now, in a window wider than tall:** top left the title and the artist; top right the part of the song, Recording under it while it is on, a solo's line under that; left of the road the lyrics, right of it the multiplier on the meter, the score and the trick; bottom left the d-pad, A / Space and the tip (LS hides them); bottom right nothing.
 
 Checked by script at 1280 x 720. Not seen: the solo's line in its new place.
+
+### 1.170 The board follows the notes, not the thumb (1 January 2027)
+
+*"And make the board line up with the notes regardless of what's pressed because messing up can look sporadic"*. The board used to go to the arrows that were pressed. Now it is over the note that is at the line, hit or not, over the middle of a chord; it leaves for the next one .16 s before that is there, or halfway between the two when they are closer. Open notes go right across, so it stays where it is for them. The way a carve leans is the way it came from; the nose goes up and down with the note. The soft light on the road still shows what is pressed. `spot` in `highway.js`. Checked with nothing but wrong presses (`tools/test/spot.mjs`): off by 0 at every note; and with right ones.
+
+**Asked for in the same message, to be talked over first:** *"we need to make the menu before playing better, make a pause menu, and make the tricks more consistent and discuss the controls"*.
 
 ## 2. What the game is
 
