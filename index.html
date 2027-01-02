@@ -217,7 +217,7 @@ const HREF=new URL((keyEl&&keyEl.getAttribute('href'))||'game/world/',location.h
 let songs=false,game=null,drawn=false,wantPlay=false,shown=false,pressT=0;
 function loadGame(){
   if(game)return;
-  const H=songs?songEl.href:HREF,src=H+(H.includes('?')?'&':'?')+'embed&v='+Date.now()+(songs?'&dia='+getComputedStyle(document.documentElement).getPropertyValue('--dia').trim().replace('#','')+'&bg='+getComputedStyle(document.documentElement).getPropertyValue('--bg').trim().replace('#',''):'');   // v=: always the newest game file, never a stale copy from the browser's cache
+  const H=songs?songEl.href:HREF,src=H+(H.includes('?')?'&':'?')+'embed&v='+Date.now();   // v=: always the newest game file, never a stale copy from the browser's cache
   game=document.createElement('iframe');
   game.className='game';game.src=src;game.title=songs?'Play a Song':'Manca';
   game.allow='fullscreen; autoplay; gamepad';game.allowFullscreen=true;game.tabIndex=-1;
@@ -399,18 +399,11 @@ html,body{background:#000}.bgw{display:none}
 .petals .t{position:absolute;inset:-120px;background-size:120px 120px;opacity:.5;animation:bgs 40s linear infinite;will-change:transform}
 @media (prefers-reduced-motion:reduce){.petals .t{animation:none}}</style>
 <script>
-(()=>{const t=document.querySelector('.bgw .t'),orig=getComputedStyle(t).backgroundImage;
-const load=document.querySelector('.pic .overlay .btns .world');const col=load.parentNode;
-const box=document.createElement('span');box.id='th';col.appendChild(box);box.style.cssText='left:'+(load.offsetLeft+load.offsetWidth)+'px;top:'+load.offsetTop+'px;height:'+load.offsetHeight+'px';const place=()=>{box.style.left=load.offsetLeft+load.offsetWidth+'px';box.style.top=load.offsetTop+'px';box.style.height=load.offsetHeight+'px'};new ResizeObserver(place).observe(col);
-const BG=['#2b070b','#1c0f38','#07183a','#06291f','#23252b'],AC=['#c9ced6','#b8a7ff','#e0525c','#6fe0b0','#e8c15a'],NB=['red','purple','blue','green','grey'],NA=['silver','lavender','red','mint','gold'];
-let i=0,j=0;const mk=f=>{const x=document.createElement('button');x.type='button';x.onclick=f;box.appendChild(x);return x};
-const bb=mk(()=>{i=(i+1)%5;set()}),ab=mk(()=>{j=(j+1)%5;set()});
-function set(){const r=document.documentElement.style;r.setProperty('--bg',BG[i]);r.setProperty('--dia',AC[j]);
-t.style.backgroundImage=document.querySelector('.petals .t').style.backgroundImage=orig.replace(/%23b8a7ff/gi,'%23'+AC[j].slice(1));
-bb.style.background=BG[i];ab.style.background=AC[j];
-bb.title='Background: '+NB[i];ab.title='Accent: '+NA[j];bb.setAttribute('aria-label',bb.title);ab.setAttribute('aria-label',ab.title)}
-const gap=()=>{const n=document.querySelector('.pic .overlay .btns .songs');return load.offsetTop-(n.offsetTop+n.offsetHeight)};
-const space=()=>{const g=gap(),n=document.querySelector('.pic .overlay .btns .songs');box.style.gap=g+'px';box.style.paddingLeft=g+'px';load.style.setProperty('width',n.offsetWidth-2*(load.offsetHeight+g)+'px','important');place()};const ro=new ResizeObserver(space);ro.observe(col);ro.observe(load);ro.observe(document.querySelector('.pic .overlay .btns .songs'));document.fonts.ready.then(space);
+/* the colors are chosen in the song menu now ("we'll move the theme settings to the play a song menu") and kept in this browser; here they are only used. The lists are the same as in game/play/wall.js */
+(()=>{const t=document.querySelector('.bgw .t'),orig=getComputedStyle(t).backgroundImage,BG=['#2b070b','#1c0f38','#07183a','#06291f','#23252b'],AC=['#c9ced6','#b8a7ff','#e0525c','#6fe0b0','#e8c15a'];
+function set(){let c=[0,0];try{c=JSON.parse(localStorage.getItem('manca-theme')||'[0,0]')}catch(_){}const i=BG[c[0]]?c[0]:0,j=AC[c[1]]?c[1]:0,r=document.documentElement.style;r.setProperty('--bg',BG[i]);r.setProperty('--dia',AC[j]);
+t.style.backgroundImage=document.querySelector('.petals .t').style.backgroundImage=orig.replace(/%23b8a7ff/gi,'%23'+AC[j].slice(1))}
+addEventListener('storage',e=>{if(e.key==='manca-theme')set()});
 document.querySelectorAll('.btn.key').forEach(k=>k.addEventListener('pointerdown',e=>{e.stopImmediatePropagation();e.preventDefault()},true));
 set()})();
 </script>

@@ -26,10 +26,10 @@ h1{margin:0 0 calc(2*var(--u));font:400 calc(7.4*var(--u))/1 Unitblock,monospace
 <body>
 <div class="m"><div class="l"><h1>Play a Song</h1><div class="rows" role="menu"></div></div><div class="r"></div></div>
 <script type="module">
-const q=new URLSearchParams(location.search),V='?v='+(q.get('v')||Date.now()),EMBED=q.has('embed');for(const n of ['dia','bg']){const c=q.get(n);if(/^[0-9a-f]{6}$/i.test(c||''))document.documentElement.style.setProperty('--'+n,'#'+c)}
+const q=new URLSearchParams(location.search),V='?v='+(q.get('v')||Date.now()),EMBED=q.has('embed');
 const m=document.querySelector('.m'),rows=document.querySelector('.rows'),right=document.querySelector('.r'),home=()=>{if(EMBED)parent.postMessage('manca-quit',location.origin);else location.href='../../'};
 try{
-const [{default:PAD},{default:makeHighway},{default:makeSongs}]=await Promise.all([import('../input/pad.js'+V),import('./highway.js'+V),import('./songs.js'+V)]);(await import('./wall.js'+V)).default(m);
+const [{default:PAD},{default:makeHighway},{default:makeSongs}]=await Promise.all([import('../input/pad.js'+V),import('./highway.js'+V),import('./songs.js'+V)]);const {default:makeWall,theme,BG,AC}=await import('./wall.js'+V);theme.use();let wall=makeWall(m);const recolor=k=>()=>{theme.next(k);wall.remove();wall=makeWall(m);HW.recolor();draw()};
 const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;document.body.prepend(R.domElement);const fit=()=>R.setSize(innerWidth,innerHeight,false);fit();addEventListener('resize',fit);
 const HW=await makeHighway({THREE,R,PAD,audio:()=>({AC:null})});window.__hw=HW;
 let sel=0,note='',art=null,shown='';
@@ -39,7 +39,7 @@ async function side(){const s=SONGS.title,k=s||(HW.S.songs.length?1:0);if(k===sh
  if(!s){if(!HW.S.songs.length){put('b','Bring your own songs');put('span','Songs made for Clone Hero: a .sng file, or a folder with notes.chart or notes.mid in it. They stay on your computer.')}else put('span','');return}
  const c=Object.keys(s.files).find(n=>/^album\.(jpe?g|png|webp)$/.test(n));if(c){const u=URL.createObjectURL(new Blob([await s.files[c].arrayBuffer()]));if(shown!==k){URL.revokeObjectURL(u);return}art=u;const i=new Image();i.src=u;i.alt='';right.appendChild(i)}
  put('b',s.name);if(s.ini.artist)put('span',plain(s.ini.artist)+(s.ini.year?', '+plain(s.ini.year):''));if(s.ini.charter||s.ini.frets)put('span','Chart by '+plain(s.ini.charter||s.ini.frets))}
-const draw=top=>{if(HW.on)return;if(top)sel=0;const l=SONGS.rows();if(!SONGS.busy)l.push([SONGS.title?'Back to the songs':'Back to the menu',back]);rows.textContent='';if(note){const p=document.createElement('p');p.textContent=note;rows.appendChild(p);note=''}
+const draw=top=>{if(HW.on)return;if(top)sel=0;const l=SONGS.rows();if(!SONGS.busy&&!SONGS.title){const [i,j]=theme.get();l.push(['Wallpaper: '+BG[i][0],recolor(0)],['Buttons: '+AC[j][0],recolor(1)])}if(!SONGS.busy)l.push([SONGS.title?'Back to the songs':'Back to the menu',back]);rows.textContent='';if(note){const p=document.createElement('p');p.textContent=note;rows.appendChild(p);note=''}
  l.forEach(([t,f],i)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=f;b.onpointerenter=()=>mark(i);b.onfocus=()=>{if(sel!==i)mark(i)};rows.appendChild(b)});mark(Math.min(sel,l.length-1));side()};
 const SONGS=makeSongs({HW,alone:true,tell:t=>{note=t},draw,play(again){m.classList.add('off');HW.go(again)}}),back=()=>{if(SONGS.busy)return;if(!SONGS.back())home()};
 HW.stopped=()=>{m.classList.remove('off');draw(true)};draw();

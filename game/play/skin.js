@@ -9,8 +9,8 @@ const specks=(g,w,h,n,a,b,z)=>{for(let i=0;i<n;i++){g.globalAlpha=rnd()*a;g.fill
 
 export async function dress(THREE,board){try{await document.fonts.load('40px Unitblock')}catch(_){}
  const L=.8,W=.205,lin=c=>new THREE.Color(c).convertSRGBToLinear(),fit=t=>{t.repeat.set(1/L,1/W);t.offset.set(.5,.5);return t},X=x=>(x/L+.5)*1600,Y=y=>(.5-y/W)*410;
- /* BLACK AND CREAM, as the flying arrows were ("demonstates colors that are easily visible, you can make the skateboard like that"): black on top, cream underneath and round the edge, and a cream line round all of it. The cut near the tail stays, so that the ends can be told apart */
- const BLACK='#101016',PALE='#f2e8ca',grip=fit(paint(THREE,1600,410,(g,w,h)=>{g.fillStyle=BLACK;g.fillRect(0,0,w,h);specks(g,w,h,9000,.35,'#3a3a46',2);g.save();g.translate(X(-.155),h/2);g.rotate(.32);g.fillStyle=PALE;g.fillRect(-10,-300,20,600);g.restore();
+ /* BLACK AND CREAM, as the flying arrows were ("demonstates colors that are easily visible, you can make the skateboard like that"): black on top, cream underneath and round the edge, and a cream line round all of it. The cream cut across it near the tail is gone: "The griptape (throughout, I hate the line)" */
+ const BLACK='#101016',PALE='#f2e8ca',grip=fit(paint(THREE,1600,410,(g,w,h)=>{g.fillStyle=BLACK;g.fillRect(0,0,w,h);specks(g,w,h,9000,.35,'#3a3a46',2);
   for(const s of [-1,1])for(const dx of [-.026,.026])for(const y of [-.021,.021]){g.fillStyle='#8d8878';g.beginPath();g.arc(X(s*.235+dx),Y(y),8,0,7);g.fill()}}));
  const under=fit(paint(THREE,1600,410,(g,w,h)=>{g.translate(w,0);g.scale(-1,1);g.fillStyle=PALE;g.fillRect(0,0,w,h);g.fillStyle=BLACK;g.font='230px Unitblock, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('MANCA',w/2,h*.52)}));
  const M=(o)=>new THREE.MeshStandardMaterial(o),cap=M({map:under,roughness:.7}),edge=M({color:lin(PALE),roughness:.7}),tape=M({map:grip,roughness:.95}),steel=M({color:lin('#4a4a55'),roughness:.5}),ure=M({color:lin(PALE),roughness:.6}),core=M({color:lin(BLACK),roughness:.6}),bush=steel;

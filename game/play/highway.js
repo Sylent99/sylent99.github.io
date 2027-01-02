@@ -253,7 +253,7 @@ async function awake(){const go=()=>Promise.race([AC.resume().catch(()=>{}),new 
 
 /* ---------------------------------------------------------------- what the menu asks for */
 const pick=dir=>new Promise(ok=>{const i=document.createElement('input');i.type='file';i.multiple=true;if(dir)i.webkitdirectory=true;i.style.display='none';document.body.appendChild(i);i.onchange=()=>{ok([...i.files]);i.remove()};i.addEventListener('cancel',()=>{ok([]);i.remove()});i.click()});
-const api={S,LEVELS,PARTS,PLAY,get on(){return S.on},get ready(){return !!(S.chart&&S.sound)},
+const api={S,LEVELS,PARTS,PLAY,/* the wallpaper is made again in the colors of now */recolor(){if(paper){paper.remove();paper=null}},get on(){return S.on},get ready(){return !!(S.chart&&S.sound)},
  async open(dir){return api.take(await pick(dir))},
  async take(files){if(!files.length)return '';const l=await findSongs(files);if(!l.length)return 'No song found in there';S.songs=l;return ''},
  /* the parts and levels a song has; the ones asked for, or the nearest */

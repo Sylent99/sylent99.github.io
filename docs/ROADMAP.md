@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 19:52.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 20:39.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2439,6 +2439,26 @@ Checked in pictures at 1280 x 720, 1600 x 600 and 900 x 1000. Not checked: Firef
 *"add the gradient around that stem piece too"*. The stem has the same black edge fading inward as the petals (`.ink .stem`), a little narrower, or its thin ends would go dark. It looks round now. It is still in the accent color.
 
 Checked in a picture at 1280 x 720. Not checked: Firefox, her computer, the other colors.
+
+### 1.150 The theme moved to the song menu, the griptape line is gone; the name is Riff Rat (1 January 2027)
+
+**Live:**
+
+- *"we'll move the theme settings to the play a song menu"*: the two color squares are gone from the start menu. In the song menu, under the two rows that open songs, are "Wallpaper: Red" and "Buttons: Silver"; each press takes the next of five. It is kept in this browser (`manca-theme`) and used by the start menu, the song menu and the highway; before, it went back to red with every visit. The lists and the code are in `game/play/wall.js` (`theme`); `index.html` has a short copy, so that the start menu loads nothing of the game.
+- *"The griptape (throughout, I hate the line)"*: the cream cut across the grip near the tail is gone from the board in songs (`skin.js`). The sandbox's board never had one. Nose and tail look alike on top now.
+
+**Decided, not live:** *"Riff Rat it is, but we need a better font and look/logo/ cover"*. The game's name is **Riff Rat**. Names passed over on the way: Shredder (too near the snowboarding game Shredders), Riff Rider (a guitar app of 2013; Riff Racer on Steam), Fret Board and others. Only the web was searched, not trademark records. The name is **not yet** anywhere in the site or the code, which still say Manca and Sylent Interactive.
+
+**In work, shown to her as pictures only.** *"Why so quick to push logo changes?"*: the logo, the name and the new start screen do not go live until she says so. The pictures are made outside the repo. State of it, in her words:
+
+- Lettering: *"Eater or number 1"*, then *"do the other font"*: number 1, UnifrakturCook (SIL Open Font License), drawn as shapes. *"put Riff Rat side by side"*: on one line.
+- Picture: *"I need something better than a flower for the cover"*, *"The guitar neck / We can have it angled so it's on the screen / and the skateboard is grinding a string"*, *"Make the largest string the rail"*, *"The trucks still aren't ON the rail"*, *"Have it show from the other side, doing an overcrook off the side"*. The game's own board, front truck on the low E, nose down, tail out past the neck's edge.
+- Sparks: *"They CLEARLY"* (clipped the neck), *"Angle them up so they don't go through the binding"*, *"they don't look to be coming from the truck and the sparks go theough the back of the board"*: thin slivers that burst from the truck, over the binding, under the tail. Judged by how it looks on the screen, not by whether they touch in 3D.
+- *"Make the neck fade toward the back properly"*: it fades with distance. *"The angle of the neck makes the string action look bad"*: the strings are just over the frets.
+- Red behind it: tried as wedges, as the wallpaper, and as a stripe along the neck; then *"remove the red"*. Plain black.
+- *"Move the buttons up / And remove the <Sylent99>"*: both in the picture.
+
+Checked: the theme at 1280 x 720 through both menus and a reload; Master of Puppets by script. Not checked: Firefox, her computer.
 
 ## 2. What the game is
 
