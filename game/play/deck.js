@@ -25,7 +25,7 @@ let flick=0,long=.44,now=null,next=null,t0=0,on=0,pose=[0,0,0],sway=0,shown='',s
 return {word,cv:R.domElement,reset(){now=next=turn=null;on=0;shown='';word.textContent=''},
  hide(v){R.domElement.style.display=v?'none':'block'},
  size(w,h,u,q,two){const line=h-(K.HIGH-K.LINE)*u;R.setPixelRatio(q);R.setSize(w,h,false);cam.aspect=w/(2*line);cam.fov=2*Math.atan(line/(K.EYE*u))*180/Math.PI;cam.position.z=K.EYE*u;cam.setViewOffset(w,2*line,0,0,w,h);cam.updateProjectionMatrix();
-  stage.scale.setScalar(u);scene.fog.near=(K.EYE+K.LONG*.45)*u;scene.fog.far=(K.EYE+K.LONG*.615)*u;room=two;word.style.display=two?'block':'none';/* "the trick names under the meter": beside the road, below the line; what it paid is on a line of its own, for the room is narrow */word.style.left=w/2+478*u+'px';word.style.top=line+106*u+'px';word.style.fontSize=42*u+'px'},
+  stage.scale.setScalar(u);scene.fog.near=(K.EYE+K.LONG*.45)*u;scene.fog.far=(K.EYE+K.LONG*.615)*u;room=two;word.style.display=two?'block':'none';/* "put it to the right of the 3x multiplier": under the score, beside the meter; what it paid is on a line of its own, for the room is narrow */word.style.left=w/2+478*u+'px';word.style.top=line-252*u+'px';word.style.fontSize=42*u+'px'},
  /* f: what the trick is (arrows.js), p: what it is worth, text: how it is written */
  trick(f,p,text,t){if(f.line&&now&&!now.f.two&&!now.f.side&&t-t0<.25){now={f,p,text,t};shown=text;since=t;flick=t;long=t-t0+DECK.TIME*.85;if(next&&next.p<=p)next=null;return}if(!next||p>=next.p||t-next.t>DECK.WAIT)next={f,p,text,t}},
  /* it swings over to where the arrow is, leaning into it. While a trick is being done it only goes there */

@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 21:38.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 21:39.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2517,6 +2517,10 @@ Both are in the recorded video too. Checked by script at 1000 x 600 and 1280 x 7
 ### 1.155 The score and the trick names together (1 January 2027)
 
 *"Put the trick names and score together actually"*. Read as: both under the meter, where she had just asked for the trick names, and not both in the top corner. The score is right under the meter, the trick below it, what it paid below that; all three scale with the road (`size` in `highway.js` and in `deck.js`). In a window with no room beside the road the score stays in the top right corner, and the trick name is not shown there, as before. The solo line took the free corner. Checked by script at 1000 x 600 and 1280 x 720, and in a recorded video.
+
+### 1.156 Score and trick name beside the multiplier (1 January 2027)
+
+*"put it to the right of the 3x multiplier"*: the score stands to the right of the meter's screen, level with it, the trick and what it paid under the score. Under the meter (1.155) was the wrong place. Everything else there is as 1.155 says. Checked by script at 1000 x 600.
 
 ## 2. What the game is
 
