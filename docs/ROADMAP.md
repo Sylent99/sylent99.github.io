@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 19:47.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 19:49.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2421,6 +2421,16 @@ Checked in a picture at 1280 x 720. Not checked: Firefox, her computer, the othe
 - *"make that gradient black"*: the soft edge of the petals is black now, fading inward, at .8 so that the petals keep their shape on the black page. Stronger than that they turned into blobs.
 
 Checked in a picture at 1280 x 720. Not checked: Firefox, her computer, the other colors.
+
+### 1.148 The flower comes from the top left corner (1 January 2027)
+
+*"mirror it and face it from the top left corner"*. Read as: the flower sits in the top left corner of the page and looks into it.
+
+- It is turned over top to bottom, turned 30 degrees and 1.2 times as large. Its center is near the corner, so the corner cuts some petals off, and the middle piece points toward the middle of the page. One transform, `translate(160 100) rotate(30) scale(1.2 -1.2) translate(-620 -272)`, in front of the old one on all four of its shapes in `index.html`.
+- It is held to the corner of the window, not of the menu, so it is in the corner on wide and on tall windows too.
+- The black shape behind it (1.143) was taken out: the page is black, so it could not be seen.
+
+Checked in pictures at 1280 x 720, 1600 x 600 and 900 x 1000. Not checked: Firefox, her computer, the other colors.
 
 ## 2. What the game is
 
