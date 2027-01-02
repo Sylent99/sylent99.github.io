@@ -2722,7 +2722,7 @@ Bests begin anew once more (`manca-best3|`), since points are made differently.
 
 Checked by script: a picture of each grind (`tools/test/grinds.mjs`), which trick each note gives (`tools/test/tricks.mjs`), a quick row frame by frame, three songs played. Smith, Feeble and 5-0 need a held down arrow, which is rare with Arrows: which way it goes. Not seen in motion.
 
-### 1.179 DESIGN, NOT BUILT: how tricks should work in songs (2 January 2027, 00:00 to 00:33)
+### 1.179 DESIGN, NOT BUILT: how tricks should work in songs (2 January 2027, 00:00 to 00:35)
 
 **Nothing of this section is in the game.** What is in the game is 1.172 and 1.178. It is the talk that followed *"every flip trick still possible?"* (they are, but a good run shows almost only tre and laser flips, for the multiplier picks the size and stays at 4x). The numbers are from her songs on paper (`tools/test/arrows.mjs`, `tools/test/spell.py`).
 
@@ -2746,6 +2746,7 @@ Checked by script: a picture of each grind (`tools/test/grinds.mjs`), which tric
 | "So this is great / Now how do we allow people to freestyle things / vibrato? / Idk / I want people to be like "omg how'd you get so good, I wanna be able to do tre flips on this song" / or maybe someone goes for a more no comply surf feel and someone else wants grind tech" | GHOST NOTES: presses between the notes cost nothing today (24 of them over three songs, nothing missed), so they can be the style. A scoop tapped in before a pop turns a kickflip into a varial or a tre; other arrows while a note is held switch the grind (that is her vibrato); taps and holds in the gaps are no-complys, fastplants and slides. |
 | "so then it takes premeditation, optimizing lines, etc / In Skate 3 it's about this: / Pumps / Flat / Grinds / Air / Slides / in a tranny contest / You wouldn't want to repeat tricks over and over, / You want to keep your speed / Do things in an order to maximize down time since things take time to do and affect skating / And some tricks are worth more but they're legit harder to do / You want to ride a line that gives you clearance to pop or big air / hardest tricks? / They are 180s, 360s, fold over on themselves rather than spinning the tail the direction (side) that the board rolls (360 inward vs tre flip) / and the grabs were multi-stage setups" | SPEED instead of stamina, see below. |
 | "Maybe there will be songs that people are like "do a tre flip here" just like people teach lines in skate" | A song is a spot. Offered: ghost taps are drawn on the road, small and faint, so that they are seen in a video and can be learned; From this section (1.171) to practice one place; later a line saved as its presses, a few kilobytes, that someone else can load and watch over the same song. |
+| "Ghost notes are how to get different tricks on repetitive riffs" | So a repeated trick need not go to a rail by itself (point 5 below): the riff repeats, it pays less each time, and the player changes it. Told to her as making the automatic rail unnecessary; she has not said yes to dropping it. |
 
 **Where it stands**
 
