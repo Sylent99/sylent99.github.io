@@ -38,7 +38,7 @@ return {word,cv:R.domElement,reset(){now=next=turn=null;on=0;pose=[0,0,0,0,0];sp
  /* f: what the trick is (arrows.js), p: what it is worth, text: how it is written, room: how long until the next one. EVERY FLIP IS SEEN: it is done in the time there is, at most TIME and not under LEAST, so that it has landed when the next one comes; a quick one stays lower. (Until 1 January it finished what it was doing and left out what came meanwhile: of 628 tricks in 100 seconds of Master of Puppets it showed 181) */
  trick(f,p,text,t,room=1){now={f,p,text,t};next=null;t0=flick=t;long=cl(room*.94,DECK.LEAST,f.two||f.low?DECK.TIME:DECK.SMALL);shown=text;since=t},
  /* it swings over to where the arrow is, leaning into it. While a trick is being done it only goes there */
- carve(text,t){turn={t,dir:0};if(!now){shown=text;since=t;next=null}},
+ carve(text,t){turn={t,dir:0};if(!now&&text){shown=text;since=t;next=null}},
  /* A, or a chug on the pad: the board gives a little under it */
  bump(){bump=1},
  /* run: {name, turns so far, kick, nollie} while a fast run is held; grind: its name while there is one; w: {rails: the middle of every lane whose hold is on, pad: on an open note, x: where the pressed arrows are, lean: -1 up, 1 down} */
@@ -48,7 +48,7 @@ return {word,cv:R.domElement,reset(){now=next=turn=null;on=0;pose=[0,0,0,0,0];sp
   const to=rail?R_.reduce((a,x)=>a+x,0)/R_.length:w.x;if(turn&&!turn.dir)turn.dir=cl((w.x-w.from)/260,-1,1)||.001;const cp=turn?cl((t-turn.t)/.38,0,1):1,swing=cp<1&&!now&&!run&&!rail?turn.dir*Math.sin(cp*Math.PI):0;at+=(to-at)*k(rail?20:swing?15:26);lean+=(w.lean-lean)*k(22);box_+=((pad?1:0)-box_)*k(pad?34:16);bump*=1-k(14);
   let y=0,rx=0,ry=0,rz=0;const held=!run&&!now&&rail&&!pad;on+=((rail&&!pad?1:0)-on)*k(18);
   if(run){now=null;shown=run.name;since=t;const a=run.at,up=st(a/.14)*st(run.left/.12);y=DECK.HIGH*.8*up;rz=(run.kick?-1:1)*TAU*run.turns;rx=(run.nollie?-1:1)*.3*(a<.14?st(a/.07)*(1-st((a-.07)/.07)):0)}
-  else if(now){const f=now.f,p=cl((t-t0)/long,0,1),q=flick>t0?cl((t-flick)/(t0+long-flick),0,1)*.86+.14:p,e=st((q-.14)/.66),air=cl((p-.06)/.86,0,1);y=DECK.HIGH*4*air*(1-air)*(f.two||f.low?1:.8)*(.35+.65*Math.min(1,long/DECK.TIME));rx=(f.nollie?-1:1)*.62*(p<.14?st(p/.14):1-st((p-.14)/.3));const way=f.kick?1:-1;if(f.two)rz=-way*TAU*e;ry=f.two?(f.spin?way*TAU*e:f.half?-f.half*Math.PI*e:0):f.side?(f.l===0?1:-1)*Math.PI*e:0}
+  else if(now){const f=now.f,p=cl((t-t0)/long,0,1),q=flick>t0?cl((t-flick)/(t0+long-flick),0,1)*.86+.14:p,e=st((q-.14)/.66),air=cl((p-.06)/.86,0,1);y=DECK.HIGH*4*air*(1-air)*(f.two||f.low?1:.8)*(.35+.65*Math.min(1,long/DECK.TIME))*(f.high||1);rx=(f.nollie?-1:1)*.62*(p<.14?st(p/.14):1-st((p-.14)/.3));const way=f.kick?1:-1;if(f.two)rz=-way*TAU*e;ry=f.two?(f.spin?way*f.spin*TAU*e:f.half?-f.half*Math.PI*e:0):f.side?(f.l===0?1:-1)*Math.PI*e:0}
   /* the grind: pose goes to what it looks like, [nose up, turned, rolled, which part is on the rail, how high]; a flip or a run lets go of it */
   const G=held&&grind?POSE[grind.name]||POSE['50-50']:null,aim=G?[G.up,G.side?-G.turn*grind.lean:G.turn,G.roll,G.at,G.high]:[0,0,0,0,rail&&!pad?.07:0];for(let i=0;i<5;i++)pose[i]+=(aim[i]-pose[i])*k(21);sway+=dt;if(G){shown=grind.name+(grind.paid>=1?'  +'+Math.round(grind.paid).toLocaleString('en-US'):'');since=t;const p=(t-grind.hop)/HOP[1];if(p>=0&&p<1)y=HOP[0]*4*p*(1-p)}
   /* a manual: on the back wheels, and only while nothing else is done */

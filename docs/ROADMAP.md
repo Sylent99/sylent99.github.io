@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 2 January 2027, 00:32.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 2 January 2027, 00:48.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2722,9 +2722,9 @@ Bests begin anew once more (`manca-best3|`), since points are made differently.
 
 Checked by script: a picture of each grind (`tools/test/grinds.mjs`), which trick each note gives (`tools/test/tricks.mjs`), a quick row frame by frame, three songs played. Smith, Feeble and 5-0 need a held down arrow, which is rare with Arrows: which way it goes. Not seen in motion.
 
-### 1.179 DESIGN, NOT BUILT: how tricks should work in songs (2 January 2027, 00:00 to 00:35)
+### 1.179 DESIGN, partly built in 1.180: how tricks should work in songs (2 January 2027, 00:00 to 00:35)
 
-**Nothing of this section is in the game.** What is in the game is 1.172 and 1.178. It is the talk that followed *"every flip trick still possible?"* (they are, but a good run shows almost only tre and laser flips, for the multiplier picks the size and stays at 4x). The numbers are from her songs on paper (`tools/test/arrows.mjs`, `tools/test/spell.py`).
+**What of this is in the game is in 1.180**; when it was written nothing was. It is the talk that followed *"every flip trick still possible?"* (they are, but a good run shows almost only tre and laser flips, for the multiplier picks the size and stays at 4x). The numbers are from her songs on paper (`tools/test/arrows.mjs`, `tools/test/spell.py`).
 
 **Her words, in order, and what came of each**
 
@@ -2747,6 +2747,8 @@ Checked by script: a picture of each grind (`tools/test/grinds.mjs`), which tric
 | "so then it takes premeditation, optimizing lines, etc / In Skate 3 it's about this: / Pumps / Flat / Grinds / Air / Slides / in a tranny contest / You wouldn't want to repeat tricks over and over, / You want to keep your speed / Do things in an order to maximize down time since things take time to do and affect skating / And some tricks are worth more but they're legit harder to do / You want to ride a line that gives you clearance to pop or big air / hardest tricks? / They are 180s, 360s, fold over on themselves rather than spinning the tail the direction (side) that the board rolls (360 inward vs tre flip) / and the grabs were multi-stage setups" | SPEED instead of stamina, see below. |
 | "Maybe there will be songs that people are like "do a tre flip here" just like people teach lines in skate" | A song is a spot. Offered: ghost taps are drawn on the road, small and faint, so that they are seen in a video and can be learned; From this section (1.171) to practice one place; later a line saved as its presses, a few kilobytes, that someone else can load and watch over the same song. |
 | "Ghost notes are how to get different tricks on repetitive riffs" | So a repeated trick need not go to a rail by itself (point 5 below): the riff repeats, it pays less each time, and the player changes it. Told to her as making the automatic rail unnecessary; she has not said yes to dropping it. |
+| "what about FAST repetitive riffs?" | On the same note the left thumb only holds, so it leans: to the other arrows without letting go, which switches the grind. Quick riffs that change notes leave no room, and are where speed is made. |
+| "Let's try it" (00:37) | 1.180. |
 
 **Where it stands**
 
@@ -2760,6 +2762,25 @@ Checked by script: a picture of each grind (`tools/test/grinds.mjs`), which tric
 On paper, everything open, 15 charts: 13 have nine or more different flips, Watch It Crash and bOne(r) all ten kinds. Weak: Santeria (the same flip twice in a row about 40 %, before rails) and Am I Evil by Diamond Head (61 % tre flips).
 
 Not decided: no-comply and fastplant without a skater may not read (a pair of shoes was mentioned); whether the meter beside the road shows the speed; what the multiplier still does.
+
+### 1.180 Lines: the riff spells the trick, ghost notes change it, speed pays for it (2 January 2027)
+
+*"Let's try it"*, after the talk in 1.179. This is the first piece of it. **Not in it:** no-comply, fastplant, revert, powerslide, ramps, grabs, the 720, the curved rail, saving and sharing a line.
+
+**New: `game/play/lines.js`** (the rules are written at its top).
+
+- **Scoop, pop, flick.** Pop: A, or down alone (tail), or up alone (nose, a nollie, unless a down pops after it). Flick: the first side after it, right a kickflip, left a heelflip; two arrows at once are pop and flick in one. Scoop: the sides since the last trick, the last ones that are alike. Same side as the flick: varial, and twice tre or laser. The other side: hardflip or inward, and twice their 360s.
+- **A side that flicked is used up**, so that A, right, A, right is two kickflips. That makes kickflip and heelflip the default (*"if kickflip and heeflip feel like default"*) and gives the rest to riffs with sides before the pop, and to ghost notes. It is narrower than what was counted on paper in 1.179: the Kreator verse by itself is kickflips and heelflips now, and not four kinds in a row.
+- **Ghost notes:** a press that hits nothing and is let go before its arrow is needed. One that is still down when its note comes was only early, and is none. They are free, count as scoop or pop, and can be a whole trick by themselves where no note with a side is within .6 s. Shown on the road where they were pressed, small, in the color of their lane, also in the video. Not while watching a perfect run.
+- **Leaning** on a held note: another arrow switches the grind for as long as it is down (up nosegrind, down 5-0; on up: right crooked, left overcrook). A held run of the same note is a rail now; until today it was flips (Double kickflip and so on), which are gone.
+- **Speed**, 0 to 1, is **the orange needle** of the meter beside the road, which showed notes a minute. Hits give it (by their timing, and by the time since the last one, so that slow songs give as much as quick ones); rolling and grinding lose it slowly; a plain flip costs .03, a 180 .18, a 360 .34; a miss takes 60 % of it. Too little, and the same trick comes smaller. More speed, higher flips.
+- **The judge:** a trick that was among the last eight pays 70 % of the time before, down to a quarter. Made with a ghost note, half as much again. The ones that fold over pay more: hardflip and inward 400, their 360s 700; varials 300, tre and laser 500, plain 200.
+- An arrow that flicks nothing leans the board and has no name any more ("Carve"), nor has the pop. The notes still pay as before. The flip for every ten in a row (1.178) is out, and the multiplier no longer picks the trick; it multiplies.
+- Bests begin anew (`manca-best4|`).
+
+**Counted**, perfect runs without ghost notes, 100 s: Rapp Snitch Knishes 51 flips: varial kickflip 21, nollie 360 hardflip 10, tre flip 10, kickflip 9. Riot of Violence 125: kickflip 51, heelflip 26, hardflips 19 and eight other kinds. With ghost taps put in by script (`tools/test/ghosts.mjs`): Santeria 22 of 22 notes, Master of Puppets 35 of 35, Riot of Violence 42 of 42; leaning on the held notes of Riot of Violence, 27 switches, 22 of 22.
+
+**Not checked:** by hand, her controller, a thumb that rolls over other arrows on its way (it can make a ghost note she did not mean), Firefox, how it looks in motion, whether speed comes and goes at a good pace.
 
 ## 2. What the game is
 

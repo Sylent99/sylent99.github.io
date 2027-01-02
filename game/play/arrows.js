@@ -51,24 +51,26 @@ const earn=(n,p,f)=>{won.push({name:n,p,f})},go=(f,t)=>{fly.push({t,z0:0,...f});
 let air=null;
 const flipsAt=t=>cl(Math.ceil(air.F*(t-air.t)/Math.max(.01,air.to-air.t)),1,air.F),runName=c=>{const b=(air.nollie?'nollie ':'')+(air.kick?'kickflip':'heelflip'),w=c<6?TIMES[c]:c+'x ';return w?w+b:b[0].toUpperCase()+b.slice(1)};
 function float(n,t,z0,s){const up=n.l.find(x=>x%2),side=n.l.find(x=>!(x%2));air={l:side===undefined?up:side,foot:side===undefined||up===undefined?null:up,t,to:n.t+n.len,F:Math.max(1,Math.round((n.t+n.len-t)/TURN)),kick:side!==0,nollie:false,z0,s};said=t}
-const long_=(n,t)=>n.ticks&&n.t+n.len-t>=ROOM;/* a held run that is too short for a flip is a grind */
+/* a held run is a rail since 2 January: "what about FAST repetitive riffs?", the thumb stays down and leans. Until then it flipped for as long as it was held */const long_=()=>false;
 function land(t,paid){if(!air)return;if(paid){name=runName(air.F);said=t;earn(name,FLOAT.PAY*air.F)}go({l:air.l,foot:true,nollie:air.nollie,s:air.s,k:.8},t);if(air.foot!==null)go({l:air.foot,foot:true,nollie:air.nollie,s:air.s,k:.8},t);air=null}
 function drawAir(t){const a=t-air.t,r=Math.min(FLOAT.UP,(air.to-air.t)/3),up=st(a/r)*st((air.to-t)/r),z=air.z0*(1-st(a/r)),p=cl(a/(air.to-air.t),0,1),way=air.kick?1:-1,k=cut[COLS[air.l]];k.on=Math.max(k.on,.6);k.to=t;k.c=CSS[air.l];if(air.foot!==null)solid(mid(air.foot)+Math.sin(t*97)*2,8,0,air.foot,air.s*.92,0,0,air.nollie?.16:-.16);
  solid(mid(air.l),20+FLOAT.HIGH*up+Math.sin(t*9)*7*up,z,air.l,air.s*(1+.12*up),way*TAU*air.F*p,Math.sin(t*5)*.14*up,(air.nollie?-1:1)*.25*(1-up)*(a<r?1:0));name=runName(flipsAt(t))}
-/* a flip, as big as the multiplier says. out: it is the end of a row that was ground */
-const flip=(l,_,kick,m,s,z0,k,t,out)=>{const half=m===2?(kick?-1:1):m===3?(kick?1:-1):0;go({l,two:true,kick,nollie:false,side:true,roll:true,spin:m>3?1:0,...(half?{half,ht:t,hd:.24}:{}),out,s,z0,k},t);paid=0};
 /* something is held: which grind */
 function hold(n,t){const two=n.l.length>1,g=two?'Boardslide':grindOf(n.l[0]);lean=n.l.includes(0)?-1:1;if(!line)paid=0;grind=g;hopT=t;name=g;said=t}
 let paid=0;
-const api={cv,/* the rail of a quick row, where there is no hold on the road to grind on */rail(t){return line&&t<line.to?line.l:-1},get hop(){return hopT},get lean(){return lean},/* what the grind that is going on has paid */pay(v){paid+=v;return paid},get paid(){return paid},get live(){return air?name:''},/* the run in the air, for the board beside the road */run(t){return air&&{name,at:t-air.t,left:air.to-t,turns:air.F*cl((t-air.t)/(air.to-air.t),0,1),kick:air.kick,nollie:air.nollie}},
+const api={cv,/* a flip, as lines.js spelled it. out: it is the end of a row that was ground */
+ flip(w,t,out){paid=0;won.push({name:w.name+(out?' out':''),base:w.name,ghost:w.ghost,p:w.p,f:{two:true,kick:w.kick,nollie:w.nollie,half:w.half,spin:w.spin,size:w.size}})},
+ /* leaning on a held note, without letting go of it ("vibrato?"): the other arrow says which grind it is for as long as it is down; l less than 0: none */
+ rock(l,b,t){const g=b<0?(l.length>1?'Boardslide':grindOf(l[0])):l.length>1?(b===1?'Feeble':'Nosegrind'):grindOf(l[0],b);if(g===grind)return false;grind=g;hopT=t;name=g;said=t;return b>=0&&g},
+ /* the rail of a quick row, where there is no hold on the road to grind on */rail(t){return line&&t<line.to?line.l:-1},get hop(){return hopT},get lean(){return lean},/* what the grind that is going on has paid */pay(v){paid+=v;return paid},get paid(){return paid},get live(){return air?name:''},/* the run in the air, for the board beside the road */run(t){return air&&{name,at:t-air.t,left:air.to-t,turns:air.F*cl((t-air.t)/(air.to-air.t),0,1),kick:air.kick,nollie:air.nollie}},
  /* a note of a run going by, and a run that is taken up again */
  hop(l,t){for(const x of l)if(sit[x])sit[x].hop=t},back(n,t){if(long_(n,t)&&n.l[0]<4){float(n,t,-60,2);return}for(const x of n.l)if(x<4)sit[x]={t,to:n.t+n.len,hop:-9,z0:-90,s:2,foot:n.l.length>1&&x%2===1};if(n.l[0]<4){hold(n,t)}else glow(4,t,n.t+n.len)},get name(){return name},get said(){return said},/* the tricks since the last time it was asked, and the grind that is going on */
  take(){const w=won;won=[];return w},get grind(){return Object.keys(sit).length||line?grind:''},get sitting(){return Object.keys(sit).map(Number)},
  reset(){line=null;hopT=-9;air=null;won=[];grind='';fly=[];sit={};cut.forEach(k=>{k.on=0;k.to=-9});name='';said=-9},
  size(w,h,q,s){u=s;cw=Math.round(W*1.7*u);ch=Math.round(760*u);cv.width=cw*q;cv.height=ch*q;cv.style.setProperty('width',cw+'px','important');cv.style.setProperty('height',ch+'px','important');cv.style.top=h-ch+'px';g.setTransform(q,0,0,q,0,0);return cw},
  /* n: the note that was hit, T: how tall its block is on the road, gap: until the next one, cutFor: how long the block takes to go through */
- strike(n,t,T,gap,cutFor,m=1,room=1,ten=false){const l=n.l,two=l.length>1,s=cl(T/64,1.75,2.1),z0=n.hide?-30:-T/2,k=cl(gap*1.5/A.AIR,.55,1);if(l[0]>3){if(air)land(t,t>air.to-.12);glow(4,t,t+cutFor);if(ten&&room>=ROOM&&!n.len&&!n.ticks){for(const q in sit)release(+q,t);flip(2,2,true,m,s,z0,k,t);return true}name='Pop';said=t;earn(name,POINTS.Pop);for(const q in sit)if(!n.keep)release(+q,t);return}
-  if(air)land(t,t>air.to-.12);if(long_(n,t)){line=null;for(const q of Object.keys(sit).map(Number))release(q,t);l.forEach(x=>glow(x,t,n.t+n.len));float(n,t,z0,s);return}
+ /* w: the flip that it is (lines.js), or nothing; row: whether others with two arrows are right behind it */strike(n,t,T,gap,cutFor,w,row,room=1){const l=n.l,two=l.length>1,s=cl(T/64,1.75,2.1),z0=n.hide?-30:-T/2,k=cl(gap*1.5/A.AIR,.55,1);if(l[0]>3){if(air)land(t,t>air.to-.12);glow(4,t,t+cutFor);won.push({name:'',p:POINTS.Pop});for(const q in sit)if(!n.keep)release(+q,t);return}
+  if(air)land(t,t>air.to-.12);
   l.forEach(x=>glow(x,t,t+cutFor));
   /* what stays on the blade: a hold, every note of a fast run, and the way a tree holds */
   const stay=x=>n.len?n.t+n.len:n.rail&&n.rail.l===x?n.rail.to+.1:0;
@@ -77,12 +79,12 @@ const api={cv,/* the rail of a quick row, where there is no hold on the road to 
   for(const x of l){const to=stay(x);if(to){const q=sit[x];if(q){q.to=to;q.hop=t}else{sit[x]={t,to,hop:-9,z0,s,foot:two&&x===up&&!!n.len}}}else if(sit[x])release(x,t);else out.push(x)}
   /* ONE RULE FOR EVERY NOTE (Beatrice, 1 January: "make the tricks more consistent", and to the table of it "looks great"). What a note is says what the trick is, and the multiplier how big it is: an arrow by itself is a carve; two with right in them a kickflip, varial kickflip, hardflip or tre flip at 1x to 4x; two with left a heelflip, varial heelflip, inward heelflip or laser flip; what is held is a grind. No nollies, no flicks out of a pop, no half turns from the next note any more: those made the same arrow three different tricks.
      Then "the board flip speeds are too fast to look good", and of three ways out "lets do number 1": two arrows that are followed by others sooner than ROOM are a grind, switched with each of them, and the last of the row flips out of it.
-     And "Doing tricks could also be every 10 streak but take that with a grain of salt": ten in a row, which fills the meter, is a flip too (ten), on the first note that has room for it. Some songs have no note with two arrows at all */
+     Since 2 January which flip it is comes from lines.js: the notes and the presses between them spell it, and speed pays for it; every ten in a row is no flip any more. An arrow by itself that flicks nothing only leans the board, without a name: "how often do what tricks repeat in rsk", too often. */
   if(n.len){line=null;hold(n,t)}
-  else if(two){const rail=n.anchor!==undefined?n.anchor:n.rail?n.rail.l:up!==undefined?up:l[0],b=l.find(x=>x!==rail),was=!!line;if(room<ROOM){if(!was)paid=0;line={l:rail,to:t+room+.08};grind=grindOf(rail,b);hopT=t;name=grind;said=t;won.push({name:grind,p:SWITCH,grind:true});return false}
-   line=null;grind=grindOf(rail,b);flip(l.includes(2)?2:0,up,l.includes(2),m,s,z0,k,t,was);return true}
-  else if(out.length){if(ten&&room>=ROOM){flip(l[0]===0?0:2,2,l[0]!==0,m,s,z0,k,t);return true}
-   name='Carve';said=t;won.push({name:'Carve',p:POINTS.Carve,carve:true})}},
+  else if(two){const rail=n.anchor!==undefined?n.anchor:n.rail?n.rail.l:up!==undefined?up:l[0],b=l.find(x=>x!==rail),was=!!line;if(row){if(!was)paid=0;line={l:rail,to:t+room+.08};grind=grindOf(rail,b);hopT=t;name=grind;said=t;won.push({name:grind,p:SWITCH,grind:true});return false}
+   line=null;grind=grindOf(rail,b);if(w)api.flip(w,t,was);return}
+  else if(out.length){if(w){line=null;api.flip(w,t);return}
+   won.push({name:'',p:POINTS.Carve,carve:true})}},
  /* a hold that was let go, or a note missed: nothing to ride on */
  drop(l){line=null;if(l.length){air=null}for(const x of l)delete sit[x]},
  draw(t,dt,lit,fx){if(line&&t>line.to)line=null;g.clearRect(0,0,cw,ch);for(const q in sit)if(t>sit[q].to)release(+q,t);for(const q in sit){const k=cut[COLS[q]];k.on=Math.max(k.on,.62+.1*Math.sin(t*90));k.to=t;k.c=CSS[q]}
