@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 19:42.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 19:43.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2382,6 +2382,16 @@ Checked in pictures of When You Were Young (19 of 19) and Rapp Snitch Knishes (2
 - The sandbox draws more pixels than before, since its picture is larger. Whether that is felt on her computer is not known.
 
 Checked at 1280 x 720 and 1000 x 1000 (`tools/test/home.mjs`): start menu, song menu, a song playing by itself; and the sandbox opened from the start menu at 960 x 540. Not checked: Firefox, her computer, a phone, the other colors.
+
+### 1.144 The wallpaper is in the flower, its gray is the page (1 January 2027)
+
+*"I have an udea / Swap the bakground with the grey in the flower"*
+
+- On the start menu and the loading screen the page is now the plain gray that the petals had, and the petals have the wallpaper: dark red with the diamonds, still drifting, cut to the petals' shape (`.petals`, `#petal` in `index.html`). The black outline and center of 1.143 stay.
+- Both follow the two color squares: the gray is mixed with the wallpaper's color.
+- The song menu and the highway have no flower, so there the wallpaper is behind everything as in 1.143.
+
+Checked in a picture at 1280 x 720. Not checked: Firefox, her computer, the other colors.
 
 ## 2. What the game is
 
