@@ -39,7 +39,7 @@ h1{margin:0 0 calc(2*var(--u));font:400 calc(7.4*var(--u))/1 Unitblock,monospace
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body>
-<div class="m"><div class="l"><h1>Play a Song</h1><div class="sub"></div><div class="top"><div class="lv"></div><div class="best">Your best<b></b></div></div><div class="bar"><span></span></div><div class="rows" role="menu"></div></div><div class="r"></div><div class="hint"></div></div>
+<div class="m"><div class="l"><h1>Play a Song</h1><div class="sub"></div><div class="bar"><span></span></div><div class="top"><div class="lv"></div><div class="best">Your best<b></b></div></div><div class="rows" role="menu"></div></div><div class="r"></div><div class="hint"></div></div>
 <script type="module">
 const q=new URLSearchParams(location.search),V='?v='+(q.get('v')||Date.now()),EMBED=q.has('embed');
 const m=document.querySelector('.m'),rows=document.querySelector('.rows'),right=document.querySelector('.r'),home=()=>{if(EMBED)parent.postMessage('manca-quit',location.origin);else location.href='../../'};
