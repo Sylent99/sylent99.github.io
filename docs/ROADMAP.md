@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 18:58.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 19:02.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2343,6 +2343,18 @@ Checked in pictures of Master of Puppets at 1000 x 600. Not checked: Firefox, he
 The board used to slide a little up the road for the up arrow and back for the down arrow. That would take the truck off the line, so it only tips its nose and tail for them now. In a trick, a grind or a manual the truck leaves the line, as it has to.
 
 Checked in pictures of Master of Puppets at 1000 x 600. Not checked: Firefox, her computer.
+
+### 1.141 A single arrow is a carve (1 January 2027)
+
+*"Make < > / and > < just a carve"*, and a minute later: *"or should all single presses be a carve? that'd be cleanr"*. The second was built; the first is part of it.
+
+- Every arrow pressed by itself is a **Carve**, worth 50 (`POINTS.Carve`): the board swings over to that lane, its nose turned into it and its edge down (`carve()` and `swing` in `deck.js`). Before, a down was an ollie (50), an up a nollie (75) and a left or right a shove-it (100).
+- What is still a trick: a chord; an arrow flicked right after a pop (A on an open note, or an up or down) within `RIFF.FLICK` .2 s; a down or up right after a flip, which turns it half way; fast runs; grinds.
+- The same arrow again is a carve in name and points, but the board is there already and hardly moves.
+- While a flip is being done a carve does not break into it: the board only goes to its lane, and the name of the flip stays.
+- Songs with many single notes score a little less than before, so a best score from before today can be harder to beat.
+
+Checked by script: Rapp Snitch Knishes 20 of 20 (19 carves, 1 nollie kickflip), When You Were Young 19 of 19, and in pictures. Not checked: by hand, Firefox, her computer.
 
 ## 2. What the game is
 

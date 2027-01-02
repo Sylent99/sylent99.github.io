@@ -5,7 +5,7 @@
  * Every rule here is Beatrice's, 1 January 2027 (docs/ROADMAP.md 1.80 has all of her words):
  * THE ARROW IS THE BOARD. Its flat end is the tail, its point the nose: "ollie should be based on the flat part not pointy part and vice versa". An ollie slaps the flat end down, a nollie the point.
  * A CHORD IS TWO FEET: "the down one bobs down then the yellow one does the trick". Up or down pops (down off the tail, up off the nose), left or right does the flip: right a kickflip, left a heelflip.
- * BY ITSELF a down is an ollie, an up a nollie, a left or right a shove-it.
+ * BY ITSELF an arrow is a CARVE, whichever it is (Beatrice, 1 January: "Make < > / and > < just a carve", then "or should all single presses be a carve? that'd be cleanr"). Until then a down was an ollie, an up a nollie, a left or right a shove-it. An up or down still is the pop that a quick left or right is flicked from.
  * THE HELD TREE picks the big ones ("make it based on the held tree I think"): a way that is held from chord to chord stays down on the blade and grinds; the same chord again beside it is a kick or heel, and a branch to another chord a tre flip or laser flip.
  * RIGHT AFTER: "I know how to make varials, hards, inwards / those are based on the following note pressed right after idk up/down". A down or up by itself while the flip is still in the air gives it half a turn: down backside, up frontside.
  * GRINDS are on the blade, and the same rule as her triggers (controls.js): the back foot is the tail, the front foot the nose. Down is the tail: 5-0 with right, smith with left, tailslide by itself. Up is the nose: nosegrind, crooked, noseslide. Left or right by itself is a 50-50.
@@ -17,7 +17,7 @@
 /* SEEN: whether the arrows are drawn. They are not (Beatrice, 1 January: "I tink we were able to use the flying arrows to get the logic right"): what they do is still worked out here, for the names, the points and the skateboard, which has their black and cream now */
 export const ARROWS={SEEN:false,AIR:.46,HIGH:200,FOOT:85,SHUV:160,POP:185,TILT:.62,SLAP:.06,LATE:.24,CUT:.85,GLOW:1,RIM:5};
 export const FLOAT={FLIPS:8,HIGH:105,UP:.14,PAY:50},TIMES=['','','Double ','Triple ','Quadruple ','Quintuple '];
-export const POINTS={Pop:25,Ollie:50,Nollie:75,'Shove-it':100,'Front shove-it':100,Kickflip:200,Heelflip:200,'Nollie kickflip':250,'Nollie heelflip':250,'Varial kickflip':300,'Varial heelflip':300,Hardflip:400,'Inward heelflip':400,'Nollie varial kickflip':350,'Nollie varial heelflip':350,'Nollie hardflip':450,'Nollie inward heelflip':450,'Tre flip':500,'Laser flip':600,'Nollie tre flip':600,'Nollie laser flip':700,'Flip out':150};
+export const POINTS={Pop:25,Carve:50,Ollie:50,Nollie:75,'Shove-it':100,'Front shove-it':100,Kickflip:200,Heelflip:200,'Nollie kickflip':250,'Nollie heelflip':250,'Varial kickflip':300,'Varial heelflip':300,Hardflip:400,'Inward heelflip':400,'Nollie varial kickflip':350,'Nollie varial heelflip':350,'Nollie hardflip':450,'Nollie inward heelflip':450,'Tre flip':500,'Laser flip':600,'Nollie tre flip':600,'Nollie laser flip':700,'Flip out':150};
 /* name: [points a second, its point up (+) or down (-), turned out, which end is on the blade (1 the flat one, -1 the point)] */
 /* FLIPS IN A SINGLE-NOTE RIFF (Beatrice, 1 January, about Rapp Snitch Knishes: "I feel like this song should have tre flips"). Nothing is held there, so the tree can't pick them: the order of the notes does, as feet would.
  * pop, flick: a side right after a down or up (FLICK seconds) is a flip: right a kickflip, left a heelflip, nollie after an up.
@@ -76,7 +76,7 @@ const api={cv,get live(){return air?name:''},/* the run in the air, for the boar
    /* a down or up right after a flip turns it half way: varial, hard, inward */
    if(x%2){const f=fly.filter(f=>f.two&&f.roll&&!f.spin&&!f.half&&!f.low&&t-f.t<A.LATE+A.AIR*f.k*.35).pop();if(f){f.half=x===1?-1:1;f.ht=t;f.hd=.24;f.more=Math.max(0,t-f.t+.26-A.AIR*f.k);name=nameOf(f);said=t;{const p=POINTS[name]||0;earn(name,p-f.p,f);f.p=p}go({l:x,foot:true,nollie:x===3,s,z0,k},t);return}}
    if(x%2)pop=n;else{const flick=pop&&n.t-pop.t<RIFF.FLICK,big=flick&&last&&last.l[0]===x&&last.t<pop.t&&n.t-last.t<RIFF.SAME&&n.t-bigAt>RIFF.BIG,from=pop;last=n;pop=null;if(big)bigAt=n.t;if(flick){go({l:x,two:true,kick:x===2,nollie:from.l[0]===3,side:true,line:true,spin:big?1:0,s,z0,k},t);return}}
-   go({l:x,two:false,nollie:x===3,side:!(x%2),s,z0,k},t)}},
+   name='Carve';said=t;won.push({name:'Carve',p:POINTS.Carve,carve:true})}},
  /* a hold that was let go, or a note missed: nothing to ride on */
  drop(l){if(l.length){air=null}for(const x of l)delete sit[x]},
  draw(t,dt,lit,fx){g.clearRect(0,0,cw,ch);for(const q in sit)if(t>sit[q].to)release(+q,t);for(const q in sit){const k=cut[COLS[q]];k.on=Math.max(k.on,.62+.1*Math.sin(t*90));k.to=t;k.c=CSS[q]}
