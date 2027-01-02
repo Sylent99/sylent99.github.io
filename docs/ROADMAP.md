@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 21:58.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 22:02.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2542,6 +2542,18 @@ Checked by script at 1000 x 600 and 1280 x 720, and in a recorded video.
 - So that it fits at that size, "Longest run" and "Start or Esc: back" at the end of a song are two lines; the last trick's name no longer stays there half faded.
 
 Checked by script at 1000 x 600 and 1280 x 720, in a recorded video and on the end screen.
+
+### 1.160 Lyrics (1 January 2027)
+
+*"where should the lyrics go"*. She was told: at the top center, over the far end of the road, a line at a time, each word lit as it is sung; or in the empty space on the left. *"we can try it"*.
+
+- The words come from the song's own file, on the player's computer: the lyric events of a `notes.chart`, or the PART VOCALS track of a `notes.mid` (`lines` in `charts.js`). Of the 13 songs she has sent, 11 have them; Master of Puppets and Rapp Snitch Knishes do not, and show nothing. No lyrics are in the repo, and none should be quoted in these notes.
+- A line is a phrase as the charter marked it; one longer than 36 letters is shown in pieces, or it would reach the title. It comes up to 1.2 seconds before its time, when the one before is over (`sing` in `highway.js`). Sung is cream, to come is gray.
+- They are in the recorded video. Not in the sandbox when skating to a song. There is no row to turn them off.
+
+Checked by script: every line of the 11 songs for order, length and leftover marks; how they look, with made-up words. Not checked: by ear, whether the words come on time.
+
+*"And I'm still not sure about title placement and the recording placement"*: unchanged; she was shown three other layouts to choose from (one row across the top; the title left of the road, level with the score, and Recording top left; no title while playing and only a red dot).
 
 ## 2. What the game is
 
