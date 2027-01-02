@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 2 January 2027, 03:48.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 2 January 2027, 04:21.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2801,6 +2801,23 @@ Not decided: no-comply and fastplant without a skater may not read (a pair of sh
 **Running it locally.** Her words: "How to run Riff Rat locally?", then "that doesn't get around the issue aforementioned" (the issue: "I wish I could screen record firefox with gamebar"), then "i just wanna run the game locally". She was sent a file, `Play Riff Rat.bat` (not in the repo): it downloads the repo's zip into a folder beside it, serves it from http://localhost:8730 with PowerShell alone and opens it in a window of its own with Edge. It asks before it gets a newer version. Her recording above shows the game in such a window, so it works on her PC. Its songs and bests are kept apart from those of the live site.
 
 **Stopped by her:** a video made by script, first of Evil Riff 1 ("can you get me a video of Evil Riff 1 Am I Evil Metallica so I can share it"), then "master of puppets pre-chorus 1 actually". She recorded her own instead. Not to be taken up again unless she asks.
+
+### 1.182 Trying it: the left stick picks the lane, A plays it (2 January 2027)
+
+**A TRIAL.** It stands beside the d-pad, which works as it did. Whether it stays is hers to say after playing it. This replaces the "do not bring it back" of 1.86, in her own words.
+
+**Her words:** "So from what I feel, d-pad isn't the meta". Three ways were put to her (the face buttons as a second d-pad, the keyboard, d-pad only). She answered with her own: "hmm / Left stick chooses lane and A strums right". It was described back to her as the left hand picking the spot and the right thumb on A playing it, with two things that might have to change (the tips on the stick's click, ghost taps). Then: "hmm, can I try it before messing with changing the tips menu or anything". So ONLY the stick was added. The tips, their LS click, the menus and the pictures of the d-pad are untouched.
+
+**How it differs from 1.86.** There the stick was a second d-pad and every note wanted a new push. Here the lane can be held:
+- left, up, right, down, and a slant for two arrows (`stick`, `SLANT`, `STICK` in highway.js). It counts from half way out (`IN`) and lets go nearer the middle (`OUT`); it has to go a little over the line between two directions before it changes (`PAST`);
+- a note with a white strip: A, with the stick on the lane. A row of one arrow is A, A, A. The judge already allowed that (a strum takes an arrow that is down);
+- a note without a strip: sliding onto it is enough (`slid`). Being there early is as good if the stick came after the note before. A run that stays in one lane rings on as long as its notes are hit, for on a stick there is nothing to press again;
+- blue bars: A, wherever the stick is;
+- not in "Skate to it", where the stick rides.
+
+**Checked** with a made-up controller whose stick takes time to travel (`tools/test/stick.mjs`): every note hit in Puppets (575, 100 s), Evil (312), Riot of Violence (458, also slower and later), Kreator (47), Santeria (149) and js.sng (355). **Not checked:** a real stick and a real thumb, nor her 8BitDo.
+
+**Known and left:** pressing the stick in still hides or shows the tips, so it can happen by accident. Ghost taps with the stick are flicks toward a lane and back; the made-up stick made a few without meaning to (10 in 100 s of Puppets).
 
 ## 2. What the game is
 
