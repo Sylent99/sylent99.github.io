@@ -10,7 +10,7 @@ export const MOST=[1280,720],RATE=60,BITS=5e6,AFTER=5;
 /* mp4 first, which everything opens. VP8 last: Chrome writes it with colors that players outside a browser show too dark. Firefox has only that one, and writes it its own way */
 const KINDS=['video/mp4;codecs=avc1.4D4020,mp4a.40.2','video/mp4;codecs=avc1.42E020,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'];
 const kind=()=>{try{return KINDS.find(k=>MediaRecorder.isTypeSupported(k))}catch(_){return ''}};
-export default function makeRecorder({K,box,road,line,words}){
+export default function makeRecorder({K,box,road,line,words,pics}){
 const can=!!(window.MediaRecorder&&HTMLCanvasElement.prototype.captureStream&&kind()),cv=document.createElement('canvas'),g=cv.getContext('2d',{alpha:false}),TH=K.TILT*Math.PI/180,c=Math.cos(TH),s=Math.sin(TH);
 let rec=null,bits=[],dest=null,late=null,blob=null,secs=0,was=0,back=null,backKey='',name='',ended=null;
 const dot=document.createElement('div');dot.style.cssText='position:absolute;right:3%;bottom:4%;font-size:15px;opacity:.85;display:none';dot.innerHTML='<i style="display:inline-block;width:.7em;height:.7em;border-radius:50%;background:#f22e1f;margin-right:.5em"></i>Recording';box.append(dot);
@@ -40,4 +40,4 @@ return {can,drop,get on(){return on()},/* there is something to save: how many s
  frame(u,deck){if(!on())return;const w=innerWidth,h=innerHeight,W=cv.width,H=cv.height,k=Math.min(W/w,H/h);paper(W,H,k);g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.drawImage(back,0,0);
   g.setTransform(k,0,0,k,(W-w*k)/2,(H-h*k)/2);
   {const L=h-(K.HIGH-K.LINE)*u,E=K.EYE,S=road.width/K.WIDE,far=-K.LONG*c*E/(E+K.LONG*s),step=2/k,top=Math.floor((L+far*u)*k)/k,Z=r=>r*E/(c*E+r*s),hi=road.height;for(let y=top;y<h;y+=step){const a=Z((y-L)/u),b=Z((y+step-L)/u),m=(a+b)/2,d=E/(E-m*s),y0=(a+K.LONG)*S,y1=(b+K.LONG)*S;if(y0<0||y0>=hi)continue;const ww=K.WIDE*u*d;g.drawImage(road,0,y0,road.width,Math.min(y1,hi)-y0,w/2-ww/2,y,ww,step)}}
-  {const t=line;g.drawImage(t,parseFloat(t.style.left),parseFloat(t.style.top),parseFloat(t.style.width),parseFloat(t.style.height))}if(deck)g.drawImage(deck,0,0,w,h);for(const e of words())word(e,k)}}}
+  {const t=line;g.drawImage(t,parseFloat(t.style.left),parseFloat(t.style.top),parseFloat(t.style.width),parseFloat(t.style.height))}if(deck)g.drawImage(deck,0,0,w,h);for(const e of pics())if(e.style.display!=='none')g.drawImage(e,parseFloat(e.style.left),parseFloat(e.style.top),parseFloat(e.style.width),parseFloat(e.style.height));for(const e of words())word(e,k)}}}

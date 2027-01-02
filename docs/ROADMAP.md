@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 21:39.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 21:45.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2521,6 +2521,15 @@ Both are in the recorded video too. Checked by script at 1000 x 600 and 1280 x 7
 ### 1.156 Score and trick name beside the multiplier (1 January 2027)
 
 *"put it to the right of the 3x multiplier"*: the score stands to the right of the meter's screen, level with it, the trick and what it paid under the score. Under the meter (1.155) was the wrong place. Everything else there is as 1.155 says. Checked by script at 1000 x 600.
+
+### 1.157 What to press, beside the line (1 January 2027)
+
+- *"Make the artist and section bigger"*: from 1.9 to 2.7 hundredths of the window; the title (3.3) is still the largest.
+- *"Put a d pad next to where the arrows go"*: a small d-pad left of the road, as high as the arrows of a note that is on the line, each way in the color of its lane (`padPic` in `highway.js`).
+- *"and the letter A/Space next to the strum bar"*: "A / Space" under it, as high as the white strip (`aKey`). Both stay for the whole song, scale with the road, are in the recorded video, and are left out in a window with no room beside the road.
+- *"and say White strip = strum / No strip = tap notes"*: word for word, in place of the four lines in the lower left corner, which still fade after seven seconds. "Blue: just A" is gone with them: a blue note has a white strip too.
+
+Checked by script at 1000 x 600 and 1280 x 720, and in a recorded video.
 
 ## 2. What the game is
 
