@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 19:40.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 19:42.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2376,6 +2376,7 @@ Checked in pictures of When You Were Young (19 of 19) and Rapp Snitch Knishes (2
   - behind the highway while a song is played, at .16 and standing still, so that it does not pull the eye or cost a frame. The road itself stays plain and dark, and its far end fades into the wallpaper.
   - The two color squares on the start menu still change it, and the color chosen goes along into the songs (`&bg=` beside `&dia=`).
 - *"put it behind the flower"*: the flower on the start menu was see-through gray, and the diamonds showed in it. It is solid now, in nearly the same gray mixed with the wallpaper's color (`.scene .flower`), so the wallpaper is behind it and it follows the color squares. Seen in red and in purple.
+- *"I wish it didn't show through the center of the flower / maybe give it a black outline and fill"*: a black shape lies behind the flower. It was traced from the flower itself: the center and the gaps between the petals filled, and a little wider all round, which is the black outline (`.scene .ground`). The petals are as they were.
 - The song menu ran off the bottom of a low window (the last row, "Back to the songs", could not be seen). Its rows get lower now when there are many.
 - Not changed: the pause menu in the sandbox, which lies over the world.
 - The sandbox draws more pixels than before, since its picture is larger. Whether that is felt on her computer is not known.
