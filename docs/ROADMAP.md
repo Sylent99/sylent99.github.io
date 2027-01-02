@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 20:46.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 21:00.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2482,6 +2482,16 @@ Asked *"Want me to put this start screen on the live site, with the Riff Rat nam
 **Still says Manca:** under the board in songs, the comments and names in the code (`manca-theme`, `manca-go` and others, which must not be renamed by halves), the sandbox's description, older notes. She has not been asked about these yet.
 
 Checked by script at 1280 x 720, 1920 x 1080, 2560 x 1080, 1000 x 1000, 390 x 844 and 844 x 390, and both buttons. Not checked: Firefox, her computer, a real phone.
+
+### 1.152 The star cursor on every page (1 January 2027)
+
+*"Make the cursor show up everywhere past the play a song menu"*. Read as: her star cursor, which was only in the start menu, should be in everything that opens from it. The song menu, the songs, the sandbox and the garage are pages of their own inside the start page, and a page does not pass its cursor on.
+
+- `assets/ui/cursor.js` (new) holds all of it: the star, its arms easing out over anything that can be pressed and in while the mouse is held, and the ring of a click. It was moved there from `index.html` unchanged, which now loads it too, as do `game/play/`, `game/world/` and `game/vehicle/`.
+- It wins over the plain hand cursors the sandbox's menus asked for.
+- While the sandbox holds the mouse to look around, the browser shows no cursor; that stays so, and no ring is drawn then. In a song it stays visible.
+
+Checked by asking the browser which cursor each page shows (start, song menu, in a song, garage, sandbox), and that the arms move over a row of the song menu. A script's picture does not include the cursor, so nobody has looked at it with eyes in the new places. Not checked: Firefox.
 
 ## 2. What the game is
 
