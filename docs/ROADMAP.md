@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 22:27.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 22:45.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2606,6 +2606,14 @@ She sent `xbox_stick_l_press.svg` with no words, right after 1.165; taken as: us
 - **Found on the way, fixed:** in a window as tall as wide or taller, the song menu had outgrown the height (14 rows now), so that "Play" was off the top of the screen; it is sized by the height too.
 
 Checked by script at 1280 x 720, 1000 x 600 and 700 x 700, with made-up words, and that a real song runs. Not checked: by ear, whether the color is on time.
+
+### 1.169 The title back in the top left corner, the section across from it with Recording under it (1 January 2027)
+
+*"Hmm, there's something off about it / I guess the title back top left? no... maybe idk"*. She was shown four pictures: as it was (title above the multiplier), A with the title top left, B with the section under it too, C with the lyrics at the top center as well. *"swap recording and prechorus 1 or nah? A looks pretty good"*, then *"or should recording be beneath the section?"*: so A, with the section top right and Recording under it, as the artist is under the title.
+
+**Where everything is now, in a window wider than tall:** top left the title and the artist; top right the part of the song, Recording under it while it is on, a solo's line under that; left of the road the lyrics, right of it the multiplier on the meter, the score and the trick; bottom left the d-pad, A / Space and the tip (LS hides them); bottom right nothing.
+
+Checked by script at 1280 x 720. Not seen: the solo's line in its new place.
 
 ## 2. What the game is
 
