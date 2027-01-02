@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 23:17.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 23:21.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2679,6 +2679,10 @@ Checked by script (`tools/test/tricks.mjs`): one trick for each kind of note ove
 - Found on the way, fixed on all these screens: a mouse that lay still marked whatever row came or scrolled under it. Now it has to move.
 
 In `game/play/index.html` (`.list`) and `songs.js` (`list`, `add`). The pause menu of the sandbox keeps the old rows. Checked by script with nine songs and with none (`tools/test/list.mjs`), at 1280 x 720 and 700 x 900. Not checked: her controller, Firefox.
+
+### 1.175 Wallpaper and buttons are two squares again (1 January 2027)
+
+*"put wallpaper and buttons squares in bottom left"*: in the list of songs the two are squares in the lower left corner, each in the color it stands for, as they once were on the start screen. A press or a click takes the next color. Which one is marked, and its color's name, is said in the lower right corner. With a controller: from the small row under the songs, right past Back to the menu, or left from its first box.
 
 ## 2. What the game is
 
