@@ -19,10 +19,10 @@ const SKIN=await import('./skin.js'+new URL(import.meta.url).search);await SKIN.
 const dim=SKIN.shade(THREE);stage.add(dim);
 /* the meter stands beside the road in the same scene (gauge.js) */
 const dial=(await import('./gauge.js'+new URL(import.meta.url).search)).default({THREE,stage,K});let room=true;
-const R=new THREE.WebGLRenderer({alpha:true,antialias:true});R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.setClearColor(0,0);R.domElement.style.cssText='position:absolute;left:0;top:0;z-index:-1;width:100%!important;height:100%!important';after.after(R.domElement);
+const R=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true/* or it would be gone from a video once the song is over and it is not drawn any more */});R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.setClearColor(0,0);R.domElement.style.cssText='position:absolute;left:0;top:0;z-index:-1;width:100%!important;height:100%!important';after.after(R.domElement);
 const word=document.createElement('div');word.style.cssText='position:absolute;text-align:right;font-size:26px;line-height:1.15;white-space:nowrap';box.append(word);
 let flick=0,long=.44,now=null,next=null,t0=0,on=0,pose=[0,0,0],sway=0,shown='',since=-9,at=0,lean=0,box_=0,bump=0,turn=null;
-return {reset(){now=next=turn=null;on=0;shown='';word.textContent=''},
+return {word,cv:R.domElement,reset(){now=next=turn=null;on=0;shown='';word.textContent=''},
  hide(v){R.domElement.style.display=v?'none':'block'},
  size(w,h,u,q,two){const line=h-(K.HIGH-K.LINE)*u;R.setPixelRatio(q);R.setSize(w,h,false);cam.aspect=w/(2*line);cam.fov=2*Math.atan(line/(K.EYE*u))*180/Math.PI;cam.position.z=K.EYE*u;cam.setViewOffset(w,2*line,0,0,w,h);cam.updateProjectionMatrix();
   stage.scale.setScalar(u);scene.fog.near=(K.EYE+K.LONG*.45)*u;scene.fog.far=(K.EYE+K.LONG*.615)*u;room=two;word.style.display=two?'block':'none';word.style.right=w/2+(K.WIDE/2+95)*u+'px';word.style.top=line-70*u+'px'},

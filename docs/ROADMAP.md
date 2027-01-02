@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 21:00.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 21:13.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2492,6 +2492,20 @@ Checked by script at 1280 x 720, 1920 x 1080, 2560 x 1080, 1000 x 1000, 390 x 84
 - While the sandbox holds the mouse to look around, the browser shows no cursor; that stays so, and no ring is drawn then. In a song it stays visible.
 
 Checked by asking the browser which cursor each page shows (start, song menu, in a song, garage, sandbox), and that the arms move over a row of the song menu. A script's picture does not include the cursor, so nobody has looked at it with eyes in the new places. Not checked: Firefox.
+
+### 1.153 The road to the bottom, a video of your run, a narrower multiplier (1 January 2027)
+
+- *"Cab you make the highway extend to the bottom of the screen"*: the road and its two faint lines go on to the lower edge of the window (`LOOK.TAIL` in `highway.js`; they stopped a little above it). Notes, line and board are where they were.
+- *"And make the so people can record their run"* (a word is missing; read as: make it so that people can record a run): a **video file** of a run, picture and sound. In a song's menu, "Record your run: off/on". While it is on, playing a song films it, with a small red dot in the corner that is not in the video. After the run, or after stopping in the middle, the menu has "Save the video (3:12)", which downloads "Riff Rat - (song).mp4" or ".webm". If it was not what she meant (a run that can be played back in the game, say), it is this section to change.
+  - `game/play/record.js` (new). The screen is five layers and a browser can record only one canvas, so every picture is put together again on one, at most 1280 x 720, 60 a second, about 5 Mbit/s (about 37 MB a minute at most). No "share your screen" question, and nothing leaves the computer.
+  - Stopping pauses the film, "Go on" continues it; "From the start" or another song throws the old one away. It ends by itself 5 seconds after the song. Watching a perfect run is not filmed.
+  - The sound is what you hear, with the guitar dropping out on a miss, held back by the sound card's delay and the Timing row so that it fits the picture.
+  - Chrome: mp4 where it can. Firefox: webm (VP8), the only one it has. Chrome's own VP8 came out too dark in players outside a browser, so it is its last choice.
+  - It is only in the song page, not when skating to a song in the sandbox.
+- *"can you make the multiplier the same width as the rest"*: the screen with the multiplier is as wide as the strip under it (102, it was 196), its figures smaller to fit. `GAUGE.FAR`.
+- **Found on the way, fixed:** the score and best at the end of a song were never seen: one picture later the text was given the style of the small trick name, with opacity 0. They show now.
+
+Checked by script (`tools/test/rec.mjs`): a file with picture and sound was recorded, saved and opened, its pictures compared with the page; the end screen. **Not checked:** how smooth playing is while recording on a real computer (the test machine has no graphics card; recording took 37 ms a picture there, 29 of them fetching the board's picture, which a graphics card does not need), Firefox, mp4 (the test browser has no encoder for its sound), whether picture and sound fit to the ear.
 
 ## 2. What the game is
 

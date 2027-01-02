@@ -7,8 +7,9 @@
  * one flat screen, square on to the player, its lower left corner on the edge of the road, with the multiplier; and a strip that lies along that edge from the strum line up to it, like a wall against the highway.
  * "lower so it lines up / and you can see how it's starting to look like a wall against the highway which is good / gotta remove the bottom box and the meter will line up / We'll have a multiplier meter, and an rpm needle, which the gauge cluster had". So the strip begins at the line. Its bars are the MULTIPLIER: one for every note of the ten that the next step takes, all lit at the top one. Beside them a needle on a scale shows the notes a minute, as revs; red at the top.
  */
+/* "can you make the multiplier the same width as the rest": the screen is as wide as the strip (it was 196 by 132) */
 /* EDGE: the edge of the road, from its middle; FAR: the screen, [where its corner is up the road (0 is the line), how wide, how high]; BAR: how wide the strip is, SCALE: how much of that is the needle's, GAP: between the strip and the screen, DEEP: how thick the screen is */
-export const GAUGE={EDGE:393,FAR:[-412,196,132],BAR:102,SCALE:36,GAP:10,DEEP:9};
+export const GAUGE={EDGE:393,FAR:[-412,102,92],BAR:102,SCALE:36,GAP:10,DEEP:9};
 export default function makeGauge({THREE,stage,K}){
 const G=GAUGE,all=new THREE.Group();all.visible=false;stage.add(all);const lean=K.TILT*Math.PI/180;
 /* a face: a flat picture, three points to a unit of the road */
@@ -29,4 +30,4 @@ return {
    /* the scale: ten marks, the last two red, and the needle */
    for(let i=0;i<=20;i++){const y=lo-6-(lo-hi-12)*i/20,big=i%2===0;g.fillStyle=i>=17?'#f22e1f':'#8d8f96';g.fillRect(big?x+10:x+18,y-1.2,big?20:12,2.8)}
    g.fillStyle='#ff732e';g.beginPath();g.moveTo(x-5,at);g.lineTo(x+30,at-12);g.lineTo(x+30,at+12);g.closePath();g.fill();g.restore()});
-  face(1,mult.toFixed(3),(g,F)=>{g.save();pane(F,6,null,0);g.clip();for(let i=1;i<=4;i++)say(g,i+'x',F.b/2,F.l/2+3+(mult-i)*F.l*.84,86,'#ffd980');g.restore()})}}}
+  face(1,mult.toFixed(3),(g,F)=>{g.save();pane(F,6,null,0);g.clip();for(let i=1;i<=4;i++)say(g,i+'x',F.b/2,F.l/2+3+(mult-i)*F.l*.84,68,'#ffd980');g.restore()})}}}
