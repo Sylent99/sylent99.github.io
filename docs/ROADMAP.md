@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 23:07.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 23:10.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2640,6 +2640,30 @@ The list of songs is as it was; the headings are in the logo's letters (Unifrakt
 - Any other error while a song plays pauses it and is shown, where the picture would have stood still.
 
 Checked by script (`tools/test/menu.mjs`) with a made-up controller and keys: every screen, B, Start and Esc, recording turned on, off and on in the middle, saving and going on, the picture failing and the recorder refusing to start (both forced), three fast Esc, a window resized while paused, From this section. Not checked: her controller, Firefox.
+
+### 1.172 One trick for each kind of note (1 January 2027)
+
+*"make the tricks more consistent"*. Counted over 100 seconds of a perfect Master of Puppets: a right arrow was a carve 63 times, a kickflip 9 times and a nollie tre flip 3 times, and of 628 tricks that were named and paid the board showed 181. She was shown this table and said *"looks great"*:
+
+| Note | Trick |
+|---|---|
+| A | pop |
+| One arrow | carve, always |
+| Two with right | kickflip at 1x, varial kickflip at 2x, hardflip at 3x, tre flip at 4x |
+| Two with left | heelflip, varial heelflip, inward heelflip, laser flip |
+| Hold | grind |
+| Fast run | the flips counted: double kickflip and so on |
+
+(The steps at 2x and 3x were not in what she saw, only "growing to".)
+
+- Gone with it: nollies, flips flicked out of a pop, half turns from the note after a flip, and the "Flip out" that every ended hold gave. All in `strike` in `arrows.js`; the order of the notes and how close they are no longer matter.
+- The board does every flip (`trick` in `deck.js`): it takes the time there is until the next one, between .13 and .44 seconds, lower when it is quick. So it has landed when the next note comes.
+- **Points:** there are fewer now, about a third less for the same playing, so the bests of before could not be reached again. Bests begin anew (`manca-best2|`); the old ones are still in the browser, unused. A laser flip pays as much as a tre flip, 500.
+- From 30 notes in a row on, every chord is a tre flip or a laser flip, so a very good run sees little else.
+
+Checked by script (`tools/test/tricks.mjs`): one trick for each kind of note over 70 seconds; pictures of chords .14 s apart, each flipped and landed. Not seen in motion.
+
+**Still to talk about:** the controls. She was asked what feels off: strumming with A, chords on the d-pad, or knowing which notes need A.
 
 ## 2. What the game is
 

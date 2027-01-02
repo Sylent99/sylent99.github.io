@@ -9,7 +9,7 @@
  */
 const TAU=Math.PI*2,cl=(x,a,b)=>Math.max(a,Math.min(b,x)),st=x=>{x=cl(x,0,1);return x*x*(3-2*x)};
 /* Z: where the board is (0 is the line, more is nearer): so that its front truck is seen on the strum line ("have the skateboard line up so the trucks are the strum"), SIZE: how big, LIFT: how high a grind is, MANNY: how far the nose is up in a manual, TIME: a flip, SMALL: a trick without one */
-export const DECK={Z:122,SIZE:330,LIFT:.05,MANNY:.5,TIME:.44,SMALL:.3,HIGH:.42,WAIT:.5};
+export const DECK={Z:122,SIZE:330,LIFT:.05,MANNY:.5,TIME:.44,SMALL:.3,HIGH:.42,WAIT:.5,LEAST:.13};
 /* on the rail: [nose up, turned, how far along the board the rail is] */
 const RAIL={'50-50':[0,0,0],'5-0':[.3,0,0],Smith:[-.16,.34,0],Nosegrind:[-.3,0,0],Crooked:[-.16,-.36,0],Tailslide:[0,Math.PI/2,-.28],Noseslide:[0,Math.PI/2,.28]};
 export default async function makeDeck({THREE,K,INK,box,after}){
@@ -26,8 +26,8 @@ return {word,cv:R.domElement,reset(){now=next=turn=null;on=0;shown='';word.textC
  hide(v){R.domElement.style.display=v?'none':'block'},
  size(w,h,u,q,two){const line=h-(K.HIGH-K.LINE)*u;R.setPixelRatio(q);R.setSize(w,h,false);cam.aspect=w/(2*line);cam.fov=2*Math.atan(line/(K.EYE*u))*180/Math.PI;cam.position.z=K.EYE*u;cam.setViewOffset(w,2*line,0,0,w,h);cam.updateProjectionMatrix();
   stage.scale.setScalar(u);scene.fog.near=(K.EYE+K.LONG*.45)*u;scene.fog.far=(K.EYE+K.LONG*.615)*u;room=two;word.style.display=two?'block':'none';/* "put it to the right of the 3x multiplier": under the score, beside the meter; what it paid is on a line of its own, for the room is narrow */word.style.left=w/2+478*u+'px';word.style.top=line-252*u+'px';word.style.fontSize=42*u+'px'},
- /* f: what the trick is (arrows.js), p: what it is worth, text: how it is written */
- trick(f,p,text,t){if(f.line&&now&&!now.f.two&&!now.f.side&&t-t0<.25){now={f,p,text,t};shown=text;since=t;flick=t;long=t-t0+DECK.TIME*.85;if(next&&next.p<=p)next=null;return}if(!next||p>=next.p||t-next.t>DECK.WAIT)next={f,p,text,t}},
+ /* f: what the trick is (arrows.js), p: what it is worth, text: how it is written, room: how long until the next one. EVERY FLIP IS SEEN: it is done in the time there is, at most TIME and not under LEAST, so that it has landed when the next one comes; a quick one stays lower. (Until 1 January it finished what it was doing and left out what came meanwhile: of 628 tricks in 100 seconds of Master of Puppets it showed 181) */
+ trick(f,p,text,t,room=1){now={f,p,text,t};next=null;t0=flick=t;long=cl(room*.94,DECK.LEAST,f.two||f.low?DECK.TIME:DECK.SMALL);shown=text;since=t},
  /* it swings over to where the arrow is, leaning into it. While a trick is being done it only goes there */
  carve(text,t){turn={t,dir:0};if(!now){shown=text;since=t;next=null}},
  /* A, or a chug on the pad: the board gives a little under it */
@@ -39,7 +39,7 @@ return {word,cv:R.domElement,reset(){now=next=turn=null;on=0;shown='';word.textC
   const to=rail?R_.reduce((a,x)=>a+x,0)/R_.length:w.x;if(turn&&!turn.dir)turn.dir=cl((w.x-w.from)/260,-1,1)||.001;const cp=turn?cl((t-turn.t)/.38,0,1):1,swing=cp<1&&!now&&!run&&!rail?turn.dir*Math.sin(cp*Math.PI):0;at+=(to-at)*k(rail?20:swing?15:26);lean+=(w.lean-lean)*k(22);box_+=((pad?1:0)-box_)*k(pad?34:16);bump*=1-k(14);
   let y=0,rx=0,ry=0,rz=0;const held=!run&&!now&&rail&&!pad;on+=((rail&&!pad?1:0)-on)*k(18);
   if(run){now=null;shown=run.name;since=t;const a=run.at,up=st(a/.14)*st(run.left/.12);y=DECK.HIGH*.8*up;rz=(run.kick?-1:1)*TAU*run.turns;rx=(run.nollie?-1:1)*.3*(a<.14?st(a/.07)*(1-st((a-.07)/.07)):0)}
-  else if(now){const f=now.f,p=cl((t-t0)/long,0,1),q=flick>t0?cl((t-flick)/(t0+long-flick),0,1)*.86+.14:p,e=st((q-.14)/.66),air=cl((p-.06)/.86,0,1);y=DECK.HIGH*4*air*(1-air)*(f.two||f.low?1:.8);rx=(f.nollie?-1:1)*.62*(p<.14?st(p/.14):1-st((p-.14)/.3));const way=f.kick?1:-1;if(f.two)rz=-way*TAU*e;ry=f.two?(f.spin?way*TAU*e:f.half?-f.half*Math.PI*e:0):f.side?(f.l===0?1:-1)*Math.PI*e:0}
+  else if(now){const f=now.f,p=cl((t-t0)/long,0,1),q=flick>t0?cl((t-flick)/(t0+long-flick),0,1)*.86+.14:p,e=st((q-.14)/.66),air=cl((p-.06)/.86,0,1);y=DECK.HIGH*4*air*(1-air)*(f.two||f.low?1:.8)*(.35+.65*Math.min(1,long/DECK.TIME));rx=(f.nollie?-1:1)*.62*(p<.14?st(p/.14):1-st((p-.14)/.3));const way=f.kick?1:-1;if(f.two)rz=-way*TAU*e;ry=f.two?(f.spin?way*TAU*e:f.half?-f.half*Math.PI*e:0):f.side?(f.l===0?1:-1)*Math.PI*e:0}
   const G=two?[0,Math.PI/2,0]:RAIL[grind]||RAIL['50-50'];for(let i=0;i<3;i++)pose[i]+=((held?G[i]:0)-pose[i])*k(18);sway+=dt;if(held&&grind){shown=grind;since=t}
   /* a manual: on the back wheels, and only while nothing else is done */
   const man=box_*(now||run?0:1)*(DECK.MANNY+.05*Math.sin(sway*5)-bump*.1),z=DECK.Z,S_=DECK.SIZE,slide=(to-at)*.0016*(1-on);

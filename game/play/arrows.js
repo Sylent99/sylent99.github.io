@@ -17,7 +17,7 @@
 /* SEEN: whether the arrows are drawn. They are not (Beatrice, 1 January: "I tink we were able to use the flying arrows to get the logic right"): what they do is still worked out here, for the names, the points and the skateboard, which has their black and cream now */
 export const ARROWS={SEEN:false,AIR:.46,HIGH:200,FOOT:85,SHUV:160,POP:185,TILT:.62,SLAP:.06,LATE:.24,CUT:.85,GLOW:1,RIM:5};
 export const FLOAT={FLIPS:8,HIGH:105,UP:.14,PAY:50},TIMES=['','','Double ','Triple ','Quadruple ','Quintuple '];
-export const POINTS={Pop:25,Carve:50,Ollie:50,Nollie:75,'Shove-it':100,'Front shove-it':100,Kickflip:200,Heelflip:200,'Nollie kickflip':250,'Nollie heelflip':250,'Varial kickflip':300,'Varial heelflip':300,Hardflip:400,'Inward heelflip':400,'Nollie varial kickflip':350,'Nollie varial heelflip':350,'Nollie hardflip':450,'Nollie inward heelflip':450,'Tre flip':500,'Laser flip':600,'Nollie tre flip':600,'Nollie laser flip':700,'Flip out':150};
+export const POINTS={Pop:25,Carve:50,Ollie:50,Nollie:75,'Shove-it':100,'Front shove-it':100,Kickflip:200,Heelflip:200,'Nollie kickflip':250,'Nollie heelflip':250,'Varial kickflip':300,'Varial heelflip':300,Hardflip:400,'Inward heelflip':400,'Nollie varial kickflip':350,'Nollie varial heelflip':350,'Nollie hardflip':450,'Nollie inward heelflip':450,'Tre flip':500,'Laser flip':500,'Nollie tre flip':600,'Nollie laser flip':700,'Flip out':150};
 /* name: [points a second, its point up (+) or down (-), turned out, which end is on the blade (1 the flat one, -1 the point)] */
 /* FLIPS IN A SINGLE-NOTE RIFF (Beatrice, 1 January, about Rapp Snitch Knishes: "I feel like this song should have tre flips"). Nothing is held there, so the tree can't pick them: the order of the notes does, as feet would.
  * pop, flick: a side right after a down or up (FLICK seconds) is a flip: right a kickflip, left a heelflip, nollie after an up.
@@ -46,11 +46,11 @@ function blade(t){const L=(a,b,w,c,al)=>{const p=pr([a,2,5]),q=pr([b,2,5]);g.glo
 const glow=(l,t,to,c)=>{for(const i of l>3?[0,1,2]:[COLS[l]])Object.assign(cut[i],{on:1,to:Math.max(to,t+.08),c:c||CSS[l]})};
 const earn=(n,p,f)=>{won.push({name:n,p,f})},go=(f,t)=>{fly.push({t,z0:0,...f});if(!f.foot){f=fly[fly.length-1];name=f.low?'Flip out':nameOf(f);said=t;f.p=POINTS[name]||0;earn(name,f.p,f)}};
 /* off the blade when it is over: flipped out of it */
-function release(l,t,quiet){const q=sit[l];if(!q)return;delete sit[l];if(!quiet)go({l,foot:q.foot,two:!q.foot,kick:l===2||l===1,nollie:l===3,side:true,roll:true,s:q.s,k:.85,low:true},t)}
+/* without a name or points: every hold that ended gave a "Flip out", whatever came next */function release(l,t,quiet){const q=sit[l];if(!q)return;delete sit[l];if(!quiet&&A.SEEN)go({l,foot:q.foot,two:!q.foot,kick:l===2||l===1,nollie:l===3,side:true,roll:true,s:q.s,k:.85,low:true},t)}
 /* a run in the air */
 let air=null;
 const flipsAt=t=>cl(Math.ceil(air.F*(t-air.t)/Math.max(.01,air.to-air.t)),1,air.F),runName=c=>{const b=(air.nollie?'nollie ':'')+(air.kick?'kickflip':'heelflip'),w=c<6?TIMES[c]:c+'x ';return w?w+b:b[0].toUpperCase()+b.slice(1)};
-function float(n,t,z0,s){const up=n.l.find(x=>x%2),side=n.l.find(x=>!(x%2)),left=n.ticks.filter(k=>k>t-.01).length,len=Math.max(.05,n.t+n.len-t),per=Math.ceil(left/len/FLOAT.FLIPS);air={l:side===undefined?up:side,foot:side===undefined||up===undefined?null:up,t,to:n.t+n.len,F:Math.max(1,Math.round(left/per)),kick:side!==0,nollie:up===3,z0,s};said=t}
+function float(n,t,z0,s){const up=n.l.find(x=>x%2),side=n.l.find(x=>!(x%2)),left=n.ticks.filter(k=>k>t-.01).length,len=Math.max(.05,n.t+n.len-t),per=Math.ceil(left/len/FLOAT.FLIPS);air={l:side===undefined?up:side,foot:side===undefined||up===undefined?null:up,t,to:n.t+n.len,F:Math.max(1,Math.round(left/per)),kick:side!==0,nollie:false,z0,s};said=t}
 function land(t,paid){if(!air)return;if(paid){name=runName(air.F);said=t;earn(name,FLOAT.PAY*air.F)}go({l:air.l,foot:true,nollie:air.nollie,s:air.s,k:.8},t);if(air.foot!==null)go({l:air.foot,foot:true,nollie:air.nollie,s:air.s,k:.8},t);air=null}
 function drawAir(t){const a=t-air.t,r=Math.min(FLOAT.UP,(air.to-air.t)/3),up=st(a/r)*st((air.to-t)/r),z=air.z0*(1-st(a/r)),p=cl(a/(air.to-air.t),0,1),way=air.kick?1:-1,k=cut[COLS[air.l]];k.on=Math.max(k.on,.6);k.to=t;k.c=CSS[air.l];if(air.foot!==null)solid(mid(air.foot)+Math.sin(t*97)*2,8,0,air.foot,air.s*.92,0,0,air.nollie?.16:-.16);
  solid(mid(air.l),20+FLOAT.HIGH*up+Math.sin(t*9)*7*up,z,air.l,air.s*(1+.12*up),way*TAU*air.F*p,Math.sin(t*5)*.14*up,(air.nollie?-1:1)*.25*(1-up)*(a<r?1:0));name=runName(flipsAt(t))}
@@ -61,22 +61,18 @@ const api={cv,get live(){return air?name:''},/* the run in the air, for the boar
  reset(){last=pop=null;bigAt=-9;air=null;won=[];grind='';fly=[];sit={};cut.forEach(k=>{k.on=0;k.to=-9});name='';said=-9},
  size(w,h,q,s){u=s;cw=Math.round(W*1.7*u);ch=Math.round(760*u);cv.width=cw*q;cv.height=ch*q;cv.style.setProperty('width',cw+'px','important');cv.style.setProperty('height',ch+'px','important');cv.style.top=h-ch+'px';g.setTransform(q,0,0,q,0,0);return cw},
  /* n: the note that was hit, T: how tall its block is on the road, gap: until the next one, cutFor: how long the block takes to go through */
- strike(n,t,T,gap,cutFor){const l=n.l,two=l.length>1,s=cl(T/64,1.75,2.1),z0=n.hide?-30:-T/2,k=cl(gap*1.5/A.AIR,.55,1);if(l[0]>3){if(air)land(t,t>air.to-.12);glow(4,t,t+cutFor);/* where arrows are moves, A is the ollie that the next one is flicked from */if(n.steps)pop=n;name='Pop';said=t;earn(name,POINTS.Pop);for(const q in sit)if(!n.keep)release(+q,t);return}
+ strike(n,t,T,gap,cutFor,m=1){const l=n.l,two=l.length>1,s=cl(T/64,1.75,2.1),z0=n.hide?-30:-T/2,k=cl(gap*1.5/A.AIR,.55,1);if(l[0]>3){if(air)land(t,t>air.to-.12);glow(4,t,t+cutFor);/* where arrows are moves, A is the ollie that the next one is flicked from */if(n.steps)pop=n;name='Pop';said=t;earn(name,POINTS.Pop);for(const q in sit)if(!n.keep)release(+q,t);return}
   if(air)land(t,t>air.to-.12);if(n.ticks){for(const q of Object.keys(sit).map(Number))release(q,t);l.forEach(x=>glow(x,t,n.t+n.len));float(n,t,z0,s);return}
   l.forEach(x=>glow(x,t,t+cutFor));
   /* what stays on the blade: a hold, every note of a fast run, and the way a tree holds */
   const stay=x=>n.len?n.t+n.len:n.rail&&n.rail.l===x?n.rail.to+.1:0;
   for(const q of Object.keys(sit).map(Number))if(!l.includes(q)||!stay(q)&&n.anchor!==q)release(q,t);
-  const up=l.find(x=>x%2),nollie=up===3,out=[];
+  const up=l.find(x=>x%2),nollie=false,out=[];
   if(l.some(stay)){const was=grind;grind=grindOf(l);if(grind!==was||!Object.keys(sit).length){name=grind;said=t}}
   for(const x of l){const to=stay(x);if(to){const q=sit[x];if(q){q.to=to;q.hop=t}else{sit[x]={t,to,hop:-9,z0,s,foot:two&&x===up&&!!n.len}}}else if(sit[x])release(x,t);else out.push(x)}
-  const big=n.anchor!==undefined&&n.branch;
-  if(two)for(const x of out){const other=l.find(q=>q!==x),held=sit[other],trick=held||x!==up;go({l:x,two:trick,foot:!trick,kick:l.includes(2),nollie,side:true,roll:trick,spin:trick&&big?1:0,s,z0,k},t)}
-  else if(out.length){const x=out[0];
-   /* a down or up right after a flip turns it half way: varial, hard, inward */
-   if(x%2){const f=fly.filter(f=>f.two&&f.roll&&!f.spin&&!f.half&&!f.low&&t-f.t<A.LATE+A.AIR*f.k*.35).pop();if(f){f.half=x===1?-1:1;f.ht=t;f.hd=.24;f.more=Math.max(0,t-f.t+.26-A.AIR*f.k);name=nameOf(f);said=t;{const p=POINTS[name]||0;earn(name,p-f.p,f);f.p=p}go({l:x,foot:true,nollie:x===3,s,z0,k},t);return}}
-   if(x%2)pop=n;else{const flick=pop&&n.t-pop.t<RIFF.FLICK,big=flick&&last&&last.l[0]===x&&last.t<pop.t&&n.t-last.t<RIFF.SAME&&n.t-bigAt>RIFF.BIG,from=pop;last=n;pop=null;if(big)bigAt=n.t;if(flick){go({l:x,two:true,kick:x===2,nollie:from.l[0]===3,side:true,line:true,spin:big?1:0,s,z0,k},t);return}}
-   name='Carve';said=t;won.push({name:'Carve',p:POINTS.Carve,carve:true})}},
+  /* ONE RULE FOR EVERY NOTE (Beatrice, 1 January: "make the tricks more consistent", and to the table of it "looks great"). What a note is says what the trick is, and the multiplier how big it is: an arrow by itself is a carve; two with right in them a kickflip, varial kickflip, hardflip or tre flip at 1x to 4x; two with left a heelflip, varial heelflip, inward heelflip or laser flip. No nollies, no flicks out of a pop, no half turns from the next note any more: those made the same arrow three different tricks */
+  if(two)for(const x of out){const other=l.find(q=>q!==x),trick=sit[other]||x!==up,kick=l.includes(2),half=m===2?(kick?-1:1):m===3?(kick?1:-1):0;go({l:x,two:trick,foot:!trick,kick,nollie,side:true,roll:trick,spin:trick&&m>3?1:0,...(trick&&half?{half,ht:t,hd:.24}:{}),s,z0,k},t)}
+  else if(out.length){name='Carve';said=t;won.push({name:'Carve',p:POINTS.Carve,carve:true})}},
  /* a hold that was let go, or a note missed: nothing to ride on */
  drop(l){if(l.length){air=null}for(const x of l)delete sit[x]},
  draw(t,dt,lit,fx){g.clearRect(0,0,cw,ch);for(const q in sit)if(t>sit[q].to)release(+q,t);for(const q in sit){const k=cut[COLS[q]];k.on=Math.max(k.on,.62+.1*Math.sin(t*90));k.to=t;k.c=CSS[q]}
