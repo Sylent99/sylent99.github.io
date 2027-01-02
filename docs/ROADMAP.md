@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 23:10.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 23:12.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2664,6 +2664,10 @@ Checked by script (`tools/test/menu.mjs`) with a made-up controller and keys: ev
 Checked by script (`tools/test/tricks.mjs`): one trick for each kind of note over 70 seconds; pictures of chords .14 s apart, each flipped and landed. Not seen in motion.
 
 **Still to talk about:** the controls. She was asked what feels off: strumming with A, chords on the d-pad, or knowing which notes need A.
+
+### 1.173 The song's title without a box (1 January 2027)
+
+*"make play green and master of puppets not have that box behind it / add a white outline to it and a drop shadow"*: the title stands on the wallpaper, black as before with a white outline and a soft shadow to the lower right, and a third larger; the Play button is green. In `.bar` and `.big` in `game/play/index.html`.
 
 ## 2. What the game is
 
