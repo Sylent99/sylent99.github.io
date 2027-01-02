@@ -20,12 +20,12 @@ const dim=SKIN.shade(THREE);stage.add(dim);
 /* the meter stands beside the road in the same scene (gauge.js) */
 const dial=(await import('./gauge.js'+new URL(import.meta.url).search)).default({THREE,stage,K});let room=true;
 const R=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true/* or it would be gone from a video once the song is over and it is not drawn any more */});R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.setClearColor(0,0);R.domElement.style.cssText='position:absolute;left:0;top:0;z-index:-1;width:100%!important;height:100%!important';after.after(R.domElement);
-const word=document.createElement('div');word.style.cssText='position:absolute;text-align:right;font-size:26px;line-height:1.15;white-space:nowrap';box.append(word);
+const word=document.createElement('div');word.style.cssText='position:absolute;text-align:left;line-height:1.1;white-space:pre';box.append(word);
 let flick=0,long=.44,now=null,next=null,t0=0,on=0,pose=[0,0,0],sway=0,shown='',since=-9,at=0,lean=0,box_=0,bump=0,turn=null;
 return {word,cv:R.domElement,reset(){now=next=turn=null;on=0;shown='';word.textContent=''},
  hide(v){R.domElement.style.display=v?'none':'block'},
  size(w,h,u,q,two){const line=h-(K.HIGH-K.LINE)*u;R.setPixelRatio(q);R.setSize(w,h,false);cam.aspect=w/(2*line);cam.fov=2*Math.atan(line/(K.EYE*u))*180/Math.PI;cam.position.z=K.EYE*u;cam.setViewOffset(w,2*line,0,0,w,h);cam.updateProjectionMatrix();
-  stage.scale.setScalar(u);scene.fog.near=(K.EYE+K.LONG*.45)*u;scene.fog.far=(K.EYE+K.LONG*.615)*u;room=two;word.style.display=two?'block':'none';word.style.right=w/2+(K.WIDE/2+95)*u+'px';word.style.top=line-70*u+'px'},
+  stage.scale.setScalar(u);scene.fog.near=(K.EYE+K.LONG*.45)*u;scene.fog.far=(K.EYE+K.LONG*.615)*u;room=two;word.style.display=two?'block':'none';/* "the trick names under the meter": beside the road, below the line; what it paid is on a line of its own, for the room is narrow */word.style.left=w/2+478*u+'px';word.style.top=line+26*u+'px';word.style.fontSize=44*u+'px'},
  /* f: what the trick is (arrows.js), p: what it is worth, text: how it is written */
  trick(f,p,text,t){if(f.line&&now&&!now.f.two&&!now.f.side&&t-t0<.25){now={f,p,text,t};shown=text;since=t;flick=t;long=t-t0+DECK.TIME*.85;if(next&&next.p<=p)next=null;return}if(!next||p>=next.p||t-next.t>DECK.WAIT)next={f,p,text,t}},
  /* it swings over to where the arrow is, leaning into it. While a trick is being done it only goes there */
@@ -45,4 +45,4 @@ return {word,cv:R.domElement,reset(){now=next=turn=null;on=0;shown='';word.textC
   const man=box_*(now||run?0:1)*(DECK.MANNY+.05*Math.sin(sway*5)-bump*.1),z=DECK.Z,S_=DECK.SIZE,slide=(to-at)*.0016*(1-on);
   ride.position.set(at+pose[2]*Math.sin(pose[1])*S_,(.0814+y+Math.sin(Math.max(0,man))*.19-bump*.012+DECK.LIFT*on+Math.sin(t*120)*.004*(held?1:0))*S_,z);spin.rotation.order='YXZ';spin.rotation.set(rx+pose[0]+man+lean*.1*(1-on)*(1-box_),ry+pose[1]-slide*(swing?.3:1)-swing*.62+(held?Math.sin(t*23)*.02:0),rz-slide*(swing?.3:.9)-swing*.42+Math.sin(sway*1.7)*.03*(1-on));
   {const up=ride.position.y/S_-.0814,g=1+up*.9;dim.position.set(at,1.5,z);dim.rotation.y=ry+pose[1];dim.scale.set(S_*.36*g,1,S_*.98*g);dim.material.opacity=cl(1-up*1.5,.25,1)}for(const o of board.userData.wheels||[])o.rotation.z-=dt*30*(y>.02||on>.5?.3:1);
-  word.textContent=shown;word.style.opacity=cl(1.6-(t-since)*1.6+(now?1:0),0,1);R.render(scene,cam)}}}
+  word.textContent=shown.replace(/  \+/,'\n+');word.style.opacity=cl(1.6-(t-since)*1.6+(now?1:0),0,1);R.render(scene,cam)}}}

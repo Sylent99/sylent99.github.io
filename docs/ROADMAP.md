@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 21:13.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 21:17.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2506,6 +2506,13 @@ Checked by asking the browser which cursor each page shows (start, song menu, in
 - **Found on the way, fixed:** the score and best at the end of a song were never seen: one picture later the text was given the style of the small trick name, with opacity 0. They show now.
 
 Checked by script (`tools/test/rec.mjs`): a file with picture and sound was recorded, saved and opened, its pictures compared with the page; the end screen. **Not checked:** how smooth playing is while recording on a real computer (the test machine has no graphics card; recording took 37 ms a picture there, 29 of them fetching the board's picture, which a graphics card does not need), Firefox, mp4 (the test browser has no encoder for its sound), whether picture and sound fit to the ear.
+
+### 1.154 A larger title and score, the trick names under the meter (1 January 2027)
+
+- *"Have the title and score appear larger"*: the song's title stands on a line of its own at about twice its size, the artist and the part of the song under it smaller (a little larger than before), the score about twice its size. They were fixed sizes; now they grow and shrink with the window. The solo line on the right moved down to make room.
+- *"the trick names under the meter"*: they were left of the line; now they are right of the road, under the meter, with the points on a line of their own (`deck.js`, `size`). They scale with the road.
+
+Both are in the recorded video too. Checked by script at 1000 x 600 and 1280 x 720. The longest names (Nollie inward heelflip) were not seen in a picture.
 
 ## 2. What the game is
 
