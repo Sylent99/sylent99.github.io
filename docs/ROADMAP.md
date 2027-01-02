@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 19:46.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 19:47.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2410,6 +2410,15 @@ Checked in a picture at 1280 x 720. Not checked: Firefox, her computer, the othe
 - *"the middle piece"*: read as the long piece that comes out of the center. It is flat, in the accent color (the second square, silver to begin with), without diamonds or ink (`.ink .mid`).
 - *"a soft gradient for the outline"*: a light along the petals' edges that fades inward, the accent color mixed into the wallpaper's (`.ink .rim`). The ink strokes of 1.145 lie over it.
 - Added by Claude, not asked for: the title has a thin black edge (`.logo`), since the middle piece runs behind "TIVE" and is as light as the letters. It is only seen where the title crosses the flower.
+
+Checked in a picture at 1280 x 720. Not checked: Firefox, her computer, the other colors.
+
+### 1.147 No lines in the petals, their edges fade to black (1 January 2027)
+
+*"remove the black lines, make that gradient black"*
+
+- *"the black lines"*: read as the ink strokes of 1.145. They are gone, and so is the script that made them. The black edge round the title (1.146) was left, as the letters are lost in the middle piece without it; she was told.
+- *"make that gradient black"*: the soft edge of the petals is black now, fading inward, at .8 so that the petals keep their shape on the black page. Stronger than that they turned into blobs.
 
 Checked in a picture at 1280 x 720. Not checked: Firefox, her computer, the other colors.
 
