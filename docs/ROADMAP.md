@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 19:02.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 19:13.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2355,6 +2355,15 @@ Checked in pictures of Master of Puppets at 1000 x 600. Not checked: Firefox, he
 - Songs with many single notes score a little less than before, so a best score from before today can be harder to beat.
 
 Checked by script: Rapp Snitch Knishes 20 of 20 (19 carves, 1 nollie kickflip), When You Were Young 19 of 19, and in pictures. Not checked: by hand, Firefox, her computer.
+
+### 1.142 A played arrow melts into its note (1 January 2027)
+
+*"Now it's just about trick animations and the menus / and I want the black arrows disappearing to look better"*
+
+- *"the black arrows disappearing"*: an arrow used to be gone in the picture after it was hit. Now it lights up white, swells by a third at most and melts into its note, in `LOOK.GONE` .22 s, moving on with the note. Only for a note that was played; a missed one keeps its black arrow, gray. The extra arrow of a tree that was not on (1.133) goes the same way.
+- *"trick animations and the menus"*: the next two things, named and not yet described. Nothing was done to either here.
+
+Checked in pictures of When You Were Young (19 of 19) and Rapp Snitch Knishes (20 of 20). Not checked: Firefox, her computer.
 
 ## 2. What the game is
 
