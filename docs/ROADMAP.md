@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 22:02.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 22:03.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2553,7 +2553,11 @@ Checked by script at 1000 x 600 and 1280 x 720, in a recorded video and on the e
 
 Checked by script: every line of the 11 songs for order, length and leftover marks; how they look, with made-up words. Not checked: by ear, whether the words come on time.
 
-*"And I'm still not sure about title placement and the recording placement"*: unchanged; she was shown three other layouts to choose from (one row across the top; the title left of the road, level with the score, and Recording top left; no title while playing and only a red dot).
+*"And I'm still not sure about title placement and the recording placement"*: unchanged; layouts to choose from were being made when she said where it goes: 1.161.
+
+### 1.161 The title above the multiplier (1 January 2027)
+
+*"maybe put the title above the multiplier / Nice and neat"*: title, artist and section stand on the meter's screen, their left edge on its left edge; under them the multiplier with the score beside it, then the trick. A title that takes two lines grows upward. In a window with no room beside the road it is on the left, as before. "Recording" stays top right; she has not said where else it should be. Checked by script at 1000 x 600 and 1280 x 720. Not seen: a title so long that it wraps.
 
 ## 2. What the game is
 
