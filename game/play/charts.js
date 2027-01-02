@@ -40,7 +40,7 @@ export async function readChart(song){const c=song.files['notes.chart']||song.fi
 
 /* THE WORDS, if the song has them: [{a, b, w: [[when, text]]}], a line at a time (a phrase, or half of one that is longer than WIDE letters), each text with the space after it if one belongs there.
    What a syllable ends in: - it goes on in the next one, = the same with a hyphen that is written, + only the tune goes on; # ^ * % $ / say how it is sung. <...> is how it is written */
-const WIDE=36;
+const WIDE=26;
 function lines(L){const rank={end:0,start:1,word:2},P=[];let p=null;L=L.filter(x=>x[1]!=='word'||x[2]).sort((a,b)=>a[0]-b[0]||rank[a[1]]-rank[b[1]]);const marked=L.some(x=>x[1]==='start');
  for(const [t,k,s] of L){if(k==='end'){if(p)p.b=t;p=null;continue}if(k==='start'){if(p&&!p.b)p.b=t;P.push(p={a:t,b:0,w:[]});continue}let x=s.replace(/<[^>]*>/g,'').replace(/_/g,' ').trim();if(/^\+/.test(x)||!x)continue;const on=/[-=][#^*%$\/]*$/.test(x);x=x.replace(/[#^*%$\/]+$/,'').replace(/=$/,'-').replace(/=/g,'-');if(on&&x.endsWith('-')&&!/=[#^*%$\/]*$/.test(s))x=x.slice(0,-1);
   if(!p||!marked&&p.w.length&&t-p.w[p.w.length-1][0]>1.2){if(p)p.b=p.b||p.w[p.w.length-1][0]+1;P.push(p={a:t,b:0,w:[]})}p.w.push([t,x+(on?'':' ')])}

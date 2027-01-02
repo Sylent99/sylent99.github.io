@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 22:24.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 22:27.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2593,6 +2593,19 @@ She sent `xbox_stick_l_press.svg` with no words, right after 1.165; taken as: us
 ### 1.167 The LS picture smaller and see-through (1 January 2027)
 
 *"make smaller and translucent since the whole purpose was to hide them"*: a little over half as large as in 1.166, and at 35 %. The H for keyboards likewise. The same in the recorded video.
+
+### 1.168 Lyrics beside the road, the color runs through them (1 January 2027)
+
+*"We just need better lyric placement and for the words to change color as they're sung (i think some songs do this"*. They did change, from gray to cream, a syllable at a time, too faint to notice.
+
+- **Where:** left of the road, against its edge, level with the multiplier and the score; the next line is under it, smaller and gray, if it comes within 4 seconds. That side was empty. She did not say where; this was a proposal, live so that she can try it. In a window with no room beside the road they stay at the top, in the middle.
+- **Color:** white, and the orange of the sparks as it is sung. It runs through each syllable from its time to the next one's, at most half a second, so it moves through the word and waits at its end when a note is long (the charts do not say how long a syllable is held).
+- Lines are at most about 26 letters now (36), to fit beside the road; one that is still too wide gets smaller letters. `WORDS` and `sing` in `highway.js`, `WIDE` in `charts.js`.
+- In the recorded video too.
+
+- **Found on the way, fixed:** in a window as tall as wide or taller, the song menu had outgrown the height (14 rows now), so that "Play" was off the top of the screen; it is sized by the height too.
+
+Checked by script at 1280 x 720, 1000 x 600 and 700 x 700, with made-up words, and that a real song runs. Not checked: by ear, whether the color is on time.
 
 ## 2. What the game is
 
