@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 19:51.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 19:52.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2433,6 +2433,12 @@ Checked in a picture at 1280 x 720. Not checked: Firefox, her computer, the othe
 - The black shape behind it (1.143) was taken out: the page is black, so it could not be seen.
 
 Checked in pictures at 1280 x 720, 1600 x 600 and 900 x 1000. Not checked: Firefox, her computer, the other colors.
+
+### 1.149 The soft edge on the stem too (1 January 2027)
+
+*"add the gradient around that stem piece too"*. The stem has the same black edge fading inward as the petals (`.ink .stem`), a little narrower, or its thin ends would go dark. It looks round now. It is still in the accent color.
+
+Checked in a picture at 1280 x 720. Not checked: Firefox, her computer, the other colors.
 
 ## 2. What the game is
 
