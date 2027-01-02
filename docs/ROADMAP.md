@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 23:25.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 23:26.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2692,6 +2692,10 @@ In `game/play/index.html` (`.list`) and `songs.js` (`list`, `add`). The pause me
 - Songs that were added are kept in this browser now, up to 30, and not only those that were played; and a second Add Songs no longer drops the ones added before that had not been played.
 
 Checked by script (`tools/test/add.mjs`): three `.sng`; a folder with two song folders and a `.sng`; the files of one song; a reload; a dropped `.sng`. Not checked: a dropped folder, Firefox, her controller (a browser may not let a controller open its file window; the page then says to press Enter or click).
+
+### 1.177 The two squares top right (1 January 2027)
+
+*"hmm, where to put the theme squares / Top right?"*: yes, beside the heading, where there was nothing; the left side is only the cover now. With a controller or keys they are one up from the first song (and one down from the two boxes at the bottom), left and right between them.
 
 ## 2. What the game is
 
