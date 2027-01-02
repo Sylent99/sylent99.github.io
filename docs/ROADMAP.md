@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 23:49.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 2 January 2027, 00:32.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2721,6 +2721,43 @@ Checked by script (`tools/test/add.mjs`): three `.sng`; a folder with two song f
 Bests begin anew once more (`manca-best3|`), since points are made differently.
 
 Checked by script: a picture of each grind (`tools/test/grinds.mjs`), which trick each note gives (`tools/test/tricks.mjs`), a quick row frame by frame, three songs played. Smith, Feeble and 5-0 need a held down arrow, which is rare with Arrows: which way it goes. Not seen in motion.
+
+### 1.179 DESIGN, NOT BUILT: how tricks should work in songs (2 January 2027, 00:00 to 00:31)
+
+**Nothing of this section is in the game.** What is in the game is 1.172 and 1.178. It is the talk that followed *"every flip trick still possible?"* (they are, but a good run shows almost only tre and laser flips, for the multiplier picks the size and stays at 4x). The numbers are from her songs on paper (`tools/test/arrows.mjs`, `tools/test/spell.py`).
+
+**Her words, in order, and what came of each**
+
+| She said | What came of it |
+|---|---|
+| "hmm, we need a way to make it less repetitive" | A fixed, varied plan for each song was offered. |
+| "is this the right way to do it? I wonder if there's a way people could have their own style and they choose their own tricks in a run?" | The plan was dropped. Triggers as feet were offered (LT back, RT front, as in the sandbox). |
+| "hmm, if kickflip and heeflip feel like default then people really just have to earn star power or something like that to get rotations? or what about shuvs / Damn this is hard" | The triggers were dropped. Plain by default, rotations earned. 12 of 13 of her charts have star power phrases marked. |
+| "hmm, and if someone FC's a song, what does that look like then? and what about varials / idk, remember all my old control iterations? there's bound to be something" | Found: her own *"Maybe tricks can be blendable"* (1.78) and *"those are based on the following note pressed right after"* (1.80). |
+| "Try studing the kreator song and how someone can get all the different tricks" | In Riot of Violence the open strums come BEFORE the chord (A A A, left and up; A A, left and up; A A, right and up), as the feet set up before the flick. |
+| "if up is nollie then explain open strums into up combos / Then it's either nollie or not, but neither fit" | Right, and that rule is out: in a chord, up is not a trick, only the rail. Up by itself is a nose pop. |
+| "what do you think would be the ideal setup? Like / Knowing how I set up the stuff in the skate test? and all iterations etc" | Her own trick book of the sandbox: scoop, pop, flick. X, A, B there is left, A, right here. |
+| "I also have a sentiment that a song like rap snitch knishes would have a tre flip" | With the scoop read by side it has: 46 of its 85 flips. See the rule below. |
+| "It's like it could be based on streak, but if someone FCs a song then it's just a bunch of tre flips or something without variation" | So the streak must not pick the trick; the riff does. |
+| "Almost the one / but for stuff that's repeated and 61 percent tre flips, well / certainly it could do grind variations or something different / we can add ramps too idk" | A trick that was done just now goes to a rail the next time, another grind each time. A new section of the song gets a ramp. |
+| "Well, what about on ground stuff / no comply / fast plant / reverts / power slides / and fast repeats sounds like a curvy rail or fat 720 in the ait to me" | Right right without A: no-comply; left left: fastplant (B B and X X in her sandbox). Down after a landing: revert. Down held: powerslide. Quick chords: a rail that curves. The same single arrow four times or more: one 720. |
+| "hmm, how often do what tricks repeat in rsk" | Too often: 77 % would be carves, no-complys and fastplants, a no-comply every 1.6 s. So the board has to ROLL between tricks. |
+| "hmm, so like a stamina meter?" | Yes: notes fill it, tricks spend it, big ones more; if it is low the smaller version of the same trick comes. A perfect run then cannot be all 360s. |
+| "So this is great / Now how do we allow people to freestyle things / vibrato? / Idk / I want people to be like "omg how'd you get so good, I wanna be able to do tre flips on this song" / or maybe someone goes for a more no comply surf feel and someone else wants grind tech" | GHOST NOTES: presses between the notes cost nothing today (24 of them over three songs, nothing missed), so they can be the style. A scoop tapped in before a pop turns a kickflip into a varial or a tre; other arrows while a note is held switch the grind (that is her vibrato); taps and holds in the gaps are no-complys, fastplants and slides. |
+| "so then it takes premeditation, optimizing lines, etc / In Skate 3 it's about this: / Pumps / Flat / Grinds / Air / Slides / in a tranny contest / You wouldn't want to repeat tricks over and over, / You want to keep your speed / Do things in an order to maximize down time since things take time to do and affect skating / And some tricks are worth more but they're legit harder to do / You want to ride a line that gives you clearance to pop or big air / hardest tricks? / They are 180s, 360s, fold over on themselves rather than spinning the tail the direction (side) that the board rolls (360 inward vs tre flip) / and the grabs were multi-stage setups" | SPEED instead of stamina, see below. |
+
+**Where it stands**
+
+1. **The riff spells the trick**: scoop, pop, flick. Pop: A, or down by itself (tail), or up by itself (nose: nollie). Flick: the side right after it, right a kickflip, left a heelflip. Scoop: the side right before the pop. The same side as the flick, the feet go one way: varial, and with the side twice (or three pops) tre or laser. The other side, the feet cross: hardflip or inward heelflip, 360 hardflip or 360 inward. (In the sandbox X A B, two different sides, is the varial. That book is not changed.)
+2. **Ghost notes overrule it.** What is pressed between the notes of the chart counts as scoop, grind switch or ground trick.
+3. **Speed** is what is saved and spent. Clean notes pump. Flat flips take a little, big ones more, grinds and slides bleed it. Air needs it: the more speed, the higher, the more time for a 360 or a grab. A miss takes it away.
+4. **The hard ones are hard**: those that fold over on themselves (hardflip, inward, 360 hardflip, 360 inward) need the thumb to go to the other side and back, where a tre is the same side again. They pay more.
+5. **No repeats**: a trick pays less each time, and goes to a rail when it comes again at once.
+6. **Ramps** at new sections, the room for big air; grabs in several steps (pop, hold, let go) belong there.
+
+On paper, everything open, 15 charts: 13 have nine or more different flips, Watch It Crash and bOne(r) all ten kinds. Weak: Santeria (the same flip twice in a row about 40 %, before rails) and Am I Evil by Diamond Head (61 % tre flips).
+
+Not decided: no-comply and fastplant without a skater may not read (a pair of shoes was mentioned); whether the meter beside the road shows the speed; what the multiplier still does.
 
 ## 2. What the game is
 
