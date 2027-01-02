@@ -2502,7 +2502,7 @@ Checked by asking the browser which cursor each page shows (start, song menu, in
   - The sound is what you hear, with the guitar dropping out on a miss, held back by the sound card's delay and the Timing row so that it fits the picture.
   - Chrome: mp4 where it can. Firefox: webm (VP8), the only one it has. Chrome's own VP8 came out too dark in players outside a browser, so it is its last choice.
   - It is only in the song page, not when skating to a song in the sandbox.
-- *"can you make the multiplier the same width as the rest"*: the screen with the multiplier is as wide as the strip under it (102, it was 196), its figures smaller to fit. `GAUGE.FAR`.
+- *"can you make the multiplier the same width as the rest"*: the screen with the multiplier is as wide as the strip under it (102, it was 196), `GAUGE.FAR`. Then *"have it fill the box more"*: the figures are measured and made as large as the widest of them fits, each centered by what is seen of it.
 - **Found on the way, fixed:** the score and best at the end of a song were never seen: one picture later the text was given the style of the small trick name, with opacity 0. They show now.
 
 Checked by script (`tools/test/rec.mjs`): a file with picture and sound was recorded, saved and opened, its pictures compared with the page; the end screen. **Not checked:** how smooth playing is while recording on a real computer (the test machine has no graphics card; recording took 37 ms a picture there, 29 of them fetching the board's picture, which a graphics card does not need), Firefox, mp4 (the test browser has no encoder for its sound), whether picture and sound fit to the ear.

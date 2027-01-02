@@ -30,4 +30,5 @@ return {
    /* the scale: ten marks, the last two red, and the needle */
    for(let i=0;i<=20;i++){const y=lo-6-(lo-hi-12)*i/20,big=i%2===0;g.fillStyle=i>=17?'#f22e1f':'#8d8f96';g.fillRect(big?x+10:x+18,y-1.2,big?20:12,2.8)}
    g.fillStyle='#ff732e';g.beginPath();g.moveTo(x-5,at);g.lineTo(x+30,at-12);g.lineTo(x+30,at+12);g.closePath();g.fill();g.restore()});
-  face(1,mult.toFixed(3),(g,F)=>{g.save();pane(F,6,null,0);g.clip();for(let i=1;i<=4;i++)say(g,i+'x',F.b/2,F.l/2+3+(mult-i)*F.l*.84,68,'#ffd980');g.restore()})}}}
+  face(1,mult.toFixed(3),(g,F)=>{g.save();pane(F,6,null,0);g.clip();/* "have it fill the box more": as large as the widest of them fits, each in the middle by what is seen of it */const B=i=>{const m=g.measureText(i+'x');return [m.actualBoundingBoxLeft,m.actualBoundingBoxRight,m.actualBoundingBoxAscent,m.actualBoundingBoxDescent]};g.font='100px Unitblock,monospace';const A=[1,2,3,4].map(B),z=100*Math.min((F.b-26)/Math.max(...A.map(a=>a[0]+a[1])),(F.l-26)/Math.max(...A.map(a=>a[2]+a[3])));
+   for(let i=1;i<=4;i++){const [l,r,u,d]=A[i-1].map(v=>v*z/100);say(g,i+'x',F.b/2+(l-r)/2,F.l/2+(u-d)/2+(mult-i)*F.l,z,'#ffd980')}g.restore()})}}}
