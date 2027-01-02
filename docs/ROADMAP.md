@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 22:19.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 22:22.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2585,6 +2585,10 @@ Checked by script at 1280 x 720 and in a recorded video.
 - This is the one control in a song besides the d-pad, A and Start, at her request; it plays nothing.
 
 Checked by script at 1280 x 720 with a made-up controller and with the key. Not checked: her own controller.
+
+### 1.166 Her picture for the left stick's click (1 January 2027)
+
+She sent `xbox_stick_l_press.svg` with no words, right after 1.165; taken as: use this one for the LS click in the corner. It replaces the one that was drawn for 1.165; its shape is in `highway.js` (`stick`). By its name it is from Kenney's Input Prompts, which are CC0; that was not looked up, and she has not said where it is from. The H for keyboards is as it was.
 
 ## 2. What the game is
 
