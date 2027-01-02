@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 21:45.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 21:47.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2530,6 +2530,10 @@ Both are in the recorded video too. Checked by script at 1000 x 600 and 1280 x 7
 - *"and say White strip = strum / No strip = tap notes"*: word for word, in place of the four lines in the lower left corner, which still fade after seven seconds. "Blue: just A" is gone with them: a blue note has a white strip too.
 
 Checked by script at 1000 x 600 and 1280 x 720, and in a recorded video.
+
+### 1.158 The d-pad above the line, A / Space below it (1 January 2027)
+
+*"OI want them above and below the white line, centered"*. Read as: still left of the road, the d-pad just above the height of the white line and "A / Space" just below it, one centered over the other, with the same room to the line. (It could also mean in the middle of the road, where they would lie over the notes and the board; she was told which it is.) Checked by script at 1280 x 720 and in a recorded video.
 
 ## 2. What the game is
 
