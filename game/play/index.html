@@ -6,15 +6,15 @@
 <!-- Manca: songs by themselves, without the world. Opened from the start menu (index.html at the top). Copyright (c) 2026 Sylent99. MIT License (see LICENSE). -->
 <style>
 @font-face{font-family:Unitblock;src:url('../../assets/ui/fonts/Unitblock-JpJma.ttf')}
-:root{--dia:#c9ced6;--u:min(1vw,1.81vh)}
+:root{--dia:#c9ced6;--bg:#2b070b;--u:min(1vw,1.81vh)}
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:#000;color:#f6ecce;font-family:Unitblock,monospace;overflow:hidden;touch-action:none}
 body>canvas{position:fixed;inset:0;width:100%!important;height:100%!important;display:block}
 .m{position:fixed;inset:0;z-index:20;background:#000;display:flex;gap:calc(4*var(--u));align-items:center;padding:calc(3*var(--u)) calc(3.4*var(--u))}
 .m.off{display:none}
-.l{flex:0 1 calc(50*var(--u));min-width:0;max-height:100%}
+/* the rows get lower when there are many, so that the last one is never off the screen */.l{flex:0 1 calc(50*var(--u));min-width:0;max-height:100%;display:flex;flex-direction:column}.l h1{flex:none}
 h1{margin:0 0 calc(2*var(--u));font:400 calc(7.4*var(--u))/1 Unitblock,monospace;letter-spacing:.02em}
-.rows{display:flex;flex-direction:column;gap:calc(.8*var(--u))}
-.rows button{display:block;width:100%;height:calc(4.5*var(--u));min-height:30px;border:0;padding:0 calc(1.6*var(--u));background:var(--dia);color:#0b0b0b;font:calc(2.5*var(--u))/1 Unitblock,monospace;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.rows{display:flex;flex-direction:column;gap:calc(.65*var(--u));min-height:0}
+.rows button{display:block;width:100%;flex:0 1 calc(4.5*var(--u));min-height:0;border:0;padding:0 calc(1.6*var(--u));background:var(--dia);color:#0b0b0b;font:calc(2.5*var(--u))/1 Unitblock,monospace;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .rows button.sel{background:#2ee6a8}.rows button:focus-visible{outline:2px solid #f4f2ec;outline-offset:2px}
 .rows p{margin:0;font-size:calc(1.8*var(--u));line-height:1.3;color:#f6ecce}
 .r{flex:1;min-width:0;text-align:center}.r img{width:calc(32*var(--u));max-width:100%;aspect-ratio:1;object-fit:cover;display:block;margin:0 auto calc(1.6*var(--u))}
@@ -26,10 +26,10 @@ h1{margin:0 0 calc(2*var(--u));font:400 calc(7.4*var(--u))/1 Unitblock,monospace
 <body>
 <div class="m"><div class="l"><h1>Play a Song</h1><div class="rows" role="menu"></div></div><div class="r"></div></div>
 <script type="module">
-const q=new URLSearchParams(location.search),V='?v='+(q.get('v')||Date.now()),EMBED=q.has('embed');{const c=q.get('dia');if(/^[0-9a-f]{6}$/i.test(c||''))document.documentElement.style.setProperty('--dia','#'+c)}
+const q=new URLSearchParams(location.search),V='?v='+(q.get('v')||Date.now()),EMBED=q.has('embed');for(const n of ['dia','bg']){const c=q.get(n);if(/^[0-9a-f]{6}$/i.test(c||''))document.documentElement.style.setProperty('--'+n,'#'+c)}
 const m=document.querySelector('.m'),rows=document.querySelector('.rows'),right=document.querySelector('.r'),home=()=>{if(EMBED)parent.postMessage('manca-quit',location.origin);else location.href='../../'};
 try{
-const [{default:PAD},{default:makeHighway},{default:makeSongs}]=await Promise.all([import('../input/pad.js'+V),import('./highway.js'+V),import('./songs.js'+V)]);
+const [{default:PAD},{default:makeHighway},{default:makeSongs}]=await Promise.all([import('../input/pad.js'+V),import('./highway.js'+V),import('./songs.js'+V)]);(await import('./wall.js'+V)).default(m);
 const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;document.body.prepend(R.domElement);const fit=()=>R.setSize(innerWidth,innerHeight,false);fit();addEventListener('resize',fit);
 const HW=await makeHighway({THREE,R,PAD,audio:()=>({AC:null})});window.__hw=HW;
 let sel=0,note='',art=null,shown='';

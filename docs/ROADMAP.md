@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 19:13.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 19:19.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2364,6 +2364,22 @@ Checked by script: Rapp Snitch Knishes 20 of 20 (19 carves, 1 nollie kickflip), 
 - *"trick animations and the menus"*: the next two things, named and not yet described. Nothing was done to either here.
 
 Checked in pictures of When You Were Young (19 of 19) and Rapp Snitch Knishes (20 of 20). Not checked: Firefox, her computer.
+
+### 1.143 The game is the whole page, and the wallpaper is in it (1 January 2027)
+
+*"as for the site / I want the game to be full site screen / And the red wallpaper will be repurposed for the menus and in-game"*
+
+- *"full site screen"*: the frame, the black bezel and the shadow round it are gone from the home page. The start menu, the loading screen, the songs and the sandbox fill the whole browser window, whatever its shape. It is the whole page, not the browser's own full screen (F11). The title and buttons keep their proportions and sit in the middle of the window (`.overlay` is now what their sizes are measured from). All of it is in the last style block of `index.html`, over the older rules.
+- *"the red wallpaper"*: read as the home page's drifting diamonds on dark red. They were seen only in the margins. Now:
+  - behind the start menu and the loading screen, the diamonds at .3 of their strength, with a soft shade in the middle so that the title stays clear;
+  - behind the song menu, the same (`game/play/wall.js`, new: one place that draws it for the game's pages);
+  - behind the highway while a song is played, at .16 and standing still, so that it does not pull the eye or cost a frame. The road itself stays plain and dark, and its far end fades into the wallpaper.
+  - The two color squares on the start menu still change it, and the color chosen goes along into the songs (`&bg=` beside `&dia=`).
+- The song menu ran off the bottom of a low window (the last row, "Back to the songs", could not be seen). Its rows get lower now when there are many.
+- Not changed: the pause menu in the sandbox, which lies over the world.
+- The sandbox draws more pixels than before, since its picture is larger. Whether that is felt on her computer is not known.
+
+Checked at 1280 x 720 and 1000 x 1000 (`tools/test/home.mjs`): start menu, song menu, a song playing by itself; and the sandbox opened from the start menu at 960 x 540. Not checked: Firefox, her computer, a phone, the other colors.
 
 ## 2. What the game is
 

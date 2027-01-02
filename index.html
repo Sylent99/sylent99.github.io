@@ -217,7 +217,7 @@ const HREF=new URL((keyEl&&keyEl.getAttribute('href'))||'game/world/',location.h
 let songs=false,game=null,drawn=false,wantPlay=false,shown=false,pressT=0;
 function loadGame(){
   if(game)return;
-  const H=songs?songEl.href:HREF,src=H+(H.includes('?')?'&':'?')+'embed&v='+Date.now()+(songs?'&dia='+getComputedStyle(document.documentElement).getPropertyValue('--dia').trim().replace('#',''):'');   // v=: always the newest game file, never a stale copy from the browser's cache
+  const H=songs?songEl.href:HREF,src=H+(H.includes('?')?'&':'?')+'embed&v='+Date.now()+(songs?'&dia='+getComputedStyle(document.documentElement).getPropertyValue('--dia').trim().replace('#','')+'&bg='+getComputedStyle(document.documentElement).getPropertyValue('--bg').trim().replace('#',''):'');   // v=: always the newest game file, never a stale copy from the browser's cache
   game=document.createElement('iframe');
   game.className='game';game.src=src;game.title=songs?'Play a Song':'Manca';
   game.allow='fullscreen; autoplay; gamepad';game.allowFullscreen=true;game.tabIndex=-1;
@@ -377,7 +377,16 @@ for(const [el,which] of [[keyEl,'world'],[songEl,'songs']]){
 #th{position:absolute;display:flex;pointer-events:auto}
 #th button{height:100%;aspect-ratio:1;padding:0;border:.35cqw solid var(--dia)}
 #th button{box-sizing:border-box}
-.pic .overlay .btns .btn.sel{background:var(--mint)!important;color:#000}</style>
+.pic .overlay .btns .btn.sel{background:var(--mint)!important;color:#000}
+/* THE GAME IS THE WHOLE PAGE (Beatrice, 1 January 2027: "I want the game to be full site screen / And the red wallpaper will be repurposed for the menus and in-game"). No frame, no bezel, no shadow. The wallpaper is behind the start menu; the song menu and the highway draw the same one (game/play/wall.js).
+   The title and buttons keep their own shape in the middle: .overlay is what their cqw sizes are measured from */
+.wrap::before{display:none}.wrap{position:fixed;inset:0;height:auto;padding:0}.stage{position:absolute;inset:0;margin:0}
+.frame{position:absolute;inset:0;width:auto;padding:0;border:0;background:none;box-shadow:none}
+.frame>.pic,html.mfull .pic{position:absolute;inset:0;width:100%;height:100%;max-height:none;min-height:0;aspect-ratio:auto;border:0;background:none!important;z-index:auto}.pic::after{display:none}
+.pic>img{visibility:hidden!important}
+.pic .overlay,.pic.loading .overlay{inset:0;margin:auto;width:min(100vw,calc(var(--vh)*1.81));height:min(var(--vh),calc(100vw*.552));container-type:size;background:none}.pic .overlay .stack{background:none;box-shadow:none}
+.pic .game{opacity:0;transition:opacity .5s ease}.pic.ready .game{opacity:1}
+.bgw .t{opacity:.3}.bgw::after{content:"";position:absolute;inset:0;background:radial-gradient(closest-side,rgba(0,0,0,.5),rgba(0,0,0,.12) 75%)}</style>
 <script>
 (()=>{const t=document.querySelector('.bgw .t'),orig=getComputedStyle(t).backgroundImage;
 const load=document.querySelector('.pic .overlay .btns .world');const col=load.parentNode;
