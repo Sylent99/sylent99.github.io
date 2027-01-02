@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 23:21.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 23:25.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2683,6 +2683,15 @@ In `game/play/index.html` (`.list`) and `songs.js` (`list`, `add`). The pause me
 ### 1.175 Wallpaper and buttons are two squares again (1 January 2027)
 
 *"put wallpaper and buttons squares in bottom left"*: in the list of songs the two are squares in the lower left corner, each in the color it stands for, as they once were on the start screen. A press or a click takes the next color. Which one is marked, and its color's name, is said in the lower right corner. With a controller: from the small row under the songs, right past Back to the menu, or left from its first box.
+
+### 1.176 Room on the list's page; Add Songs and Load Folder (1 January 2027)
+
+- *"move everything up so there's more space between that, make the proportions aesthetically pleasing"*: the cover and the heading begin at one height near the top; the cover is a little smaller (32 instead of 33 hundredths); there is clear room between the charter's name and the two squares; the squares and the line of help end at one height. The page before a song has the same measures, so the cover stays where it is when a song is picked.
+- *"And I want underneath the songs list: / Add Songs / and Load Folder"*: two boxes of one size under the list. The box "Back to the menu" is gone: B or Esc, or a click on the line that says so in the lower right corner (it can be clicked on all these screens now).
+- *"Add Songs supports both SNG and folder formatted songs"*: it takes any number of `.sng` files, or the files of one song (notes, song.ini, sound, cover) picked together. **A browser's own window picks files or folders, never both**, so a folder itself goes through Load Folder, which takes one folder with any number of songs in it, `.sng` files too. Beyond what she asked: folders and `.sng` files can be **dropped on the page**, mixed.
+- Songs that were added are kept in this browser now, up to 30, and not only those that were played; and a second Add Songs no longer drops the ones added before that had not been played.
+
+Checked by script (`tools/test/add.mjs`): three `.sng`; a folder with two song folders and a `.sng`; the files of one song; a reload; a dropped `.sng`. Not checked: a dropped folder, Firefox, her controller (a browser may not let a controller open its file window; the page then says to press Enter or click).
 
 ## 2. What the game is
 

@@ -2,7 +2,7 @@
  * Manca: the list of songs and a song's settings, as rows for a menu: [[what it says, what it does], ...]. The start menu's song page (index.html here) and the pause menu in the world both use it.
  * Copyright (c) 2026 Sylent99. MIT License (see LICENSE).
  *
- * Songs you have played are remembered by this browser, on this computer (IndexedDB), so they need not be picked again. Nothing is sent anywhere.
+ * Songs you have added or played are remembered by this browser, on this computer (IndexedDB), so they need not be picked again. Nothing is sent anywhere.
  */
 const {findSongs}=await import('./charts.js'+new URL(import.meta.url).search);   /* the page's own ?v=, so never an old copy from the browser's cache beside a new game */
 const KEEP=30,idb=f=>new Promise((ok,no)=>{const q=indexedDB.open('manca-songs',1);q.onupgradeneeded=()=>q.result.createObjectStore('songs',{keyPath:'id'});q.onerror=()=>no(q.error);q.onsuccess=()=>{const d=q.result,t=d.transaction('songs','readwrite'),r=f(t.objectStore('songs'));t.oncomplete=()=>{d.close();ok(r&&r.result)};t.onerror=t.onabort=()=>{d.close();no(t.error)}}});
@@ -18,7 +18,9 @@ const go=f=>async()=>{if(say)return;const s=t=>{say=t;draw()};s('One moment');le
 const list=found=>{const ids=new Set(found.map(idOf));S.songs=[...found,...old.filter(s=>!ids.has(idOf(s)))]};
 const first=go(async()=>{old=await remembered();if(!S.songs.length)S.songs=old});
 const choose=(x,s)=>HW.choose(x,s).then(()=>remember(x)).then(()=>{if(x.kept){old=[x,...old.filter(o=>idOf(o)!==idOf(x))];S.songs=[x,...S.songs.filter(o=>idOf(o)!==idOf(x))]}});
-const open=dir=>()=>{if(navigator.userActivation&&!navigator.userActivation.isActive){tell('Press Enter or click it: browsers do not let a controller open files');draw();return}return go(async s=>{S.sound=S.chart=null;page=0;const m=await HW.open(dir);if(m)return m;const f=S.songs.filter(x=>x.sng||x.picked);list(f);if(f.length===1)await choose(f[0],s)})()};
+const open=dir=>()=>{if(navigator.userActivation&&!navigator.userActivation.isActive){tell('Press Enter or click it: browsers do not let a controller open files');draw();return}return got(()=>HW.open(dir))};
+/* new songs: into the list, and if it is one, it is picked */
+const got=take=>go(async s=>{const had=S.songs;S.sound=S.chart=null;page=0;const m=await take();if(m)return m;if(S.songs===had)return '';const f=S.songs.filter(x=>x.sng||x.picked);list(f);/* songs added earlier stay in the list, and added ones are kept as played ones are, KEEP of them */old=[...S.songs];if(f.length===1)await choose(f[0],s);else(async()=>{for(const x of f.slice(0,KEEP).reverse())await remember(x)})()})();
 const forget=go(async()=>{const id=S.song.kept;await idb(o=>o.delete(id));old=old.filter(x=>x.kept!==id);S.songs=S.songs.filter(x=>x!==S.song&&x.kept!==id);S.sound=S.chart=null;S.notes=[]});
 const turn=(l,v)=>l[(l.indexOf(v)+1)%l.length],api={get busy(){return !!say},get saying(){return say},
  /* for the song's own page (index.html): starting it. how: play (from the start), on, section, watch */
@@ -29,7 +31,7 @@ const turn=(l,v)=>l[(l.indexOf(v)+1)%l.length],api={get busy(){return !!say},get
    ['Arrows',S.steps?'which way it goes':'a place for each note',again(()=>{S.steps=!S.steps})],['Strumming',S.strum?'with A':'not needed',again(()=>{S.strum=!S.strum})]]),
   ['Note speed',(S.speed+1)+' of '+n,keep(d=>{S.speed=(S.speed+d+n)%n})],['Timing',S.late?'notes '+Math.abs(S.late)+' ms '+(S.late>0?'later':'earlier'):'as it is',keep(d=>{S.late=S.late+d*15>150?-60:S.late+d*15<-60?150:S.late+d*15})]]},
  level(l){if(l===S.level||!HW.levels().includes(l))return;S.level=l;S.notes=[];HW.save();draw()},
- /* all the songs, and the two ways to add more, for the list on the song's page */list(){if(!asked){asked=true;setTimeout(first,0)}return S.songs.map(x=>[x,go(s=>choose(x,s))])},add:[['Open .sng files',open(false)],['Open a song folder',open(true)]],
+ /* all the songs, and the two ways to add more, for the list on the song's page */list(){if(!asked){asked=true;setTimeout(first,0)}return S.songs.map(x=>[x,go(s=>choose(x,s))])},/* "Add Songs supports both SNG and folder formatted songs": .sng files, or the files of a song (notes, song.ini, sound, cover) picked together */add:[['Add Songs',open(false)],['Load Folder',open(true)]],drop:files=>got(()=>HW.take(files)),
  get kept(){return !!(S.song&&S.song.kept)},forget(){return forget()},leave(){S.notes=[];S.at=-1;S.done=false},get title(){return HW.ready?S.song:null},
  back(){if(!HW.ready)return false;S.sound=S.chart=null;S.notes=[];draw(true);return true},
  rows(){if(!asked){asked=true;setTimeout(first,0)}if(say)return [[say,()=>{}]];
