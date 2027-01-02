@@ -1,0 +1,18 @@
+import {page} from './srv.mjs';import fs from 'fs';
+// PORT song from to out(or -) part parts plan
+const [,,P,song,from,to,out,part,parts,plan]=process.argv,A=+from,Z=+to,{b,p}=await page(+P,null,{width:1920,height:1080});p.on('pageerror',e=>console.log('ERR',e.message));await p.goto('http://localhost:'+P+'/game/play/');await p.waitForFunction(()=>window.__hw&&document.querySelectorAll('.more button').length>1);const ch=p.waitForEvent('filechooser');await p.locator('.more button',{hasText:'Add Songs'}).click();await (await ch).setFiles('/home/claude/song/'+song+'.sng');await p.waitForFunction(()=>__hw.ready,null,{timeout:60000});await p.waitForTimeout(300);await p.evaluate(()=>{__hw.S.tips=false});await p.locator('.rows button',{hasText:/^Play$/}).click();await p.waitForTimeout(300);
+const info=await p.evaluate(([A,Z,plan])=>{const H=__hw,S=H.S;window.requestAnimationFrame=()=>0;const K=['ArrowLeft','ArrowDown','ArrowRight','ArrowUp','Space'],Q=[],at=(t,y,l)=>Q.push([t,y,l]);
+ const ev=(y,l)=>dispatchEvent(new KeyboardEvent(y,{code:K[l]}));
+ S.notes.forEach(n=>{if(n.t<A+.6)n.s=1});S.run=0;S.score=0;
+ const N=S.notes.filter(n=>!n.hide&&n.t>=A+.6&&n.t<Z+1),side=n=>n.l.includes(2)?2:n.l.includes(0)?0:-1;const plans=plan.split('');let pi=0,slots=[];
+ N.forEach((n,i)=>{const w=n.l.filter(l=>l<4),nx=N[i+1],t=n.t+.004;if(n.fall||n.pull&&0)return;for(const l of w)at(t,'keydown',l);if(n.strum||n.l[0]===4){at(t,'keydown',4);at(t+(n.l[0]===4&&n.len?n.len+.03:.03),'keyup',4)}const end=n.len?n.t+n.len+.01:n.t+Math.min(.085,(nx?nx.t-n.t:1)*.45);for(const l of w)at(end,'keyup',l);
+  if(n.len>.7&&w.length){const e=[3,1].filter(x=>!n.l.includes(x));let k=0;for(let q=n.t+.3;q<n.t+n.len-.25;q+=.3){const l=e[k++%e.length];at(q,'keydown',l);at(q+.2,'keyup',l)}}
+  const s=side(n);if(s<0||n.len)return;let j=i;while(j>0&&N[j-1].l[0]===4&&N[j].t-N[j-1].t<.4)j--;const q=N[j-1],g=N[j].t-(q?q.t+q.len:-9);if((j<i||n.l.length>1)&&g>.26){const c=plans[pi++%plans.length],o=s===2?0:2,T=N[j].t;slots.push(+n.t.toFixed(2)+c+(s===2?'>':'<')+g.toFixed(2));const tap=(t,l)=>{at(t,'keydown',l);at(t+.035,'keyup',l)};if(c==='t'){tap(T-.17,s);tap(T-.09,s)}if(c==='v')tap(T-.1,s);if(c==='h')tap(T-.1,o);if(c==='i'){tap(T-.17,o);tap(T-.09,o)}}});
+ Q.sort((a,b)=>a[0]-b[0]||(a[1]==='keyup'?-1:1));window.__seq=[];const o=H.DK.trick;H.DK.trick=function(f,p,x,t,g){__seq.push(t.toFixed(1)+' '+x);return o.call(this,f,p,x,t,g)};const or=H.AR.rock;H.AR.rock=function(l,b,t){const g=or.call(this,l,b,t);if(g)__seq.push('['+g+']');return g};
+ S.at=A-.02;window.__to=t=>{while(Q.length&&Q[0][0]<=t){const [,y,l]=Q.shift();ev(y,l)}H.step(t)};return slots.join(' ')},[A,Z,plan]);
+
+const r=await p.evaluate(([A,Z])=>{const L=[];for(let i=0;i<(Z-A)*60;i++){__to(A+i/60);const q=__hw.DK.seen;L.push([A+i/60,q.x,q.yaw,q.roll,q.flip])}const S=__hw.S;const q=S.notes.filter(n=>!n.hide&&n.t>=A+.6&&n.t<Z-.1);return {L,hit:q.filter(n=>n.s===1).length+'/'+q.length,seq:__seq.join(' · ').slice(0,300)}},[A,Z]);
+for(const [n,k] of [['x',1],['yaw',2],['roll',3]]){let d=[];for(let i=2;i<r.L.length;i++)d.push([Math.abs(r.L[i][k]-r.L[i-1][k]),r.L[i][0]]);d.sort((a,b)=>b[0]-a[0]);console.log(n,'biggest jumps in one frame:',d.slice(0,6).map(q=>q[0].toFixed(k===1?0:2)+'@'+q[1].toFixed(2)).join(' '),' over .1:',d.filter(q=>q[0]>.1).length)}
+/* how far off the arrow it is when a note is due */
+console.log('hit',r.hit,r.seq);
+const off=await p.evaluate(()=>0);await b.close();process.exit()

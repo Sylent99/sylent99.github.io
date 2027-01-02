@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 2 January 2027, 00:48.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 2 January 2027, 03:48.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2781,6 +2781,26 @@ Not decided: no-comply and fastplant without a skater may not read (a pair of sh
 **Counted**, perfect runs without ghost notes, 100 s: Rapp Snitch Knishes 51 flips: varial kickflip 21, nollie 360 hardflip 10, tre flip 10, kickflip 9. Riot of Violence 125: kickflip 51, heelflip 26, hardflips 19 and eight other kinds. With ghost taps put in by script (`tools/test/ghosts.mjs`): Santeria 22 of 22 notes, Master of Puppets 35 of 35, Riot of Violence 42 of 42; leaning on the held notes of Riot of Violence, 27 switches, 22 of 22.
 
 **Not checked:** by hand, her controller, a thumb that rolls over other arrows on its way (it can make a ghost note she did not mean), Firefox, how it looks in motion, whether speed comes and goes at a good pace.
+
+### 1.181 The board jerked as it landed on purple; running the game from her own PC (2 January 2027)
+
+**Her words, with a screen recording of Pre-Chorus 2 of Master of Puppets played by her (18 s, a perfect stretch at 4x):** "you can see where the bard jerks around the purple".
+
+**What it was.** Her recording was stepped through frame by frame. After the nollie tre flip that lands on the single left arrow, the board came down leaning right and one frame later leaned left. Two causes, both in `deck.js`:
+- the lean into a turn (`swing`, a sine of .38 s) was started by the note, also in the middle of a flip. While a flip is on it is not drawn, but its clock ran on, so when the flip ended it was there at once, half done;
+- the lean from sliding sideways (`slide`) came straight from how far the board still had to go, and that distance jumps the moment a new arrow becomes the aim.
+
+**What was done.**
+- The lean starts when the board SETS OFF for the arrow (up to .16 s before the note) and not when the note is pressed. A flip, a fast run or a rail ends it. Nothing is waiting behind a flip any more.
+- Where it is, how it leans, and the grind poses all go through one critically damped spring (`soft`), so each starts and stops softly. Same places, same times.
+- `carve()` only writes the name now.
+- Flips, their speed, the names, the score and the highway were not touched.
+
+**Measured** over 168.5 to 190 s of the song at 60 frames a second, all 79 notes hit by script, without the flips themselves: biggest twist in one frame .62 rad (35 degrees) before, .24 after (that one is the grind changing sides in its hop); biggest roll .49 before, .08 after; sideways 182 before, 118 after. `DK.seen` holds these numbers for tests. Pictures of old and new at the same moments were compared. Not seen by me: full speed on a real screen.
+
+**Running it locally.** Her words: "How to run Riff Rat locally?", then "that doesn't get around the issue aforementioned" (the issue: "I wish I could screen record firefox with gamebar"), then "i just wanna run the game locally". She was sent a file, `Play Riff Rat.bat` (not in the repo): it downloads the repo's zip into a folder beside it, serves it from http://localhost:8730 with PowerShell alone and opens it in a window of its own with Edge. It asks before it gets a newer version. Her recording above shows the game in such a window, so it works on her PC. Its songs and bests are kept apart from those of the live site.
+
+**Stopped by her:** a video made by script, first of Evil Riff 1 ("can you get me a video of Evil Riff 1 Am I Evil Metallica so I can share it"), then "master of puppets pre-chorus 1 actually". She recorded her own instead. Not to be taken up again unless she asks.
 
 ## 2. What the game is
 
