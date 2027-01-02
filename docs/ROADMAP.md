@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 23:26.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 23:49.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2696,6 +2696,31 @@ Checked by script (`tools/test/add.mjs`): three `.sng`; a folder with two song f
 ### 1.177 The two squares top right (1 January 2027)
 
 *"hmm, where to put the theme squares / Top right?"*: yes, beside the heading, where there was nothing; the left side is only the cover now. With a controller or keys they are one up from the first song (and one down from the two boxes at the bottom), left and right between them.
+
+### 1.178 Quick rows are grinds, and the grinds are new (1 January 2027)
+
+*"the board flip speeds are too fast to look good / What to do?"*. In 1.172 every flip was made to fit before the next, down to .13 s. Counted in six of her songs: in Master of Puppets 72 % of the notes with two arrows come within .4 s of the next, 31 % within .2 s, usually four in a row. Three ways were put to her; *"sure lets do number 1 and I need you to totally revamp the grinds to match the design philosphy as they aren't properly labeled or have proper animations etc / Doing tricks could also be every 10 streak but take that with a grain of salt"*.
+
+**Number 1:** two arrows that are followed by others sooner than .4 s (`ROOM` in `arrows.js`) are not a flip but a grind, and each of them switches it. The last of such a row has room again and is the flip out of it ("Tre flip out"). Two arrows with room are a flip, as in 1.172. A flip takes at least .38 s, one turn of a held run .45 s; a held run shorter than .4 s is a grind. A row is ground through the open notes in it.
+
+**The grinds**, one rule (`grindOf`): the way that stays down is the rail, the one pressed beside it says how the board leans on it.
+
+| On the rail | by itself | with right | with left |
+|---|---|---|---|
+| Up (front truck) | Nosegrind | Crooked | Overcrook |
+| Down (back truck) | 5-0 | Smith | Feeble |
+| Left or right | 50-50 | with up: Nosegrind | with down: 5-0 |
+| Two held together | Boardslide, across both | | |
+
+- Gone: Tailslide and Noseslide (the board lay across one rail for a single arrow), and two rails looked like a slide while the name said Crooked.
+- `POSE` in `deck.js`: each has its own lean, and is held to the middle of the rail by the truck that is on it, not by the middle of the board. A small hop locks it on and goes with every switch. Sparks from that truck, in the cover's colors; none for the boardslide, which is wood.
+- The name stays with what the grind has paid so far beside it. A switch pays 100, times the multiplier, and a grind by the second as before.
+
+**Every ten in a row**, which fills the meter, is a flip as well, as big as the multiplier, on the next note that has room for one. It was a maybe of hers; it gives flips to songs with no two-arrow notes, as Rapp Snitch Knishes. To take it out: `S.ten` in `highway.js`.
+
+Bests begin anew once more (`manca-best3|`), since points are made differently.
+
+Checked by script: a picture of each grind (`tools/test/grinds.mjs`), which trick each note gives (`tools/test/tricks.mjs`), a quick row frame by frame, three songs played. Smith, Feeble and 5-0 need a held down arrow, which is rare with Arrows: which way it goes. Not seen in motion.
 
 ## 2. What the game is
 
