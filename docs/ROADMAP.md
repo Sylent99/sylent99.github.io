@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 21:47.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 21:58.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2534,6 +2534,14 @@ Checked by script at 1000 x 600 and 1280 x 720, and in a recorded video.
 ### 1.158 The d-pad above the line, A / Space below it (1 January 2027)
 
 *"OI want them above and below the white line, centered"*. Read as: still left of the road, the d-pad just above the height of the white line and "A / Space" just below it, one centered over the other, with the same room to the line. (It could also mean in the middle of the road, where they would lie over the notes and the board; she was told which it is.) Checked by script at 1280 x 720 and in a recorded video.
+
+### 1.159 The title lower, the strum and tap line bigger (1 January 2027)
+
+- *"Can you put the title lower"*: title, artist and section begin 13 hundredths down the window (was 4).
+- *"and have the strum vs tap notes bigger"*: "White strip = strum / No strip = tap notes" is nearly twice as large at 1280 x 720 and grows with the window (it was a fixed 15 pixels). It still fades after seven seconds. *"that doesn't look right either"*, and then *"Put the tip bottom right / Recording top right"*: in the lower left corner it crowded "A / Space". The tip is in the lower right corner now, the red dot of a recording in the upper right one, the solo line under that. The longer hints of the other settings keep their size.
+- So that it fits at that size, "Longest run" and "Start or Esc: back" at the end of a song are two lines; the last trick's name no longer stays there half faded.
+
+Checked by script at 1000 x 600 and 1280 x 720, in a recorded video and on the end screen.
 
 ## 2. What the game is
 
