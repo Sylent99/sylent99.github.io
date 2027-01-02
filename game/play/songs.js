@@ -29,6 +29,7 @@ const turn=(l,v)=>l[(l.indexOf(v)+1)%l.length],api={get busy(){return !!say},get
    ['Arrows',S.steps?'which way it goes':'a place for each note',again(()=>{S.steps=!S.steps})],['Strumming',S.strum?'with A':'not needed',again(()=>{S.strum=!S.strum})]]),
   ['Note speed',(S.speed+1)+' of '+n,keep(d=>{S.speed=(S.speed+d+n)%n})],['Timing',S.late?'notes '+Math.abs(S.late)+' ms '+(S.late>0?'later':'earlier'):'as it is',keep(d=>{S.late=S.late+d*15>150?-60:S.late+d*15<-60?150:S.late+d*15})]]},
  level(l){if(l===S.level||!HW.levels().includes(l))return;S.level=l;S.notes=[];HW.save();draw()},
+ /* all the songs, and the two ways to add more, for the list on the song's page */list(){if(!asked){asked=true;setTimeout(first,0)}return S.songs.map(x=>[x,go(s=>choose(x,s))])},add:[['Open .sng files',open(false)],['Open a song folder',open(true)]],
  get kept(){return !!(S.song&&S.song.kept)},forget(){return forget()},leave(){S.notes=[];S.at=-1;S.done=false},get title(){return HW.ready?S.song:null},
  back(){if(!HW.ready)return false;S.sound=S.chart=null;S.notes=[];draw(true);return true},
  rows(){if(!asked){asked=true;setTimeout(first,0)}if(say)return [[say,()=>{}]];

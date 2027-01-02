@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 23:13.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 23:17.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2668,6 +2668,17 @@ Checked by script (`tools/test/tricks.mjs`): one trick for each kind of note ove
 ### 1.173 The song's title without a box (1 January 2027)
 
 *"make play green and master of puppets not have that box behind it / add a white outline to it and a drop shadow"*: the title stands on the wallpaper, black as before with a white outline and a soft shadow to the lower right, and a third larger; the Play button is green. In `.bar` and `.big` in `game/play/index.html`. Then *"swap the title and the diffulty and score"*: the title is on top, the difficulties and your best under it, right over Play.
+
+### 1.174 The list of songs like the song's page (1 January 2027)
+
+*"We just need the "play a song" list to be like that"*: like the screen before a song (1.171, 1.173).
+
+- Left the cover of the song that is marked, with band, year and charter centered under it; it changes as you go through the list. Right the heading, black with a white outline and a shadow, and the songs as plain rows with the artist at the end, the marked one green.
+- All songs are in one list that scrolls, six at a time; it had pages of five. How many there are is in the lower right corner.
+- What is not a song (Open .sng files, Open a song folder, Wallpaper, Buttons, Back to the menu) is a small row under them: down from the last song, then left and right.
+- Found on the way, fixed on all these screens: a mouse that lay still marked whatever row came or scrolled under it. Now it has to move.
+
+In `game/play/index.html` (`.list`) and `songs.js` (`list`, `add`). The pause menu of the sandbox keeps the old rows. Checked by script with nine songs and with none (`tools/test/list.mjs`), at 1280 x 720 and 700 x 900. Not checked: her controller, Firefox.
 
 ## 2. What the game is
 
