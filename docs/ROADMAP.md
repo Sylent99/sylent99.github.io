@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 20:39.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 20:46.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2459,6 +2459,29 @@ Checked in a picture at 1280 x 720. Not checked: Firefox, her computer, the othe
 - *"Move the buttons up / And remove the <Sylent99>"*: both in the picture.
 
 Checked: the theme at 1280 x 720 through both menus and a reload; Master of Puppets by script. Not checked: Firefox, her computer.
+
+### 1.151 The Riff Rat start screen is live (1 January 2027)
+
+Asked *"Want me to put this start screen on the live site, with the Riff Rat name in the browser tab too?"* she said *"yes"*. This ends the hold described in 1.150 for the logo, the cover, the start screen and the tab's name. It was asked about those only; other places that say Manca are listed below.
+
+**The last changes to the picture, in her words:**
+
+- *"Make the low E string look like it's being fretted"*: the string was pressed to the wood behind a fret and bent sideways.
+- *"Make it more subtle and rely more on the vibration of the string"*: the sideways bend cut to about a quarter; the string rings instead, a standing wave: solid in the middle, still at the truck, see-through copies swelling out to both sides.
+- *"mirror the fretboard/strings / so it's on the high E"*: the order of the strings is mirrored, the board and the camera stay where they were. It grinds the **high E** now; the wound strings are on the far side. (So "the largest string the rail" in 1.150 is out of date.) The strings were lowered once more, since the thick ones hid the far edge of the neck.
+- Her verdict: *"yeah now it's literally shredding"*.
+
+**How it is built, all in `index.html`:**
+
+- `img.cover`: `assets/ui/media/riff-rat-cover.webp`, 2560 x 1440, 181 KB, clear background. A render of the game's own board on a guitar neck, made outside the repo in three.js. It is held to the window's bottom right corner; in windows as tall as wide or taller it is drawn larger and runs off to the left. It fades out with the menu when a game loads; the loading screen is as before.
+- `img.logo`: the lettering as shapes inside the page, from UnifrakturCook (copyright 2010 j. 'mach' wust, 2009 Peter Wiegel; SIL Open Font License 1.1). No font is loaded.
+- Buttons higher (26.6cqw); `<Sylent99>` gone from the credit line, whose two halves are in the window's corners now.
+- Tab and link text: "Riff Rat — Sylent Interactive".
+- The flower, its petals, its gradients and the SYLENT INTERACTIVE lettering are out of the page; commit 64a7b34 has them.
+
+**Still says Manca:** under the board in songs, the comments and names in the code (`manca-theme`, `manca-go` and others, which must not be renamed by halves), the sandbox's description, older notes. She has not been asked about these yet.
+
+Checked by script at 1280 x 720, 1920 x 1080, 2560 x 1080, 1000 x 1000, 390 x 844 and 844 x 390, and both buttons. Not checked: Firefox, her computer, a real phone.
 
 ## 2. What the game is
 
