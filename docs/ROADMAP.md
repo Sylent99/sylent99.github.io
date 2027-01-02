@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 22:14.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 22:19.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2573,6 +2573,18 @@ Checked by script at 1280 x 720 and in a recorded video.
 ### 1.164 The two lower corners swapped (1 January 2027)
 
 *"hmm, swap the 2 bottom sides"*: the tip (White strip = strum / No strip = tap notes), and the longest run at the end of a song, are in the lower left corner; the part of the song is in the lower right one. Checked by script at 1280 x 720 and in a recorded video.
+
+### 1.165 The controls and the tip together, the left stick's click hides them (1 January 2027)
+
+*"hmm, put the d-pad and A / Space above the tips / And make it LS to toggle, so it shows an LS click there when hidden"*. Before it she had asked how it looks, and was told among other things that the d-pad and A / Space were small and stayed for good.
+
+- The d-pad (larger than it was) with "A / Space" beside it stands on the tip, all in the lower left corner, and no longer beside the line.
+- It does not fade after seven seconds any more. **Clicking the left stick** hides it, and only a small picture of the stick being clicked is left in the corner; another click brings it back. Kept in this browser (`tips` in `manca-highway2`), also for the next song. In the sandbox, skating to a song, the left stick and the tip are as before.
+- On a keyboard the key is **H**, and the corner shows an H instead of LS when no controller is connected. This was added for those without a stick; she did not ask for it.
+- Not written anywhere on the screen while the tip is showing: that LS hides it. She was told.
+- This is the one control in a song besides the d-pad, A and Start, at her request; it plays nothing.
+
+Checked by script at 1280 x 720 with a made-up controller and with the key. Not checked: her own controller.
 
 ## 2. What the game is
 
