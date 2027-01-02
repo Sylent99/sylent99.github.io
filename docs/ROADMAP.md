@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 22:58.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 23:07.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2620,6 +2620,26 @@ Checked by script at 1280 x 720. Not seen: the solo's line in its new place.
 *"And make the board line up with the notes regardless of what's pressed because messing up can look sporadic"*. The board used to go to the arrows that were pressed. Now it is over the note that is at the line, hit or not, over the middle of a chord; it leaves for the next one .16 s before that is there, or halfway between the two when they are closer. Open notes go right across, so it stays where it is for them. The way a carve leans is the way it came from; the nose goes up and down with the note. The soft light on the road still shows what is pressed. `spot` in `highway.js`. Checked with nothing but wrong presses (`tools/test/spot.mjs`): off by 0 at every note; and with right ones.
 
 **Asked for in the same message, to be talked over first:** *"we need to make the menu before playing better, make a pause menu, and make the tricks more consistent and discuss the controls"*.
+
+### 1.171 A song's own screen, settings, a pause menu, and a recorder that cannot stop the song (1 January 2027)
+
+*"we need to make the menu before playing better, make a pause menu"*. She saw a picture first and said *"looks great"*. What she changed, in her words: *"for the start song menu, I want your best at the top / the title to be in that green bar / etc"*, then *"put the difficulties to the left of your best and the score (your best moves right) and selecting the difficulty shoes the score for each / Ad have a play button underneath the title"*, *"and make the band name year and charter larger and centered under the album cover"*.
+
+**Before a song** (`.song` in `game/play/index.html`): the cover with band, year and charter centered under it; the difficulties on top at the left, your best at the right, which is that of the picked difficulty; the title in the green bar (a long one is made smaller); Play; then Save the video if there is one, Watch a perfect run, Record your run, Settings. Left and right change the difficulty from any row.
+
+**Settings** has what is set once: part, arrows, strumming, note speed, timing, Forget this song (asks for a second press). Opened from the pause it has only note speed and timing, since the others change the notes.
+
+**Pause** (`.pause`): the song stands still behind it. Go on, From the start, From this section (new: begins two seconds before the part that is playing, with the score from nothing; it is practice and not kept as your best), Save the video, Record your run, Settings, Leave the song. *"pressing B from pause menu resumes"*: so do Start and Esc. Going on still takes you back 1.5 seconds.
+
+The list of songs is as it was; the headings are in the logo's letters (UnifrakturCook, its license is beside it in `assets/ui/fonts`).
+
+*"Make sure there's no possible crashes from trying to record mid-run"* (`record.js`):
+- Turned on in the middle of a run, the video begins there (before, nothing was recorded, without a word). Turned off, it waits; on again, it goes on. After saving in the middle, going on begins a new one.
+- Everything it does is caught: if the browser fails at recording, the song goes on, what was filmed can still be saved, and the pause menu says what happened. Saving gives up after 8 seconds instead of hanging.
+- Two starts at once (B hit twice quickly) cannot make the song run double any more.
+- Any other error while a song plays pauses it and is shown, where the picture would have stood still.
+
+Checked by script (`tools/test/menu.mjs`) with a made-up controller and keys: every screen, B, Start and Esc, recording turned on, off and on in the middle, saving and going on, the picture failing and the recorder refusing to start (both forced), three fast Esc, a window resized while paused, From this section. Not checked: her controller, Firefox.
 
 ## 2. What the game is
 

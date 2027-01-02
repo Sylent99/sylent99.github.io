@@ -16,6 +16,7 @@
 |---|---|---|---|
 | Eskargot font | `ui/fonts/` | Freeware (Apostrophic Laboratory) | © 2001 Graham Meade & Apostrophic Lab, apostrophiclab.com. Not to be modified, repackaged or sold. |
 | Unitblock font | `ui/fonts/` | CC0 1.0 | None required |
+| UnifrakturCook font (also the Riff Rat lettering) | `ui/fonts/` | SIL OFL 1.1 | Copyright 2010 j. 'mach' wust, 2009 Peter Wiegel; license in `UnifrakturCook-OFL.txt` |
 | Textures | `textures/field/` | CC0 1.0 | ambientCG and Poly Haven |
 | Stacked stone | `textures/stone*.jpg` | CC0 1.0 | Poly Haven, "Stacked Stone Wall" |
 | Brick | `textures/brick*.jpg` | MIT, like the code | Drawn by `tools/house-masonry.py` |
