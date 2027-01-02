@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 19:45.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 19:46.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2400,6 +2400,16 @@ Checked in a picture at 1280 x 720. Not checked: Firefox, her computer, the othe
 - *"make the background black"*: the start menu and the loading screen are plain black (the gray of 1.144 is gone). The wallpaper stays in the petals, drifting. The flower's black outline is still there and cannot be seen on black.
 - *"shading ... that doesn't feel AI"*: no soft gradient or airbrush. 115 strokes of flat black, as cut in a block print: each begins at the dark middle of its petal, runs outward, is thick at the root and thin at the tip, a little bent, and none is as long as the next. Close together at the middle they make it dark. They are one still shape over the drifting diamonds (`.petals .ink`), so they cost nothing to keep.
 - `tools/flower_ink.py` made them (how many, how long, how thick); it needs a black and white picture of the petals, as it says at its top.
+
+Checked in a picture at 1280 x 720. Not checked: Firefox, her computer, the other colors.
+
+### 1.146 The flower's middle in the accent color, a soft edge on the petals (1 January 2027)
+
+*"make the middle piece grey the accent color and the petals have a soft gradient for the outline"*
+
+- *"the middle piece"*: read as the long piece that comes out of the center. It is flat, in the accent color (the second square, silver to begin with), without diamonds or ink (`.ink .mid`).
+- *"a soft gradient for the outline"*: a light along the petals' edges that fades inward, the accent color mixed into the wallpaper's (`.ink .rim`). The ink strokes of 1.145 lie over it.
+- Added by Claude, not asked for: the title has a thin black edge (`.logo`), since the middle piece runs behind "TIVE" and is as light as the letters. It is only seen where the title crosses the flower.
 
 Checked in a picture at 1280 x 720. Not checked: Firefox, her computer, the other colors.
 
