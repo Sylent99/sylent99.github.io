@@ -1,6 +1,6 @@
 # Manca: roadmap and handover
 
-The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 19:49.
+The chalkboard. One living file on the repo: what the game is trying to be, what is on, what is next, what is done. **Change this file; do not start a new handover.** Updated 1 January 2027, 19:51.
 
 Beatrice's words are quoted exactly, next to what was done or decided, so everything can be checked against what she said and not against a summary of it. What Claude suggested is marked as a suggestion everywhere.
 It took in the 12:45 handover, `2026-12-28-lag-doors-rails.md` and `cards/what-the-game-is.md`; those three now only point here (full text in git history, commit c4a44c1).
@@ -2422,11 +2422,13 @@ Checked in a picture at 1280 x 720. Not checked: Firefox, her computer, the othe
 
 Checked in a picture at 1280 x 720. Not checked: Firefox, her computer, the other colors.
 
-### 1.148 The flower comes from the top left corner (1 January 2027)
+### 1.148 The flower comes from the top right corner (1 January 2027)
 
-*"mirror it and face it from the top left corner"*. Read as: the flower sits in the top left corner of the page and looks into it.
+*"mirror it and face it from the top left corner"* was first read as: in the top left corner, turned over top to bottom. That was live for a few minutes and was wrong: *"no, not like that / other side, the stem pieve not curving that way"*.
 
-- It is turned over top to bottom, turned 30 degrees and 1.2 times as large. Its center is near the corner, so the corner cuts some petals off, and the middle piece points toward the middle of the page. One transform, `translate(160 100) rotate(30) scale(1.2 -1.2) translate(-620 -272)`, in front of the old one on all four of its shapes in `index.html`.
+- *"other side"*: the flower is in the top **right** corner, its center near the corner, so the corner cuts some petals off.
+- *"the stem ... not curving that way"*: it is mirrored left to right, not top to bottom, so the stem (the middle piece) keeps its arch. It comes out to the left, through the open space beside SYLENT, and down toward the middle of the page.
+- One transform, `translate(840 125) rotate(-24) scale(-1.15 1.15) translate(-620 -272)`, in front of the old one on all four of its shapes in `index.html`.
 - It is held to the corner of the window, not of the menu, so it is in the corner on wide and on tall windows too.
 - The black shape behind it (1.143) was taken out: the page is black, so it could not be seen.
 
